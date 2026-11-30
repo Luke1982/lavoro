@@ -7,6 +7,7 @@
             </p>
             <TextInput id="copy-event-to-date" v-model="date" type="date" label="Datum" :has-error="!!error"
                 :error-message="error" error-id="copy-event-to-date-error" />
+            <CollisionList v-if="collisionWarning.collision" :collision="collisionWarning.collision" />
         </form>
         <template #footer>
             <div class="flex justify-end gap-2">
@@ -16,7 +17,7 @@
                 </button>
                 <button type="submit" form="copy-event-to-date-form" :disabled="saving"
                     class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
-                    Kopiëren
+                    {{ collisionWarning.collision ? 'Toch kopiëren' : 'Kopiëren' }}
                 </button>
             </div>
         </template>
@@ -30,6 +31,8 @@ import dayjs from '@/Utilities/dayjs'
 import { nlDate } from '@/Utilities/Utilities'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
+import CollisionList from '@/Components/Planner/CollisionList.vue'
+import { useInlineCollisions } from '@/Composables/useCollisionConfirm.js'
 
 const props = defineProps({
     open: { type: Boolean, required: true },
@@ -41,11 +44,13 @@ const emit = defineEmits(['update:open', 'copied'])
 const date = ref('')
 const error = ref('')
 const saving = ref(false)
+const collisionWarning = useInlineCollisions(date)
 
 watch(() => props.open, (open) => {
     if (!open) return
     date.value = dayjs(props.event.start).add(1, 'day').format('YYYY-MM-DD')
     error.value = ''
+    collisionWarning.collision = null
 })
 
 async function submit() {
@@ -54,11 +59,15 @@ async function submit() {
     error.value = ''
     try {
         await axios.get('/sanctum/csrf-cookie')
-        const r = await axios.post(`/api/events/${props.event.id}/copy`, { date: date.value })
+        const r = await axios.post(`/api/events/${props.event.id}/copy`, {
+            date: date.value,
+            ...collisionWarning.allow(),
+        })
         if (r.status !== 201) throw new Error('bad response')
         emit('copied', r.data)
         emit('update:open', false)
     } catch (e) {
+        if (collisionWarning.caught(e)) return
         error.value = e.response?.data?.errors?.date?.[0] || e.response?.data?.message || 'Kon afspraak niet kopiëren'
     } finally {
         saving.value = false

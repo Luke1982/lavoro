@@ -572,7 +572,11 @@ import { usePage, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronDoubleDownIcon, ArrowsRightLeftIcon, ArrowsPointingOutIcon, ArrowsPointingInIcon, MapIcon, EllipsisVerticalIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import { initials, formatLocalDateAsISO, formatUtcDatetime, nlDate, nlTime, hasPermission } from '@/Utilities/Utilities'
-import { useTray, canPaste, isTrayDrag, readTrayDrag, endTrayDrag, pasteFromTray } from '@/Composables/useTray.js'
+import {
+    useTray, canPaste, isTrayDrag, readTrayDrag, endTrayDrag, pasteFromTray, placeOnTray, offerToTray, offeredOver, settleOffer, withdrawOffer,
+} from '@/Composables/useTray.js'
+import { sendCheckingCollisions, isCollisionDeclined } from '@/Composables/useCollisionConfirm.js'
+import { carriedOffTray, plannerTarget } from '@/Utilities/plannerTray.js'
 import { setServiceOrderDragData } from '@/Utilities/plannerDnd'
 import { startFlyingDragImage } from '@/Utilities/flyingDragImage'
 import dayjs from '@/Utilities/dayjs'
@@ -650,8 +654,21 @@ const { state: trayState } = useTray()
 
 const authUserId = computed(() => page.props.auth?.user?.id ?? null)
 
-/** Who may change or remove an appointment is the server's answer, carried on each one. */
-function takeAbilities(ev, saved) {
+/**
+ * The appointment as the server saved it: when it is, where its crew's diverging
+ * times ended up, and who may change or remove it. A collision can have moved
+ * it to the free time beside the one asked for, so the answer is the truth.
+ */
+function takeSaved(ev, saved) {
+    ev.start = new Date(saved.start)
+    ev.end = new Date(saved.end)
+    for (const member of saved.executing_users || []) {
+        const u = ev.executing_users.find(u => u.id === member.id)
+        if (!u) continue
+        u.has_diverging_times = member.pivot?.has_diverging_times ?? false
+        u.diverging_start = member.pivot?.diverging_start ?? null
+        u.diverging_end = member.pivot?.diverging_end ?? null
+    }
     if (typeof saved?.can_update === 'boolean') ev.can_update = saved.can_update
     if (typeof saved?.can_delete === 'boolean') ev.can_delete = saved.can_delete
     if (typeof saved?.can_send_standard_email === 'boolean') ev.can_send_standard_email = saved.can_send_standard_email
@@ -1169,11 +1186,15 @@ onMounted(() => {
     nextTick(() => scrollToWorkdayStart())
     startPolling()
     window.addEventListener('dragend', onPlannerDragEnd)
+    window.addEventListener('pointermove', onPointerMoveOutside)
+    window.addEventListener('pointerup', onPointerUpOutside)
 })
 onUnmounted(() => {
     if (nowInterval) clearInterval(nowInterval)
     stopPolling()
     window.removeEventListener('dragend', onPlannerDragEnd)
+    window.removeEventListener('pointermove', onPointerMoveOutside)
+    window.removeEventListener('pointerup', onPointerUpOutside)
     stopDragAutoScroll()
     clearTimeout(highlightTimer)
 })
@@ -1535,6 +1556,7 @@ function onWindowPointerMove(e) {
         if (dx < MOVE_THRESHOLD_PX && dy < MOVE_THRESHOLD_PX) return
         drag.value = pendingMove.drag
         pendingMove = null
+        if (canPaste('event', 'planner')) offerToTray('event', [drag.value.eventId])
     }
     if (!drag.value.mode) return
     if (drag.value.mode === 'select') {
@@ -1624,6 +1646,26 @@ function updateGhost(clientX, clientY) {
         },
     }
 }
+
+/**
+ * An afspraak dragged off the grid onto the bakje goes on it instead of moving.
+ * The bakje lies over the page, outside the grid, so the pointer is followed
+ * there on the window: the grid's own handlers never hear it.
+ */
+function onPointerMoveOutside(e) {
+    if (drag.value.mode === 'move' && offeredOver(e.clientX, e.clientY)) dragGhost.value = null
+}
+
+function onPointerUpOutside() {
+    if (drag.value.mode !== 'move' || !settleOffer()) return
+    dragGhost.value = null
+    drag.value = { eventId: null, mode: null }
+    suppressClickUntil = Date.now() + 300
+}
+
+watch(() => drag.value.mode, (mode) => {
+    if (mode !== 'move') withdrawOffer()
+})
 
 async function onWindowPointerUp() {
     pendingMove = null
@@ -1731,6 +1773,12 @@ function onEventContextMenu(e, ev, executionItems) {
             }),
         })
         items.push({ label: 'Bewerken…', onClick: () => openEdit(ev) })
+        if (canPaste('event', 'planner')) {
+            items.push({
+                label: 'Op het bakje',
+                onClick: () => placeOnTray('event', [ev.id], document.querySelector(`[data-event-id="${ev.id}"]`)),
+            })
+        }
         items.push({
             label: ev.is_preliminary ? 'Markeer als definitief' : 'Markeer als voorlopig',
             divided: true,
@@ -1821,16 +1869,20 @@ async function applyToggleExecutingUser(ev, user) {
         : [...ev.executing_users, { id: user.id, name: user.name, avatar: user.avatar }]
     try {
         await axios.get('/sanctum/csrf-cookie')
-        const r = await axios.put(`/api/events/${ev.id}`, { executing_user_ids: next_ids })
+        const r = await sendCheckingCollisions(
+            extra => axios.put(`/api/events/${ev.id}`, { executing_user_ids: next_ids, ...extra }),
+            'Toch toevoegen',
+        )
         if (r.status !== 200) throw new Error('bad response')
-        takeAbilities(ev, r.data)
+        takeSaved(ev, r.data)
         page.props.flash.success = wasAssigned
             ? `${user.name} verwijderd van afspraak`
             : `${user.name} toegevoegd aan afspraak`
     } catch (e) {
-        console.error('Failed to update executing users', e)
         ev.executing_user_ids = original.ids
         ev.executing_users = original.users
+        if (isCollisionDeclined(e)) return
+        console.error('Failed to update executing users', e)
         page.props.flash.error = e.response?.data?.message || 'Kon monteurs niet bijwerken'
     }
 }
@@ -1931,10 +1983,14 @@ async function copyEvent(ev, offsets) {
     }
     try {
         await axios.get('/sanctum/csrf-cookie')
-        const r = await axios.post(`/api/events/${ev.id}/copy`, { offsets })
+        const r = await sendCheckingCollisions(
+            extra => axios.post(`/api/events/${ev.id}/copy`, { offsets, ...extra }),
+            'Toch kopiëren',
+        )
         if (r.status !== 201) throw new Error('bad response')
         onEventsCopied(r.data)
     } catch (e) {
+        if (isCollisionDeclined(e)) return
         console.error('Failed to copy event', e)
         page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet kopiëren'
     }
@@ -2022,21 +2078,18 @@ async function persistEventChange(ev, newStart, newEnd, replaceWithUserId) {
             payload.executing_user_ids = ev.executing_user_ids
         }
         await axios.get('/sanctum/csrf-cookie')
-        const response = await axios.put(`/api/events/${ev.id}`, payload)
+        const response = await sendCheckingCollisions(
+            extra => axios.put(`/api/events/${ev.id}`, { ...payload, ...extra }),
+            'Toch verplaatsen',
+        )
         if (response.status !== 200) throw new Error('bad response')
-        for (const saved of response.data.executing_users || []) {
-            const u = ev.executing_users.find(u => u.id === saved.id)
-            if (!u) continue
-            u.has_diverging_times = saved.pivot?.has_diverging_times ?? false
-            u.diverging_start = saved.pivot?.diverging_start ?? null
-            u.diverging_end = saved.pivot?.diverging_end ?? null
-        }
-        takeAbilities(ev, response.data)
+        takeSaved(ev, response.data)
         page.props.flash.success = replaceWithUserId
             ? 'Afspraak verplaatst naar andere monteur'
             : 'Afspraak bijgewerkt'
     } catch (e) {
-        console.error('Failed to update event', e)
+        const declined = isCollisionDeclined(e)
+        if (!declined) console.error('Failed to update event', e)
         ev.start = original.start
         ev.end = original.end
         ev.executing_user_ids = original.executing_user_ids
@@ -2045,6 +2098,7 @@ async function persistEventChange(ev, newStart, newEnd, replaceWithUserId) {
             const u = ev.executing_users.find(u => u.id === id)
             if (u) { u.diverging_start = diverging_start; u.diverging_end = diverging_end }
         })
+        if (declined) return
         page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet bijwerken'
         fetchEvents()
     }
@@ -2118,10 +2172,11 @@ function onDragOver(e) {
     if (!acceptsDrag(e)) return
     dragPointerY = e.clientY
     startDragAutoScroll()
+    const { minutes, title } = carriedOffTray(isTrayDrag(e) ? trayState.carrying?.itemIds : null, plannerMinutes.value)
     const info = cellInfoFromPoint(e.clientX, e.clientY)
     if (info) {
-        const startMin = dropStartMinutes(info, plannerMinutes.value)
-        if (isBlockedAtTime(info.userId, info.dayIso, startMin, startMin + plannerMinutes.value)) {
+        const startMin = dropStartMinutes(info, minutes)
+        if (isBlockedAtTime(info.userId, info.dayIso, startMin, startMin + minutes)) {
             if (!props.allowOverrideUnavailability) {
                 e.dataTransfer.dropEffect = 'none'
                 dragGhost.value = null
@@ -2130,7 +2185,7 @@ function onDragOver(e) {
         }
     }
     e.dataTransfer.dropEffect = 'copy'
-    updateExternalDropGhost(e.clientX, e.clientY)
+    updateExternalDropGhost(e.clientX, e.clientY, minutes, title)
 }
 
 function onGridDragLeave(e) {
@@ -2195,15 +2250,15 @@ function onPlannerDragEnd() {
     dragGhost.value = null
 }
 
-function updateExternalDropGhost(clientX, clientY) {
+function updateExternalDropGhost(clientX, clientY, minutes, title) {
     const info = cellInfoFromPoint(clientX, clientY)
     if (!info || !bodyRef.value) {
         dragGhost.value = null
         return
     }
-    const startMin = dropStartMinutes(info, plannerMinutes.value)
+    const startMin = dropStartMinutes(info, minutes)
     const start = dateFromDayIsoAndMinutes(info.dayIso, startMin)
-    const end = new Date(start.getTime() + plannerMinutes.value * 60000)
+    const end = new Date(start.getTime() + minutes * 60000)
     const targetUser = props.plannableUsers.find(u => u.id === info.userId)
     const targetCell = document.querySelector(
         `[data-user-id="${info.userId}"][data-day-iso="${info.dayIso}"]`
@@ -2217,9 +2272,9 @@ function updateExternalDropGhost(clientX, clientY) {
     const padY = paddingYFor(info.userId)
     const leftPx = (cellRect.left - bodyRect.left) + (startMin / info.totalMin) * cellRect.width
     const topPx = cellRect.top - bodyRect.top
-    const widthPx = (plannerMinutes.value / info.totalMin) * cellRect.width
+    const widthPx = (minutes / info.totalMin) * cellRect.width
     dragGhost.value = {
-        title: `Nieuwe afspraak (${plannerMinutes.value} min)`,
+        title: title ?? `Nieuwe afspraak (${minutes} min)`,
         start,
         end,
         userName: targetUser?.name || null,
@@ -2275,21 +2330,18 @@ function onExternalDrop(e, user, day) {
 }
 
 /**
- * Something off the bakje on a technician's day. Which werkbon it goes on is the
- * bakje's question to ask; the planner only says who, when and for how long.
+ * Something off the bakje on a technician's day. Which werkbon it goes on, or
+ * whether an afspraak may land on another, is the bakje's question to ask; the
+ * planner only says who, when and for how long.
  */
 function dropFromTray(e, user, day) {
     const payload = readTrayDrag(e)
     endTrayDrag()
     if (!canPaste(payload?.kind, 'planner')) return
 
-    dropAt(e, user, day, plannerMinutes.value, (start, end) => pasteFromTray(payload.item_ids, {
-        type: 'planner',
-        user_id: user.id,
-        start: formatUtcDatetime(start).slice(0, 16),
-        end: formatUtcDatetime(end).slice(0, 16),
-        event_type_id: props.eventTypes[0]?.id,
-    }, (data) => {
+    const { minutes } = carriedOffTray(payload.item_ids, plannerMinutes.value)
+    const target = (start, end) => plannerTarget(user.id, start, end, props.eventTypes[0]?.id)
+    dropAt(e, user, day, minutes, (start, end) => pasteFromTray(payload.item_ids, target(start, end), (data) => {
         fetchEvents()
         data.created?.service_order_ids?.forEach(id => emit('service-order-planned', id))
     }))
@@ -2318,12 +2370,13 @@ async function createEventFromDrop({ start, end, userId, payload }) {
     }
     try {
         await axios.get('/sanctum/csrf-cookie')
-        const r = await axios.post('/api/events', body)
+        const r = await sendCheckingCollisions(extra => axios.post('/api/events', { ...body, ...extra }), 'Toch inplannen')
         if (r.status !== 201) throw new Error('bad response')
         page.props.flash.success = `Werkbon ingepland (${plannerMinutes.value} min)`
         if (body.eventable_id) emit('service-order-planned', body.eventable_id)
         fetchEvents()
     } catch (err) {
+        if (isCollisionDeclined(err)) return
         console.error('Failed to create event from drop', err)
         page.props.flash.error = err.response?.data?.message || 'Kon werkbon niet inplannen'
     }

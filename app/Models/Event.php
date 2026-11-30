@@ -256,6 +256,19 @@ class Event extends Model
     }
 
     /**
+     * The planner on this appointment's day, with it lit up and its crew in view
+     * (see usePlannerJump).
+     */
+    public function plannerLink(): string
+    {
+        return '/planner?' . http_build_query(array_filter([
+            'highlightevent' => $this->id,
+            'gotodate' => $this->start?->toIso8601String(),
+            'executing_user_ids' => $this->executingUsers->pluck('id')->implode(','),
+        ]));
+    }
+
+    /**
      * The appointment as somebody recognises it: "afspraak #12 (Onderhoud) van
      * 01-12-2026 08:00–10:00, werkbon WB-0005, Klant BV". Number, sort, both ends and
      * whose work it is, which is what tells two appointments on one day apart.

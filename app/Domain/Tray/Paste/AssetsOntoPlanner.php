@@ -30,6 +30,7 @@ class AssetsOntoPlanner implements PasteHandler
                 'met een keuring voor ' . $paste->every(),
             ),
             legend: 'Op welke werkbon?',
+            collision: $slot->collision(),
         );
     }
 

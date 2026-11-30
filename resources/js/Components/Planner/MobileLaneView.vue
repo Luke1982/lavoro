@@ -65,27 +65,29 @@
                             :style="positionFor(fringe, day.iso)" />
 
                         <!-- Free room and blocked time -->
-                        <button v-for="(segment, si) in segmentsFor(user.id, day.iso)"
-                            :key="'seg-' + day.iso + '-' + user.id + '-' + si" type="button"
-                            class="absolute inset-x-0.5 rounded-md overflow-hidden flex items-start justify-center"
-                            :class="segment.kind === 'free'
-                                ? 'border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20'
-                                : 'border border-gray-200 dark:border-slate-700'"
-                            :style="{
-                                ...positionFor(segment, day.iso),
-                                ...(segment.kind === 'blocked' ? { background: UNAVAILABLE_PATTERN } : {}),
-                                cursor: segmentTappable(segment) ? 'pointer' : 'default',
-                            }" :disabled="!segmentTappable(segment)"
-                            @click="$emit('slot-tap', { dayIso: day.iso, userId: user.id, ...segment })">
-                            <span class="px-1 pt-0.5 text-[9px] font-medium leading-tight truncate"
+                        <div v-for="(segment, si) in segmentsFor(user.id, day.iso)"
+                            :key="'seg-' + day.iso + '-' + user.id + '-' + si" class="absolute inset-x-0.5"
+                            :style="positionFor(segment, day.iso)" v-tray-drop="slotDrop?.(user.id, day.iso, segment)">
+                            <button type="button"
+                                class="size-full rounded-md overflow-hidden flex items-start justify-center"
                                 :class="segment.kind === 'free'
-                                    ? 'text-emerald-700 dark:text-emerald-400'
-                                    : 'text-gray-500 dark:text-slate-400'">
-                                {{ segment.kind === 'free'
-                                    ? formatDurationLabel(segment.endMin - segment.startMin)
-                                    : (segment.label || 'Niet beschikbaar') }}
-                            </span>
-                        </button>
+                                    ? 'border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20'
+                                    : 'border border-gray-200 dark:border-slate-700'"
+                                :style="{
+                                    ...(segment.kind === 'blocked' ? { background: UNAVAILABLE_PATTERN } : {}),
+                                    cursor: segmentTappable(segment) ? 'pointer' : 'default',
+                                }" :disabled="!segmentTappable(segment)"
+                                @click="$emit('slot-tap', { dayIso: day.iso, userId: user.id, ...segment })">
+                                <span class="px-1 pt-0.5 text-[9px] font-medium leading-tight truncate"
+                                    :class="segment.kind === 'free'
+                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        : 'text-gray-500 dark:text-slate-400'">
+                                    {{ segment.kind === 'free'
+                                        ? formatDurationLabel(segment.endMin - segment.startMin)
+                                        : (segment.label || 'Niet beschikbaar') }}
+                                </span>
+                            </button>
+                        </div>
 
                         <!-- Appointments -->
                         <button v-for="ev in eventsFor(user.id, day.iso)"
@@ -126,6 +128,7 @@ import { daySegmentsFor, eventMinutesFor, eventsOnDay } from '@/Composables/useP
 import { usePullToFlip } from '@/Composables/usePullToFlip'
 import { useScrollMemory } from '@/Composables/useScrollMemory'
 import WeekFlipIndicator from '@/Components/Planner/WeekFlipIndicator.vue'
+import { vTrayDrop } from '@/Utilities/trayDrop.js'
 
 const props = defineProps({
     plannableUsers: { type: Array, default: () => [] },
@@ -137,6 +140,8 @@ const props = defineProps({
     canCreate: { type: Boolean, default: false },
     canGoForward: { type: Boolean, default: true },
     eventsReady: { type: Boolean, default: true },
+    /** Where a free spot takes what is carried off the bakje: see slotDrop in MobilePlannerView. */
+    slotDrop: { type: Function, default: null },
 })
 
 const emit = defineEmits(['slot-tap', 'event-tap', 'flip-week'])

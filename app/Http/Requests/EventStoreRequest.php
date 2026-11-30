@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Planning\Clock;
+use App\Domain\Planning\Placement;
 use App\Http\Requests\Concerns\AuthorizesServiceOrderAlongside;
 use App\Http\Requests\Concerns\ResolvesEventLocation;
+use App\Http\Requests\Concerns\WarnsAboutCollisions;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,6 +26,7 @@ class EventStoreRequest extends FormRequest
 {
     use AuthorizesServiceOrderAlongside;
     use ResolvesEventLocation;
+    use WarnsAboutCollisions;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -84,5 +88,16 @@ class EventStoreRequest extends FormRequest
                 $validator->errors()->add('eventable_id', 'Koppel een werkbon aan de afspraak of maak een nieuwe aan.');
             }
         });
+    }
+
+    /** The new appointment, with whoever is on it. */
+    protected function placement(): ?Placement
+    {
+        return Placement::at(
+            $this->validated('executing_user_ids'),
+            Clock::fromMinute($this->validated('start')),
+            Clock::fromMinute($this->validated('end')),
+            diverging_times: $this->divergingTimesSent() ?? [],
+        );
     }
 }

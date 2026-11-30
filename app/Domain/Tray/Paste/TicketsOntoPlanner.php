@@ -39,6 +39,7 @@ class TicketsOntoPlanner implements PasteHandler
                 items: TicketKind::listed($tickets),
                 choices: $this->choicesForAll($paste, $slot),
                 legend: 'Op welke werkbon?',
+                collision: $slot->collision(),
             );
         }
 
@@ -47,6 +48,7 @@ class TicketsOntoPlanner implements PasteHandler
             subtitle: $slot->subtitle() . '. Ze gaan niet allemaal dezelfde kant op, dus kies per storing.',
             parts: $this->parts($tickets, $slot),
             confirm: 'Inplannen',
+            collision: $slot->collision(),
         );
     }
 

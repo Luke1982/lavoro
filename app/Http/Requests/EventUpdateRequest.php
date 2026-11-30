@@ -2,8 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Appointments\MoveAppointmentAction;
+use App\Domain\Planning\Clock;
+use App\Domain\Planning\Placement;
 use App\Http\Requests\Concerns\AuthorizesServiceOrderAlongside;
 use App\Http\Requests\Concerns\ResolvesEventLocation;
+use App\Http\Requests\Concerns\WarnsAboutCollisions;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +16,7 @@ class EventUpdateRequest extends FormRequest
 {
     use AuthorizesServiceOrderAlongside;
     use ResolvesEventLocation;
+    use WarnsAboutCollisions;
 
     public function authorize(): bool
     {
@@ -77,8 +82,52 @@ class EventUpdateRequest extends FormRequest
     {
         $at = fn (string $key) => $this->validated($key) === null
             ? CarbonImmutable::parse($event->{$key})
-            : CarbonImmutable::createFromFormat('!Y-m-d H:i', $this->validated($key), 'UTC');
+            : Clock::fromMinute($this->validated($key));
 
         return [$at('start'), $at('end')];
+    }
+
+    /**
+     * Where the change puts the appointment, asking only about whoever's place
+     * in the diary it moves: the whole crew when the appointment itself moves,
+     * otherwise whoever is added to it or gets other diverging times. Saving
+     * the panel unchanged moves nobody, so an appointment that already overlaps
+     * is not asked about again. A free time, when there is one, is one for the
+     * whole crew: moving the appointment moves everybody on it.
+     */
+    protected function placement(): ?Placement
+    {
+        $event = $this->route('event');
+        [$starts_at, $ends_at] = $this->times($event);
+        $current = $event->executingUsers()->get();
+        $current_ids = $current->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $crew_ids = $this->has('executing_user_ids')
+            ? array_map('intval', $this->validated('executing_user_ids'))
+            : $current_ids;
+        $moved = Clock::toMinute($starts_at) !== Clock::toMinute($event->start)
+            || Clock::toMinute($ends_at) !== Clock::toMinute($event->end);
+        $stored = MoveAppointmentAction::storedDivergingTimes($current);
+        $diverging = $this->divergingTimes($event, $starts_at, $ends_at, $stored);
+
+        $asked = $moved ? $crew_ids : array_values(array_filter(
+            $crew_ids,
+            fn (int $id) => !in_array($id, $current_ids, true) || ($diverging[$id] ?? null) !== ($stored[$id] ?? null),
+        ));
+
+        return $asked === [] ? null : new Placement($crew_ids, [[$starts_at, $ends_at]], $event->id, $diverging, $asked);
+    }
+
+    /**
+     * The diverging times the crew will work after this change, by user id: as
+     * sent from the panel, shifted along on a move, or as they are.
+     *
+     * @param  array<int, array{diverging_start: string, diverging_end: string}>  $stored
+     * @return array<int, array{diverging_start: string, diverging_end: string}>
+     */
+    private function divergingTimes(Event $event, CarbonImmutable $starts_at, CarbonImmutable $ends_at, array $stored): array
+    {
+        return $this->divergingTimesSent() ?? ($this->changesOnlyTheTimes()
+            ? app(MoveAppointmentAction::class)->divergingTimesAfter($event, $starts_at, $ends_at)
+            : $stored);
     }
 }
