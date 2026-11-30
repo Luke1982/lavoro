@@ -4,7 +4,6 @@ namespace App\Domain\Signals\Contracts;
 
 use App\Domain\Signals\BaseSignal;
 use App\Models\MaintenanceContract;
-use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -15,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ContractPriceRecalculated extends BaseSignal
 {
+    use ReportsContractPrices;
+
     public function __construct(
         public MaintenanceContract $contract,
         public ?int $previous_price_cents,
@@ -77,11 +78,11 @@ class ContractPriceRecalculated extends BaseSignal
         $changes = [];
 
         if ($this->previous_price_cents !== $this->new_price_cents) {
-            $changes[] = $this->change('price', 'Prijs', $this->previous_price_cents, $this->new_price_cents);
+            $changes[] = self::priceChange('price', 'Prijs', $this->previous_price_cents, $this->new_price_cents);
         }
 
         if ($this->previous_one_time_cents !== $this->new_one_time_cents) {
-            $changes[] = $this->change(
+            $changes[] = self::priceChange(
                 'one_time_price',
                 'Eenmalige kosten',
                 $this->previous_one_time_cents,
@@ -90,17 +91,5 @@ class ContractPriceRecalculated extends BaseSignal
         }
 
         return $changes;
-    }
-
-    private function change(string $field, string $label, ?int $old, ?int $new): array
-    {
-        return [
-            'field' => $field,
-            'label' => $label,
-            'old_value' => $old === null ? null : number_format($old / 100, 2, '.', ''),
-            'new_value' => $new === null ? null : number_format($new / 100, 2, '.', ''),
-            'old_label' => $old === null ? null : Money::euros($old / 100),
-            'new_label' => $new === null ? null : Money::euros($new / 100),
-        ];
     }
 }

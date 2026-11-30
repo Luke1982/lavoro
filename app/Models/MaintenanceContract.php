@@ -34,6 +34,7 @@ class MaintenanceContract extends Model
         'price_interval_days',
         'one_time_price',
         'price_formula_inputs',
+        'manual_price',
     ];
 
     protected array $activity_labels = [
@@ -70,6 +71,7 @@ class MaintenanceContract extends Model
         'one_time_price',
         'price_formula_version_id',
         'price_formula_inputs',
+        'manual_price',
     ];
 
     protected array $activity_relations = [
@@ -112,6 +114,7 @@ class MaintenanceContract extends Model
         'end_date' => 'date',
         'price' => 'decimal:2',
         'one_time_price' => 'decimal:2',
+        'manual_price' => 'decimal:2',
         'price_formula_inputs' => 'array',
         'price_interval' => ContractInterval::class,
         'manage_frequency_per_asset' => 'boolean',

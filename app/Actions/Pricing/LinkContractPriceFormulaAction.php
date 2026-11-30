@@ -9,6 +9,7 @@ use App\Domain\Signals\Signals;
 use App\Models\MaintenanceContract;
 use App\Models\PriceFormula;
 use App\Models\PriceFormulaVersion;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +19,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Inputs are kept by block, so a value filled in survives a newer version as long
  * as that block is still in it.
+ *
+ * The price a contract had before a formula took it over is kept, and taking
+ * the formula off puts that price back. A contract that never had a price of
+ * its own keeps what the formula last gave it. The price put back is saved
+ * without the automatic trail: the signal reports it, and says why.
  */
 class LinkContractPriceFormulaAction
 {
@@ -41,7 +47,12 @@ class LinkContractPriceFormulaAction
 
             $previous_version = $contract->priceFormulaVersion;
             $previous_inputs = $contract->price_formula_inputs ?? [];
-            $previous_one_time = $contract->one_time_price;
+            $previous_one_time_cents = Money::cents($contract->getRawOriginal('one_time_price'));
+            $price_cents = Money::cents($contract->getRawOriginal('price'));
+            $attaching = $previous_version === null && $version !== null;
+            $detaching = $previous_version !== null && $version === null;
+            $kept_price_cents = $attaching && $price_cents > 0 ? $price_cents : null;
+            $restored_price_cents = $detaching ? Money::cents($contract->getRawOriginal('manual_price')) : null;
             $wanted = $inputs ?? $previous_inputs;
             $same_version = $previous_version?->id === $version?->id;
             $fields = $version ? ContractPricing::inputsOf($version->graph) : [];
@@ -68,8 +79,13 @@ class LinkContractPriceFormulaAction
             $contract->forceFill([
                 'price_formula_version_id' => $version?->id,
                 'price_formula_inputs' => $kept === [] ? null : $kept,
-                ...($version === null ? ['one_time_price' => null] : []),
+                ...($kept_price_cents === null ? [] : ['manual_price' => $kept_price_cents / 100]),
+                ...($version === null ? ['one_time_price' => null, 'manual_price' => null] : []),
             ])->save();
+
+            if ($restored_price_cents !== null) {
+                $contract->forceFill(['price' => $restored_price_cents / 100])->saveQuietly();
+            }
 
             if (!$same_version || $input_changes !== []) {
                 Signals::dispatch(new ContractPriceFormulaChanged(
@@ -77,7 +93,10 @@ class LinkContractPriceFormulaAction
                     $previous_version?->displayName(),
                     $version?->displayName(),
                     $input_changes,
-                    $version === null && $previous_one_time !== null ? (float) $previous_one_time : null,
+                    dropped_one_time_cents: $detaching ? $previous_one_time_cents : null,
+                    kept_price_cents: $kept_price_cents,
+                    replaced_price_cents: $detaching ? $price_cents : null,
+                    restored_price_cents: $restored_price_cents,
                 ));
             }
 

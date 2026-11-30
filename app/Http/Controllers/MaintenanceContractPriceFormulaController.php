@@ -24,25 +24,37 @@ class MaintenanceContractPriceFormulaController extends Controller
             $version = $this->chosenVersion($maintenancecontract, $formula_id, $request->boolean('to_latest'));
         }
 
+        $price_before = $maintenancecontract->price;
+
         app(LinkContractPriceFormulaAction::class)->execute(
             $maintenancecontract,
             $version,
             array_key_exists('inputs', $validated) ? ($validated['inputs'] ?? []) : null,
         );
 
-        if ($version === null) {
-            return redirect()->back()
-                ->with('success', 'Prijsformule losgekoppeld. De prijs blijft zoals hij was; voortaan vul je hem zelf in.');
-        }
-
         $maintenancecontract->refresh();
-        $message = 'De prijs is nu ' . Money::euros($maintenancecontract->price) . ' per periode';
 
-        if ($maintenancecontract->one_time_price !== null) {
-            $message .= ', plus ' . Money::euros($maintenancecontract->one_time_price) . ' eenmalig';
-        }
+        return redirect()->back()->with('success', $version === null
+            ? $this->detachedMessage($price_before, $maintenancecontract->price)
+            : $this->pricedMessage($maintenancecontract));
+    }
 
-        return redirect()->back()->with('success', $message . '.');
+    /** Taking the formula off puts back the contract's own price, if it had one before. */
+    private function detachedMessage(string $price_before, string $price_after): string
+    {
+        return 'Prijsformule losgekoppeld. '
+            . ($price_after === $price_before
+                ? 'De prijs blijft ' . Money::euros($price_after)
+                : 'De prijs gaat terug van ' . Money::euros($price_before) . ' naar ' . Money::euros($price_after)
+                    . ', de eigen prijs van voor de formule')
+            . '; voortaan vul je hem zelf in.';
+    }
+
+    private function pricedMessage(MaintenanceContract $contract): string
+    {
+        return 'De prijs is nu ' . Money::euros($contract->price) . ' per periode'
+            . ($contract->one_time_price === null ? '' : ', plus ' . Money::euros($contract->one_time_price) . ' eenmalig')
+            . '.';
     }
 
     /**
