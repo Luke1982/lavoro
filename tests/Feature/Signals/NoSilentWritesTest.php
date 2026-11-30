@@ -44,6 +44,7 @@ class NoSilentWritesTest extends TestCase
         'app/Actions/Products/ChangeProductAttributeFormatAction.php::relabel' => 'part of handle(), which raises ProductAttributeFormatChanged with the values folded and the products holding them',
         'app/Actions/Projects/SaveProjectTemplate.php::execute' => 'project templates are admin setup without a timeline; projects made from one keep their own milestones',
         'app/Actions/Quotes/ConvertQuoteToServiceOrderAction.php::book' => 'calls MateriableService::attach (a service, not a relation), which raises MaterialAttachedToOrder',
+        'app/Actions/ServiceOrders/CopyServiceOrderAction.php::copyTask' => 'roles of a task the copy just made: its own created entry and ServiceOrderCopied stand for what it was made with, as for a new task in ServiceOrderTaskInstanceController::store',
         'app/Domain/Integrations/OAuth/OAuthTokens.php::accessToken' => 'stores refreshed OAuth tokens on the connection: credentials, which the trail must never show',
         'app/Domain/Integrations/Sync/Webhooks.php::remove' => 'webhook lookup row in the central database, not tenant data',
         'app/Domain/Quotes/QuoteAlternatives.php::choose' => 'every caller raises the signal: UpdateQuoteLineAction (QuoteLineChanged), AcceptQuoteAction (QuoteAccepted), tidy() via QuoteLineRemoved / QuoteAlternativeChanged',

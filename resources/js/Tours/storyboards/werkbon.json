@@ -685,6 +685,55 @@
             ]
         },
         {
+            "id": "kopieren",
+            "version": 1,
+            "title": "Een werkbon kopiëren",
+            "summary": "Hetzelfde werk op een nieuwe werkbon, en wat er met de oude gebeurt.",
+            "requires": {
+                "permissions": [
+                    "serviceorder.create"
+                ]
+            },
+            "actions": [
+                "showStandardView"
+            ],
+            "steps": [
+                {
+                    "spot": "werkbon.copy",
+                    "skipIfMissing": true,
+                    "title": "Werkbon kopiëren",
+                    "text": "Moet hetzelfde werk nog een keer gebeuren? Of moet het verder op een nieuwe werkbon? Klik dan op de twee blaadjes, **Werkbon kopiëren**. Je krijgt een nieuwe werkbon met dezelfde klant, dezelfde taken en dezelfde keuringen. Alles staat weer open. Afspraken, storingen, materialen en foto's gaan niet mee.",
+                    "say": "Moet hetzelfde werk nog een keer gebeuren? Klik dan op de twee blaadjes, \"werkbon kopiëren\". Je krijgt een nieuwe werkbon met dezelfde taken en keuringen."
+                },
+                {
+                    "spot": "copy.tasks",
+                    "skipIfMissing": true,
+                    "action": "openCopy",
+                    "requires": {
+                        "permissions": [
+                            "serviceordertaskinstance.cancel"
+                        ]
+                    },
+                    "title": "Open taken",
+                    "text": "Staan er op deze werkbon nog taken open? Die komen ook op de nieuwe werkbon. Lavoro vraagt dan of je ze hier wilt annuleren. Kies je **Ja**, dan staat bij elke taak naar welke werkbon hij ging. Zo doet niemand het werk twee keer, en kan deze werkbon gewoon dicht.",
+                    "say": "Staan er nog taken open? Dan vraagt Lavoro of je ze hier wilt annuleren. Zo doet niemand het werk twee keer."
+                },
+                {
+                    "spot": "copy.plan",
+                    "skipIfMissing": true,
+                    "action": "openCopy",
+                    "requires": {
+                        "permissions": [
+                            "serviceorder.plan"
+                        ]
+                    },
+                    "title": "Meteen inplannen",
+                    "text": "Daarna vraagt Lavoro of je de nieuwe werkbon meteen wilt inplannen. Kies je **Ja**, dan ga je na het kopiëren naar de planner. De nieuwe werkbon staat daar klaar. Kies je **Nee**, dan opent de nieuwe werkbon. De rondleiding kopieert niets.",
+                    "say": "Wil je de nieuwe werkbon meteen inplannen? Kies dan \"ja\". Je gaat dan meteen naar de planner."
+                }
+            ]
+        },
+        {
             "id": "administratie",
             "version": 1,
             "title": "Administratie en exporteren",

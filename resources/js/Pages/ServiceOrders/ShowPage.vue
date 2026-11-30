@@ -16,6 +16,10 @@
             <TourButton tour="werkbon" class="shrink-0" />
             <ButtonGroup class="shrink-0">
                 <RunMacroMenu :service-order-id="serviceOrder.id" :macros="shownMacros" :locations="macroLocations" />
+                <PillButton v-if="hasPermission('serviceorder.create')" title="Werkbon kopiëren" data-tour="werkbon.copy"
+                    @click="copyDialogOpen = true">
+                    <CopyIcon class="size-5" />
+                </PillButton>
                 <PillButton v-if="hasPermission('serviceorder.delete') && !serviceOrder.sent_to_administration"
                     title="Werkbon verwijderen" class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700"
                     @click="deleteServiceOrder">
@@ -679,6 +683,8 @@
         :subject-id="serviceOrder.id" :customer-id="form.customer_id"
         :new-customer-name="selectedCustomer?.name ?? ''"
         @confirm="onTransferConfirm" @cancel="onTransferCancel" />
+
+    <CopyServiceOrderDialog v-model:open="copyDialogOpen" :service-order="serviceOrder" :example="copyExample" />
 </template>
 
 <script setup>
@@ -699,7 +705,7 @@ import { canMakeQuotes, nlDate, nlTime, hasPermission, hasAnyPermission, project
 import { openInNewTab } from '@/Utilities/download.js';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import { EyeIcon, EyeSlashIcon, DocumentTextIcon, CalendarDaysIcon, ClipboardDocumentListIcon, ExclamationTriangleIcon, ExclamationCircleIcon, InformationCircleIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline';
-import { Check, FilePen, TrashIcon } from '@lucide/vue';
+import { Check, Copy as CopyIcon, FilePen, TrashIcon } from '@lucide/vue';
 import MaterialsWidget from '@/Components/Materials/MaterialsWidget.vue';
 import MaterialsFinancialOverview from '@/Components/Materials/MaterialsFinancialOverview.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -714,6 +720,7 @@ import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import TaskInstancesWidget from '@/Components/ServiceOrders/TaskInstancesWidget.vue';
 import AddServiceJobsMenu from '@/Components/ServiceOrders/AddServiceJobsMenu.vue';
 import RunMacroMenu from '@/Components/Macros/RunMacroMenu.vue';
+import CopyServiceOrderDialog from '@/Components/ServiceOrders/CopyServiceOrderDialog.vue';
 import EventsWidget from '@/Components/ServiceOrders/EventsWidget.vue';
 import CloseServiceOrderModal from '@/Components/ServiceOrders/CloseServiceOrderModal.vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
@@ -1319,6 +1326,9 @@ const sendToAdministration = () => {
     });
 };
 
+const copyDialogOpen = ref(false);
+const copyExample = ref(false);
+
 const deleteServiceOrder = () => {
     if (confirm('Weet je zeker dat je deze werkbon wilt verwijderen? Dit kan niet ongedaan worden gemaakt.')) {
         router.delete(`/serviceorders/${props.serviceOrder.id}`)
@@ -1430,6 +1440,16 @@ useTour('werkbon', {
         showCloseModal.value = true;
 
         return () => { showCloseModal.value = false; };
+    },
+    openCopy: () => {
+        if (copyDialogOpen.value) return null;
+        copyExample.value = true;
+        copyDialogOpen.value = true;
+
+        return () => {
+            copyDialogOpen.value = false;
+            copyExample.value = false;
+        };
     },
     openAdministration: () => showChapter('Administratie'),
     openExport: () => showChapter('Exporteren'),

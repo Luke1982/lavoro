@@ -4,6 +4,13 @@
  * box fills in.
  */
 
+import { hasPermission } from '@/Utilities/Utilities'
+
+/** A task that already registered machines at the customer reopens only for whoever may reopen werkbonnen. */
+export function mayReopen(instance) {
+    return !instance.delivered_machines?.length || hasPermission('serviceorder.reopen')
+}
+
 /** How many machines the task delivers, and how many have their real serial; a placeholder does not count. */
 export function serialCounts(instance) {
     const slots = instance.serial_slots ?? []

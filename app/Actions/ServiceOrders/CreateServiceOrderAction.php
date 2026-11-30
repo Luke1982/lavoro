@@ -42,6 +42,8 @@ class CreateServiceOrderAction
                 'location_id' => $order->location_id,
                 'description' => $order->description,
                 'type' => $order->type?->value,
+                'contact_id' => $order->contact_id,
+                'execution_location' => $order->execution_location,
             ]);
 
             if ($project) {

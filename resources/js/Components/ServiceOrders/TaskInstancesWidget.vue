@@ -74,7 +74,8 @@
             <div v-for="instance in internalInstances" :key="instance.id" data-tour="werkbon.task"
                 class="flex items-start gap-3 py-3 border-b border-gray-100 dark:border-slate-800/60 last:border-0">
                 <CheckboxComponent :key="`cb-${instance.id}-${checkboxResetKeys[instance.id] ?? 0}`"
-                    :model-value="instance.is_complete" :disabled="!canToggle || instance.is_cancelled || instance.id < 0"
+                    :model-value="instance.is_complete"
+                    :disabled="!canToggle || instance.is_cancelled || instance.id < 0 || (instance.is_complete && !mayReopen(instance))"
                     @update:modelValue="toggleComplete(instance, $event)" />
                 <div class="flex flex-col sm:flex-row justify-between flex-grow gap-y-3">
                     <div class="flex-1 min-w-0">
@@ -442,6 +443,9 @@
             </template>
         </ModalDialog>
 
+        <ReopenTaskDialog :open="reopenDialogOpen" :instance="reopeningInstance"
+            @update:open="reopenDialogOpen = $event" @confirm="confirmReopen" />
+
         <!-- Unsign confirm modal -->
         <ModalDialog :open="unsignConfirmOpen" @update:open="unsignConfirmOpen = $event" max-width-class="sm:max-w-sm">
             <div class="sm:flex sm:items-start gap-4">
@@ -494,7 +498,8 @@ import WorkItemRow from '@/Components/ServiceOrders/WorkItemRow.vue'
 import TaskWorkPanel from '@/Components/ServiceOrders/Tasks/TaskWorkPanel.vue'
 import TaskProgressBadges from '@/Components/ServiceOrders/Tasks/TaskProgressBadges.vue'
 import TaskCheckOptions from '@/Components/ServiceOrders/Tasks/TaskCheckOptions.vue'
-import { serialCounts, bundleParts } from '@/Components/ServiceOrders/Tasks/taskSerials.js'
+import ReopenTaskDialog from '@/Components/ServiceOrders/Tasks/ReopenTaskDialog.vue'
+import { serialCounts, bundleParts, mayReopen } from '@/Components/ServiceOrders/Tasks/taskSerials.js'
 import { checkCounts, extrasOf } from '@/Components/ServiceOrders/Tasks/taskChecks.js'
 import { useTour } from '@/Composables/useTour'
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js'
@@ -810,6 +815,12 @@ function resetCheckbox(id) {
 function toggleComplete(instance, new_value) {
     if (!canToggle.value) return
 
+    if (!new_value && instance.delivered_machines?.length) {
+        reopeningInstance.value = instance
+        reopenDialogOpen.value = true
+        return
+    }
+
     if (!new_value && instance.signed_by) {
         uncompleteSignedInstance.value = instance
         uncompleteSignedConfirmOpen.value = true
@@ -827,12 +838,14 @@ function toggleComplete(instance, new_value) {
     doToggle(instance, new_value)
 }
 
-function doToggle(instance, new_value) {
+function doToggle(instance, new_value, delete_asset_ids = []) {
     const row = internalInstances.value.find(i => i.id === instance.id) ?? instance
     const previous = row.is_complete
     row.is_complete = new_value
 
-    useForm({ is_complete: new_value }).patch(`/serviceordertaskinstances/${row.id}/toggle`, {
+    const payload = new_value ? { is_complete: true } : { is_complete: false, delete_asset_ids }
+
+    useForm(payload).patch(`/serviceordertaskinstances/${row.id}/toggle`, {
         preserveScroll: true,
         onError: (errors) => {
             row.is_complete = previous
@@ -1025,6 +1038,24 @@ function confirmUncomplete() {
     uncompleteSignedConfirmOpen.value = false
     uncompleteSignedInstance.value = null
     doToggle(instance, false, [])
+}
+
+// ── Reopen a task that registered machines: which of them go again ───────────
+const reopenDialogOpen = ref(false)
+const reopeningInstance = ref(null)
+
+watch(reopenDialogOpen, (is_open) => {
+    if (!is_open && reopeningInstance.value) {
+        resetCheckbox(reopeningInstance.value.id)
+        reopeningInstance.value = null
+    }
+})
+
+function confirmReopen(delete_asset_ids) {
+    const instance = reopeningInstance.value
+    reopeningInstance.value = null
+    reopenDialogOpen.value = false
+    doToggle(instance, false, delete_asset_ids)
 }
 
 // ── Cancel ───────────────────────────────────────────────────────────────────

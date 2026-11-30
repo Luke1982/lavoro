@@ -235,6 +235,28 @@ class ServiceOrderTaskInstance extends Model
     }
 
     /**
+     * Every machine this taak registered at the customer, named the way the timeline
+     * names them, for the question which of them go again when the taak is reopened.
+     * Not appended by default: only the werkbon page asks.
+     *
+     * @return array<int, array{id: int, parent_asset_id: ?int, label: string}>
+     */
+    public function getDeliveredMachinesAttribute(): array
+    {
+        $this->loadMissing('assets.product.brand');
+
+        return $this->assets
+            ->sortBy('id')
+            ->map(fn (Asset $machine) => [
+                'id' => $machine->id,
+                'parent_asset_id' => $machine->parent_asset_id,
+                'label' => $machine->historyLabel(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * The machines this task is expected to deliver and the ones registered so far.
      * Not appended by default: it walks the product's bundle tree, so only the pages
      * that show the serial drawer ask for it.

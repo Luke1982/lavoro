@@ -212,7 +212,7 @@ class ServiceOrderController extends Controller
             'taskInstances.product.productables.childProduct.brand',
             'taskInstances.product.productables.childProduct.productType',
             'taskInstances.productables',
-            'taskInstances.assets',
+            'taskInstances.assets.product.brand',
             'taskInstances.checks.checkedBy:id,name',
             ...Project::relationsForAddress('project'),
             'documents.category',
@@ -260,7 +260,7 @@ class ServiceOrderController extends Controller
             ])
             : collect();
 
-        $service_order->taskInstances->each->append('serial_slots');
+        $service_order->taskInstances->each->append(['serial_slots', 'delivered_machines']);
 
         $all_task_instances = $service_order->taskInstances;
         $visible_instances = app(TaskInstanceVisibility::class)->visibleTo($service_order, $user);

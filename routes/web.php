@@ -82,6 +82,7 @@ use App\Http\Controllers\ServiceCheckInstanceController;
 use App\Http\Controllers\ServiceCheckValueController;
 use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\ServiceOrderController;
+use App\Http\Controllers\ServiceOrderCopyController;
 use App\Http\Controllers\ServiceOrderMacroController;
 use App\Http\Controllers\ServiceOrderMacroRunController;
 use App\Http\Controllers\ServiceOrderServiceJobController;
@@ -535,6 +536,8 @@ Route::group(
         Route::post('serviceorders/bulk-update', [ServiceOrderController::class, 'bulkUpdate'])
             ->name('serviceorders.bulk-update');
         Route::resource('serviceorders', ServiceOrderController::class);
+        Route::post('serviceorders/{serviceorder}/copy', ServiceOrderCopyController::class)
+            ->name('serviceorders.copy');
         Route::get('serviceorders/{serviceorder}/export/pdf', [ServiceOrderController::class, 'exportPdf'])
             ->name('serviceorders.exportPdf');
         Route::delete('serviceorders/{serviceorder}/signature', [ServiceOrderSignatureController::class, 'destroy'])

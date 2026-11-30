@@ -31,6 +31,21 @@ class ServiceOrderTaskInstancePolicy
         return $this->change($user, $task, $this->worksOnTasks($user));
     }
 
+    /**
+     * Reopening a taak that already registered machines at the customer undoes more
+     * than a tick, so it is for whoever may reopen a werkbon.
+     */
+    public function reopenWithMachines(User $user, ServiceOrderTaskInstance $task): Response
+    {
+        if ($this->reach($user, $task) && !$user->can('reopen', $task->serviceOrder)) {
+            return Response::deny(
+                'Deze taak heeft machines geregistreerd. Alleen wie werkbonnen mag heropenen, kan hem heropenen.'
+            );
+        }
+
+        return $this->change($user, $task, $this->worksOnTasks($user));
+    }
+
     public function registerAssets(User $user, ServiceOrderTaskInstance $task): Response
     {
         return $this->change($user, $task, $this->worksOnTasks($user));

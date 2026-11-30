@@ -38,6 +38,18 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceorder.create');
     }
 
+    /** A new werkbon from this one: whoever may make werkbonnen and can see this one. */
+    public function copy(User $user, ServiceOrder $serviceOrder): bool
+    {
+        return $this->create($user) && $this->view($user, $serviceOrder);
+    }
+
+    /** Putting this werkbon on the planner. */
+    public function plan(User $user, ServiceOrder $serviceOrder): bool
+    {
+        return $user->hasPermission('serviceorder.plan') && $this->view($user, $serviceOrder);
+    }
+
     /**
      * The keuringen block of this werkbon: with the right to read keuringen, or
      * for whoever is planned for it (ServiceJob::scopeVisibleTo).

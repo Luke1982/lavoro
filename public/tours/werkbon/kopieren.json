@@ -1,0 +1,28 @@
+{
+    "tour": "werkbon",
+    "chapter": "kopieren",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "kopieren.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Moet hetzelfde werk nog een keer gebeuren? Klik dan op de twee blaadjes, \"werkbon kopiëren\". Je krijgt een nieuwe werkbon met dezelfde taken en keuringen.",
+            "hash": "d4cb78b6327d90665676346fc8fdf6e82807a5bd",
+            "start": 0,
+            "end": 8.823
+        },
+        {
+            "text": "Staan er nog taken open? Dan vraagt Lavoro of je ze hier wilt annuleren. Zo doet niemand het werk twee keer.",
+            "hash": "a65a9b45f6aee779bc9830d67bd04b619231d9d2",
+            "start": 9.823,
+            "end": 15.995
+        },
+        {
+            "text": "Wil je de nieuwe werkbon meteen inplannen? Kies dan \"ja\". Je gaat dan meteen naar de planner.",
+            "hash": "34e7986713b972f34f0b3e627dcfb34fe3c5cc4a",
+            "start": 16.995,
+            "end": 21.67
+        }
+    ]
+}

@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Tasks\CancelTaskInstanceAction;
 use App\Actions\Tasks\CreateTaskInstanceAction;
+use App\Actions\Tasks\RemoveTaskAssetsAction;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Tasks\TaskBundleQuantitiesChanged;
-use App\Domain\Signals\Tasks\TaskCancelled;
 use App\Domain\Signals\Tasks\TaskCompletionChanged;
 use App\Domain\Signals\Tasks\TaskSignatureRemoved;
 use App\Domain\Signals\Tasks\TaskSigned;
@@ -155,6 +156,7 @@ class ServiceOrderTaskInstanceController extends Controller
         ServiceOrderTaskInstanceToggleRequest $request,
         ServiceOrderTaskInstance $serviceordertaskinstance,
         TaskCompletionGuard $guard,
+        RemoveTaskAssetsAction $remove_assets,
     ) {
         $data = $request->validated();
 
@@ -172,17 +174,23 @@ class ServiceOrderTaskInstanceController extends Controller
             }
         }
 
-        if (!$data['is_complete'] && $serviceordertaskinstance->product_id) {
-            if ($serviceordertaskinstance->assets()->exists()) {
-                return redirect()->back()->withErrors([
-                    'task' => 'Deze taak heeft apparatuur geregistreerd en kan niet meer heropend worden.',
-                ]);
-            }
-        }
+        DB::transaction(function () use ($serviceordertaskinstance, $data, $remove_assets) {
+            $this->changeCompletion($serviceordertaskinstance, (bool) $data['is_complete']);
+            $remove_assets->execute($serviceordertaskinstance, $data['delete_asset_ids'] ?? []);
+        });
 
-        $update = ['is_complete' => $data['is_complete']];
+        return redirect()->back()->with('success', 'Taakstatus bijgewerkt');
+    }
 
-        if ($data['is_complete']) {
+    /**
+     * Ticks the taak off or opens it again. Opening it takes the signature with it:
+     * what was signed for is no longer what is there.
+     */
+    private function changeCompletion(ServiceOrderTaskInstance $serviceordertaskinstance, bool $is_complete): void
+    {
+        $update = ['is_complete' => $is_complete];
+
+        if ($is_complete) {
             $update['completed_at'] = now();
             $update['completed_by'] = auth()->id();
         } else {
@@ -213,8 +221,6 @@ class ServiceOrderTaskInstanceController extends Controller
                 $title,
             ));
         }
-
-        return redirect()->back()->with('success', 'Taakstatus bijgewerkt');
     }
 
     /**
@@ -279,31 +285,12 @@ class ServiceOrderTaskInstanceController extends Controller
         return redirect()->back()->with('success', 'Handtekening verwijderd');
     }
 
-    public function cancel(ServiceOrderTaskInstanceCancelRequest $request, ServiceOrderTaskInstance $serviceordertaskinstance)
-    {
-        if ($serviceordertaskinstance->is_complete) {
-            return redirect()->back()->withErrors([
-                'task' => 'Voltooide taken kunnen niet worden geannuleerd.',
-            ]);
-        }
-
-        $data = $request->validated();
-
-        $serviceordertaskinstance->update([
-            'is_cancelled' => true,
-            'cancellation_reason' => $data['cancellation_reason'],
-        ]);
-
-        $serviceordertaskinstance->loadMissing('serviceOrder');
-
-        $title = $serviceordertaskinstance->timelineTitle();
-
-        Signals::dispatch(new TaskCancelled(
-            $serviceordertaskinstance->serviceOrder,
-            $serviceordertaskinstance,
-            $title,
-            $serviceordertaskinstance->cancellation_reason,
-        ));
+    public function cancel(
+        ServiceOrderTaskInstanceCancelRequest $request,
+        ServiceOrderTaskInstance $serviceordertaskinstance,
+        CancelTaskInstanceAction $cancel,
+    ) {
+        $cancel->execute($serviceordertaskinstance, $request->validated()['cancellation_reason']);
 
         return redirect()->back()->with('success', 'Taak geannuleerd');
     }

@@ -63,6 +63,7 @@ import SerialGroups from '@/Components/ServiceOrders/Tasks/SerialGroups.vue'
 import TaskCheckList from '@/Components/ServiceOrders/Tasks/TaskCheckList.vue'
 import { useTaskChecks } from '@/Composables/useTaskChecks.js'
 import { useTaskSerials } from '@/Composables/useTaskSerials.js'
+import { mayReopen } from '@/Components/ServiceOrders/Tasks/taskSerials.js'
 
 /**
  * Everything a mechanic does to finish one task: register its machines, tick its
@@ -88,9 +89,7 @@ const {
 } = useTaskSerials(instance, units)
 
 const isBundle = computed(() => !!props.instance.product?.bundle)
-/** The server never reopens a task whose machines are registered, so the link is not offered there. */
-const canReopen = computed(() => props.instance.is_complete && props.canToggle
-    && !(props.instance.product_id && props.instance.assets?.length))
+const canReopen = computed(() => props.instance.is_complete && props.canToggle && mayReopen(props.instance))
 const canTick = computed(() => props.canToggle && !props.instance.is_complete && !props.instance.is_cancelled)
 const unitBlocks = computed(() => units.value.map(unit => ({ unit, groups: forUnit(unit) })))
 
