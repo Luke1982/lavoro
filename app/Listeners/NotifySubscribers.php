@@ -234,18 +234,8 @@ class NotifySubscribers
         return User::query()
             ->whereHas('notificationSubscriptions', fn ($query) => $query->forType($type->value))
             ->when($actor_id !== null, fn ($query) => $query->whereKeyNot($actor_id))
-            ->when($required !== [], fn ($query) => $query->where(fn ($allowed) => $allowed
-                ->whereHas('roles', fn ($roles) => $roles->where('name', 'admin'))
-
-                /** Alle rechten, niet een ervan: ze staan er samen, niet als keuze. */
-                ->orWhere(function ($holder) use ($required) {
-                    foreach ($required as $permission) {
-                        $holder->whereHas(
-                            'roles.permissions',
-                            fn ($permissions) => $permissions->where('name', $permission)
-                        );
-                    }
-                })))
+            /** Alle rechten, niet een ervan: ze staan er samen, niet als keuze. */
+            ->when($required !== [], fn ($query) => $query->holdingEveryPermission($required))
             ->pluck('id')
             ->map(fn ($id) => (int) $id);
     }

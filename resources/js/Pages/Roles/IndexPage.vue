@@ -21,6 +21,8 @@
                     <div class="col-span-3 pr-4">
                         <EditableTextField v-model="role.name" :decoration="false"
                             @update="(val) => patchRole(role.id, { name: val })" />
+                        <p v-if="role.name === 'admin' && seatNotes.admin"
+                            class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ seatNotes.admin }}</p>
                     </div>
                     <div class="col-span-4 pr-4">
                         <EditableTextField v-model="role.user_ids" type="combobox" :options="allUsers" :multiple="true"
@@ -50,7 +52,8 @@
                                             <span class="text-xs font-bold text-gray-600 dark:text-slate-400">{{ group.resource }}</span>
                                             <span class="flex flex-wrap gap-1">
                                                 <BadgeComponent v-for="perm in group.permissions" :key="perm.id"
-                                                    color="green" :has-dot="false">
+                                                    :color="seatNotes[perm.key] ? 'yellow' : 'green'" :has-dot="false"
+                                                    :title="seatNotes[perm.key]">
                                                     {{ perm.label }}
                                                 </BadgeComponent>
                                             </span>
@@ -70,18 +73,37 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import CreateRecordForm from '@/Components/UI/CreateRecordForm.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import EditableTextField from '@/Components/UI/EditableTextField.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
+import { seatPlace } from '@/Utilities/Utilities'
 
 const props = defineProps({
     roles: { type: Array, required: true },
     allUsers: { type: Array, required: true },
     allPermissions: { type: Array, required: true },
+    seatRefused: { type: Object, default: () => ({ field: [], office: [] }) },
+})
+
+/**
+ * Wat een plaats niet mag dragen, geeft een rol daar ook niet. Per recht de
+ * uitleg; geel met die uitleg bij aanwijzen, zodat een rol niet stil maar half
+ * werkt.
+ */
+const seatNotes = computed(() => {
+    const notes = {}
+
+    for (const [seat_type, names] of Object.entries(props.seatRefused)) {
+        for (const name of names) {
+            notes[name] = [notes[name], `Geldt niet op een ${seatPlace(seat_type)}.`].filter(Boolean).join(' ')
+        }
+    }
+
+    return notes
 })
 
 const createFields = [
@@ -117,7 +139,7 @@ function groupedPermissions(permission_ids) {
         const dot = perm.key.indexOf('.')
         const resource = dot === -1 ? perm.key : perm.key.slice(0, dot)
         if (!groups[resource]) groups[resource] = []
-        groups[resource].push({ id: perm.id, label: perm.name })
+        groups[resource].push({ id: perm.id, key: perm.key, label: perm.name })
     }
     return Object.keys(groups)
         .sort()

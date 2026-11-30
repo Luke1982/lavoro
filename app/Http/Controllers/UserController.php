@@ -13,6 +13,7 @@ use App\Models\Central\Package;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\UserAvatarService;
+use App\Support\SeatPermissions;
 use Illuminate\Database\Eloquent\Collection;
 
 class UserController extends Controller
@@ -144,9 +145,15 @@ class UserController extends Controller
      */
     private function assignableRoles()
     {
-        return auth()->user()?->can('assignRoles', User::class)
-            ? Role::assignable()->orderBy('name')->get(['id', 'name'])
-            : [];
+        if (!auth()->user()?->can('assignRoles', User::class)) {
+            return [];
+        }
+
+        $seats = app(SeatPermissions::class);
+
+        return Role::assignable()->with('permissions:id,name,label')->orderBy('name')->get(['id', 'name'])
+            ->map(fn (Role $role) => ['id' => $role->id, 'name' => $role->name, 'refused' => $seats->refusedLabelsOf($role)])
+            ->all();
     }
 
     /**

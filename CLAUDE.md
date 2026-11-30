@@ -124,6 +124,7 @@ Laravel 12 + Inertia + Vue 3 field-service management app (in Dutch, "Lavoro"). 
 -   `User::hasPermission(name)` returns true for admins or when granted via any role.
 -   Convention: `{resource}.{action}` — e.g. `event.read`, `serviceorder.see_financials`.
 -   Permissions are seeded in migrations (`2025_09_*`, `2025_10_*` and `2026_*`).
+-   A new permission also needs a row in the central `seat_permission_rules` (a central migration): may a field seat carry it? The landlord panel (Rechten per plek) edits these for every customer; `User::hasPermission()`, `isAdmin()` and the `holdingEveryPermission` scope apply them. Query permission holders through that scope, never with a bare `whereHas('roles.permissions')`.
 
 ### Polymorphic patterns
 

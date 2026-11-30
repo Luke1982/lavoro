@@ -29,6 +29,7 @@ import FlashMessage from '@/Components/Landlord/FlashMessage.vue'
 const menu = [
     { label: 'Tenants', href: '/beheer' },
     { label: 'Catalogus', href: '/beheer/catalogus' },
+    { label: 'Rechten per plek', href: '/beheer/rechten' },
     { label: 'Resellers', href: '/beheer/resellers' },
     { label: 'Incasso', href: '/beheer/incasso' },
 ]

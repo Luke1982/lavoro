@@ -44,6 +44,7 @@ use App\Policies\UserUnavailabilityPolicy;
 use App\Services\AssistantAllowance;
 use App\Support\ForgetsTenantState;
 use App\Support\MailerState;
+use App\Support\SeatPermissions;
 use App\Support\TenantMailTransport;
 use App\Support\TenantRateLimiter;
 use App\Support\TenantState;
@@ -100,6 +101,9 @@ class AppServiceProvider extends ServiceProvider
 
         /** The assistant's reading checks a table's columns per field; read once per request. */
         $this->app->scoped(TableColumns::class);
+
+        /** Scoped, so a worker picks up what the landlord changed with its next job. */
+        $this->app->scoped(SeatPermissions::class);
 
         $this->app->extend(CacheRateLimiter::class, fn ($limiter, $app) => new TenantRateLimiter(
             $app['cache'],

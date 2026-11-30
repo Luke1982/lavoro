@@ -53,7 +53,7 @@ class TenantSubscriptionTest extends TestCase
     public function test_extra_seats_use_the_package_rate(): void
     {
         $this->assertSame(
-            16000 + 2 * 1000 + 700,
+            16000 + 2 * 1350 + 2550,
             $this->subscription(['extra_field_seats' => 2, 'extra_office_seats' => 1])->monthlyTotalCents(),
         );
     }
@@ -99,7 +99,7 @@ class TenantSubscriptionTest extends TestCase
         ])->breakdown()[0];
 
         $this->assertSame(10000, $line['amount_cents']);
-        $this->assertSame(16000 + 4 * 700 + 10 * 50, $line['regular_cents']);
+        $this->assertSame(16000 + 4 * 2550 + 10 * 50, $line['regular_cents']);
     }
 
     public function test_a_module_can_have_a_price_of_its_own(): void

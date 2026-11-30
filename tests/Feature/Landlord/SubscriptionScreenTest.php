@@ -445,7 +445,7 @@ class SubscriptionScreenTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('subscription.total_cents', 10000)
                 ->where('subscription.lines.0.description', 'Abonnement Lavoro Business (met 4 extra kantoorplekken)')
-                ->where('subscription.lines.0.detail', 'vaste prijs, normaal € 188,00')
+                ->where('subscription.lines.0.detail', 'vaste prijs, normaal € 262,00')
                 ->where('billing.next.total_cents', 10000));
     }
 
@@ -495,7 +495,7 @@ class SubscriptionScreenTest extends TestCase
 
     /**
      * A fixed price covers the seats too: € 40 fixed on € 27,50 of package
-     * with € 24 of seats is a reduction, and settles as one.
+     * with € 30 of seats is a reduction, and settles as one.
      */
     public function test_setting_a_fixed_price_settles_against_the_package_with_its_seats(): void
     {
@@ -504,7 +504,7 @@ class SubscriptionScreenTest extends TestCase
 
         $this->save($tenant, ['price_override_euro' => '40.00'])->assertRedirect();
 
-        $this->assertSame(-920, (int) (new Invoicer($tenant))->pendingCharges()->sum('amount_cents'));
+        $this->assertSame(-1400, (int) (new Invoicer($tenant))->pendingCharges()->sum('amount_cents'));
     }
 
     /** The settlement Spee got on 2026-LVR-9: deleting that invoice drops it for good. */

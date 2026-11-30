@@ -6,6 +6,7 @@ use App\Http\Controllers\Landlord\CollectionController;
 use App\Http\Controllers\Landlord\EBoekhoudenController;
 use App\Http\Controllers\Landlord\InvoiceController;
 use App\Http\Controllers\Landlord\ResellerController;
+use App\Http\Controllers\Landlord\SeatPermissionController;
 use App\Http\Controllers\Landlord\SuperAdminController;
 use App\Http\Controllers\Landlord\TenantController;
 use App\Http\Controllers\Landlord\TopupController;
@@ -34,6 +35,8 @@ Route::prefix('beheer')
             Route::post('logout', [AuthController::class, 'logout'])->name('landlord.logout');
             Route::get('/', [TenantController::class, 'index'])->name('landlord.index');
             Route::get('catalogus', [CatalogueController::class, 'catalogue'])->name('landlord.catalogue');
+            Route::get('rechten', [SeatPermissionController::class, 'index'])->name('landlord.seat-permissions');
+            Route::put('rechten/{rule}', [SeatPermissionController::class, 'update'])->name('landlord.seat-permission.update');
             Route::get('resellers', [ResellerController::class, 'resellers'])->name('landlord.resellers');
             Route::post('resellers', [ResellerController::class, 'storeReseller'])->name('landlord.reseller.store');
             Route::post('coupons', [ResellerController::class, 'storeCoupon'])->name('landlord.coupon.store');

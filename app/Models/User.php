@@ -6,10 +6,12 @@ use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\NameListChange;
 use App\Domain\Signals\Users\UserPlanGroupsChanged;
 use App\Domain\Signals\Users\UserRolesChanged;
+use App\Models\Central\SeatPermissionRule;
 use App\Models\Scopes\HidesSuperAdmins;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
 use App\Support\AddressFormatter;
+use App\Support\SeatPermissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -232,22 +234,38 @@ class User extends Authenticatable
      */
     public function permissionNames(): array
     {
-        return $this->permission_names ??= array_values(array_unique(
+        return $this->permission_names ??= $this->allowedBySeat(array_values(array_unique(
             $this->roles()->with('permissions:id,name')->get()
                 ->flatMap(fn ($role) => $role->permissions->pluck('name'))
                 ->all()
-        ));
+        )));
+    }
+
+    /**
+     * A field seat costs less than an office seat, so it carries less: what the
+     * landlord does not allow its seat type is left out, whatever the roles
+     * say. Our own super admin occupies no seat and is not limited.
+     *
+     * @param  array<int, string>  $names
+     * @return array<int, string>
+     */
+    private function allowedBySeat(array $names): array
+    {
+        return $this->isSuperAdmin() ? $names : app(SeatPermissions::class)->filter($this->seat_type, $names);
     }
 
     /**
      * Whether the user has the admin role.
      *
      * The super admin counts: by definition they may do everything an admin
-     * may, and more.
+     * may, and more. The admin role counts only on a seat that may carry it.
      */
     public function isAdmin(): bool
     {
-        return $this->is_admin ??= $this->roles()->whereIn('name', ['admin', Role::SUPERADMIN])->exists();
+        return $this->is_admin ??= $this->isSuperAdmin() || (
+            $this->roles()->where('name', 'admin')->exists()
+            && app(SeatPermissions::class)->allows($this->seat_type, SeatPermissionRule::ADMIN)
+        );
     }
 
     /**
@@ -460,12 +478,37 @@ class User extends Authenticatable
 
     public function scopeCanLeadProjects($query)
     {
-        return $query->whereHas('roles', function ($role_query) {
-            $role_query->where('name', 'admin')
-                ->orWhereHas('permissions', function ($permission_query) {
-                    $permission_query->where('name', 'projects.lead');
-                });
-        });
+        return $query->holdingEveryPermission(['projects.lead']);
+    }
+
+    /**
+     * Who hasEveryPermission() would let through, asked in one query: the admin
+     * role on a seat that may carry it, or every one of the permissions through
+     * the roles on a seat that may carry them all.
+     *
+     * @param  array<int, string>  $names
+     */
+    public function scopeHoldingEveryPermission(Builder $query, array $names): Builder
+    {
+        return $query->where(fn (Builder $holders) => $holders
+            ->where(fn (Builder $admins) => $admins
+                ->whereHas('roles', fn (Builder $roles) => $roles->where('name', 'admin'))
+                ->onSeatCarrying([SeatPermissionRule::ADMIN]))
+            ->orWhere(function (Builder $holder) use ($names) {
+                foreach ($names as $name) {
+                    $holder->whereHas('roles.permissions', fn (Builder $permissions) => $permissions->where('name', $name));
+                }
+
+                $holder->onSeatCarrying($names);
+            }));
+    }
+
+    /** @param  array<int, string>  $names */
+    public function scopeOnSeatCarrying(Builder $query, array $names): Builder
+    {
+        return $query->where(fn (Builder $seat) => $seat
+            ->whereNull('seat_type')
+            ->orWhereNotIn('seat_type', app(SeatPermissions::class)->refusing($names)));
     }
 
     /**

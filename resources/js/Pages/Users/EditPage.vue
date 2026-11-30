@@ -76,6 +76,9 @@
                         <ComboBox v-model="form.role_ids" :options="allRoles" multiple />
                         <div v-if="form.errors.role_ids" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.role_ids }}
                         </div>
+                        <p v-if="refusedBySeat.length" class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                            Op een {{ seatPlace(form.seat_type) }} vervalt uit deze rollen: {{ refusedBySeat.join(', ') }}.
+                        </p>
                     </div>
                     <div v-if="isAdmin">
                         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
@@ -154,7 +157,7 @@
 </template>
 <script setup>
 import { computed, ref } from 'vue'
-import { initials, hasPermission } from '@/Utilities/Utilities'
+import { initials, hasPermission, seatPlace } from '@/Utilities/Utilities'
 import { useForm, Link, usePage } from '@inertiajs/vue3'
 import TextInput from '@/Components/UI/TextInput.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
@@ -217,6 +220,23 @@ const seatOptions = computed(() => ['field', 'office'].map((value) => {
         full: seat ? seat.used - own >= seat.limit : false,
     }
 }))
+
+/**
+ * Een buitendienstplaats is goedkoper en draagt daarom minder rechten; welke
+ * dat zijn bepaalt MajorLabel. Hier staat wat de gekozen rollen op de gekozen
+ * plaats niet meegeven, zodat dat niet pas in het gebruik blijkt.
+ */
+const refusedBySeat = computed(() => {
+    if (!form.seat_type) {
+        return []
+    }
+
+    const labels = props.allRoles
+        .filter((role) => form.role_ids.includes(role.id))
+        .flatMap((role) => role.refused?.[form.seat_type] ?? [])
+
+    return [...new Set(labels)].sort((a, b) => a.localeCompare(b))
+})
 
 const canSubmit = computed(() => form.name && form.email && (!isEdit.value ? form.password.length >= 8 : true))
 
