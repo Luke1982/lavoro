@@ -1,7 +1,7 @@
 {
     "tour": "planner",
     "chapter": "afspraak",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "afspraak.mp3",
     "gap": 1,
@@ -49,22 +49,28 @@
             "end": 40.841
         },
         {
+            "text": "Een taak op een werkbon kan bij een planrol horen. Zo'n taak ziet de monteur alleen als je hier die rol kiest. Kies je geen rol, dan ziet de monteur die taak niet. Taken zonder rol ziet iedereen.",
+            "hash": "26329f720be418622184eaa55caf4b45a67c2c9e",
+            "start": 41.841,
+            "end": 53.082
+        },
+        {
             "text": "Weet je het nog niet zeker? Vink dan \"voorlopig\" aan. Je ziet het in de planner aan een lichtere afspraak met een waarschuwing erbij. Maar let op: verder telt hij gewoon mee. De monteur staat ingepland, de werkbon gaat naar ingepland en de afspraak komt in de Google Agenda. Alleen krijgt de monteur er geen herinnering voor. Stuur de klant dus pas een bevestiging als het zeker is, en zet hem dan met de rechtermuisknop op definitief.",
             "hash": "c49942cb170ab82c37c015ce1db501acc516ba88",
-            "start": 41.841,
-            "end": 65.837
+            "start": 54.082,
+            "end": 78.078
         },
         {
             "text": "Een afspraak die er al staat, sleep je naar een andere tijd of een andere monteur. Trek je aan de zijkant, dan maak je hem langer of korter.",
             "hash": "fdb587e689297606b8ddaaac388eb72b3e352460",
-            "start": 66.837,
-            "end": 74.853
+            "start": 79.078,
+            "end": 87.094
         },
         {
             "text": "Met de rechtermuisknop stuur je de klant een afspraakbevestiging. In hetzelfde menu wijzig je ook snel het soort, of de monteurs.",
             "hash": "6f10f0a4dffd97c93d9edd7b4a41ecc9cd80dc3a",
-            "start": 75.853,
-            "end": 83.158
+            "start": 88.094,
+            "end": 95.399
         }
     ]
 }
