@@ -1,5 +1,7 @@
 @extends('emails.layouts.frame')
 
+@section('legacy', 'emails.legacy.access_link')
+
 @section('title', $button_label)
 
 @section('content')

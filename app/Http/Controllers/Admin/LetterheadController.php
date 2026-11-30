@@ -29,10 +29,12 @@ class LetterheadController extends Controller
             'kind' => $kind->value,
             'kinds' => collect(LetterheadKind::cases())->map(fn (LetterheadKind $case) => ['value' => $case->value, 'label' => $case->label()]),
             'width' => $kind->width(),
+            'paper' => $kind->page(),
+            'designed' => Letterhead::designed($kind) !== null,
             'layout' => $layout,
             'images' => Letterhead::images($layout)->values()->map(fn (LetterheadImage $image) => $this->describeImage($image)),
             'placeholders' => Letterhead::placeholders($kind),
-            'values' => [...Letterhead::values($company), ...$this->documentValues($kind)],
+            'values' => Letterhead::values($company, $this->documentValues($kind)),
             'logoUrl' => $company?->logoFile() ? route('files.companyLogo', $company) : null,
         ]);
     }

@@ -7,7 +7,8 @@
     </template>
 
     <div v-else-if="block.type === 'table'" class="relative">
-        <table class="w-full table-fixed border-collapse" :style="{ textAlign: block.align ?? 'left' }">
+        <table class="w-full table-fixed border-collapse"
+            :style="{ textAlign: block.align ?? 'left', fontSize: block.font_size ? block.font_size + 'px' : undefined }">
             <colgroup>
                 <col v-for="(width, index) in block.widths" :key="index" :style="{ width: width + '%' }">
             </colgroup>
@@ -95,7 +96,12 @@ function resizeHeight(event) {
     followPointer(event, (dx, dy) => editor.update(props.block, { height: clamp(start + dy, LIMITS.height) }))
 }
 
-const textStyle = computed(() => props.block.font_size ? { fontSize: props.block.font_size + 'px' } : {})
+/** The text's own size, colour and spacing, as the mail and the PDF draw them. */
+const textStyle = computed(() => ({
+    fontSize: props.block.font_size ? props.block.font_size + 'px' : undefined,
+    color: props.block.color ?? undefined,
+    letterSpacing: props.block.letter_spacing ? props.block.letter_spacing + 'px' : undefined,
+}))
 
 const isActive = (row, column) => editor.activeCell?.tableId === props.block.id
     && editor.activeCell.row === row && editor.activeCell.column === column

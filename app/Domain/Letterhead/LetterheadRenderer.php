@@ -51,11 +51,12 @@ final class LetterheadRenderer
      * @param  array<string, mixed>  $layout
      * @param  Closure(string $file, string $url): string  $source  where a picture is taken from
      * @param  array<string, ?string>  $document  what the document the letterhead frames fills in about itself
+     * @param  string  $typeface  the font and line height of the text, as CSS; a PDF takes the document's own
      */
-    private function __construct(private array $layout, private Closure $source, array $document = [])
+    private function __construct(private array $layout, private Closure $source, array $document = [], private string $typeface = '')
     {
         $this->company = Company::main();
-        $this->values = [...Letterhead::values($this->company), ...$document];
+        $this->values = Letterhead::values($this->company, $document);
         $this->images = Letterhead::images($layout);
     }
 
@@ -65,7 +66,11 @@ final class LetterheadRenderer
      */
     public static function forMail(array $layout, ?Message $message): self
     {
-        return new self($layout, fn (string $file, string $url) => $message ? $message->embed($file) : $url);
+        return new self(
+            $layout,
+            fn (string $file, string $url) => $message ? $message->embed($file) : $url,
+            typeface: 'font-family:Arial,Helvetica,sans-serif; line-height:1.5;',
+        );
     }
 
     /**
@@ -98,8 +103,7 @@ final class LetterheadRenderer
             return '';
         }
 
-        $text = 'font-family:Arial,Helvetica,sans-serif; line-height:1.5; color:' . e($root['color']) . ';'
-            . ' font-size:' . (int) $root['font_size'] . 'px;';
+        $text = $this->typeface . ' color:' . e($root['color']) . '; font-size:' . (float) $root['font_size'] . 'px;';
 
         return $this->table('<tr><td style="' . self::CELL . ' ' . $text . '">' . $this->node($root, stretch: true) . '</td></tr>');
     }
@@ -223,8 +227,7 @@ final class LetterheadRenderer
     private function block(array $block): string
     {
         return match ($block['type']) {
-            'text' => '<div class="letterhead-text" style="font-size:' . (empty($block['font_size']) ? 'inherit' : (int) $block['font_size'] . 'px')
-                . '; line-height:inherit;">' . $this->fill($block['html'] ?? '') . '</div>',
+            'text' => '<div class="letterhead-text" style="' . $this->lettering($block) . ' line-height:inherit;">' . $this->fill($block['html'] ?? '') . '</div>',
             'table' => $this->grid($block),
             'logo' => $this->logo((int) $block['width']),
             'image' => $this->image($block),
@@ -263,7 +266,20 @@ final class LetterheadRenderer
             ->implode('');
 
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"'
-            . ' style="width:100%; border-collapse:collapse; border:0;">' . $rows . '</table>';
+            . ' style="width:100%; border-collapse:collapse; border:0; ' . $this->lettering($table) . '">' . $rows . '</table>';
+    }
+
+    /**
+     * A text's or a table's own size, colour and spacing between the letters;
+     * what it leaves out it takes from around it.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function lettering(array $block): string
+    {
+        return 'font-size:' . (empty($block['font_size']) ? 'inherit' : (float) $block['font_size'] . 'px') . ';'
+            . (empty($block['color']) ? '' : ' color:' . e($block['color']) . ';')
+            . (empty($block['letter_spacing']) ? '' : ' letter-spacing:' . (float) $block['letter_spacing'] . 'px;');
     }
 
     /** @param  array<string, mixed>  $row */

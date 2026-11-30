@@ -59,7 +59,7 @@
                     @input="event => editor.update(node, { color: event.target.value })">
                 <select :value="node.font_size" :class="INPUT" aria-label="Tekstgrootte"
                     @change="event => editor.update(node, { font_size: Number(event.target.value) })">
-                    <option v-for="size in FONT_SIZES" :key="size" :value="size">{{ size }} px</option>
+                    <option v-for="size in FONT_SIZES" :key="size" :value="size">{{ px(size) }}</option>
                 </select>
             </div>
         </div>
@@ -67,14 +67,22 @@
         <div v-if="hasContentSettings" :class="SECTION">
             <h3 :class="HEADING">Inhoud</h3>
 
-            <label v-if="node.type === 'text'" :class="LABEL">
+            <label v-if="node.type === 'text' || node.type === 'table'" :class="LABEL">
                 Tekstgrootte
                 <select :value="node.font_size ?? ''" :class="INPUT"
                     @change="event => editor.update(node, { font_size: event.target.value === '' ? null : Number(event.target.value) })">
                     <option value="">Zoals de {{ SECTIONS[section].toLowerCase() }}</option>
-                    <option v-for="size in TEXT_SIZES" :key="size" :value="size">{{ size }} px</option>
+                    <option v-for="size in TEXT_SIZES" :key="size" :value="size">{{ px(size) }}</option>
                 </select>
             </label>
+            <template v-if="node.type === 'text'">
+                <ColorChoice label="Eigen tekstkleur" :value="node.color" fallback="#555555" @update="color => editor.update(node, { color })" />
+                <label :class="LABEL">
+                    <span class="flex justify-between">Ruimte tussen de letters <span class="text-gray-400">{{ px(node.letter_spacing ?? 0) }}</span></span>
+                    <input type="range" min="0" max="10" step="0.5" :value="node.letter_spacing ?? 0" class="w-full accent-lavoro-blue"
+                        @input="event => editor.update(node, { letter_spacing: Number(event.target.value) || null })">
+                </label>
+            </template>
 
             <template v-if="node.type === 'table'">
                 <NumberStepper label="Rijen" :value="node.rows.length" :can-less="canRemoveTableRow(node)"
@@ -193,8 +201,11 @@ const props = defineProps({
 
 const editor = useLetterheadEditor()
 
-const FONT_SIZES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20]
-const TEXT_SIZES = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32]
+const FONT_SIZES = [8, 8.5, 9, 9.5, 10, 10.5, 11, 12, 13, 14, 15, 16, 18, 20]
+const TEXT_SIZES = [8, 8.5, 9, 9.5, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32]
+
+/** Pixels the Dutch way: 9,5 px. */
+const px = value => String(value).replace('.', ',') + ' px'
 const DIRECTIONS = [{ value: 'row', label: 'Naast elkaar', icon: Columns3 }, { value: 'column', label: 'Onder elkaar', icon: Rows3 }]
 const ICONS = { text: Type, logo: Building2, image: Image, divider: Minus, spacer: MoveVertical, table: Table, row: Columns3, column: Rows3 }
 const SECTION = 'space-y-2.5 border-t border-gray-100 pt-3 dark:border-slate-800'

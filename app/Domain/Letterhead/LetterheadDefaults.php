@@ -28,6 +28,7 @@ final class LetterheadDefaults
             LetterheadKind::email => $defaults->email(),
             LetterheadKind::serviceorder => $defaults->serviceOrder(),
             LetterheadKind::servicejob => $defaults->serviceJob(),
+            LetterheadKind::quote => $defaults->quote(),
         };
     }
 
@@ -49,15 +50,18 @@ final class LetterheadDefaults
 
         return [
             'header' => $this->root('#333333', 12, [
-                $this->row([
+                [...$this->row([
                     [...$this->logo(196, 'left'), 'basis' => 35],
-                    $this->text('<p><strong>WERKBON ' . $this->tokens('service_order_id') . '</strong></p>', 'center', font_size: 20),
-                    [...$this->table([50, 50], [
-                        $this->tableRow(['Status:', $this->tokens('service_order_status')], hide_empty: true),
-                        $this->tableRow(['Project:', $this->tokens('project')], hide_empty: true),
-                        $this->tableRow(['Externe referentie:', $this->tokens('external_reference')], hide_empty: true),
-                    ], lines: false, align: 'right'), 'basis' => 35],
-                ]),
+                    [...$this->group('column', [
+                        [...$this->text('<p><strong>WERKBON</strong></p>', 'center', 20), 'letter_spacing' => 4],
+                        [...$this->text('<p><strong>' . $this->tokens('service_order_id') . '</strong></p>', 'center', 20, '#777777'), 'letter_spacing' => 4],
+                    ], gap: 0)],
+                    [...$this->table([100], [
+                        $this->tableRow(['Status: ' . $this->tokens('service_order_status')], hide_empty: true),
+                        $this->tableRow(['Project: ' . $this->tokens('project')], hide_empty: true),
+                        $this->tableRow(['Externe referentie: ' . $this->tokens('external_reference')], hide_empty: true),
+                    ], lines: false, align: 'right'), 'basis' => 35, 'font_size' => 11],
+                ]), 'align_items' => 'center'],
                 ['type' => 'divider', 'color' => '#dddddd', ...$this->node()],
                 $this->text('<p><strong>Ordergegevens</strong></p>', 'left', font_size: 14),
                 $this->row([
@@ -77,7 +81,7 @@ final class LetterheadDefaults
                 ]),
             ]),
             'footer' => $this->root('#666666', 10, [
-                $this->text('<p>' . $this->tokens('company_name', 'company_address', 'company_country') . ' | ' . self::TERMS . '</p>', 'center'),
+                $this->text('<p>' . $this->companyAddress() . ' | ' . self::TERMS . '</p>', 'center'),
             ]),
         ];
     }
@@ -100,18 +104,49 @@ final class LetterheadDefaults
                 ], lines: true),
             ]),
             'footer' => $this->root('#555555', 9, [
-                $this->text('<p>' . $this->tokens('company_name', 'company_address', 'company_country') . ' | ' . self::TERMS . '</p>'
-                    . '<p>Gegenereerd op ' . $this->tokens('generated_at') . ' | Asset ID ' . $this->tokens('asset_id')
-                    . ' | Keuring #' . $this->tokens('service_job_id') . '</p>', 'center'),
+                $this->text('<p>' . $this->companyAddress() . ' | Gegenereerd op ' . $this->tokens('generated_at')
+                    . ' | Asset ID ' . $this->tokens('asset_id') . ' | Keuring #' . $this->tokens('service_job_id') . '</p>', 'center'),
             ]),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function quote(): array
+    {
+        return [
+            'header' => $this->root('#333333', 10.5, [
+                $this->row([
+                    $this->logo(196, 'left'),
+                    $this->text('<p><strong>' . $this->tokens('company_name') . '</strong><br>' . $this->tokens('company_contact_lines') . '</p>', 'right', 9.5, '#555555'),
+                ]),
+                $this->row([
+                    $this->text('<p><strong>' . $this->tokens('customer_name') . '</strong><br>' . $this->tokens('customer_lines') . '</p>'),
+                    [...$this->table([45, 55], [
+                        $this->tableRow(['Offerte', $this->tokens('quote_number')]),
+                        $this->tableRow(['Versie', $this->tokens('quote_version')]),
+                        $this->tableRow(['Datum', $this->tokens('quote_date')]),
+                        $this->tableRow(['Geldig tot en met', $this->tokens('quote_valid_until')], hide_empty: true),
+                        $this->tableRow(['Locatie', $this->tokens('quote_location')], hide_empty: true),
+                    ], lines: false), 'basis' => 38],
+                ]),
+            ]),
+            'footer' => $this->root('#777777', 8.5, [
+                $this->text('<p>' . $this->tokens('company_line') . '</p>', 'center'),
+            ]),
+        ];
+    }
+
+    /** The company's name and address on one line, as the werkbon and keuring footers had it. */
+    private function companyAddress(): string
+    {
+        return $this->tokens('company_name', 'company_address_line1', 'company_address_line2', 'company_postal_city', 'company_country');
     }
 
     /**
      * @param  array<int, array<string, mixed>>  $children
      * @return array<string, mixed>
      */
-    private function root(string $color, int $font_size, array $children, int $padding = 0): array
+    private function root(string $color, float $font_size, array $children, int $padding = 0): array
     {
         return [
             ...$this->group('column', $children, gap: 8),
@@ -155,9 +190,9 @@ final class LetterheadDefaults
     }
 
     /** @return array<string, mixed> */
-    private function text(string $html, string $align = 'left', ?int $font_size = null): array
+    private function text(string $html, string $align = 'left', ?float $font_size = null, ?string $color = null): array
     {
-        return [...$this->node(), 'type' => 'text', 'align' => $align, 'font_size' => $font_size, 'html' => $html];
+        return [...$this->node(), 'type' => 'text', 'align' => $align, 'font_size' => $font_size, 'color' => $color, 'html' => $html];
     }
 
     /**

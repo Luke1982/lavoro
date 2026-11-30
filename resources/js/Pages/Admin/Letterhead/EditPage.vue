@@ -18,6 +18,9 @@
             </div>
         </header>
 
+        <PageNotice v-if="!designed" :icon="Info" title="Nog niet ontworpen"
+            :text="`Tot je opslaat, zien ${COPY[kind].who} eruit zoals altijd. Dit is een startpunt dat daar zo dicht mogelijk bij komt; met Voorbeeld zie je vooraf hoe het wordt.`" />
+
         <div class="flex flex-col gap-6 xl:flex-row xl:items-start">
             <div class="min-w-0 flex-1 overflow-x-auto rounded-xl bg-gray-100 py-8 ring-1 ring-gray-200 dark:bg-slate-800 dark:ring-slate-700"
                 :class="isPdf ? 'px-4' : 'px-16'"
@@ -74,9 +77,10 @@
 import { computed, onBeforeUnmount, reactive, ref, toRaw } from 'vue'
 import axios from 'axios'
 import { router, useForm, usePage } from '@inertiajs/vue3'
-import { Building2, Columns3, Eye, Group, Image, Minus, MoveVertical, Rows3, Table, Type } from '@lucide/vue'
+import { Building2, Columns3, Eye, Group, Image, Info, Minus, MoveVertical, Rows3, Table, Type } from '@lucide/vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
+import PageNotice from '@/Components/UI/PageNotice.vue'
 import LayoutNode from '@/Components/Letterhead/LayoutNode.vue'
 import NodeInspector from '@/Components/Letterhead/NodeInspector.vue'
 import { HINT, PANEL, SECONDARY } from '@/Components/Letterhead/styles'
@@ -87,6 +91,10 @@ const props = defineProps({
     kind: { type: String, required: true },
     kinds: { type: Array, required: true },
     width: { type: Number, required: true },
+    /** The PDF's page: margins in mm (top, right, bottom, left); null for mails. */
+    paper: { type: Object, default: null },
+    /** Whether a letterhead of this kind was ever saved; until then the documents look as they always did. */
+    designed: { type: Boolean, required: true },
     layout: { type: Object, required: true },
     images: { type: Array, required: true },
     placeholders: { type: Array, required: true },
@@ -98,19 +106,28 @@ const COPY = {
     email: {
         intro: 'De kop en de voet van elke e-mail aan een klant: afspraakbevestigingen, werkbonnen, keuringen en offertes.',
         body: 'Hier komt de tekst van de e-mail zelf',
+        who: 'de e-mails',
     },
     serviceorder: {
         intro: 'De kop bovenaan en de voet onderaan elke pagina van de werkbon als PDF, met de gegevens van de werkbon als plaatshouders.',
         body: 'Hier komen de uitvoerders, het werk, de materialen en de foto’s',
+        who: 'de werkbonnen',
+    },
+    quote: {
+        intro: 'De kop bovenaan en de voet onderaan elke pagina van de offerte als PDF, met de gegevens van de offerte als plaatshouders.',
+        body: 'Hier komen de titel, de regels, de prijzen en de afspraken',
+        who: 'de offertes',
     },
     servicejob: {
         intro: 'De kop bovenaan en de voet onderaan elke pagina van de keuring als PDF, met de gegevens van de keuring als plaatshouders.',
         body: 'Hier komen de keurpunten en de uitkomst',
+        who: 'de keuringen',
     },
 }
 
-/** A4 at 96 dots per inch with the margins the PDF has, so what fits here fits on paper. */
-const A4 = { width: 794, top: 60, side: 68, bottom: 106 }
+/** A4 at 96 dots per inch, with the margins this PDF has, so what fits here fits on paper. */
+const A4_WIDTH_MM = 210
+const PIXELS_PER_MM = 96 / 25.4
 
 const PALETTE = {
     Blokken: [
@@ -140,9 +157,11 @@ const editor = provideLetterheadEditor(form.layout, {
 })
 
 const isPdf = computed(() => props.kind !== 'email')
-const sheetStyle = computed(() => isPdf.value
-    ? { width: A4.width + 'px', padding: `${A4.top}px ${A4.side}px ${A4.bottom}px` }
-    : { width: props.width + 'px' })
+const sheetStyle = computed(() => {
+    if (!isPdf.value) return { width: props.width + 'px' }
+    const [top, right, bottom, left] = props.paper.margins.map(mm => Math.round(mm * PIXELS_PER_MM) + 'px')
+    return { width: Math.round(A4_WIDTH_MM * PIXELS_PER_MM) + 'px', padding: `${top} ${right} ${bottom} ${left}` }
+})
 
 const selected = computed(() => editor.selectedId && locate(form.layout, editor.selectedId))
 

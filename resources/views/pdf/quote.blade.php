@@ -3,7 +3,6 @@
     use App\Support\Quantity;
 
     $quote = $document['quote'];
-    $seller = $document['seller'] ?? [];
     $layout = $document['layout'];
     $totals = $document['totals'];
     $incl = $layout['incl_vat'];
@@ -20,14 +19,6 @@
     ]);
     $hasProvisional = $lines->contains(fn ($line) => $line['is_provisional'] ?? false);
     $choiceStarts = $lines->filter(fn ($line) => $line['choice_group'] ?? null)->unique('choice_group')->pluck('id')->all();
-    $registration = collect([
-        'KvK' => $seller['coc_number'] ?? null,
-        'Btw' => $seller['vat_number'] ?? null,
-        'IBAN' => $seller['iban'] ?? null,
-    ])
-        ->filter()
-        ->map(fn ($value, $label) => $label . ' ' . $value)
-        ->all();
     $cells = function (array $line) use ($columns, $price) {
         return collect(array_keys($columns))->map(fn ($column) => match ($column) {
             'quantity' => Quantity::human($line['quantity']) . ' ' . ($line['unit'] ?? ''),
@@ -38,14 +29,11 @@
         })->all();
     };
 @endphp
-<!doctype html>
-<html lang="nl">
+@extends('pdf.layouts.letterhead')
 
-<head>
-    <meta charset="utf-8">
-    <title>Offerte {{ $quote['number'] }}</title>
-    <style>
-        @page { margin: 16mm 18mm 24mm 18mm; }
+@section('title')Offerte {{ $quote['number'] }}@endsection
+
+@section('styles')
         body { font-family: DejaVu Sans, sans-serif; color: #333; font-size: 10.5px; line-height: 1.45; }
         h1 { font-size: 18px; margin: 18px 0 6px; color: #111; }
         h2 { font-size: 12.5px; margin: 18px 0 6px; color: #111; }
@@ -87,67 +75,9 @@
         .signature { max-width: 70mm; max-height: 30mm; }
         .rich-text ul, .rich-text ol { margin: 0 0 6px 16px; padding: 0; }
         .form-line { border-bottom: 1px dotted #999; padding: 8px 0 2px; }
-        .footer { position: fixed; left: 0; right: 0; bottom: -16mm; font-size: 8.5px; color: #777; text-align: center; }
-    </style>
-</head>
+@endsection
 
-<body>
-    <div class="footer">
-        {{ implode(' · ', array_filter([$seller['name'] ?? null, ...$registration])) }}
-    </div>
-
-    <table width="100%" class="header">
-        <tr>
-            <td>
-                @if ($logo['data'] ?? null)
-                    <img src="{{ $logo['data'] }}" alt="Logo" style="{{ $logo['style'] }}" />
-                @else
-                    <strong style="font-size: 15px;">{{ $seller['name'] ?? '' }}</strong>
-                @endif
-            </td>
-            <td class="seller">
-                <strong>{{ $seller['name'] ?? '' }}</strong><br>
-                @foreach (array_filter([
-                    $seller['address_line1'] ?? null,
-                    $seller['address_line2'] ?? null,
-                    trim(($seller['postal_code'] ?? '') . ' ' . ($seller['city'] ?? '')),
-                    $seller['phone'] ?? null,
-                    $seller['email'] ?? null,
-                    $seller['website'] ?? null,
-                ]) as $row)
-                    {{ $row }}<br>
-                @endforeach
-            </td>
-        </tr>
-    </table>
-
-    <table width="100%" class="addressee" style="margin-top: 14px;">
-        <tr>
-            <td>
-                <strong>{{ $quote['customer'] }}</strong><br>
-                @if ($quote['contact'])
-                    t.a.v. {{ $quote['contact'] }}<br>
-                @endif
-                @foreach ($quote['address'] ?? [] as $row)
-                    {{ $row }}<br>
-                @endforeach
-            </td>
-            <td class="right">
-                <table class="meta" style="margin-left: auto;">
-                    <tr><td class="label">Offerte</td><td>{{ $quote['number'] }}</td></tr>
-                    <tr><td class="label">Versie</td><td>{{ $quote['version'] }}</td></tr>
-                    <tr><td class="label">Datum</td><td>{{ \Illuminate\Support\Carbon::parse($quote['quote_date'])->format('d-m-Y') }}</td></tr>
-                    @if ($quote['valid_until'])
-                        <tr><td class="label">Geldig tot en met</td><td>{{ \Illuminate\Support\Carbon::parse($quote['valid_until'])->format('d-m-Y') }}</td></tr>
-                    @endif
-                    @if ($quote['location'] ?? null)
-                        <tr><td class="label">Locatie</td><td>{{ $quote['location'] }}</td></tr>
-                    @endif
-                </table>
-            </td>
-        </tr>
-    </table>
-
+@section('content')
     <h1>{{ $quote['title'] }}</h1>
 
     @if ($quote['intro_text'])
@@ -338,6 +268,4 @@
         @endforeach
         </div>
     @endif
-</body>
-
-</html>
+@endsection

@@ -37,13 +37,13 @@ const tableCell = () => ({ id: newId(), html: '', background: null })
 const tableRow = columns => ({ id: newId(), background: null, hide_empty: false, cells: Array.from({ length: columns }, tableCell) })
 
 const NEW = {
-    text: () => ({ type: 'text', align: 'left', font_size: null, html: '<p>Nieuwe tekst</p>' }),
+    text: () => ({ type: 'text', align: 'left', font_size: null, color: null, letter_spacing: null, html: '<p>Nieuwe tekst</p>' }),
     logo: () => ({ type: 'logo', align: 'left', width: 160 }),
     image: () => ({ type: 'image', align: 'left', width: 120, image_id: null, alt: '', link: '' }),
     divider: () => ({ type: 'divider', color: '#e5e7eb' }),
     spacer: () => ({ type: 'spacer', height: 16 }),
     table: () => ({
-        type: 'table', align: 'left', lines: true, line_color: '#b9c2cc', cell_padding: 4,
+        type: 'table', align: 'left', font_size: null, lines: true, line_color: '#b9c2cc', cell_padding: 4,
         widths: [50, 50], rows: [tableRow(2), tableRow(2)],
     }),
     group: () => ({ ...group('column', { background: '#f3f4f6', gap: 8 }), padding: even(12) }),

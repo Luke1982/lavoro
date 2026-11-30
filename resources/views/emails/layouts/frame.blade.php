@@ -2,12 +2,23 @@
     Every mail to a customer: the letterhead for mails around what the mail
     itself says. $letterhead is only passed by the preview of a letterhead that
     is not saved yet; $message only exists while actually sending.
+
+    Until a letterhead for mails is saved, each mail goes out in the frame it
+    had before mails could be designed, the one it names as 'legacy', so an
+    update changes nothing in anybody's inbox. A mail without one of its own
+    gets the letterhead's starting point.
 --}}
 @php
-    $frame = \App\Domain\Letterhead\LetterheadRenderer::forMail(
-        $letterhead ?? \App\Domain\Letterhead\Letterhead::current(\App\Domain\Letterhead\LetterheadKind::email),
-        $message ?? null,
-    );
+    $kind = \App\Domain\Letterhead\LetterheadKind::email;
+    $legacy = \Illuminate\Support\Facades\View::hasSection('legacy');
+    $design = $letterhead ?? \App\Domain\Letterhead\Letterhead::designed($kind)
+        ?? ($legacy ? null : \App\Domain\Letterhead\Letterhead::default($kind));
+@endphp
+@if (!$design)
+    @include(\Illuminate\Support\Facades\View::yieldContent('legacy'))
+@else
+@php
+    $frame = \App\Domain\Letterhead\LetterheadRenderer::forMail($design, $message ?? null);
 @endphp
 <!DOCTYPE html>
 <html lang="nl">
@@ -54,3 +65,4 @@
 </body>
 
 </html>
+@endif

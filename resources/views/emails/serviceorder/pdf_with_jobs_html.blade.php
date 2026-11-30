@@ -1,5 +1,7 @@
 @extends('emails.layouts.frame')
 
+@section('legacy', 'emails.legacy.document')
+
 @section('title', 'Werkbon #' . $serviceOrder->id . ' + keuringen')
 
 @section('content')
@@ -8,7 +10,7 @@
     <p>In de bijlage vindt u de PDF van de uitgevoerde werkzaamheden (werkbon) <strong>én</strong> alle
         bijbehorende keuringen ({{ $serviceOrder->servicejobs->count() }} stuks) als afzonderlijke
         PDF-bestanden.</p>
-    <p>
+    <p class="meta">
         <span class="label">Datum opdracht:</span> {{ optional($serviceOrder->order_date)->format('d-m-Y') }}<br>
         <span class="label">Klant:</span> {{ $serviceOrder->customer->name }}
     </p>

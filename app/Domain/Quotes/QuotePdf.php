@@ -2,18 +2,19 @@
 
 namespace App\Domain\Quotes;
 
+use App\Domain\Letterhead\Documents\QuoteSheet;
 use App\Models\Company;
 use App\Models\Image;
 use App\Models\Quote;
+use App\Support\PdfDocument;
 use App\Support\PdfImage;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**
  * A quote on paper, made from what the customer receives (QuoteForCustomer):
  * the one attached to the mail, the one downloaded from the customer's page,
- * and the signed copy kept once they said yes. The logo is the company's
- * current one; everything else comes from the snapshot. Only the letters used
- * are embedded, so it stays light enough to mail.
+ * and the signed copy kept once they said yes, on the quote's letterhead. The
+ * logo is the company's current one; everything else comes from the snapshot.
  */
 final class QuotePdf
 {
@@ -23,15 +24,11 @@ final class QuotePdf
      */
     public static function render(array $document, ?array $signed = null): string
     {
-        $pdf = Pdf::loadView('pdf.quote', [
+        return PdfDocument::make('pdf.quote', [
             'document' => $document,
-            'logo' => Company::pdfLogo(),
             'images' => $document['layout']['images'] ? self::images($document) : [],
             'signed' => $signed,
-        ])->setPaper('a4');
-        $pdf->getDomPDF()->getOptions()->set(['defaultFont' => 'Helvetica', 'isFontSubsettingEnabled' => true]);
-
-        return $pdf->output();
+        ], new QuoteSheet($document))->output();
     }
 
     /** General terms written as a text, on paper under the company's logo, to hand over with a quote. */

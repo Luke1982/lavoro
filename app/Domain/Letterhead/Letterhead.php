@@ -62,13 +62,18 @@ final class Letterhead
     private const COMPANY_PLACEHOLDERS = [
         'company_name' => 'Bedrijfsnaam',
         'company_address' => 'Adres',
+        'company_address_line1' => 'Adresregel',
+        'company_address_line2' => 'Tweede adresregel',
+        'company_postal_city' => 'Postcode en plaats',
+        'company_country' => 'Land',
         'company_phone' => 'Telefoon',
         'company_email' => 'E-mailadres',
         'company_website' => 'Website',
+        'company_contact_lines' => 'Adres en contact onder elkaar',
         'company_coc_number' => 'KvK-nummer',
         'company_vat_number' => 'Btw-nummer',
         'company_iban' => 'IBAN',
-        'company_country' => 'Land',
+        'company_line' => 'Bedrijfsnaam, KvK, btw en IBAN op één regel',
         'current_year' => 'Huidig jaar',
     ];
 
@@ -104,7 +109,7 @@ final class Letterhead
                 $root . '.id' => ['required', 'string', 'max:40'],
                 $root . '.type' => ['required', Rule::in([self::GROUP])],
                 $root . '.color' => ['required', self::colour()],
-                $root . '.font_size' => ['required', 'integer', 'between:8,20'],
+                $root . '.font_size' => ['required', 'numeric', 'multiple_of:0.5', 'between:8,20'],
                 ...self::groupRules($root, null),
                 ...self::boxRules($root),
             ];
@@ -132,12 +137,23 @@ final class Letterhead
         ]);
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<string, mixed> what is saved, or else the starting point to design from */
     public static function current(LetterheadKind $kind): array
+    {
+        return self::designed($kind) ?? self::default($kind);
+    }
+
+    /**
+     * The letterhead as a beheerder saved it; null as long as nobody did, and
+     * the documents keep looking as they did before.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function designed(LetterheadKind $kind): ?array
     {
         $stored = json_decode((string) GeneralSetting::get($kind->setting()), true);
 
-        return is_array($stored) ? $stored : self::default($kind);
+        return is_array($stored) ? $stored : null;
     }
 
     /**
@@ -187,23 +203,60 @@ final class Letterhead
         return Placeholders::offered([...self::COMPANY_PLACEHOLDERS, ...($document ? $document::placeholders() : [])]);
     }
 
-    /** @return array<string, ?string> */
-    public static function values(?Company $company): array
+    /**
+     * The company's placeholders, and those of the document the letterhead
+     * frames, which win: a quote fills in the company as it was when sent.
+     *
+     * @param  array<string, ?string>  $document
+     * @return array<string, ?string>
+     */
+    public static function values(?Company $company, array $document = []): array
     {
+        return [...self::companyValues($company?->details() ?? []), ...$document];
+    }
+
+    /**
+     * The company's placeholders from its details, as Company::details() gives
+     * them or as a quote kept them.
+     *
+     * @param  array<string, ?string>  $details
+     * @return array<string, ?string>
+     */
+    public static function companyValues(array $details): array
+    {
+        $postal_city = trim(($details['postal_code'] ?? '') . ' ' . ($details['city'] ?? '')) ?: null;
+
         return [
-            'company_name' => $company?->name ?? config('app.name'),
+            'company_name' => $details['name'] ?? config('app.name'),
             'company_address' => AddressFormatter::format(
-                trim($company?->address_line1 . ' ' . $company?->address_line2),
-                $company?->postal_code,
-                $company?->city,
+                trim(($details['address_line1'] ?? '') . ' ' . ($details['address_line2'] ?? '')),
+                $details['postal_code'] ?? null,
+                $details['city'] ?? null,
             ),
-            'company_phone' => $company?->phone,
-            'company_email' => $company?->email,
-            'company_website' => $company?->website,
-            'company_coc_number' => $company?->coc_number,
-            'company_vat_number' => $company?->vat_number,
-            'company_iban' => $company?->iban,
-            'company_country' => $company?->country,
+            'company_address_line1' => $details['address_line1'] ?? null,
+            'company_address_line2' => $details['address_line2'] ?? null,
+            'company_postal_city' => $postal_city,
+            'company_country' => $details['country'] ?? null,
+            'company_phone' => $details['phone'] ?? null,
+            'company_email' => $details['email'] ?? null,
+            'company_website' => $details['website'] ?? null,
+            'company_contact_lines' => implode("\n", array_filter([
+                $details['address_line1'] ?? null,
+                $details['address_line2'] ?? null,
+                $postal_city,
+                $details['phone'] ?? null,
+                $details['email'] ?? null,
+                $details['website'] ?? null,
+            ])) ?: null,
+            'company_coc_number' => $details['coc_number'] ?? null,
+            'company_vat_number' => $details['vat_number'] ?? null,
+            'company_iban' => $details['iban'] ?? null,
+            'company_line' => implode(' · ', array_filter([
+                $details['name'] ?? null,
+                ($details['coc_number'] ?? null) ? 'KvK ' . $details['coc_number'] : null,
+                ($details['vat_number'] ?? null) ? 'Btw ' . $details['vat_number'] : null,
+                ($details['iban'] ?? null) ? 'IBAN ' . $details['iban'] : null,
+            ])) ?: null,
             'current_year' => now()->format('Y'),
         ];
     }
@@ -301,7 +354,8 @@ final class Letterhead
             $path . '.link' => ['nullable', 'url:http,https', 'max:500'],
             $path . '.color' => ['nullable', self::colour()],
             $path . '.height' => ['nullable', 'required_if:' . $type . ',spacer', 'integer', 'between:4,120'],
-            $path . '.font_size' => ['nullable', 'integer', 'between:8,32'],
+            $path . '.font_size' => ['nullable', 'numeric', 'multiple_of:0.5', 'between:8,32'],
+            $path . '.letter_spacing' => ['nullable', 'numeric', 'multiple_of:0.5', 'between:0,10'],
             ...self::tableRules($path, $type),
             ...self::boxRules($path),
             ...($nests ? self::groupRules($path, $type) : []),

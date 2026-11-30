@@ -58,6 +58,7 @@ class SettingChanged extends BaseSignal
         'email_layout' => 'Briefpapier voor e-mails',
         'serviceorder_pdf_layout' => 'Briefpapier voor de werkbon',
         'servicejob_pdf_layout' => 'Briefpapier voor de keuring',
+        'quote_pdf_layout' => 'Briefpapier voor de offerte',
         'quote_payment_terms' => 'Betalingsvoorwaarden op de offerte',
         'quote_max_upfront_percent' => 'Hoogste aanbetaling op een offerte (%)',
         'quote_hourly_rate' => 'Uurtarief op de offerte',
@@ -95,6 +96,7 @@ class SettingChanged extends BaseSignal
         'email_layout' => 'standardemail.manage',
         'serviceorder_pdf_layout' => 'standardemail.manage',
         'servicejob_pdf_layout' => 'standardemail.manage',
+        'quote_pdf_layout' => 'standardemail.manage',
     ];
 
     private const YES_NO = [

@@ -20,9 +20,10 @@ export function chipPlaceholders(html) {
     return (html || '').replace(CHIP, '$1').replace(TOKEN, token => placeholderHtml(token))
 }
 
-/** The text as it will read, with the values filled in the way the server fills them. */
+/** The text as it will read, with the values filled in the way the server fills them: escaped, line breaks kept. */
 export function fillPlaceholders(html, values) {
-    return (html || '').replace(CHIP, '$1').replace(TOKEN, (token, name) => name in values ? escapeHtml(values[name]) : token)
+    return (html || '').replace(CHIP, '$1')
+        .replace(TOKEN, (token, name) => name in values ? escapeHtml(values[name]).replace(/\n/g, '<br>') : token)
 }
 
 /** The names of the placeholders a text holds, chip or token alike. */
