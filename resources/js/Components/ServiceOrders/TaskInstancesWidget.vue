@@ -123,7 +123,7 @@
                             @click="openViewModal(instance)" v-tooltip="'Ondertekend'">
                             <BadgeCheckIcon class="w-4 h-4 text-green-500" />
                         </button>
-                        <button v-if="canManageMaterials" type="button" :data-tour="instance.id < 0 ? 'task.icon.materials' : null"
+                        <button v-if="canSeeMaterials" type="button" :data-tour="instance.id < 0 ? 'task.icon.materials' : null"
                             class="relative flex-none p-1 rounded hover:bg-gray-100 dark:hover:bg-slate-700"
                             @click="openMaterialsModal(instance)" v-tooltip="'Materialen voor deze taak'">
                             <PackageIcon class="w-4 h-4 text-gray-500 dark:text-slate-400" />
@@ -476,7 +476,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { Plus as PlusIcon, Trash2 as TrashIcon, EllipsisVertical as EllipsisVerticalIcon, ClipboardListIcon, PenLine as PenLineIcon, BadgeCheck as BadgeCheckIcon, AlertTriangle as AlertTriangleIcon, Ban as BanIcon, Check as CheckIcon, Package as PackageIcon, X as XIcon, EyeOff as EyeOffIcon, ListChecks as ListChecksIcon, Play as PlayIcon } from '@lucide/vue'
-import { hasPermission, hasAnyPermission, nlDate, nlTime, taskInstanceTitle, taskInstanceDescription } from '@/Utilities/Utilities'
+import { hasPermission, nlDate, nlTime, taskInstanceTitle, taskInstanceDescription } from '@/Utilities/Utilities'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
@@ -536,17 +536,6 @@ function productLine(instance) {
         ? instance.quantity + '× ' + instance.product.brand.name + ' ' + instance.product.model
         : ''
 }
-
-const canManageMaterials = computed(() => hasAnyPermission([
-    'material.read.serviceorder',
-    'materiable.create.serviceorder',
-    'materiable.update.serviceorder',
-    'materiable.delete.serviceorder',
-    'freeformmaterial.read',
-    'freeformmaterial.create',
-    'freeformmaterial.update',
-    'freeformmaterial.delete',
-]))
 
 function materialCount(instance) {
     return (instance.materials?.length ?? 0) + (instance.freeform_materials?.length ?? 0)
@@ -1140,7 +1129,7 @@ useTour('werkbon', {
     },
     openTaskMaterials: () => {
         const instance = internalInstances.value.find((candidate) => candidate.id < 0) ?? internalInstances.value[0]
-        if (!canManageMaterials.value || !instance || materialsModalOpen.value) return null
+        if (!canSeeMaterials.value || !instance || materialsModalOpen.value) return null
         openMaterialsModal(instance)
 
         return () => { materialsModalOpen.value = false }

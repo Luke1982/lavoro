@@ -287,7 +287,7 @@
                     "skipIfMissing": true,
                     "requires": {
                         "anyPermissions": [
-                            "material.read.serviceorder",
+                            "materiable.read.serviceorder",
                             "materiable.create.serviceorder",
                             "materiable.update.serviceorder",
                             "materiable.delete.serviceorder",
@@ -313,7 +313,7 @@
                     "action": "openTaskMaterials",
                     "requires": {
                         "anyPermissions": [
-                            "material.read.serviceorder",
+                            "materiable.read.serviceorder",
                             "materiable.create.serviceorder",
                             "materiable.update.serviceorder",
                             "materiable.delete.serviceorder",

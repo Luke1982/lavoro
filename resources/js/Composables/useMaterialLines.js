@@ -12,11 +12,14 @@ export function useMaterialPermissions() {
 
     return {
         canSee: computed(() => hasAnyPermission([
-            'material.read.serviceorder',
-            'freeformmaterial.create',
-            'freeformmaterial.delete',
-            'freeformmaterial.update',
+            'materiable.read.serviceorder',
+            'materiable.create.serviceorder',
+            'materiable.update.serviceorder',
+            'materiable.delete.serviceorder',
             'freeformmaterial.read',
+            'freeformmaterial.create',
+            'freeformmaterial.update',
+            'freeformmaterial.delete',
         ])),
         canSeeFinancials: computed(() => hasPermission('serviceorder.see_financials')),
         canCreate,
