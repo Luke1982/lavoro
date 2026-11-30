@@ -13,7 +13,7 @@
     "chapters": [
         {
             "id": "lijst",
-            "version": 1,
+            "version": 2,
             "title": "De werkbonnenlijst",
             "summary": "Zoeken, filteren, wat je per werkbon ziet en wat je meteen aanpast.",
             "steps": [
@@ -79,9 +79,21 @@
                 {
                     "spot": "serviceorders.actions",
                     "skipIfMissing": true,
-                    "title": "Openen en inplannen",
-                    "text": "Met het **oogje** open je de werkbon. Staat hij in een fase om in te plannen? Dan staat er ook een knop die de planner opent, met deze werkbon erin. Met het prullenbakje verwijder je een werkbon die nog niet naar de administratie is gestuurd.",
-                    "say": "Met het oogje open je de werkbon. Moet hij nog worden ingepland? Dan brengt een knop je naar de planner."
+                    "title": "Openen en verwijderen",
+                    "text": "Met het **oogje** open je de werkbon. Met het prullenbakje verwijder je een werkbon die nog niet naar de administratie is gestuurd.",
+                    "say": "Met het oogje open je de werkbon."
+                },
+                {
+                    "spot": "serviceorders.plan",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "serviceorder.plan"
+                        ]
+                    },
+                    "title": "Inplannen",
+                    "text": "Moet een werkbon nog worden ingepland? Dan staat er een **kalendertje** bij. Dat opent de planner, met deze werkbon erin.",
+                    "say": "Moet een werkbon nog worden ingepland? Dan staat er een kalendertje bij. Dat opent de planner, met deze werkbon erin."
                 },
                 {
                     "requires": {

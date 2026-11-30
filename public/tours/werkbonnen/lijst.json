@@ -1,7 +1,7 @@
 {
     "tour": "werkbonnen",
     "chapter": "lijst",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "lijst.mp3",
     "gap": 1,
@@ -37,16 +37,22 @@
             "end": 36.401
         },
         {
-            "text": "Met het oogje open je de werkbon. Moet hij nog worden ingepland? Dan brengt een knop je naar de planner.",
-            "hash": "20229d17dbfd90fce41e2b6a4022418305890cf8",
+            "text": "Met het oogje open je de werkbon.",
+            "hash": "923ce5b5f5b0712868493573b1c8f65406963759",
             "start": 37.401,
-            "end": 43.14
+            "end": 39.287
+        },
+        {
+            "text": "Moet een werkbon nog worden ingepland? Dan staat er een kalendertje bij. Dat opent de planner, met deze werkbon erin.",
+            "hash": "9a6b6d2bffcffc212561c991b5de819ab21e1edf",
+            "start": 40.287,
+            "end": 46.915
         },
         {
             "text": "Een nieuwe werkbon maak je met \"Nieuw\" op het dashboard. Of vanaf een klant, een project of een contract.",
             "hash": "e17be61b5badd10cb106fb40d46bf66b87ff1766",
-            "start": 44.14,
-            "end": 50.115
+            "start": 47.915,
+            "end": 53.89
         }
     ]
 }

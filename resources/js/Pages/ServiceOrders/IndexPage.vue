@@ -154,7 +154,7 @@
                             <span v-if="!so.events?.length" class="text-xs text-slate-400">—</span>
                         </div>
                         <div class="col-span-2 sm:col-span-1 items-center flex justify-end gap-2" data-cell="actions">
-                            <PlanInPlannerButton :serviceorder="so" variant="circle" />
+                            <PlanInPlannerButton :serviceorder="so" variant="circle" data-tour="serviceorders.plan" />
                             <div class="border-1 border-lavoro-darkergray dark:border-slate-600 rounded-full p-2 flex">
                                 <Link :href="`/serviceorders/${so.id}`" class="text-sm text-lavoro-darkerblue">
                                     <EyeIcon class="h-5 w-5" />
