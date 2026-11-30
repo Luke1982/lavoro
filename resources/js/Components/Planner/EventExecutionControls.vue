@@ -119,10 +119,12 @@ const canRelease = computed(() => {
 })
 const releaseCopy = computed(() => isRowCancelled.value
     ? {
+        label: 'Annulering intrekken…',
         tooltip: 'Annulering intrekken zodat de tijden alsnog ingevuld kunnen worden',
         confirmation: `Weet je zeker dat je de annulering van ${rowExecution.value.name} wilt intrekken, zodat de tijden alsnog ingevuld kunnen worden?`,
     }
     : {
+        label: 'Tijden vrijgeven…',
         tooltip: 'Geregistreerde tijden vrijgeven om opnieuw in te vullen',
         confirmation: `Weet je zeker dat je de geregistreerde tijden van ${rowExecution.value.name} wilt vrijgeven, zodat deze opnieuw ingevuld kunnen worden?`,
     })
@@ -131,6 +133,19 @@ const executeOthersTarget = computed(() => {
     if (isClosedForUser(props.event, rowUserId.value)) return null
     return rowExecution.value
 })
+
+const isOwnRowOpen = computed(() => isMine.value && !isClosedForUser(props.event, rowUserId.value))
+
+/**
+ * The same actions as the buttons, for the right-click menu of the card they sit on.
+ */
+const menuItems = computed(() => [
+    isOwnRowOpen.value && { label: 'Tijden invullen…', onClick: openModal },
+    executeOthersTarget.value && { label: `Tijden invullen namens ${executeOthersTarget.value.name}…`, onClick: openModalForOther },
+    canRelease.value && { label: releaseCopy.value.label, onClick: release },
+].filter(Boolean))
+
+defineExpose({ menuItems })
 
 async function postTransition(payload) {
     if (busy.value) return

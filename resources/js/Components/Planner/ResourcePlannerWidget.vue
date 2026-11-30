@@ -466,7 +466,7 @@
                                         :stack-slot="stackFor(user.id, day.iso, ev.id)?.slot ?? 0"
                                         :stack-total="stackFor(user.id, day.iso, ev.id)?.total ?? 1"
                                         @click="handleEventClick(ev)"
-                                        @contextmenu="onEventContextMenu($event, ev)"
+                                        @contextmenu="(e, executionItems) => onEventContextMenu(e, ev, executionItems)"
                                         @pointerdown-on-event="onEventPointerDown($event, ev, user)"
                                         @pointerdown-on-resize="onResizePointerDown($event, ev, user, $event.edge)"
                                         @changed="fetchEvents()"
@@ -1704,7 +1704,7 @@ function handleEventClick(ev) {
     openEdit(ev)
 }
 
-function onEventContextMenu(e, ev) {
+function onEventContextMenu(e, ev, executionItems) {
     drag.value = { eventId: null, mode: null }
     dragGhost.value = null
     injectTypeColorStyles()
@@ -1737,6 +1737,7 @@ function onEventContextMenu(e, ev) {
             onClick: () => togglePreliminary(ev),
         })
     }
+    items.push(...executionItems.map((item, index) => ({ ...item, divided: index === executionItems.length - 1 })))
     if (hasPermission('event.create')) {
         items.push({
             label: 'Kopiëren',

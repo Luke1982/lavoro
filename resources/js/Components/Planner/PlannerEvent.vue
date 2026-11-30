@@ -6,7 +6,7 @@
             isLocked ? 'ring-1 ring-offset-1 ring-blue-300/60 dark:ring-blue-500/30' : '',
             isHighlighted ? 'ring-2 ring-offset-2 ring-lavoro-blue animate-pulse' : '',
         ]" :style="style" @pointerdown.stop="onPointerDown" @click.stop="$emit('click')"
-        @contextmenu.prevent.stop="$emit('contextmenu', $event)">
+        @contextmenu.prevent.stop="$emit('contextmenu', $event, executionControls.menuItems)">
         <VDropdown :triggers="popoverTriggers" :disabled="!isShort || isBeingDragged" :delay="{ show: 200, hide: 80 }"
             placement="top">
             <!-- Content sticks to the left visible grid edge (past the frozen sidebar) so it stays readable while scrolling horizontally. -->
@@ -92,7 +92,7 @@
                     {{ feedbackCount }}
                 </span>
             </button>
-            <EventExecutionControls :event="event" :user-id="userId" class="pointer-events-auto"
+            <EventExecutionControls ref="executionControls" :event="event" :user-id="userId" class="pointer-events-auto"
                 @changed="$emit('changed')" />
             <span v-if="userTravelTime > 0" v-tooltip="`Reistijd: ${userTravelTime} min`"
                 class="pointer-events-auto inline-flex items-center gap-0.5 rounded bg-gray-100 dark:bg-slate-700 px-1 py-px text-[9px] font-semibold leading-none text-gray-600 dark:text-slate-300">
@@ -130,7 +130,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { ClockIcon, ExclamationTriangleIcon, BuildingOfficeIcon, ArrowTopRightOnSquareIcon, MapPinIcon, ClipboardDocumentListIcon, ArrowsRightLeftIcon } from '@heroicons/vue/24/outline'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'
 import { ClockFading, TriangleAlert, CircleCheck, Banknote, MessageCircleReply, Car } from '@lucide/vue'
@@ -162,6 +162,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['click', 'contextmenu', 'pointerdown-on-event', 'pointerdown-on-resize', 'changed', 'open-feedback'])
+
+const executionControls = useTemplateRef('executionControls')
 
 const totalMin = computed(() => (props.dayEndHour - props.dayStartHour) * 60)
 const feedbackCount = computed(() => (props.event.remarks_count || 0) + (props.event.images_count || 0))
