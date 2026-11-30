@@ -69,6 +69,7 @@ class NoSilentWritesTest extends TestCase
         'app/Http/Controllers/ServiceOrderTaskInstanceMaterialController.php::store' => 'calls MateriableService::attach, which raises MaterialAttachedToOrder',
         'app/Http/Controllers/TrayController.php::clear' => 'empties a person\'s own bakje: a personal clipboard',
         'app/Http/Controllers/UserNotificationController.php::acknowledgeAll' => 'marks a person\'s own notifications read: technical table',
+        'app/Http/Controllers/UserNotificationController.php::acknowledgeSelected' => 'marks a person\'s own notifications read: technical table',
         'app/Http/Controllers/UserPlanGroupController.php::reorder' => 'only sort_order, which UserPlanGroup\'s history ignores as noise',
         'app/Jobs/DeleteOrphanedImagesJob.php::deleteOrphanedLinksOf' => 'image links whose record no longer exists: nothing is left to tell',
         'app/Jobs/PruneLocationPingsJob.php::handle' => 'prunes location pings: technical table',

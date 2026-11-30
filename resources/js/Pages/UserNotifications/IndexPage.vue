@@ -3,7 +3,7 @@
 
     <BoxComponent class="mt-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3 dark:border-slate-700">
-            <div class="flex gap-x-1">
+            <div class="flex flex-wrap items-center gap-x-1 gap-y-2">
                 <Link v-for="tab in tabs" :key="tab.id" :href="tab.href" preserve-scroll :class="[
                     'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                     tab.active
@@ -12,75 +12,97 @@
                 ]">
                     {{ tab.label }}
                 </Link>
+
+                <ListFilters v-if="types.length" :filters="typeFilter" :query="{ type: filter.type }" class="ml-2 w-56" />
             </div>
 
-            <button type="button" class="text-sm font-medium text-lavoro-blue dark:text-blue-400 hover:underline disabled:opacity-40"
-                :disabled="!unread" @click="markAll">
-                Alles markeren als gelezen
-            </button>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <SelectionControls v-if="rows.length" :selection="selection" noun="meldingen" />
+                <button v-if="!selecting" type="button"
+                    class="text-sm font-medium text-lavoro-blue dark:text-blue-400 hover:underline disabled:opacity-40"
+                    :disabled="!unreadCount" @click="acknowledgeAll">
+                    Alles markeren als gelezen
+                </button>
+            </div>
         </div>
 
-        <!--
-            Dezelfde lijst als in de uitklapper, op een donkere kaart zodat de
-            gekleurde pictogrammen hetzelfde lezen als in het menu.
-        -->
         <div class="-mx-4 mt-2 px-1 py-2 sm:-mx-2">
-            <NotificationList :items="rows" tone="page" @follow="follow" @acknowledge="toggleRead" />
+            <NotificationList :items="rows" tone="page" :selection="selection" @follow="follow"
+                @acknowledge="acknowledge" />
         </div>
 
         <PaginationComponent v-if="notifications.last_page > 1" :paginator="notifications" class="mt-4" />
     </BoxComponent>
+
+    <SelectionBar :count="selectedIds.length" noun="meldingen" @clear="selection.stop">
+        <button type="button" :disabled="!unreadSelected" @click="acknowledgeSelection"
+            class="inline-flex items-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+            <CheckCheck class="size-4" aria-hidden="true" />
+            Markeren als gelezen
+        </button>
+    </SelectionBar>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
-import axios from 'axios'
+import { computed, ref, watch } from 'vue'
+import { Link } from '@inertiajs/vue3'
+import { CheckCheck } from '@lucide/vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
+import ListFilters from '@/Components/UI/ListFilters.vue'
 import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
+import SelectionBar from '@/Components/UI/SelectionBar.vue'
+import SelectionControls from '@/Components/UI/SelectionControls.vue'
 import NotificationList from '@/Components/Notifications/NotificationList.vue'
+import { useClickSelection } from '@/Composables/useClickSelection.js'
+import { useNotifications } from '@/Composables/useNotifications.js'
 
 /**
  * Alles wat er ooit gemeld is, met dezelfde drie tabbladen als het belletje.
  * Hier zijn ze links in plaats van knoppen: een filter dat je kunt delen en waar
- * de terugknop het goede doet.
+ * de terugknop het goede doet. De soort komt daar los bij, zodat "ongelezen
+ * storingen" één klik is.
  */
 const props = defineProps({
     notifications: { type: Object, required: true },
-    unread_count: { type: Number, default: 0 },
     filter: { type: Object, default: () => ({}) },
+    types: { type: Array, default: () => [] },
 })
 
 const rows = ref([...props.notifications.data])
-const unread = ref(props.unread_count)
 
-const subtitle = computed(() => (unread.value
-    ? unread.value + ' ongelezen'
-    : 'Alles gelezen'))
+/** Het soortfilter houdt de pagina vast: dan komen er nieuwe rijen zonder nieuwe pagina. */
+watch(() => props.notifications, (notifications) => { rows.value = [...notifications.data] })
 
-const tabs = computed(() => [
-    { id: 'alles', label: 'Alles', href: '/usernotifications', active: !props.filter.unread && !props.filter.important },
-    { id: 'ongelezen', label: 'Ongelezen', href: '/usernotifications?unread=1', active: !!props.filter.unread },
-    { id: 'belangrijk', label: 'Belangrijk', href: '/usernotifications?important=1', active: !!props.filter.important },
+const { unreadCount, acknowledge, acknowledgeAll, acknowledgeSelected, follow } = useNotifications(rows)
+
+const selection = useClickSelection(() => rows.value.map((row) => row.id))
+const { active: selecting, selectedIds } = selection
+
+const unreadSelected = computed(() => rows.value.some((row) => !row.read_at && selection.isSelected(row.id)))
+
+const acknowledgeSelection = async () => {
+    if (await acknowledgeSelected(selectedIds.value)) selection.stop()
+}
+
+const subtitle = computed(() => (unreadCount.value ? unreadCount.value + ' ongelezen' : 'Alles gelezen'))
+
+const typeFilter = computed(() => [
+    { param: 'type', placeholder: 'Alle soorten', everything: 'Alle soorten', options: props.types },
 ])
 
-const toggleRead = async (notification) => {
-    const url = '/usernotifications/' + notification.id + '/read'
-    const { data } = notification.read_at ? await axios.delete(url) : await axios.patch(url)
-    const index = rows.value.findIndex((row) => row.id === notification.id)
-    if (index !== -1) rows.value[index] = data.notification
-    unread.value = data.unread_count
+/** Een tabblad laat de gekozen soort staan. */
+const tabHref = (params) => {
+    const query = new URLSearchParams(params)
+    if (props.filter.type) query.set('type', props.filter.type)
+    const search = query.toString()
+
+    return '/usernotifications' + (search ? '?' + search : '')
 }
 
-const markAll = async () => {
-    const { data } = await axios.post('/usernotifications/read-all')
-    rows.value = rows.value.map((row) => ({ ...row, read_at: row.read_at ?? new Date().toISOString() }))
-    unread.value = data.unread_count
-}
-
-const follow = async (notification) => {
-    if (!notification.read_at) await toggleRead(notification)
-    if (notification.url) router.visit(notification.url)
-}
+const tabs = computed(() => [
+    { id: 'alles', label: 'Alles', href: tabHref({}), active: !props.filter.unread && !props.filter.important },
+    { id: 'ongelezen', label: 'Ongelezen', href: tabHref({ unread: 1 }), active: !!props.filter.unread },
+    { id: 'belangrijk', label: 'Belangrijk', href: tabHref({ important: 1 }), active: !!props.filter.important },
+])
 </script>

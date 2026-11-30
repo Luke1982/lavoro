@@ -678,6 +678,8 @@ Route::group(
             ->name('usernotifications.feed');
         Route::post('usernotifications/read-all', [UserNotificationController::class, 'acknowledgeAll'])
             ->name('usernotifications.acknowledgeAll');
+        Route::post('usernotifications/read-selected', [UserNotificationController::class, 'acknowledgeSelected'])
+            ->name('usernotifications.acknowledgeSelected');
         Route::patch('usernotifications/{usernotification}/read', [UserNotificationController::class, 'acknowledge'])
             ->name('usernotifications.acknowledge');
         Route::delete('usernotifications/{usernotification}/read', [UserNotificationController::class, 'unacknowledge'])

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\UserNotificationType;
 use App\Models\UserNotification;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UserNotificationListRequest extends FormRequest
 {
@@ -17,6 +19,7 @@ class UserNotificationListRequest extends FormRequest
         return [
             'unread' => ['sometimes', 'boolean'],
             'important' => ['sometimes', 'boolean'],
+            'type' => ['sometimes', 'nullable', 'string', Rule::in(array_column(UserNotificationType::cases(), 'value'))],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
         ];
     }

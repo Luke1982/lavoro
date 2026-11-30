@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserNotificationPriority;
 use App\Enums\UserNotificationType;
 use App\Http\Requests\UserNotificationAcknowledgeRequest;
+use App\Http\Requests\UserNotificationBulkAcknowledgeRequest;
 use App\Http\Requests\UserNotificationListRequest;
 use App\Models\Event;
 use App\Models\UserNotification;
@@ -25,11 +26,12 @@ class UserNotificationController extends Controller
         return inertia('UserNotifications/IndexPage', [
             'notifications' => $this->query($request)->paginate(25)->withQueryString()
                 ->through(fn (UserNotification $notification) => $this->present($notification)),
-            'unread_count' => $this->unreadCount($request),
             'filter' => [
                 'unread' => $request->boolean('unread'),
                 'important' => $request->boolean('important'),
+                'type' => $request->input('type'),
             ],
+            'types' => $this->receivedTypes($request),
         ]);
     }
 
@@ -76,6 +78,33 @@ class UserNotificationController extends Controller
         return response()->json(['unread_count' => 0]);
     }
 
+    /** Hetzelfde, voor wat er in de lijst gekozen is. */
+    public function acknowledgeSelected(UserNotificationBulkAcknowledgeRequest $request): JsonResponse
+    {
+        $request->user()->userNotifications()->whereKey($request->validated('ids'))->unread()->update(['read_at' => now()]);
+
+        return response()->json(['unread_count' => $this->unreadCount($request)]);
+    }
+
+    /**
+     * Alleen de soorten die deze persoon ooit kreeg: een filter op iets wat nooit
+     * komt, geeft alleen een lege lijst.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    private function receivedTypes(Request $request): array
+    {
+        return UserNotificationType::comboBoxArray(
+            UserNotification::visibleTo($request->user())
+                ->distinct()
+                ->pluck('type')
+                ->map(fn (string $type) => UserNotificationType::tryFrom($type))
+                ->filter()
+                ->sortBy(fn (UserNotificationType $type) => $type->label())
+                ->all()
+        );
+    }
+
     private function query(UserNotificationListRequest $request)
     {
         return UserNotification::visibleTo($request->user())
@@ -95,7 +124,8 @@ class UserNotificationController extends Controller
             ->when(
                 $request->boolean('important'),
                 fn ($query) => $query->where('priority', UserNotificationPriority::hoog->value)
-            );
+            )
+            ->when($request->filled('type'), fn ($query) => $query->where('type', $request->input('type')));
     }
 
     /**

@@ -55,21 +55,8 @@
             Er zijn nog geen afbeeldingen.
         </div>
 
-        <div v-if="thumbnails.length > 0" data-tour="photos.select"
-            class="mt-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-            <p v-if="selecting" class="mr-auto min-w-0 text-sm text-gray-500 dark:text-slate-400">
-                <span class="hidden sm:inline">Klik op foto's om ze te kiezen, met Shift een hele reeks.</span>
-                <span class="sm:hidden">Tik op foto's om ze te kiezen.</span>
-            </p>
-            <button v-if="selecting" type="button" @click="toggleAll" :class="SELECTION_BUTTON">
-                {{ allSelected ? 'Niets' : 'Alles' }}
-            </button>
-            <button type="button" @click="selecting ? stopSelecting() : startSelecting()"
-                :aria-pressed="selecting" :class="SELECTION_BUTTON">
-                <CheckCircleIcon v-if="!selecting" class="size-4" aria-hidden="true" />
-                {{ selecting ? 'Klaar' : 'Selecteren' }}
-            </button>
-        </div>
+        <SelectionControls v-if="thumbnails.length > 0" :selection="selection" noun="foto's"
+            data-tour="photos.select" class="mt-4 justify-end" />
 
         <SelectionBar :count="selectedIds.length" noun="foto's" @clear="stopSelecting">
             <TraySelectionButton kind="image" :ids="selectedIds" @placed="stopSelecting" />
@@ -224,7 +211,7 @@ import {
 import { useForm, usePage } from '@inertiajs/vue3';
 import { router } from '@inertiajs/vue3';
 import axios from 'axios';
-import { TrashIcon, StarIcon, CameraIcon, PhotoIcon, PencilSquareIcon, CloudArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ExclamationTriangleIcon, ShareIcon, CheckCircleIcon, CheckIcon } from '@heroicons/vue/24/outline';
+import { TrashIcon, StarIcon, CameraIcon, PhotoIcon, PencilSquareIcon, CloudArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ExclamationTriangleIcon, ShareIcon, CheckIcon } from '@heroicons/vue/24/outline';
 import { StarIcon as StarIconSolid, ShareIcon as ShareIconSolid } from '@heroicons/vue/24/solid';
 import GLightbox from 'glightbox';
 import 'glightbox/dist/css/glightbox.min.css';
@@ -242,6 +229,7 @@ import { isTrayDrag } from '@/Composables/useTray.js';
 import { useClickSelection } from '@/Composables/useClickSelection.js';
 import { requestFailureMessage } from '@/Utilities/requestFailure.js';
 import SelectionBar from '@/Components/UI/SelectionBar.vue';
+import SelectionControls from '@/Components/UI/SelectionControls.vue';
 import TraySelectionButton from '@/Components/Tray/TraySelectionButton.vue';
 
 const ImageAnnotator = defineAsyncComponent(() => import('@/Components/Images/ImageAnnotator.vue'));
@@ -615,11 +603,8 @@ const setMain = async (id, isCurrentlyMain) => {
  * them among the photos of another record or on this record's other side, or
  * delete them. On a phone the menu of a photo starts choosing too.
  */
-const SELECTION_BUTTON = 'inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer';
-
-const {
-    active: selecting, selectedIds, isSelected, allSelected, start: startSelecting, stop: stopSelecting, toggleAll, click: clickToSelect,
-} = useClickSelection(() => thumbnails.value.map(({ image }) => image.id));
+const selection = useClickSelection(() => thumbnails.value.map(({ image }) => image.id));
+const { active: selecting, selectedIds, isSelected, start: startSelecting, stop: stopSelecting, click: clickToSelect } = selection;
 const ownSelected = computed(() => props.existing.filter((image) => isSelected(image.id)));
 
 /**

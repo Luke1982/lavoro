@@ -7,21 +7,29 @@
             <p class="px-4 pt-4 pb-2 text-[13px] font-semibold" :class="skin.muted">{{ group.label }}</p>
 
             <button v-for="notification in group.items" :key="notification.id" type="button"
-                @click="$emit('follow', notification)" :class="[
+                :role="selecting ? 'checkbox' : null" :aria-checked="selecting ? isSelected(notification) : null"
+                @mousedown.shift="holdText" @click="click($event, notification)" :class="[
                     'flex w-full items-start gap-x-3 rounded-xl px-3 py-3 text-left transition-colors',
-                    notification.read_at ? skin.read : skin.unread,
+                    selecting ? 'select-none' : '',
+                    isSelected(notification) ? skin.selected : notification.read_at ? skin.read : skin.unread,
                 ]">
                 <!--
                     Het bolletje staat links, zoals in het ontwerp, en is meteen de
                     knop om iets weer ongelezen te maken: wat je per ongeluk
                     wegstreept moet terug kunnen zonder een tweede knop ernaast.
                 -->
-                <span role="button" tabindex="0" class="mt-4 flex size-3 shrink-0 items-center justify-center"
+                <span v-if="!selecting" role="button" tabindex="0" class="mt-4 flex size-3 shrink-0 items-center justify-center"
                     :aria-label="notification.read_at ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
                     @click.stop="$emit('acknowledge', notification)"
                     @keydown.enter.stop.prevent="$emit('acknowledge', notification)">
                     <span class="size-2 rounded-full transition-colors"
                         :class="notification.read_at ? 'bg-transparent' : 'bg-lavoro-blue'"></span>
+                </span>
+                <span v-else aria-hidden="true" :class="[
+                    'mt-3.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
+                    isSelected(notification) ? 'border-lavoro-blue bg-lavoro-blue text-white' : skin.unselected,
+                ]">
+                    <Check v-if="isSelected(notification)" class="size-3 stroke-[3]" />
                 </span>
 
                 <span class="relative flex size-10 shrink-0 items-center justify-center rounded-full"
@@ -49,7 +57,7 @@
 <script setup>
 import { computed } from 'vue'
 import dayjs from 'dayjs'
-import { Bell } from '@lucide/vue'
+import { Bell, Check } from '@lucide/vue'
 import { navIcon } from '@/Navigation/icons.js'
 import { nlDate, nlTime } from '@/Utilities/Utilities'
 
@@ -66,9 +74,25 @@ const props = defineProps({
     loading: { type: Boolean, default: false },
     emptyLabel: { type: String, default: 'Geen meldingen.' },
     tone: { type: String, default: 'panel' },
+    /** Een useClickSelection, waar meldingen samen gekozen kunnen worden. */
+    selection: { type: Object, default: null },
 })
 
-defineEmits(['follow', 'acknowledge'])
+const emit = defineEmits(['follow', 'acknowledge'])
+
+const selecting = computed(() => Boolean(props.selection?.active.value))
+
+const isSelected = (notification) => Boolean(props.selection?.isSelected(notification.id))
+
+/** Met Shift een reeks kiezen zou anders ook de tekst ertussen selecteren. */
+const holdText = (event) => {
+    if (props.selection) event.preventDefault()
+}
+
+const click = (event, notification) => {
+    if (props.selection?.click(event, notification.id)) return
+    emit('follow', notification)
+}
 
 const TONES = {
     panel: {
@@ -89,6 +113,8 @@ const TONES = {
         muted: 'text-gray-500 dark:text-slate-400',
         unread: 'bg-gray-50 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800',
         read: 'hover:bg-gray-50 dark:hover:bg-slate-800/60',
+        selected: 'bg-lavoro-blue/10 dark:bg-lavoro-blue/20',
+        unselected: 'border-gray-300 dark:border-slate-600',
         colors: {
             blue: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
             amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',

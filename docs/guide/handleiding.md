@@ -736,6 +736,8 @@ De beheerder kan eigen velden definiëren op klanten, machines, producten, werkb
 
 **Eén storing volgen.** Naast de abonnementen op een soort nieuws kun je één storing volgen met het belletje boven aan de storingspagina. Je krijgt dan alles wat over díe storing te melden valt — een gewijzigde status of prioriteit, en een klant die informatie aanlevert — zonder je op al het nieuws van dat soort in te tekenen. Nog eens klikken zet het volgen weer uit. Volgen kan van elke storing die je mag inzien: een monteur die op de werkbon staat hoeft daarvoor geen recht op álle storingen te hebben.
 
+**De pagina Meldingen** (via het belletje → Bekijk alle meldingen) toont alles wat je ooit gemeld is, met de tabbladen Alles, Ongelezen en Belangrijk en daarnaast een keuzelijst om op soort te filteren (bijvoorbeeld alleen "Nieuwe storing"); die lijst toont alleen soorten die je ooit kreeg. Meerdere meldingen tegelijk als gelezen markeren: klik op **Selecteren**, of houd Ctrl (Cmd op een Mac) ingedrukt en klik op een melding. Daarna kiest of ontkiest een klik een melding, en Shift+klik kiest de hele reeks tussen de vorige klik en deze. **Alles** kiest de hele pagina. Onderin verschijnt een balk met **Markeren als gelezen**. Escape of **Klaar** stopt met kiezen.
+
 Over je eigen handelingen krijg je nooit een melding. Een nieuwere melding over hetzelfde record vervangt de oudere.
 
 ## Aankondigingen

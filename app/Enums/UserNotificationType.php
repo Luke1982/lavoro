@@ -529,13 +529,16 @@ enum UserNotificationType: string
         };
     }
 
-    /** @return array<int, array<string, string>> */
-    public static function comboBoxArray(): array
+    /**
+     * @param  array<int, self>|null  $cases  Zonder: de soorten waarop je je kunt abonneren.
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function comboBoxArray(?array $cases = null): array
     {
-        return array_map(
+        return array_values(array_map(
             fn (self $case) => ['id' => $case->value, 'name' => $case->label()],
-            self::subscribableCases()
-        );
+            $cases ?? self::subscribableCases()
+        ));
     }
 
     private function quote(Signal $signal): Quote

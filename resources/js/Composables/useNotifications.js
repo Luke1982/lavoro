@@ -25,7 +25,12 @@ const FILTERS = {
     belangrijk: { important: 1 },
 }
 
-export function useNotifications() {
+/**
+ * `list` is de lijst die het wegstrepen bijwerkt: die van het belletje, of de
+ * rijen van de pagina Meldingen. De teller is in beide gevallen dezelfde, dus wat
+ * op die pagina gelezen wordt, telt meteen ook op het belletje.
+ */
+export function useNotifications(list = items) {
     const page = usePage()
 
     const unreadCount = computed(() => server_unread.value ?? page.props.nav?.unread_notifications ?? 0)
@@ -68,21 +73,35 @@ export function useNotifications() {
 
         try {
             const { data } = read ? await axios.delete(url) : await axios.patch(url)
-            const index = items.value.findIndex((item) => item.id === notification.id)
-            if (index !== -1) items.value[index] = data.notification
+            const index = list.value.findIndex((item) => item.id === notification.id)
+            if (index !== -1) list.value[index] = data.notification
             server_unread.value = data.unread_count
         } catch (error) {
             console.error('Kon melding niet bijwerken:', error)
         }
     }
 
-    async function acknowledgeAll() {
+    function acknowledgeAll() {
+        return acknowledgeMany('/usernotifications/read-all', {}, () => true)
+    }
+
+    function acknowledgeSelected(ids) {
+        return acknowledgeMany('/usernotifications/read-selected', { ids }, (item) => ids.includes(item.id))
+    }
+
+    /** Zegt of het gelukt is, zodat een selectie die niet doorkwam blijft staan. */
+    async function acknowledgeMany(url, payload, appliesTo) {
         try {
-            const { data } = await axios.post('/usernotifications/read-all')
-            items.value = items.value.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() }))
+            const { data } = await axios.post(url, payload)
+            const now = new Date().toISOString()
+            list.value = list.value.map((item) => (appliesTo(item) ? { ...item, read_at: item.read_at ?? now } : item))
             server_unread.value = data.unread_count
+
+            return true
         } catch (error) {
             console.error('Kon meldingen niet markeren:', error)
+
+            return false
         }
     }
 
@@ -96,5 +115,5 @@ export function useNotifications() {
         if (notification.url) router.visit(notification.url)
     }
 
-    return { items, total, loading, filter, unreadCount, load, open, acknowledge, acknowledgeAll, follow }
+    return { items, total, loading, filter, unreadCount, load, open, acknowledge, acknowledgeAll, acknowledgeSelected, follow }
 }
