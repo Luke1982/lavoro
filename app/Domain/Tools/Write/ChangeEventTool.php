@@ -7,9 +7,8 @@ use App\Actions\Appointments\CancelAppointmentAction;
 use App\Actions\Appointments\CopyAppointmentAction;
 use App\Actions\Appointments\MoveAppointmentAction;
 use App\Actions\Appointments\UpdateAppointmentAction;
-use App\Domain\Planning\AppointmentCollisions;
 use App\Domain\Planning\Clock;
-use App\Domain\Planning\Placement;
+use App\Domain\Planning\TechnicianAvailability;
 use App\Domain\Tools\ChecksBeforeConfirming;
 use App\Domain\Tools\Confirmable;
 use App\Domain\Tools\Tool;
@@ -130,25 +129,21 @@ class ChangeEventTool implements ChecksBeforeConfirming, Confirmable, Tool
                 . Event::window($resolved['starts_at'], $resolved['ends_at'])
                 . $this->crewNote($event)
                 . $this->divergingNote($resolved['shifting'])
-                . $this->clashNote($call->user, Placement::at(
-                    $this->crewIds($event),
-                    $resolved['starts_at'],
-                    $resolved['ends_at'],
-                    $event->id,
+                . $this->clashNote(
+                    $call->user,
+                    $event,
+                    [[$resolved['starts_at'], $resolved['ends_at']]],
                     $resolved['diverging_times'],
-                ))
+                )
                 . $this->mailNote($event, EventTrigger::event_updated, 1),
             'kopieren' => 'kopiëren naar '
                 . implode(', ', array_map(fn (CarbonImmutable $date) => $date->format('d-m-Y'), $resolved['dates']))
                 . ' (' . count($resolved['dates']) . ' nieuwe ' . (count($resolved['dates']) === 1 ? 'afspraak' : 'afspraken')
                 . ', zelfde tijd, monteurs en werkbon)'
-                . $this->clashNote($call->user, new Placement(
-                    crew_ids: $this->crewIds($event),
-                    windows: array_map(fn (int $days) => CopyAppointmentAction::windowFor($event, $days), $resolved['offsets']),
-                    ignoring_event_id: $event->id,
-                    diverging_times: MoveAppointmentAction::storedDivergingTimes($event->executingUsers()->get()),
-                    movable: false,
-                ))
+                . $this->clashNote($call->user, $event, array_map(
+                    fn (int $days) => CopyAppointmentAction::windowFor($event, $days),
+                    $resolved['offsets'],
+                ), MoveAppointmentAction::storedDivergingTimes($event->executingUsers()->get()))
                 . $this->mailNote($event, EventTrigger::event_created, count($resolved['dates'])),
             'voorlopig' => 'markeren als voorlopig'
                 . $this->mailNote($event, EventTrigger::event_updated, 1),
@@ -451,30 +446,47 @@ class ChangeEventTool implements ChecksBeforeConfirming, Confirmable, Tool
 
     /**
      * The planner shows a double booking as red stripes; a button shows nothing
-     * unless it is written on it. Asked of AppointmentCollisions, the one place
-     * every way of placing an appointment asks, so time off, diverging times and
-     * who may see which appointment count here as they do in the planner, and
-     * the free time it offers there is offered here too.
+     * unless it is written on it. Asked of the same check that refuses a new
+     * appointment, so time off and diverging times count here too. Another
+     * appointment is named only to whoever may see it; to anybody else it is
+     * "een andere afspraak", since the button is no way round the diary's own
+     * limits. Whoever has diverging times is asked about those, as the
+     * planner's grid shows them.
+     *
+     * @param  array<int, array{0: CarbonImmutable, 1: CarbonImmutable}>  $windows
+     * @param  array<int, array{diverging_start: string, diverging_end: string}>  $diverging_times
      */
-    private function clashNote(User $user, Placement $placement): string
+    private function clashNote(User $user, Event $event, array $windows, array $diverging_times): string
     {
-        $collisions = app(AppointmentCollisions::class);
-        $lines = $collisions->unavailable($user, $placement);
+        $crew = $event->executingUsers()->orderBy('name')->get();
 
-        if ($lines === []) {
+        if ($crew->isEmpty()) {
             return '';
         }
 
-        $alternative = $placement->movable ? $collisions->alternative($placement) : null;
+        $availability = app(TechnicianAvailability::class);
+        $lines = [];
 
-        return '; LET OP, niet vrij: ' . implode('; ', $lines)
-            . ($alternative === null ? '' : '; die dag wel vrij: ' . $alternative['label']);
-    }
+        foreach ($windows as [$start, $end]) {
+            foreach ($availability->clashes($crew, $start, $end, $event->id, $diverging_times) as $clash) {
+                $visible = Event::query()->visibleTo($user)
+                    ->whereKey(array_map(fn (Event $other) => $other->id, $clash['appointments']))
+                    ->pluck('id')
+                    ->all();
 
-    /** @return array<int, int> */
-    private function crewIds(Event $event): array
-    {
-        return $event->executingUsers()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
+                $reasons = [
+                    ...array_map(fn (Event $other) => in_array($other->id, $visible, true)
+                        ? 'afspraak #' . $other->id . ' ' . Event::window($other->start, $other->end)
+                        : 'een andere afspraak', $clash['appointments']),
+                    ...$clash['time_off'],
+                ];
+
+                $lines[] = $clash['user']->name . ' op ' . Clock::toLocal($start)->format('d-m-Y') . ' ('
+                    . implode(', ', array_unique($reasons ?: ['buiten de werktijd'])) . ')';
+            }
+        }
+
+        return $lines === [] ? '' : '; LET OP, niet vrij: ' . implode('; ', array_unique($lines));
     }
 
     /**

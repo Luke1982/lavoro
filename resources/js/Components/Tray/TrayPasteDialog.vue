@@ -12,8 +12,6 @@
                 </li>
             </ul>
 
-            <CollisionList v-if="question.collision" :collision="question.collision" @alternative="pasteTrayQuestionAt" />
-
             <fieldset v-for="group in groups" :key="group.key" class="flex flex-col gap-2.5">
                 <legend v-if="group.legend" class="mb-2.5 text-sm font-bold text-gray-900 dark:text-slate-100">
                     {{ group.legend }}
@@ -34,7 +32,7 @@
                 </label>
             </fieldset>
 
-            <label v-if="!question.leavesTray" class="flex min-h-11 items-center gap-2.5 text-sm text-gray-700 dark:text-slate-200">
+            <label class="flex min-h-11 items-center gap-2.5 text-sm text-gray-700 dark:text-slate-200">
                 <input type="checkbox" v-model="remove" class="size-4 accent-lavoro-blue" />
                 Daarna uit het bakje halen
             </label>
@@ -64,8 +62,7 @@
 import { computed, ref, watch } from 'vue'
 import { LoaderCircleIcon } from '@lucide/vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
-import CollisionList from '@/Components/Planner/CollisionList.vue'
-import { useTray, answerTrayQuestion, dismissTrayQuestion, pasteTrayQuestionAt } from '@/Composables/useTray.js'
+import { useTray, answerTrayQuestion, dismissTrayQuestion } from '@/Composables/useTray.js'
 
 const { state } = useTray()
 

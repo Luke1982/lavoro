@@ -9,7 +9,7 @@ use App\Models\Event;
 use App\Models\ServiceOrder;
 use App\Models\StandardEmail;
 use App\Support\AddressFormatter;
-use Illuminate\Support\Str;
+use App\Support\Placeholders;
 
 class StandardEmailRenderer
 {
@@ -36,18 +36,11 @@ class StandardEmailRenderer
     /** @return array<int, array{token: string, label: string}> */
     public static function placeholders(): array
     {
-        return collect(self::LABELS)
-            ->map(fn (string $label, string $name) => ['token' => self::token($name), 'label' => $label])
-            ->values()
-            ->all();
+        return Placeholders::offered(self::LABELS);
     }
 
     /**
      * A standard e-mail made out for one appointment, ready to preview or send.
-     *
-     * The body is HTML, so what a person typed is escaped there and keeps its
-     * line breaks; the subject is one line of plain text, so a value in it
-     * loses its line breaks instead.
      *
      * @return array{to: ?string, subject: string, body: string}
      */
@@ -57,15 +50,15 @@ class StandardEmailRenderer
 
         return [
             'to' => self::defaultRecipient($event),
-            'subject' => self::fill($standard_email->subject, $values, html: false),
-            'body' => self::fill($standard_email->body, $values, html: true),
+            'subject' => Placeholders::fill($standard_email->subject, $values, html: false),
+            'body' => Placeholders::fill($standard_email->body, $values, html: true),
         ];
     }
 
     /** Fills the placeholders in one piece of HTML, the way a body is filled. */
     public static function render(string $template, Event $event): string
     {
-        return self::fill($template, self::values($event), html: true);
+        return Placeholders::fill($template, self::values($event), html: true);
     }
 
     /** The work order's contact person when they have an address of their own, the customer's otherwise. */
@@ -87,26 +80,6 @@ class StandardEmailRenderer
         return $event->serviceOrders
             ->first(fn (ServiceOrder $order) => $order->contact && $order->customer_id === $customer?->id)
             ?->contact;
-    }
-
-    /**
-     * One pass over the template, so a value that happens to contain a token
-     * is never filled in a second time.
-     *
-     * @param  array<string, ?string>  $values
-     */
-    private static function fill(string $template, array $values, bool $html): string
-    {
-        $replacements = collect($values)->mapWithKeys(fn (?string $value, string $name) => [
-            self::token($name) => $html ? nl2br(e($value), false) : Str::squish((string) $value),
-        ]);
-
-        return strtr($template, $replacements->all());
-    }
-
-    private static function token(string $name): string
-    {
-        return '{{' . $name . '}}';
     }
 
     /** @return array<string, ?string> */
@@ -131,7 +104,7 @@ class StandardEmailRenderer
             'event_location' => $event->display_location,
             'mechanic_names' => $event->executingUsers->pluck('name')->filter()->join(', ', ' en '),
             'customer_name' => $customer?->name,
-            'customer_contact' => $contact?->full_name ?: $customer?->contactname,
+            'customer_contact' => $contact?->full_name ?: $customer?->contactname ?: $customer?->name,
             'customer_address' => AddressFormatter::format(
                 $customer?->address,
                 $customer?->postal_code,

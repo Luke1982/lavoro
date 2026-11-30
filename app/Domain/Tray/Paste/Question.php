@@ -2,7 +2,6 @@
 
 namespace App\Domain\Tray\Paste;
 
-use App\Domain\Planning\Collision;
 use JsonSerializable;
 
 /**
@@ -19,7 +18,6 @@ final class Question implements JsonSerializable
      * @param  array<int, Choice>  $choices  One of these is the answer...
      * @param  array<int, QuestionPart>  $parts  ...or, instead, one of each part's choices, by its key.
      * @param  ?string  $confirm  The button's words when there are parts; otherwise the chosen choice has them.
-     * @param  ?Collision  $collision  What this would land on in the planner, and the free time beside it.
      */
     public function __construct(
         public readonly string $title,
@@ -29,7 +27,6 @@ final class Question implements JsonSerializable
         public readonly ?string $legend = null,
         public readonly array $parts = [],
         public readonly ?string $confirm = null,
-        public readonly ?Collision $collision = null,
     ) {}
 
     /**

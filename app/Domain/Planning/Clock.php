@@ -53,22 +53,6 @@ final class Clock
         }
     }
 
-    /**
-     * A moment as the planner's screens send it and are sent it: the minute in
-     * UTC, "2026-12-02 08:30". The browser turns its own clock into that, so
-     * nothing here guesses which zone a bare time was meant in.
-     */
-    public static function fromMinute(string $minute): CarbonImmutable
-    {
-        return CarbonImmutable::createFromFormat('!Y-m-d H:i', $minute, 'UTC');
-    }
-
-    /** The other way round: a moment as the minute in UTC the screens send. */
-    public static function toMinute(mixed $moment): string
-    {
-        return CarbonImmutable::parse($moment)->utc()->format('Y-m-d H:i');
-    }
-
     /** The start of a local day, as the moment to compare stored values against. */
     public static function startOfLocalDay(mixed $day): CarbonImmutable
     {

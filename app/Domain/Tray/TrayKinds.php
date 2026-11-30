@@ -3,7 +3,6 @@
 namespace App\Domain\Tray;
 
 use App\Domain\Tray\Kinds\AssetKind;
-use App\Domain\Tray\Kinds\EventKind;
 use App\Domain\Tray\Kinds\ImageKind;
 use App\Domain\Tray\Kinds\TicketKind;
 use App\Domain\Tray\Kinds\TrayKind;
@@ -25,7 +24,6 @@ final class TrayKinds
         TicketKind::class,
         AssetKind::class,
         ImageKind::class,
-        EventKind::class,
     ];
 
     /** @return array<int, string> */

@@ -1,4 +1,4 @@
-import { AlertCircleIcon, CalendarClockIcon, ImageIcon, PuzzleIcon } from '@lucide/vue'
+import { AlertCircleIcon, ImageIcon, PuzzleIcon } from '@lucide/vue'
 
 /**
  * How each kind of bakje item looks: its icon and its tile colours. What it is
@@ -8,7 +8,6 @@ const TRAY_LOOKS = {
     ticket: { icon: AlertCircleIcon, tile: 'bg-orange-500/15 text-orange-300' },
     asset: { icon: PuzzleIcon, tile: 'bg-teal-500/15 text-teal-300' },
     image: { icon: ImageIcon, tile: 'bg-sky-500/15 text-sky-300' },
-    event: { icon: CalendarClockIcon, tile: 'bg-violet-500/15 text-violet-300' },
 }
 
 export const trayLook = (kind) => TRAY_LOOKS[kind]

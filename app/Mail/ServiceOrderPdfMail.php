@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use App\Mail\Concerns\ShowsCompanyLogo;
+use App\Mail\Concerns\SignedByTheCompany;
 use App\Models\ServiceOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -12,7 +12,7 @@ class ServiceOrderPdfMail extends Mailable
 {
     use Queueable;
     use SerializesModels;
-    use ShowsCompanyLogo;
+    use SignedByTheCompany;
 
     public function __construct(public ServiceOrder $serviceOrder, private string $pdfBinary)
     {
@@ -26,7 +26,7 @@ class ServiceOrderPdfMail extends Mailable
         return $this->subject('Werkbon #' . $this->serviceOrder->id)
             ->view('emails.serviceorder.pdf_html', [
                 'serviceOrder' => $this->serviceOrder,
-                ...$this->companyLogo(),
+                ...$this->signature(),
             ])
             ->attachData($this->pdfBinary, $filename, [
                 'mime' => 'application/pdf',

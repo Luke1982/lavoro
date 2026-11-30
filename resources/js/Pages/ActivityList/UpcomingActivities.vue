@@ -127,8 +127,6 @@
                             </p>
                         </div>
                     </div>
-                    <CollisionList v-if="collisionWarning.collision" :collision="collisionWarning.collision"
-                        @alternative="takeAlternative" />
                 </div>
                 <div v-else class="text-center p-4">
                     <p class="text-lg text-green-600 dark:text-green-400">Werkbon succesvol ingepland!</p>
@@ -142,7 +140,7 @@
                     </button>
                     <button @click="submitEvent" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
                         :disabled="eventForm.processing">
-                        {{ collisionWarning.collision ? 'Toch opslaan' : 'Opslaan' }}
+                        Opslaan
                     </button>
                 </div>
                 <div v-else class="flex gap-2">
@@ -175,14 +173,12 @@ import { ClipboardDocumentCheckIcon, CalendarIcon } from '@heroicons/vue/24/outl
 import { CalendarDaysIcon, LoaderCircle, MapIcon, CalendarCogIcon, LayoutListIcon, TableIcon } from '@lucide/vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { watch, ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { formatLocalDateAsISO, hasPermission, localToUtcDatetime, nlTime } from '@/Utilities/Utilities';
+import { hasPermission } from '@/Utilities/Utilities';
 import { EVERY_ADDRESS, countPicked, withPicks, withoutPicks, workPick, workSelectionState } from '@/Utilities/workSelection';
 import { useQueryParams } from '@/Composables/useQueryParams';
 import { useUpcomingContractAssets } from '@/Composables/useUpcomingContractAssets';
 import TextInput from '@/Components/UI/TextInput.vue';
 import axios from 'axios';
-import CollisionList from '@/Components/Planner/CollisionList.vue';
-import { alternativeMoments, useInlineCollisions } from '@/Composables/useCollisionConfirm.js';
 import CustomerUpcomingActivity from '@/Components/CustomerUpcomingActivity.vue';
 import UpcomingAssetsFilters from '@/Components/ActivityList/UpcomingAssetsFilters.vue';
 import UpcomingAssetsTable from '@/Components/ActivityList/UpcomingAssetsTable.vue';
@@ -256,10 +252,6 @@ const eventForm = useForm({
     name: 'Werkbon ingepland',
     status: 'Gepland',
 });
-
-const collisionWarning = useInlineCollisions(() => [
-    eventForm.start_date, eventForm.start_time, eventForm.end_date, eventForm.end_time, eventForm.executing_user_ids,
-]);
 
 const daysIcon = computed(() => loading.value ? LoaderCircle : CalendarDaysIcon);
 
@@ -366,10 +358,10 @@ const createServiceOrderAndPlan = () => {
             if (response.data.id) {
                 eventForm.service_order_id = response.data.id;
                 const now = new Date();
-                eventForm.start_date = formatLocalDateAsISO(now);
+                eventForm.start_date = now.toISOString().split('T')[0];
                 eventForm.start_time = now.toTimeString().slice(0, 5);
                 now.setHours(now.getHours() + 1);
-                eventForm.end_date = formatLocalDateAsISO(now);
+                eventForm.end_date = now.toISOString().split('T')[0];
                 eventForm.end_time = now.toTimeString().slice(0, 5);
                 eventForm.executing_user_ids = [usePage().props.auth.user.id];
                 form.reset('selectedAssets', 'selectedTickets');
@@ -385,23 +377,12 @@ const createServiceOrderAndPlan = () => {
         });
 };
 
-/** Plans at the free time the warning offers. */
-const takeAlternative = (alternative) => {
-    const { start, end } = alternativeMoments(alternative);
-    eventForm.start_date = formatLocalDateAsISO(start);
-    eventForm.start_time = nlTime(start);
-    eventForm.end_date = formatLocalDateAsISO(end);
-    eventForm.end_time = nlTime(end);
-    submitEvent();
-};
-
 const submitEvent = () => {
     const eventData = {
         ...eventForm.data(),
         eventable_id: eventForm.service_order_id,
-        start: localToUtcDatetime(eventForm.start_date, eventForm.start_time).slice(0, 16),
-        end: localToUtcDatetime(eventForm.end_date, eventForm.end_time).slice(0, 16),
-        ...collisionWarning.allow(),
+        start: `${eventForm.start_date} ${eventForm.start_time}`,
+        end: `${eventForm.end_date} ${eventForm.end_time}`,
     };
 
     axios.post('/api/events', eventData)
@@ -411,7 +392,6 @@ const submitEvent = () => {
             eventSuccessfullyCreated.value = true;
         })
         .catch(error => {
-            if (collisionWarning.caught(error)) return;
             if (error.response && error.response.data && error.response.data.errors) {
                 eventForm.setError(error.response.data.errors);
             } else {

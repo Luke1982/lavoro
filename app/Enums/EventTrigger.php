@@ -11,4 +11,5 @@ enum EventTrigger: string
     case event_created = 'Afspraak aangemaakt';
     case event_updated = 'Afspraak gewijzigd';
     case event_deleted = 'Afspraak verwijderd';
+    case manual = 'Handmatig gekozen';
 }

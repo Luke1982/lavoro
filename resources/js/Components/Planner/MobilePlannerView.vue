@@ -89,7 +89,7 @@
                 :events="events" :day-start-hour="WORKDAY_START_HOUR" :day-end-hour="WORKDAY_END_HOUR"
                 :allow-override-unavailability="allowOverrideUnavailability" :can-create="canCreate"
                 :can-go-forward="canShiftForward" :events-ready="eventsReady" @slot-tap="handleSlotTap"
-                :slot-drop="slotDrop" @event-tap="handleEventTap" @flip-week="shiftWeek" />
+                @event-tap="handleEventTap" @flip-week="shiftWeek" />
 
             <div v-else class="relative h-full">
                 <div ref="listScrollEl" class="h-full overflow-y-auto overscroll-y-contain" @touchstart.passive="onListTouchStart"
@@ -157,8 +157,7 @@
                                 </div>
 
                                 <!-- Right: free or blocked room -->
-                                <div v-if="item.kind !== 'event'" class="flex-1 min-w-0 pl-3 pr-4 pb-5"
-                                    v-tray-drop="slotDrop(selectedUserId ?? onlyFreeUser(item), group.dayIso, item)">
+                                <div v-if="item.kind !== 'event'" class="flex-1 min-w-0 pl-3 pr-4 pb-5">
                                     <button type="button" class="w-full rounded-xl px-3 py-2 text-left"
                                         :class="[
                                             item.kind === 'free'
@@ -308,9 +307,6 @@ import TourButton from '@/Components/Tour/TourButton.vue'
 import { useTour } from '@/Composables/useTour'
 import { useBottomBars } from '@/Composables/useBottomBars.js'
 import { usePopover } from '@/Composables/usePopover'
-import { useTray } from '@/Composables/useTray.js'
-import { vTrayDrop } from '@/Utilities/trayDrop.js'
-import { carriedOffTray, plannerTarget } from '@/Utilities/plannerTray.js'
 const props = defineProps({
     eventTypes: { type: Array, default: () => [] },
     allCustomers: { type: Array, default: () => [] },
@@ -322,7 +318,6 @@ const props = defineProps({
     userRoles: { type: Array, default: () => [] },
     latestPings: { type: Object, default: () => ({}) },
     allowOverrideUnavailability: { type: Boolean, default: false },
-    defaultPlannerMinutes: { type: Number, default: 120 },
 })
 
 // Mirrors the desktop grid's defaults; mobile has no settings panel to shift them.
@@ -823,31 +818,6 @@ function handleSlotTap({ dayIso, userId, type, startMin, endMin }) {
         return
     }
     openCreateAt(start, end, executingUserIds)
-}
-
-const { state: trayState } = useTray()
-
-/**
- * A free spot as a place to paste the bakje on, by tapping it after Plakken:
- * what is carried is planned there, an afspraak at its own length, anything else
- * at the standard length. Only room that is one technician's: across the team a
- * spot says who is free, not who it is for.
- */
-function slotDrop(userId, dayIso, segment) {
-    if (!userId || segment.kind !== 'free') return null
-    const { minutes } = carriedOffTray(trayState.carrying?.itemIds, props.defaultPlannerMinutes)
-    const start = dayjs(dayIso).startOf('day').add(segment.startMin, 'minute').toDate()
-    const end = dayjs(start).add(minutes, 'minute').toDate()
-    return {
-        target: plannerTarget(userId, start, end, props.eventTypes[0]?.id),
-        label: 'hier in te plannen',
-        onDone: () => fetchEvents(),
-    }
-}
-
-/** The one technician free in a stretch of the team list, if it is just one. */
-function onlyFreeUser(item) {
-    return item.userIds?.length === 1 ? item.userIds[0] : null
 }
 
 const feedback = useEventFeedback()

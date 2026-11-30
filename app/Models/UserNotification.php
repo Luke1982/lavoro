@@ -130,7 +130,11 @@ class UserNotification extends Model
             return '/planner';
         }
 
-        return $event->plannerLink();
+        return '/planner?' . http_build_query(array_filter([
+            'highlightevent' => $event->id,
+            'gotodate' => $event->start?->toIso8601String(),
+            'executing_user_ids' => $event->executingUsers->pluck('id')->implode(','),
+        ]));
     }
 
     /**

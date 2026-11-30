@@ -3,6 +3,7 @@
 use App\Domain\Integrations\Area;
 use App\Http\Controllers\ActivityListController;
 use App\Http\Controllers\Admin\CalendarGrantController;
+use App\Http\Controllers\Admin\EmailLayoutController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\StandardAttachmentController;
 use App\Http\Controllers\Admin\StandardEmailController;
@@ -114,6 +115,7 @@ Route::group(
         Route::get('files/images/{image}/original', [FileController::class, 'imageOriginal'])->name('files.imageOriginal');
         Route::get('files/avatars/{user}', [FileController::class, 'avatar'])->name('files.avatar');
         Route::get('files/companies/{company}/logo/{variant?}', [FileController::class, 'companyLogo'])->name('files.companyLogo');
+        Route::get('files/email-images/{email_image}', [FileController::class, 'emailImage'])->name('files.emailImage');
 
         Route::get('/', DashboardController::class);
 
@@ -638,6 +640,10 @@ Route::group(
             ->except(['show', 'create', 'edit']);
         Route::resource('standard-attachments', StandardAttachmentController::class)
             ->except(['show', 'create', 'edit']);
+        Route::get('email-layout', [EmailLayoutController::class, 'show'])->name('email-layout.show');
+        Route::put('email-layout', [EmailLayoutController::class, 'update'])->name('email-layout.update');
+        Route::post('email-layout/preview', [EmailLayoutController::class, 'preview'])->name('email-layout.preview');
+        Route::post('email-layout/images', [EmailLayoutController::class, 'storeImage'])->name('email-layout.images.store');
         Route::resource('internalannouncements', InternalAnnouncementController::class)
             ->except(['create', 'edit']);
         // Outside the resource, because acknowledging asks no right on the

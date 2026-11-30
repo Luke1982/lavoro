@@ -24,7 +24,6 @@ const state = reactive({
     question: null,
     toast: null,
     busy: false,
-    offered: null,
 })
 
 let loading = null
@@ -160,7 +159,7 @@ export function pasteFromTray(itemIds, target, onDone = null) {
     return whileBusy(async () => {
         const data = await send('post', '/api/tray/paste', { item_ids: itemIds, target })
         if (data?.question) {
-            state.question = { ...data.question, itemIds, target, onDone, leavesTray: data.leaves_tray }
+            state.question = { ...data.question, itemIds, target, onDone }
         } else if (data) {
             finish(data, onDone)
         }
@@ -180,14 +179,6 @@ export function answerTrayQuestion(answer, remove) {
         state.question = null
         if (data) finish(data, question.onDone)
     })
-}
-
-/** Asks again with the spot on the planner moved to another time: the free time a collision offered. */
-export function pasteTrayQuestionAt({ start, end }) {
-    const question = state.question
-    if (!question) return
-    state.question = null
-    return pasteFromTray(question.itemIds, { ...question.target, start, end }, question.onDone)
 }
 
 export function dismissTrayQuestion() {
@@ -211,49 +202,6 @@ export function trayCounted(kind, count) {
     const words = state.kinds[kind]
     if (!words) return ''
     return count === 1 ? words.one : `${count} ${words.many}`
-}
-
-/** Whether a point on the screen lies on the bakje, wherever it is drawn now. */
-function overTray(x, y) {
-    return [...document.querySelectorAll('[data-tray-dock]')].some(el => {
-        const rect = el.getBoundingClientRect()
-        return rect.width > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-    })
-}
-
-/**
- * Something a page lets a person drag around by itself, such as an afspraak in
- * the planner, that could also go on the bakje. While it is offered the bakje
- * shows itself as a place to let go, even when it is empty; the page reports
- * where the pointer is and, on release, asks whether it was let go there.
- *
- *     offerToTray('event', [ev.id])         when the drag starts
- *     offeredOver(e.clientX, e.clientY)     while it moves
- *     settleOffer()                         on release: true when it went on the bakje
- *     withdrawOffer()                       when the drag ends any other way
- */
-export function offerToTray(kind, ids) {
-    if (!state.kinds[kind]) return
-    state.offered = { kind, ids, over: false }
-}
-
-export function offeredOver(x, y) {
-    if (!state.offered) return false
-    state.offered.over = overTray(x, y)
-    return state.offered.over
-}
-
-export function settleOffer() {
-    const offered = state.offered
-    state.offered = null
-    if (!offered?.over) return false
-    placeOnTray(offered.kind, offered.ids)
-    return true
-}
-
-/** The drag ended some other way: nothing is offered any more. */
-export function withdrawOffer() {
-    state.offered = null
 }
 
 /** Whether this kind of thing can be pasted on this kind of place. */

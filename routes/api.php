@@ -43,7 +43,6 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::resource('events', EventApiController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('events/search', [EventApiController::class, 'search']);
     Route::post('events/{event}/copy', [EventApiController::class, 'copy']);
-    Route::post('events/{event}/send-confirmation', [EventApiController::class, 'sendConfirmation']);
     Route::get('events/{event}/feedback', [EventApiController::class, 'feedback']);
     Route::get('events/{event}/standard-emails', [EventStandardEmailController::class, 'index']);
     Route::get('events/{event}/standard-emails/{standard_email}/preview', [EventStandardEmailController::class, 'preview'])

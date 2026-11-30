@@ -9,8 +9,6 @@ use App\Actions\Appointments\CreateAppointmentAction;
 use App\Actions\Appointments\MoveAppointmentAction;
 use App\Actions\Appointments\NewAppointment;
 use App\Actions\Appointments\UpdateAppointmentAction;
-use App\Domain\Signals\ServiceOrders\AppointmentConfirmationEmailed;
-use App\Domain\Signals\Signals;
 use App\Enums\EventTrigger;
 use App\Enums\StandardEmailTriggerType;
 use App\Http\Requests\EventCopyRequest;
@@ -18,10 +16,8 @@ use App\Http\Requests\EventDestroyRequest;
 use App\Http\Requests\EventFeedbackRequest;
 use App\Http\Requests\EventReadRequest;
 use App\Http\Requests\EventSearchRequest;
-use App\Http\Requests\EventSendConfirmationRequest;
 use App\Http\Requests\EventStoreRequest;
 use App\Http\Requests\EventUpdateRequest;
-use App\Mail\AppointmentConfirmationMail;
 use App\Models\Event;
 use App\Models\Project;
 use App\Services\EventLocationResolver;
@@ -30,7 +26,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 
 class EventApiController extends Controller
 {
@@ -195,34 +190,6 @@ class EventApiController extends Controller
         ]);
 
         return response()->json($this->withUserRoles($new_events), 201);
-    }
-
-    public function sendConfirmation(EventSendConfirmationRequest $request, Event $event)
-    {
-        $service_order = $event->serviceOrders()
-            ->with(['customer', 'taskInstances.serviceOrderTask'])
-            ->first();
-
-        if (!$service_order) {
-            return response()->json(['message' => 'Geen werkbon gekoppeld aan deze afspraak.'], 422);
-        }
-
-        $recipients = array_unique(array_filter([
-            $service_order->customer?->email,
-            $service_order->customer?->invoice_email,
-        ]));
-
-        if (empty($recipients)) {
-            return response()->json(['message' => 'Klant heeft geen e-mailadres.'], 422);
-        }
-
-        Mail::to($recipients)->send(new AppointmentConfirmationMail($event, $service_order));
-
-        Signals::dispatch(new AppointmentConfirmationEmailed($service_order, $event, $recipients));
-
-        return response()->json([
-            'message' => 'Bevestiging verzonden naar: ' . implode(', ', $recipients),
-        ]);
     }
 
     public function feedback(EventFeedbackRequest $request, Event $event)

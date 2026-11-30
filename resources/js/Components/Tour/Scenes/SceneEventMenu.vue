@@ -14,7 +14,7 @@
             <div class="flex justify-between px-3 py-0.5" :class="copy ? 'scene-hot' : ''">Kopiëren <span class="text-gray-400">›</span></div>
             <div class="my-0.5 border-t border-gray-100 dark:border-slate-700" />
             <div class="px-3 py-0.5">Open werkbon #1042</div>
-            <div class="px-3 py-0.5" :class="copy ? '' : 'scene-hot'">Stuur afspraakbevestiging</div>
+            <div class="flex justify-between px-3 py-0.5" :class="copy ? '' : 'scene-hot'">Verstuur e-mail <span class="text-gray-400">›</span></div>
             <div class="px-3 py-0.5">Open klant</div>
             <div class="my-0.5 border-t border-gray-100 dark:border-slate-700" />
             <div class="px-3 py-0.5 text-red-600 dark:text-red-400">Verwijderen</div>

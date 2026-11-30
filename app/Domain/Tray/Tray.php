@@ -111,7 +111,7 @@ class Tray
         $question = $handler->question($paste);
 
         if ($question !== null && $answer === null) {
-            return ['question' => $question, 'leaves_tray' => $kind::leavesTrayWhenPasted()];
+            return ['question' => $question];
         }
 
         if ($question !== null && !$question->offers($answer)) {
@@ -121,7 +121,7 @@ class Tray
         $paste = $paste->withAnswer($answer);
         $result = app(TrayContext::class)->run(fn () => DB::transaction(fn () => $handler->perform($paste)));
 
-        if ($remove || $kind::leavesTrayWhenPasted()) {
+        if ($remove) {
             $kept = collect($result->kept);
             $items->reject(fn (TrayItem $item) => $item->pinned || $kept->contains($item->trayable_id))->each->delete();
         }

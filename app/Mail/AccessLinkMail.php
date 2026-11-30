@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Mail\Concerns\AttachesFiles;
-use App\Mail\Concerns\ShowsCompanyLogo;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -27,7 +26,6 @@ class AccessLinkMail extends Mailable
     use AttachesFiles;
     use Queueable;
     use SerializesModels;
-    use ShowsCompanyLogo;
 
     /** @param array<int, array{name: string, data: string, mime: string}> $files */
     public function __construct(
@@ -49,7 +47,6 @@ class AccessLinkMail extends Mailable
                 'link_url' => $this->link_url,
                 'button_label' => $this->button_label,
                 'expires_on' => $this->expires_on,
-                ...$this->companyLogo(),
             ]);
     }
 }

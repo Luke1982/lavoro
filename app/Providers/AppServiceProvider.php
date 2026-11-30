@@ -10,6 +10,7 @@ use App\Domain\Assistant\Contracts\ModelUnavailable;
 use App\Domain\Assistant\Contracts\TalksToModel;
 use App\Domain\Assistant\Providers\OpenAiCompatibleModel;
 use App\Domain\Assistant\Reading\TableColumns;
+use App\Domain\Mail\Layout\EmailLayout;
 use App\Domain\Planning\TechnicianAvailability;
 use App\Domain\Signals\ActivityBuffer;
 use App\Domain\Signals\Signals;
@@ -37,6 +38,7 @@ use App\Observers\TicketObserver;
 use App\Observers\UserObserver;
 use App\Policies\AssistantPolicy;
 use App\Policies\CalendarGrantPolicy;
+use App\Policies\EmailLayoutPolicy;
 use App\Policies\EventPolicy;
 use App\Policies\StandardAttachmentPolicy;
 use App\Policies\StandardEmailPolicy;
@@ -228,6 +230,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CalendarGrant::class, CalendarGrantPolicy::class);
         Gate::policy(UserUnavailability::class, UserUnavailabilityPolicy::class);
         Gate::policy(StandardEmail::class, StandardEmailPolicy::class);
+        Gate::policy(EmailLayout::class, EmailLayoutPolicy::class);
         Gate::policy(StandardAttachment::class, StandardAttachmentPolicy::class);
 
         EventModel::observe(EventObserver::class);

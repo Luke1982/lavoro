@@ -5,9 +5,8 @@ namespace App\Domain\Tools\Write;
 use App\Actions\Appointments\AppointmentAssignment;
 use App\Actions\Appointments\CreateAppointmentAction;
 use App\Actions\Appointments\NewAppointment;
-use App\Domain\Planning\AppointmentCollisions;
 use App\Domain\Planning\Clock;
-use App\Domain\Planning\Placement;
+use App\Domain\Planning\TechnicianAvailability;
 use App\Domain\Tools\ChecksBeforeConfirming;
 use App\Domain\Tools\Confirmable;
 use App\Domain\Tools\Read\Concerns\OffersAChoice;
@@ -467,10 +466,13 @@ class CreateEventTool implements ChecksBeforeConfirming, Confirmable, Tool
             }
         }
 
-        $clash = $this->clash($call->user, $mechanics, $starts_at, $ends_at);
+        $clashes = $this->clashes($mechanics, $starts_at, $ends_at);
 
-        if ($clash !== null) {
-            return ToolResult::failed($clash);
+        if ($clashes !== []) {
+            return ToolResult::failed(
+                'Dit botst met wat er al staat: ' . implode('; ', $clashes)
+                . '. Kies een ander moment of andere monteurs.'
+            );
         }
 
         return [
@@ -494,23 +496,14 @@ class CreateEventTool implements ChecksBeforeConfirming, Confirmable, Tool
      * and somebody else may have taken the slot in between.
      *
      * @param  Collection<int, User>  $mechanics
-     * @return ?string Why it cannot be planned, with the free time that day when there is one.
+     * @return array<int, string>
      */
-    private function clash(User $user, Collection $mechanics, CarbonImmutable $starts_at, CarbonImmutable $ends_at): ?string
+    private function clashes($mechanics, CarbonImmutable $starts_at, CarbonImmutable $ends_at): array
     {
-        $collisions = app(AppointmentCollisions::class);
-        $placement = Placement::at($mechanics->pluck('id')->all(), $starts_at, $ends_at);
-        $lines = $collisions->unavailable($user, $placement);
-
-        if ($lines === []) {
-            return null;
-        }
-
-        $alternative = $collisions->alternative($placement);
-
-        return 'Dit botst met wat er al staat: ' . implode('; ', $lines) . '.'
-            . ($alternative === null ? '' : ' Op die dag kan het wel ' . $alternative['label'] . '.')
-            . ' Kies een ander moment of andere monteurs.';
+        return array_values(array_map(
+            fn (array $clash) => $clash['user']->name . ' is dan niet vrij',
+            app(TechnicianAvailability::class)->clashes($mechanics, $starts_at, $ends_at),
+        ));
     }
 
     /**

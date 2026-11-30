@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Mail\Concerns\AttachesFiles;
-use App\Mail\Concerns\ShowsCompanyLogo;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -19,7 +18,6 @@ class QuoteConfirmationMail extends Mailable
     use AttachesFiles;
     use Queueable;
     use SerializesModels;
-    use ShowsCompanyLogo;
 
     /** @param array<int, array{name: string, data: string, mime: string}> $files */
     public function __construct(
@@ -38,7 +36,6 @@ class QuoteConfirmationMail extends Mailable
                 'link_url' => null,
                 'button_label' => $this->rendered_subject,
                 'expires_on' => null,
-                ...$this->companyLogo(),
             ]);
     }
 }

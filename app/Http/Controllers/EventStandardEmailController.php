@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EventTrigger;
 use App\Http\Requests\EventSendStandardEmailRequest;
 use App\Http\Requests\EventStandardEmailReadRequest;
 use App\Models\Event;
@@ -14,7 +15,17 @@ class EventStandardEmailController extends Controller
 {
     public function index(EventStandardEmailReadRequest $request, Event $event)
     {
-        return response()->json(StandardEmail::orderBy('name')->get(['id', 'name', 'subject']));
+        $standard_emails = StandardEmail::query()
+            ->with(['triggers' => fn ($query) => $query->where('trigger', EventTrigger::manual->name)])
+            ->orderBy('name')
+            ->get(['id', 'name', 'subject']);
+
+        return response()->json($standard_emails->map(fn (StandardEmail $standard_email) => [
+            'id' => $standard_email->id,
+            'name' => $standard_email->name,
+            'subject' => $standard_email->subject,
+            'manual_trigger_type' => $standard_email->triggers->first()?->trigger_type,
+        ]));
     }
 
     public function preview(EventStandardEmailReadRequest $request, Event $event, StandardEmail $standard_email)

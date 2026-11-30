@@ -109,9 +109,6 @@
 
         <TrayDock v-if="page.props.auth?.user" />
 
-        <!-- Asks whether an appointment may land on another, or go at the free time beside it instead. -->
-        <CollisionConfirmDialog v-if="page.props.auth?.user" />
-
         <!--
             De rondleidingen: één laag voor de hele applicatie. Een pagina die er
             een aanbiedt zet alleen een knop neer; deze laag doet de rest.
@@ -139,7 +136,6 @@ import AssistantFilterBanner from '@/Components/Assistant/AssistantFilterBanner.
 import PageNotice from '@/Components/UI/PageNotice.vue'
 import NavigatorSpotlight from '@/Components/Navigator/NavigatorSpotlight.vue'
 import TrayDock from '@/Components/Tray/TrayDock.vue'
-import CollisionConfirmDialog from '@/Components/Planner/CollisionConfirmDialog.vue'
 import TourLayer from '@/Components/Tour/TourLayer.vue'
 import { openNavigator } from '@/Composables/useNavigator.js'
 import { useCapacitor } from '@/Composables/useCapacitor.js'

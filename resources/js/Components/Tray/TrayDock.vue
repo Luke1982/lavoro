@@ -1,29 +1,22 @@
 <template>
     <!-- On a computer: the bakje in the corner, as a button or opened up, with its messages above it. -->
     <Transition v-bind="RISE">
-        <div v-if="state.items.length || state.toast || state.offered" data-tray-dock :style="{ bottom: `${floor + 24}px` }"
+        <div v-if="state.items.length || state.toast" data-tray-dock :style="{ bottom: `${floor + 24}px` }"
             class="fixed right-6 z-40 hidden w-[22rem] flex-col items-end gap-3 transition-[bottom] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:flex">
             <TrayToast />
 
             <Transition mode="out-in" v-bind="GROW">
-                <TrayPanel v-if="state.open && state.items.length && !state.offered" key="panel"
+                <TrayPanel v-if="state.open && state.items.length" key="panel"
                     :class="[state.carrying ? 'pointer-events-none invisible translate-y-4 scale-95 opacity-0' : '',
                         'max-h-[calc(100dvh-12rem)] w-full origin-bottom-right transition-[opacity,translate,scale,visibility] duration-200 ease-out motion-reduce:transition-none']" />
 
-                <!--
-                    Something dragged in a page that could go on the bakje: the bakje
-                    shows itself, also when it is empty, and lights up under the pointer.
-                -->
-                <button v-else-if="state.items.length || state.offered" key="pill" type="button" @click="state.open = true"
-                    :class="state.offered ? (state.offered.over
-                        ? 'scale-110 ring-4 ring-sidebar-indicator'
-                        : 'ring-2 ring-sidebar-indicator/50 ring-offset-2 ring-offset-transparent') : ''"
+                <button v-else-if="state.items.length" key="pill" type="button" @click="state.open = true"
                     class="group flex origin-bottom-right items-center gap-3 rounded-full bg-sidebar-bg py-2 pr-5 pl-2 text-sidebar-text shadow-xl transition duration-200 hover:-translate-y-0.5 hover:bg-sidebar-hover hover:shadow-2xl active:scale-95 motion-reduce:transition-none">
                     <span class="flex size-10 items-center justify-center rounded-full bg-sidebar-card">
                         <InboxIcon class="size-5 text-sidebar-indicator transition-transform duration-300 group-hover:-translate-y-0.5" aria-hidden="true" />
                     </span>
-                    <span class="font-bold whitespace-nowrap text-white">{{ state.offered ? 'Op het bakje leggen' : 'Bakje' }}</span>
-                    <span v-if="state.items.length" :key="state.items.length" :class="TRAY_COUNT">{{ state.items.length }}</span>
+                    <span class="font-bold text-white">Bakje</span>
+                    <span :key="state.items.length" :class="TRAY_COUNT">{{ state.items.length }}</span>
                 </button>
             </Transition>
         </div>

@@ -39,16 +39,6 @@ abstract class TrayKind
      */
     abstract public static function places(): array;
 
-    /**
-     * Whether pasting it is the end of its time on the bakje, whatever the person
-     * ticked: something that was set aside only to be put somewhere has nothing
-     * left to wait for once it is there.
-     */
-    public static function leavesTrayWhenPasted(): bool
-    {
-        return false;
-    }
-
     /** The records of this kind the person may see, with what describing them needs. */
     abstract public static function visibleTo(User $user): Builder;
 

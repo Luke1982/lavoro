@@ -56,10 +56,6 @@ class TrayUndoRequest extends FormRequest
             'undo.origins.*.internal' => ['required', 'boolean'],
             'undo.origins.*.main' => ['required', 'boolean'],
             'undo.origins.*.shared' => ['required', 'boolean'],
-            'undo.start' => [Rule::requiredIf($this->undoes('event:planner')), 'date_format:Y-m-d H:i'],
-            'undo.end' => [Rule::requiredIf($this->undoes('event:planner')), 'date_format:Y-m-d H:i', 'after:undo.start'],
-            'undo.executing_user_ids' => ['exclude_unless:undo.handler,event:planner', 'present', 'array', 'max:100'],
-            'undo.executing_user_ids.*' => ['integer', 'exists:users,id'],
         ];
     }
 

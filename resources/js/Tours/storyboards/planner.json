@@ -567,9 +567,9 @@
                 },
                 {
                     "spot": "planner.event",
-                    "title": "Bevestiging naar de klant",
-                    "text": "Hangt er een werkbon aan de afspraak? Dan stuur je met de rechtermuisknop een **afspraakbevestiging** naar de klant. In hetzelfde menu wijzig je het soort, de monteurs of voorlopig.",
-                    "say": "Met de rechtermuisknop stuur je de klant een afspraakbevestiging. In hetzelfde menu wijzig je ook snel het soort, of de monteurs.",
+                    "title": "E-mail naar de klant",
+                    "text": "Klik met de rechtermuisknop op een afspraak en kies **Verstuur e-mail**. Daar staan de afspraakbevestiging en de andere standaard e-mails. In hetzelfde menu verander je ook het soort afspraak, de monteurs of voorlopig.",
+                    "say": "Klik met de rechtermuisknop op een afspraak en kies Verstuur e-mail. Daar stuur je de klant bijvoorbeeld een afspraakbevestiging. In hetzelfde menu verander je ook het soort afspraak of de monteurs.",
                     "aid": {
                         "type": "picture",
                         "scene": "event-menu",

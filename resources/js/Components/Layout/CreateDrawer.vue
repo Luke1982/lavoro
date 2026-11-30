@@ -63,8 +63,6 @@
                         <input v-model="form.end_time" type="time" :class="selectClass"></label>
                 </div>
                 <FieldError class="px-4 pb-2 sm:px-6" :message="form.errors.start || form.errors.end" />
-                <CollisionList v-if="collisionWarning.collision" class="mx-4 mb-4 sm:mx-6"
-                    :collision="collisionWarning.collision" @alternative="takeAlternative" />
             </template>
 
             <!-- Klant: alleen de naam is verplicht; de rest mag later. -->
@@ -103,7 +101,7 @@
                 </button>
                 <button type="button" :disabled="saving" @click="submit(false)"
                     class="rounded-md bg-lavoro-blue px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-                    {{ saving ? 'Bezig…' : collisionWarning.collision ? 'Toch opslaan' : 'Opslaan' }}
+                    {{ saving ? 'Bezig…' : 'Opslaan' }}
                 </button>
                 <!--
                     Alleen waar er iets te bezoeken valt: een afspraak staat in de
@@ -123,8 +121,6 @@ import { computed, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue'
-import CollisionList from '@/Components/Planner/CollisionList.vue'
-import { alternativeMoments, useInlineCollisions } from '@/Composables/useCollisionConfirm.js'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import AssetSelectMenu from '@/Components/UI/AssetSelectMenu.vue'
@@ -133,7 +129,7 @@ import FieldError from '@/Components/UI/DrawerFieldError.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
 import LocationPicker from '@/Components/Locations/LocationPicker.vue'
-import { formatLocalDateAsISO, localToUtcDatetime, mapAssetForSelect, nlTime } from '@/Utilities/Utilities'
+import { mapAssetForSelect } from '@/Utilities/Utilities'
 
 /**
  * Snel iets aanmaken vanaf de knop onderin, zonder eerst naar een pagina te
@@ -330,34 +326,21 @@ const submit = (visit = false) => {
  * De afspraak gaat naar de JSON-kant van de planner, dus die fouten komen niet
  * vanzelf in form.errors terecht en worden hier overgezet.
  */
-const collisionWarning = useInlineCollisions(() => [form.date, form.start_time, form.end_time, form.executing_user_ids])
-
-/** Saves at the free time the warning offers. */
-const takeAlternative = (alternative) => {
-    const { start, end } = alternativeMoments(alternative)
-    form.date = formatLocalDateAsISO(start)
-    form.start_time = nlTime(start)
-    form.end_time = nlTime(end)
-    submit(false)
-}
-
 const createAppointment = async () => {
     try {
         await axios.get('/sanctum/csrf-cookie')
         await axios.post('/api/events', {
             event_type_id: form.event_type_id,
             status: 'Gepland',
-            start: localToUtcDatetime(form.date, form.start_time).slice(0, 16),
-            end: localToUtcDatetime(form.date, form.end_time).slice(0, 16),
+            start: form.date + ' ' + form.start_time,
+            end: form.date + ' ' + form.end_time,
             executing_user_ids: form.executing_user_ids,
             no_service_order: true,
-            ...collisionWarning.allow(),
         })
         done()
         router.reload()
     } catch (error) {
         saving.value = false
-        if (collisionWarning.caught(error)) return
         const errors = error.response?.data?.errors ?? {}
         form.clearErrors()
         form.setError(Object.fromEntries(Object.entries(errors).map(([key, value]) => [key, value[0]])))
