@@ -334,38 +334,10 @@
                                 :user-roles="userRoles" :leading-color="defaultLeadingColor"
                                 @times-updated="missingTimes = $event" />
                         </BoxComponent>
-                        <ServiceOrderRemarksBox v-if="tabbedRemarksAndPhotos" class="mt-6" data-tour="werkbon.remarks"
-                            :service-order="serviceOrder" />
-                        <template v-else>
-                            <BoxComponent class="mt-6" data-tour="werkbon.remarks"
-                                v-if="!serviceOrder.is_closed || serviceOrder.remarks.length > 0">
-                                <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
-                                    :disabled="serviceOrder.is_closed" :remarkable-id="serviceOrder.id"
-                                    :comments="serviceOrder.remarks" />
-                            </BoxComponent>
-                            <BoxComponent class="mt-6" data-tour="werkbon.remarks.internal">
-                                <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
-                                    :remarkable-id="serviceOrder.id" :comments="serviceOrder.internal_remarks"
-                                    :internal="true" />
-                            </BoxComponent>
-                        </template>
+                        <ServiceOrderRemarksBox class="mt-6" data-tour="werkbon.remarks" :service-order="serviceOrder" />
                         <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
                             documentable-type="\App\Models\ServiceOrder" class="mt-6" data-tour="werkbon.documents" />
-                        <ServiceOrderPhotosBox v-if="tabbedRemarksAndPhotos" class="mt-6" data-tour="werkbon.images"
-                            :service-order="serviceOrder" />
-                        <template v-else>
-                            <BoxComponent class="mt-6" data-tour="werkbon.images">
-                                <ImageUploadComponent :existing="serviceOrder.images" :imageable-id="serviceOrder.id"
-                                    imageable-type="App\Models\ServiceOrder" title="Foto's van het werk"
-                                    :can-upload="!serviceOrder.is_closed" />
-                            </BoxComponent>
-                            <BoxComponent class="mt-6" data-tour="werkbon.images.internal">
-                                <ImageUploadComponent :existing="serviceOrder.internal_images"
-                                    :shared="serviceOrder.shared_images"
-                                    :imageable-id="serviceOrder.id" imageable-type="App\Models\ServiceOrder"
-                                    title="Foto's van het werk" :internal="true" />
-                            </BoxComponent>
-                        </template>
+                        <ServiceOrderPhotosBox class="mt-6" data-tour="werkbon.images" :service-order="serviceOrder" />
                         <BoxComponent class="mt-6" data-tour="werkbon.signoff">
                             <SectionHeader :icon="Signature" title="Afronding en handtekening"
                                 subtitle="Rond de werkbon af en laat de klant tekenen." chapter="signoff" />
@@ -713,9 +685,7 @@ import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useCustomerLocations } from '@/Composables/useCustomerLocations';
 import LocationPicker from '@/Components/Locations/LocationPicker.vue';
 import StepsProgressBar from '@/Components/UI/StepsProgressBar.vue'
-import RemarksComponent from '@/Components/RemarksComponent.vue';
 import DocumentUploadComponent from '@/Components/DocumentUploadComponent.vue';
-import ImageUploadComponent from '@/Components/ImageUploadComponent.vue';
 import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import TaskInstancesWidget from '@/Components/ServiceOrders/TaskInstancesWidget.vue';
 import AddServiceJobsMenu from '@/Components/ServiceOrders/AddServiceJobsMenu.vue';

@@ -20,8 +20,8 @@
                 <div class="max-w-5xl space-y-4">
                     <SettingRow title="Opmerkingen en foto's met tabbladen">
                         <template #description>
-                            Voor iedereen, in de standaardweergave van een werkbon. Aan: één blok opmerkingen en één blok
-                            foto's, elk met een schakelaar tussen Intern en Extern (klant), zoals in de monteursweergave.
+                            Voor iedereen, op een werkbon in de standaardweergave en in de monteursweergave. Aan: één
+                            blok opmerkingen en één blok foto's, elk met een schakelaar tussen Intern en Extern (klant).
                             Uit: interne en externe opmerkingen en foto's elk in een eigen blok.
                         </template>
                         <template #switch>
