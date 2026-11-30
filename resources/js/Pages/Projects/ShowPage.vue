@@ -399,7 +399,8 @@
                 <SectionHeader :icon="CalendarIcon" title="Tijdlijn"
                     subtitle="De looptijd van dit project met de mijlpalen erop uitgezet." chapter="timeline" border />
                 <ProjectTimeline :project-id="project.id" :project-start-date="project.start_date"
-                    :project-end-date="project.end_date" :project-milestones="project.milestones" />
+                    :project-end-date="project.end_date" :project-milestones="project.milestones"
+                    :project-service-orders="project.service_orders" />
             </BoxComponent>
 
             <TwoThirdsOneThird class="mt-4">

@@ -518,6 +518,9 @@ const props = defineProps({
     // the sidebar doesn't touch this component's own `milestones` ref at all. Watching a summary
     // of this prop below is what triggers a re-fetch so the timeline doesn't need a page reload.
     projectMilestones: { type: Array, default: () => [] },
+    // The same for the page's werkbonnen: one made, removed, moved to another stage or
+    // (re)planned with the page's own buttons shows up here without a reload.
+    projectServiceOrders: { type: Array, default: () => [] },
 })
 
 const loading = ref(true)
@@ -535,7 +538,13 @@ const milestonesFingerprint = computed(() =>
     props.projectMilestones.map((m) => `${m.id}:${m.actual_date}:${m.projected_date}`).join('|')
 )
 
-watch(milestonesFingerprint, async () => {
+const serviceOrdersFingerprint = computed(() =>
+    props.projectServiceOrders.map((so) =>
+        `${so.id}:${so.service_order_stage_id}:${(so.events ?? []).map((e) => `${e.id}@${e.start}-${e.end}`).join(',')}`
+    ).join('|')
+)
+
+watch([milestonesFingerprint, serviceOrdersFingerprint], async () => {
     if (loading.value) return
     await fetchTimeline()
 })
