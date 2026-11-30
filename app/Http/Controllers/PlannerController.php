@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Planning\TechnicianAvailability;
+use App\Enums\ProjectStatuses;
 use App\Http\Requests\EventReadRequest;
 use App\Models\Customer;
 use App\Models\Event;
@@ -15,6 +16,8 @@ use App\Models\User;
 use App\Models\UserPlanGroup;
 use App\Models\UserRole;
 use App\Services\ServiceOrderLocationResolver;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 
 class PlannerController extends Controller
@@ -46,37 +49,28 @@ class PlannerController extends Controller
                 ? Customer::orderBy('name')->get(['id', 'name'])
                 : collect(),
             'customersUseAjax' => $customer_count > 50,
-            'unplannedServiceOrders' => ServiceOrder::with([
-                ...ServiceOrderLocationResolver::relations(),
-                'serviceOrderStage',
-                'taskInstances' => fn ($q) => $q->where('is_cancelled', false),
-                'taskInstances.serviceOrderTask:id,title',
-                'taskInstances.product:id,brand_id,model',
-                'taskInstances.product.brand:id,name',
-            ])
-                ->withCount('events')
+            'unplannedServiceOrders' => $this->withCardDetails(ServiceOrder::query())
                 ->awaitingPlanning()
                 ->visibleTo($user)
                 ->orderByDesc('order_date')
                 ->orderByDesc('id')
                 ->get()
-                ->each(fn (ServiceOrder $order) => $order->setAttribute(
-                    'resolved_city',
-                    ServiceOrderLocationResolver::city($order),
-                )),
+                ->each($this->resolveCity(...)),
             'projects' => Project::scheduled()
                 ->active()
                 ->visibleTo($user)
                 ->with([
                     'customer:id,name',
-                    'serviceOrders' => fn ($q) => $q
+                    'serviceOrders' => fn ($q) => $this->withCardDetails($q)
                         ->doesntHave('events')
                         ->visibleTo($user)
                         ->whereHas('project', fn ($pq) => $pq->openForPlanning())
                         ->orderBy('id'),
                 ])
                 ->orderBy('start_date')
-                ->get(),
+                ->get()
+                ->each(fn (Project $project) => $project->serviceOrders->each($this->resolveCity(...))),
+            'projectStatuses' => ProjectStatuses::comboBoxArray(),
             'allUsers' => User::select('id', 'name')->get(),
             'plannableUsers' => User::where('plannable', true)
                 ->select('id', 'name')
@@ -135,5 +129,28 @@ class PlannerController extends Controller
                         : null,
                 ]),
         ]);
+    }
+
+    /**
+     * What a werkbon card in the planner shows, in the list of unplanned werkbonnen
+     * and under a project's bar alike: customer, place, stage and the tasks.
+     */
+    private function withCardDetails(Builder|Relation $query): Builder|Relation
+    {
+        return $query
+            ->with([
+                ...ServiceOrderLocationResolver::relations(),
+                'serviceOrderStage',
+                'taskInstances' => fn ($q) => $q->where('is_cancelled', false),
+                'taskInstances.serviceOrderTask:id,title',
+                'taskInstances.product:id,brand_id,model',
+                'taskInstances.product.brand:id,name',
+            ])
+            ->withCount('events');
+    }
+
+    private function resolveCity(ServiceOrder $order): void
+    {
+        $order->setAttribute('resolved_city', ServiceOrderLocationResolver::city($order));
     }
 }

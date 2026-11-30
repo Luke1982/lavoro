@@ -1,7 +1,7 @@
 {
     "tour": "planner",
     "chapter": "slepen",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "slepen.mp3",
     "gap": 1,
@@ -41,6 +41,18 @@
             "hash": "8e6e88e04cfd9e434e4bd58015943386f2bbc5fa",
             "start": 36.538,
             "end": 43.118
+        },
+        {
+            "text": "Houd de muis op de naam van een project. Dan zie je hoe ver het is, welke mijlpalen er nog komen, en alle werkbonnen. Ook die al gepland zijn. Op een werkbon onder de balk werkt het net zo.",
+            "hash": "1f2f24ceb230a216301299e1128f4d1d2389df39",
+            "start": 44.118,
+            "end": 54.854
+        },
+        {
+            "text": "Met de rechtermuisknop op de balk open je het project of de klant. Je zet het project daar ook op een andere status. En op een werkbon eronder open je hem, of verwijder je hem.",
+            "hash": "9f6d2c802186a5776d85310ff1977d9ee32cdeb2",
+            "start": 55.854,
+            "end": 66.753
         }
     ]
 }

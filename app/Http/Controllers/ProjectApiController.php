@@ -7,10 +7,14 @@ use App\Http\Requests\ProjectFinancialNotesUpdateRequest;
 use App\Http\Requests\ProjectReadRequest;
 use App\Models\Project;
 use App\Models\ProjectMilestone;
+use App\Services\ProjectOverview;
 use Carbon\Carbon;
 
 class ProjectApiController extends Controller
 {
+    /** The werkbonnen the planner's project balloon lists; it names how many more there are. */
+    private const OVERVIEW_ORDERS = 8;
+
     public function updateFinancialNotes(ProjectFinancialNotesUpdateRequest $request, Project $project)
     {
         $project->update($request->validated() + [
@@ -37,6 +41,15 @@ class ProjectApiController extends Controller
                 'name' => $project->financialNotesUpdatedBy->name,
             ] : null,
         ];
+    }
+
+    /**
+     * What the planner shows when somebody points at a project's bar: the same
+     * picture the assistant gives, with the werkbonnen that person may see.
+     */
+    public function overview(ProjectReadRequest $request, Project $project, ProjectOverview $overview)
+    {
+        return response()->json($overview->of($project, $request->user(), self::OVERVIEW_ORDERS));
     }
 
     public function index(ProjectReadRequest $request)

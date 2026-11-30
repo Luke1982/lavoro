@@ -340,20 +340,28 @@
                                         <!-- Project bar (background spans full range; label sticks to the viewport) -->
                                         <div data-tour="planner.project" :data-tour-track="track.id" class="absolute rounded-md border bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-800"
                                             :style="{ left: track.leftPct + '%', width: track.widthPct + '%', top: track.top + 'px', height: PROJECT_BAR_H + 'px' }"
-                                            :title="`${track.title}${track.customerName ? ' — ' + track.customerName : ''}`">
+                                            @contextmenu.prevent="onProjectContextMenu($event, track.project)">
                                             <!-- Label sticks to the left visible grid edge (just past the frozen sidebar) while scrolling horizontally. -->
-                                            <div class="sticky left-64 inline-block max-w-full px-2 py-1">
-                                                <div
-                                                    class="text-xs font-semibold leading-tight truncate text-indigo-900 dark:text-indigo-200">
-                                                    {{ track.continuesLeft ? '◂ ' : '' }}{{ track.title }}{{
-                                                        track.continuesRight ?
-                                                            ' ▸' : '' }}
+                                            <VDropdown :triggers="['hover', 'focus']" :popper-triggers="['hover']"
+                                                :delay="{ show: 300, hide: 150 }" placement="bottom-start"
+                                                :shown="tourProjectDetailsId === track.id"
+                                                class="sticky left-64 inline-block max-w-full">
+                                                <div class="px-2 py-1 cursor-default">
+                                                    <div
+                                                        class="text-xs font-semibold leading-tight truncate text-indigo-900 dark:text-indigo-200">
+                                                        {{ track.continuesLeft ? '◂ ' : '' }}{{ track.title }}{{
+                                                            track.continuesRight ?
+                                                                ' ▸' : '' }}
+                                                    </div>
+                                                    <div v-if="track.customerName"
+                                                        class="text-[10px] leading-tight truncate text-indigo-600/80 dark:text-indigo-300/80">
+                                                        {{ track.customerName }}
+                                                    </div>
                                                 </div>
-                                                <div v-if="track.customerName"
-                                                    class="text-[10px] leading-tight truncate text-indigo-600/80 dark:text-indigo-300/80">
-                                                    {{ track.customerName }}
-                                                </div>
-                                            </div>
+                                                <template #popper>
+                                                    <PlannerProjectDetails :project="track.project" />
+                                                </template>
+                                            </VDropdown>
                                         </div>
 
                                         <!-- Unplanned service orders hanging below the project (side by side, wrapping) -->
@@ -362,22 +370,37 @@
                                             <!-- The whole group sticks under its project's visible portion while scrolling horizontally. -->
                                             <div class="sticky left-64 inline-flex flex-wrap content-start gap-1"
                                                 :style="{ maxWidth: '100%' }">
-                                                <div v-for="so in track.serviceOrders" :key="'pso-' + so.id"
-                                                    draggable="true" @dragstart="onProjectServiceOrderDragStart($event, so)"
-                                                    :data-so-card-id="so.id"
-                                                    data-tour="planner.project.order"
-                                                    :style="{ height: SO_CARD_H + 'px', width: SO_CARD_W + 'px' }"
-                                                    class="group cursor-grab active:cursor-grabbing select-none flex items-center gap-1.5 rounded-md border dark:bg-slate-800 px-2 shadow-sm transition"
-                                                    :class="highlightedSoCardId === so.id
-                                                        ? 'border-emerald-500 ring-2 ring-emerald-500 bg-emerald-50/60 dark:bg-emerald-900/20'
-                                                        : 'border-gray-200 dark:border-slate-700 hover:border-lavoro-blue'"
-                                                    :title="`Sleep naar de planning — werkbon #${so.id}`">
-                                                    <ArrowsRightLeftIcon
-                                                        class="size-3 shrink-0 text-gray-400 dark:text-slate-500" />
-                                                    <span class="text-xs font-semibold shrink-0">#{{ so.id }}</span>
-                                                    <span class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{
-                                                        so.description || 'Werkbon' }}</span>
-                                                </div>
+                                                <VDropdown v-for="so in track.serviceOrders" :key="'pso-' + so.id"
+                                                    :triggers="['hover']" :popper-triggers="['hover']"
+                                                    :delay="{ show: 300, hide: 100 }" :disabled="draggingProjectOrder"
+                                                    placement="bottom-start">
+                                                    <div draggable="true" @dragstart="onProjectServiceOrderDragStart($event, so)"
+                                                        @dragend="draggingProjectOrder = false"
+                                                        @contextmenu="onProjectServiceOrderContextMenu($event, so)"
+                                                        :data-so-card-id="so.id"
+                                                        data-tour="planner.project.order"
+                                                        :style="{ height: SO_CARD_H + 'px', width: SO_CARD_W + 'px' }"
+                                                        class="group cursor-grab active:cursor-grabbing select-none flex items-center gap-1.5 rounded-md border dark:bg-slate-800 px-2 shadow-sm transition"
+                                                        :class="highlightedSoCardId === so.id
+                                                            ? 'border-emerald-500 ring-2 ring-emerald-500 bg-emerald-50/60 dark:bg-emerald-900/20'
+                                                            : 'border-gray-200 dark:border-slate-700 hover:border-lavoro-blue'">
+                                                        <ArrowsRightLeftIcon
+                                                            class="size-3 shrink-0 text-gray-400 dark:text-slate-500" />
+                                                        <span class="text-xs font-semibold shrink-0">#{{ so.id }}</span>
+                                                        <span class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{
+                                                            so.description || 'Werkbon' }}</span>
+                                                    </div>
+                                                    <template #popper>
+                                                        <div class="w-72 p-3 text-gray-900 dark:text-slate-100">
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <span class="text-sm font-semibold">#{{ so.id }}</span>
+                                                                <span v-if="so.service_order_stage"
+                                                                    class="text-xs text-gray-500 dark:text-slate-400">{{ so.service_order_stage.name }}</span>
+                                                            </div>
+                                                            <ServiceOrderCardDetails :service-order="so" />
+                                                        </div>
+                                                    </template>
+                                                </VDropdown>
                                             </div>
                                         </div>
                                     </template>
@@ -585,6 +608,10 @@ import { usePlannerDayRoutes } from '@/Composables/usePlannerDayRoutes'
 import DayRouteLinks from '@/Components/Planner/DayRouteLinks.vue'
 import { isBlockedAt, blockedUsersAt, unavailabilityBandsFor, useUnavailabilityOverride } from '@/Composables/useUnavailability'
 import PlannerEvent from '@/Components/Planner/PlannerEvent.vue'
+import PlannerProjectDetails from '@/Components/Planner/PlannerProjectDetails.vue'
+import ServiceOrderCardDetails from '@/Components/Planner/ServiceOrderCardDetails.vue'
+import { plannerServiceOrderMenu } from '@/Utilities/serviceOrders'
+import { forgetProjectOverviews } from '@/Utilities/projectOverviews'
 import PlannerOverlapBand from '@/Components/Planner/PlannerOverlapBand.vue'
 import { computeLaneOverlaps, effectiveMinutesFor, formatDurationLabel, isCancelledForUser, UNAVAILABLE_PATTERN } from '@/Utilities/plannerOverlaps'
 import { daySegmentsFor } from '@/Composables/usePlannerGaps'
@@ -607,6 +634,7 @@ import CopyEventToDateDialog from '@/Components/Planner/CopyEventToDateDialog.vu
 import PlannerLoadingOverlay from '@/Components/Planner/PlannerLoadingOverlay.vue'
 import EmailPreviewModal from '@/Components/EmailPreviewModal.vue'
 import { showContextMenu } from '@/Utilities/contextMenu'
+import { hideAllPoppers } from 'floating-vue'
 import { useEventFeedback } from '@/Composables/useEventFeedback'
 import { useStandardEmailPreview } from '@/Composables/useStandardEmailPreview'
 import { takeJumpTarget, onJumpRequest, waitForEventElement } from '@/Composables/usePlannerJump'
@@ -625,6 +653,8 @@ const props = defineProps({
     userRoles: { type: Array, default: () => [] },
     /** Projects rendered as all-day bars in the row above the resource lanes */
     projects: { type: Array, default: () => [] },
+    /** The statuses a project can be moved to from its bar's right-click menu */
+    projectStatuses: { type: Array, default: () => [] },
     /** Default slot snap in minutes */
     defaultSlotMinutes: { type: Number, default: 30 },
     /** Default visible day hours */
@@ -647,7 +677,7 @@ const props = defineProps({
     highlightServiceOrderId: { type: Number, default: null },
 })
 
-const emit = defineEmits(['service-order-planned', 'service-order-unplanned'])
+const emit = defineEmits(['service-order-planned', 'service-order-unplanned', 'delete-service-order'])
 
 const page = usePage()
 const { state: trayState } = useTray()
@@ -2310,7 +2340,66 @@ function updateExternalDropGhost(clientX, clientY, minutes, title) {
     }
 }
 
+const draggingProjectOrder = ref(false)
+const tourProjectDetailsId = ref(null)
+
+watch(() => props.projects, forgetProjectOverviews)
+
+/**
+ * Het menu achter de rechtermuisknop op een projectbalk: het project of zijn klant
+ * openen, en de status verzetten zonder de planner te verlaten. De ballon gaat
+ * dicht, anders ligt hij over het menu.
+ */
+function onProjectContextMenu(e, project) {
+    const items = [
+        { label: `Project ${project.number ?? project.title}`, disabled: true },
+        { label: 'Openen', onClick: () => router.visit(`/projects/${project.id}`) },
+    ]
+    if (project.customer && hasPermission('customer.read')) {
+        items.push({
+            label: `Open klant — ${project.customer.name}`,
+            onClick: () => router.visit(`/customers/${project.customer.id}`),
+        })
+    }
+    if (hasPermission('project.update') && props.projectStatuses.length) {
+        items.push({
+            label: 'Status',
+            divided: true,
+            children: props.projectStatuses.map(status => ({
+                label: project.status === status.name ? `${status.name} ✓` : status.name,
+                disabled: project.status === status.name,
+                onClick: () => changeProjectStatus(project, status.name),
+            })),
+        })
+    }
+    hideAllPoppers()
+    showContextMenu({ x: e.clientX, y: e.clientY, items })
+}
+
+/**
+ * Een project dat afgerond of geannuleerd wordt verdwijnt uit de planner, en zijn
+ * werkbonnen komen dan in de lijst met ongeplande werkbonnen; daarom komen die
+ * allebei terug.
+ */
+function changeProjectStatus(project, status) {
+    router.put(`/projects/${project.id}`, { status }, {
+        preserveScroll: true,
+        preserveState: true,
+        only: ['projects', 'unplannedServiceOrders', 'flash'],
+    })
+}
+
+function onProjectServiceOrderContextMenu(e, so) {
+    const items = plannerServiceOrderMenu(so, (order) => emit('delete-service-order', order))
+    if (!items.length) return
+
+    e.preventDefault()
+    hideAllPoppers()
+    showContextMenu({ x: e.clientX, y: e.clientY, items })
+}
+
 function onProjectServiceOrderDragStart(e, so) {
+    draggingProjectOrder.value = true
     setServiceOrderDragData(e, so)
     startFlyingDragImage(e)
 }
@@ -2614,6 +2703,13 @@ useTour('planner', {
         allDayState.value = 'full'
 
         return () => { allDayState.value = previous }
+    },
+    showProjectDetails: () => {
+        const track = visibleTracks.value.find((candidate) => candidate.serviceOrders.length) ?? visibleTracks.value[0]
+        if (!track) return null
+        tourProjectDetailsId.value = track.id
+
+        return () => { tourProjectDetailsId.value = null }
     },
     openNewAppointment: () => {
         const user = visibleUsers.value[0]

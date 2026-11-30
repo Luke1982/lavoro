@@ -178,7 +178,7 @@
         },
         {
             "id": "slepen",
-            "version": 1,
+            "version": 2,
             "title": "Slepen om te plannen",
             "summary": "De lijst met ongeplande werkbonnen, zoeken, slepen naar een monteur, contract- en projectwerkbonnen.",
             "requires": {
@@ -278,6 +278,37 @@
                             "when": "hangt hij onder"
                         }
                     ]
+                },
+                {
+                    "spot": "planner.project.details",
+                    "action": "showProjectDetails",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "project.read"
+                        ]
+                    },
+                    "title": "Alles over een project",
+                    "text": "Houd de muis op de naam van een projectbalk. Dan zie je het hele project: de looptijd, de projectleider, hoe ver het is, de mijlpalen die nog komen en **alle** werkbonnen, ook die al gepland zijn. Klik op een werkbon om hem te openen. Op een werkbon onder de balk zie je zo wat erop staat.",
+                    "say": "Houd de muis op de naam van een project. Dan zie je hoe ver het is, welke mijlpalen er nog komen, en alle werkbonnen. Ook die al gepland zijn. Op een werkbon onder de balk werkt het net zo."
+                },
+                {
+                    "spot": "planner.project",
+                    "action": "expandProjects",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "project.read"
+                        ]
+                    },
+                    "title": "Rechtermuisknop op een project",
+                    "text": "Klik met de **rechtermuisknop** op een projectbalk om het project of de klant te openen, of om het project op een andere **status** te zetten. Zet je het op Afgerond of Geannuleerd, dan verdwijnt de balk en komen de werkbonnen die er nog onder hingen in de lijst rechts. Op een werkbon onder de balk open of verwijder je hem, net als in die lijst.",
+                    "say": "Met de rechtermuisknop op de balk open je het project of de klant. Je zet het project daar ook op een andere status. En op een werkbon eronder open je hem, of verwijder je hem.",
+                    "aid": {
+                        "type": "picture",
+                        "scene": "project-menu",
+                        "near": "planner.project"
+                    }
                 }
             ]
         },

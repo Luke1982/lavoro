@@ -12,6 +12,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { findSpot } from '@/Tours/engine'
 import SceneOrderMenu from '@/Components/Tour/Scenes/SceneOrderMenu.vue'
+import SceneProjectMenu from '@/Components/Tour/Scenes/SceneProjectMenu.vue'
 import SceneEventMenu from '@/Components/Tour/Scenes/SceneEventMenu.vue'
 import SceneExecution from '@/Components/Tour/Scenes/SceneExecution.vue'
 import SceneExecutionButtons from '@/Components/Tour/Scenes/SceneExecutionButtons.vue'
@@ -34,6 +35,7 @@ import SceneTrayPlaces from '@/Components/Tour/Scenes/SceneTrayPlaces.vue'
  */
 const SCENES = {
     'order-menu': SceneOrderMenu,
+    'project-menu': SceneProjectMenu,
     'event-menu': SceneEventMenu,
     execution: SceneExecution,
     'execution-buttons': SceneExecutionButtons,

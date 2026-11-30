@@ -21,14 +21,15 @@
                 <ResourcePlannerWidget :event-types="eventTypes" :all-customers="allCustomers"
                     :customers-use-ajax="customersUseAjax" :all-service-orders="allServiceOrders"
                     :event-statusses="eventStatusses" :all-users="allUsers" :plannable-users="plannableUsersRef"
-                    :user-roles="userRoles" :projects="projects" :groups="planGroupsRef"
+                    :user-roles="userRoles" :projects="projects" :project-statuses="projectStatuses" :groups="planGroupsRef"
                     :default-planner-minutes="props.defaultPlannerMinutes"
                     :default-leading-color="props.defaultLeadingColor"
                     :latest-pings="props.latestPings"
                     :allow-override-unavailability="props.allowOverrideUnavailability"
                     :highlight-service-order-id="highlightedServiceOrderId"
                     @service-order-planned="onServiceOrderPlanned"
-                    @service-order-unplanned="onServiceOrderUnplanned" />
+                    @service-order-unplanned="onServiceOrderUnplanned"
+                    @delete-service-order="onDeleteServiceOrder" />
             </BoxComponent>
         </div>
         <div v-if="showSidebar" class="col-span-2 flex flex-col gap-3 min-h-0 overflow-y-auto">
@@ -68,6 +69,7 @@ const props = defineProps({
     userRoles: { type: Array, default: () => [] },
     unplannedServiceOrders: { type: Array, default: () => [] },
     projects: { type: Array, default: () => [] },
+    projectStatuses: { type: Array, default: () => [] },
     defaultPlannerMinutes: { type: Number, default: 120 },
     defaultLeadingColor: { type: String, default: 'event' },
     planGroups: { type: Array, default: () => [] },
@@ -117,15 +119,15 @@ function onServiceOrderUnplanned(id) {
 }
 
 /**
- * Een werkbon in de lijst met ongeplande werkbonnen hangt nooit onder een projectbalk,
- * dus alleen die lijst hoeft terug te komen — en de flash, die het antwoord van de
+ * Een werkbon wordt verwijderd uit de lijst met ongeplande werkbonnen of van onder
+ * een projectbalk, dus die twee komen terug — en de flash, die het antwoord van de
  * backend draagt.
  * De planning eromheen blijft staan doordat de pagina niet opnieuw opgebouwd wordt.
  */
 function onDeleteServiceOrder(serviceorder) {
     deleteServiceOrder(serviceorder, {
         preserveState: true,
-        only: ['unplannedServiceOrders', 'flash'],
+        only: ['unplannedServiceOrders', 'projects', 'flash'],
     })
 }
 

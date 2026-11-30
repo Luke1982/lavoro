@@ -58,6 +58,30 @@ export function canDeleteServiceOrder(serviceorder) {
     return hasPermission('serviceorder.delete') && !serviceorder.sent_to_administration
 }
 
+/**
+ * Het menu achter de rechtermuisknop op een werkbonkaart in de planner, in de lijst
+ * met ongeplande werkbonnen en onder een projectbalk: openen en verwijderen. Wat
+ * iemand niet mag staat er niet in; mag iemand niets, dan is de lijst leeg en houdt
+ * het menu van de browser zijn plek. Het verwijderen zelf laat het menu aan wie
+ * het opent: die weet wat er daarna opnieuw opgehaald moet worden.
+ *
+ * @param {Object} serviceorder
+ * @param {(serviceorder: Object) => void} onDelete
+ */
+export function plannerServiceOrderMenu(serviceorder, onDelete) {
+    const items = []
+
+    if (canReadServiceOrders()) {
+        items.push({ label: 'Openen', onClick: () => router.visit(`/serviceorders/${serviceorder.id}`) })
+    }
+
+    if (canDeleteServiceOrder(serviceorder)) {
+        items.push({ label: 'Verwijderen', divided: items.length > 0, onClick: () => onDelete(serviceorder) })
+    }
+
+    return items.length ? [{ label: `Werkbon #${serviceorder.id}`, disabled: true }, ...items] : []
+}
+
 const DELETE_CONFIRMATION = 'Weet je zeker dat je deze werkbon wilt verwijderen? Alle keuringen en gegevens worden ook verwijderd.'
 
 /**
