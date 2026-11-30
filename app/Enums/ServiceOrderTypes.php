@@ -17,4 +17,10 @@ enum ServiceOrderTypes: string
             self::mixed => 'gemengd',
         };
     }
+
+    /** @return array<int, array{id: string, name: string}> */
+    public static function comboBoxArray(): array
+    {
+        return array_map(fn (self $type) => ['id' => $type->value, 'name' => ucfirst($type->label())], self::cases());
+    }
 }

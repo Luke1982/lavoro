@@ -97,9 +97,9 @@
         },
         {
             "id": "selecteren",
-            "version": 1,
+            "version": 2,
             "title": "Meer werkbonnen tegelijk",
-            "summary": "Werkbonnen aanvinken en ze samen een andere fase geven.",
+            "summary": "Werkbonnen aanvinken en ze samen een andere fase, een factuurnummer of iets anders geven.",
             "requires": {
                 "permissions": [
                     "serviceorder.update"
@@ -117,8 +117,18 @@
                     "spot": "serviceorders.bulk",
                     "action": "selectFirst",
                     "title": "Bewerken",
-                    "text": "Onderin verschijnt een balk. Met **Bewerken** geef je alle aangevinkte werkbonnen tegelijk een andere fase.",
-                    "say": "Onderin verschijnt een balk. Met \"bewerken\" geef je ze allemaal tegelijk een andere fase."
+                    "text": "Onderin verschijnt een balk. Met **Bewerken** pas je alle aangevinkte werkbonnen tegelijk aan.",
+                    "say": "Onderin verschijnt een balk. Met \"bewerken\" pas je ze allemaal tegelijk aan."
+                },
+                {
+                    "spot": "serviceorders.bulk.search",
+                    "action": [
+                        "selectFirst",
+                        "openBulkEdit"
+                    ],
+                    "title": "Een veld zoeken",
+                    "text": "Bovenin zoek je een veld op naam, bijvoorbeeld **factuur**. Vink aan wat je wilt veranderen en vul het in. Wat je niet aanvinkt, blijft zoals het is.",
+                    "say": "Bovenin zoek je een veld op naam. Vink aan wat je wilt veranderen en vul het in. De rest blijft zoals het is."
                 },
                 {
                     "spot": "serviceorders.bulk.stage",
@@ -127,8 +137,18 @@
                         "openBulkEdit"
                     ],
                     "title": "Een andere fase",
-                    "text": "Vink **Fase** aan en kies de nieuwe fase. Wat je niet aanvinkt, blijft zoals het is. Met **Opslaan** gaan alle werkbonnen naar die fase. Zijn het er veel, dan gebeurt dat op de achtergrond. De rondleiding slaat niets op.",
+                    "text": "Vink **Fase** aan en kies de nieuwe fase. Met **Opslaan** gaan alle werkbonnen naar die fase. Zijn het er veel, dan gebeurt dat op de achtergrond.",
                     "say": "Vink \"fase\" aan en kies de nieuwe fase. Met \"opslaan\" gaan ze er allemaal heen."
+                },
+                {
+                    "spot": "serviceorders.bulk.invoice",
+                    "action": [
+                        "selectFirst",
+                        "openBulkEdit"
+                    ],
+                    "title": "Factuurnummer",
+                    "text": "Vul je een **Extern factuurnummer** in, dan gaan de werkbonnen die er nog geen hadden naar de fase gefactureerd, net als op de werkbon zelf. Laat je het veld leeg, dan gaat het nummer overal weg. De rondleiding slaat niets op.",
+                    "say": "Vul je een factuurnummer in, dan gaan de werkbonnen naar gefactureerd. Dat werkt net als op de werkbon zelf."
                 }
             ]
         }

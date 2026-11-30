@@ -85,9 +85,14 @@ class ServiceOrderPolicy
             : Response::allow();
     }
 
-    public function update(User $user, ServiceOrder $serviceOrder): bool
+    public function update(User $user, ?ServiceOrder $serviceOrder = null): bool
     {
         return $user->hasPermission('serviceorder.update');
+    }
+
+    public function changeType(User $user, ?ServiceOrder $serviceOrder = null): bool
+    {
+        return $user->hasPermission('serviceorder.change_type');
     }
 
     public function complete(User $user, ServiceOrder $serviceOrder): bool

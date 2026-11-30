@@ -1,7 +1,7 @@
 {
     "tour": "werkbonnen",
     "chapter": "selecteren",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "selecteren.mp3",
     "gap": 1,
@@ -13,16 +13,28 @@
             "end": 2.875
         },
         {
-            "text": "Onderin verschijnt een balk. Met \"bewerken\" geef je ze allemaal tegelijk een andere fase.",
-            "hash": "442450a808c3fca10a4ae17e78ab1906147ed06c",
+            "text": "Onderin verschijnt een balk. Met \"bewerken\" pas je ze allemaal tegelijk aan.",
+            "hash": "1a4ec48ad5111d0ecd8d436e1dc3cc979a4e4beb",
             "start": 3.875,
-            "end": 10.094
+            "end": 8.252
+        },
+        {
+            "text": "Bovenin zoek je een veld op naam. Vink aan wat je wilt veranderen en vul het in. De rest blijft zoals het is.",
+            "hash": "84be7c7b354c5fd0ab68b929f7bdc1c0c2950190",
+            "start": 9.252,
+            "end": 15.28
         },
         {
             "text": "Vink \"fase\" aan en kies de nieuwe fase. Met \"opslaan\" gaan ze er allemaal heen.",
             "hash": "da94932d247425318e497553640978c2a1216d81",
-            "start": 11.094,
-            "end": 15.388
+            "start": 16.28,
+            "end": 20.574
+        },
+        {
+            "text": "Vul je een factuurnummer in, dan gaan de werkbonnen naar gefactureerd. Dat werkt net als op de werkbon zelf.",
+            "hash": "059465b02d2a2b89a0971da3b06dcbfa5abfb5f1",
+            "start": 21.574,
+            "end": 27.927
         }
     ]
 }

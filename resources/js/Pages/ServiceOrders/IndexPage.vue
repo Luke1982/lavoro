@@ -183,42 +183,11 @@
         </div>
     </BoxComponent>
 
-    <DrawerComponent v-model="bulkEditOpen" title="Werkbonnen bewerken"
-        :subtitle="`${selectedIds.length} werkbonnen geselecteerd`">
-        <div class="divide-y divide-gray-100 dark:divide-slate-800">
-            <div class="px-4 sm:px-6 py-4">
-                <p
-                    class="text-sm text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-900/40 rounded-md px-3 py-2 border-l-2 border-gray-200 dark:border-slate-600">
-                    Vink de velden aan die je wilt aanpassen. Niet-aangevinkte velden worden niet gewijzigd.
-                </p>
-            </div>
-            <div class="flex items-start gap-3 px-4 sm:px-6 py-4" data-tour="serviceorders.bulk.stage">
-                <AnimatedCheckbox v-model="bulkEditChecked['_stage_']" class="mt-0.5 flex-shrink-0" />
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center flex-wrap gap-2 mb-2">
-                        <span class="text-sm font-semibold text-gray-900 dark:text-white">Fase</span>
-                    </div>
-                    <ComboBox :options="stages" v-model="bulkEditValues['_stage_']" placeholder="Selecteer fase"
-                        :disabled="!bulkEditChecked['_stage_']" />
-                </div>
-            </div>
-        </div>
-        <template #footer>
-            <div class="flex justify-end gap-2">
-                <button type="button" @click="bulkEditOpen = false"
-                    class="px-4 py-2 text-sm font-medium bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700">
-                    Annuleren
-                </button>
-                <button type="button" @click="saveBulkEdit"
-                    class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90">
-                    Opslaan
-                </button>
-            </div>
-        </template>
-    </DrawerComponent>
+    <BulkEditDrawer v-model:open="bulkEditOpen" :service-order-ids="selectedIds" :stages="stages" :types="types"
+        @saved="selectedIds = []" />
 
     <SelectionBar :count="selectedIds.length" noun="werkbonnen" @clear="selectedIds = []">
-        <button type="button" data-tour="serviceorders.bulk" @click="openBulkEditDrawer"
+        <button type="button" data-tour="serviceorders.bulk" @click="bulkEditOpen = true"
             class="bg-lavoro-blue text-white font-bold text-sm px-5 py-2 rounded-md hover:opacity-90">
             Bewerken
         </button>
@@ -228,18 +197,18 @@
 <script setup>
 import SelectionBar from '@/Components/UI/SelectionBar.vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ref, computed, reactive, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
-import DrawerComponent from '@/Components/UI/DrawerComponent.vue'
 import EditableTextField from '@/Components/UI/EditableTextField.vue'
 import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
 import PageRecordCountComponent from '@/Components/UI/PageRecordCountComponent.vue'
 import AnimatedCheckbox from '@/Components/UI/AnimatedCheckbox.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import PlanInPlannerButton from '@/Components/ServiceOrders/PlanInPlannerButton.vue'
+import BulkEditDrawer from '@/Components/ServiceOrders/BulkEditDrawer.vue'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { ClipboardDocumentListIcon } from '@heroicons/vue/24/outline'
 import { EyeIcon, RotateCcwIcon, TrashIcon } from '@lucide/vue'
@@ -251,6 +220,7 @@ import { useTour } from '@/Composables/useTour'
 const { serviceOrders, stages, perPage } = defineProps({
     serviceOrders: { type: Object, required: true },
     stages: { type: Array, default: () => [] },
+    types: { type: Array, default: () => [] },
     search: { type: String, default: '' },
     onlyStage: { type: Array, default: () => [] },
     onlyNeedsClosing: { type: Boolean, default: false },
@@ -358,30 +328,6 @@ function toggleSelectAll() {
 }
 
 const bulkEditOpen = ref(false)
-const bulkEditChecked = reactive({})
-const bulkEditValues = reactive({})
-
-function openBulkEditDrawer() {
-    bulkEditChecked['_stage_'] = false
-    bulkEditValues['_stage_'] = null
-    bulkEditOpen.value = true
-}
-
-function saveBulkEdit() {
-    if (!bulkEditChecked['_stage_'] || !bulkEditValues['_stage_']) return
-
-    router.post('/serviceorders/bulk-update', {
-        service_order_ids: selectedIds.value,
-        service_order_stage_id: bulkEditValues['_stage_']?.id ?? bulkEditValues['_stage_'],
-    }, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-            bulkEditOpen.value = false
-            selectedIds.value = []
-        },
-    })
-}
 
 function updateInvoiceNo(so, val) {
     router.patch(`/serviceorders/${so.id}`, {
@@ -418,6 +364,7 @@ function badgeColorFor(so) {
 const header = ref(null)
 const firstRow = () => document.querySelector('[data-tour="serviceorders.row"]')
 const cellOfFirstRow = name => () => firstRow()?.querySelector(`[data-cell=${name}]`) ?? null
+const bulkField = key => () => document.querySelector(`[data-bulk-field=${key}]`)
 
 /**
  * The werkbonnen rondleiding opens the filters, ticks the first werkbon and opens
@@ -435,7 +382,7 @@ useTour('werkbonnen', {
     },
     openBulkEdit: () => {
         if (bulkEditOpen.value) return null
-        openBulkEditDrawer()
+        bulkEditOpen.value = true
 
         return () => { bulkEditOpen.value = false }
     },
@@ -447,6 +394,8 @@ useTour('werkbonnen', {
         'serviceorders.invoice': cellOfFirstRow('invoice'),
         'serviceorders.sent': cellOfFirstRow('sent'),
         'serviceorders.actions': cellOfFirstRow('actions'),
+        'serviceorders.bulk.stage': bulkField('service_order_stage_id'),
+        'serviceorders.bulk.invoice': bulkField('external_invoice_no'),
     },
 })
 </script>

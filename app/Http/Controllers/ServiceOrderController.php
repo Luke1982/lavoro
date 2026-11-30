@@ -4,17 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Actions\ServiceOrders\CreateServiceOrderAction;
 use App\Actions\ServiceOrders\NewServiceOrder;
+use App\Actions\ServiceOrders\UpdateServiceOrderAction;
 use App\Actions\Tickets\AttachTicketToServiceOrderAction;
 use App\Actions\Tickets\DetachTicketFromServiceOrderAction;
 use App\Domain\Integrations\Area;
 use App\Domain\Integrations\Sync\ServiceOrderSender;
+use App\Domain\ServiceOrders\BulkFieldUpdate;
 use App\Domain\ServiceOrders\BulkStageMove;
-use App\Domain\Signals\Projects\ServiceOrderMovedBetweenProjects;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderEmailed;
-use App\Domain\Signals\ServiceOrders\ServiceOrderInvoiceRecorded;
-use App\Domain\Signals\ServiceOrders\ServiceOrderSigned;
 use App\Domain\Signals\Signals;
+use App\Enums\ServiceOrderTypes;
 use App\Http\Requests\ServiceOrderAttachMaterialRequest;
 use App\Http\Requests\ServiceOrderBulkUpdateRequest;
 use App\Http\Requests\ServiceOrderDeleteRequest;
@@ -125,6 +125,7 @@ class ServiceOrderController extends Controller
                 ->paginate($per_page)->withQueryString()
                 ->through(fn (ServiceOrder $service_order) => $service_order->append('resolved_location')),
             'stages' => ServiceOrderStage::orderBy('order')->get(),
+            'types' => ServiceOrderTypes::comboBoxArray(),
             'search' => $search,
             'onlyStage' => $only_stages,
             'onlyNeedsClosing' => $only_needs_closing,
@@ -410,8 +411,11 @@ class ServiceOrderController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(ServiceOrderUpdateRequest $request, ServiceOrder $serviceorder)
-    {
+    public function update(
+        ServiceOrderUpdateRequest $request,
+        ServiceOrder $serviceorder,
+        UpdateServiceOrderAction $update_service_order
+    ) {
         $data = $request->validated();
 
         $asset_strategy = $data['asset_strategy'] ?? null;
@@ -424,12 +428,9 @@ class ServiceOrderController extends Controller
             : collect();
 
         $previous_customer_id = $serviceorder->customer_id;
-        $previous_external_invoice_no = $serviceorder->external_invoice_no;
-        $previous_signed_by = $serviceorder->signed_by;
 
         $serviceorder->load(['customer', 'project']);
         $previous_customer_name = $serviceorder->customer?->name;
-        $previous_project = $serviceorder->project;
 
         $requested_stage = array_key_exists('service_order_stage_id', $data) ? $request->requestedStage() : null;
         unset($data['service_order_stage_id']);
@@ -440,9 +441,7 @@ class ServiceOrderController extends Controller
             $data += ['location_id' => null, 'contact_id' => null];
         }
 
-        $serviceorder->update($data);
-        $project_changed = $serviceorder->wasChanged('project_id');
-        $signature_changed = $serviceorder->wasChanged(['signed_by', 'signature_base64']);
+        $update_service_order->handle($serviceorder, $data);
 
         if ($transfer_roots->isNotEmpty()) {
             app(AssetTransferService::class)->transfer(
@@ -459,26 +458,6 @@ class ServiceOrderController extends Controller
                 $previous_customer_name,
                 $serviceorder->customer()->value('name'),
             ));
-        }
-
-        if (
-            array_key_exists('external_invoice_no', $data)
-            && filled($data['external_invoice_no'])
-            && blank($previous_external_invoice_no)
-        ) {
-            Signals::dispatch(new ServiceOrderInvoiceRecorded($serviceorder, $data['external_invoice_no']));
-        }
-
-        if ($project_changed) {
-            Signals::dispatch(new ServiceOrderMovedBetweenProjects(
-                $serviceorder,
-                $previous_project,
-                $serviceorder->project()->first(),
-            ));
-        }
-
-        if ($signature_changed) {
-            Signals::dispatch(new ServiceOrderSigned($serviceorder, $previous_signed_by, $serviceorder->signed_by));
         }
 
         if ($requested_stage) {
@@ -791,10 +770,22 @@ class ServiceOrderController extends Controller
             ->with('success', 'Materiaal succesvol bijgewerkt.');
     }
 
-    public function bulkUpdate(ServiceOrderBulkUpdateRequest $request)
+    /**
+     * The fields go first, so a fase that asks for a factuurnummer sees the one
+     * just filled in.
+     */
+    public function bulkUpdate(ServiceOrderBulkUpdateRequest $request, BulkFieldUpdate $bulk_field_update)
     {
-        $order_ids = $request->input('service_order_ids');
-        $stage_id = $request->input('service_order_stage_id');
+        $order_ids = $request->validated('service_order_ids');
+        $fields = $request->fields();
+        $kept = $fields === [] ? '' : BulkFieldUpdate::summary($bulk_field_update->apply($order_ids, $fields));
+        $and_kept = fn (string $message) => trim($message . ' ' . $kept);
+
+        if (!$request->has('service_order_stage_id')) {
+            return redirect()->back()->with('success', $and_kept('Werkbonnen bijgewerkt.'));
+        }
+
+        $stage_id = $request->validated('service_order_stage_id');
 
         /**
          * Every order is moved individually so each one announces its stage change
@@ -805,11 +796,10 @@ class ServiceOrderController extends Controller
         if (count($order_ids) > self::BULK_STAGE_INLINE_LIMIT) {
             BulkMoveServiceOrderStageJob::dispatch($order_ids, $stage_id, Auth::id());
 
-            return redirect()->back()->with(
-                'success',
-                count($order_ids) . ' werkbonnen worden op de achtergrond bijgewerkt. Werkbonnen die '
+            return redirect()->back()->with('success', $and_kept(
+                count($order_ids) . ' werkbonnen worden op de achtergrond naar de nieuwe fase gezet. Werkbonnen die '
                     . 'nog niet naar die fase mogen, blijven staan. Ververs over een moment om het resultaat te zien.'
-            );
+            ));
         }
 
         $stayed = app(BulkStageMove::class)->move(
@@ -821,9 +811,9 @@ class ServiceOrderController extends Controller
         if ($stayed) {
             $moved = count($stayed) < count($order_ids) ? 'Fase bijgewerkt voor de andere werkbonnen. ' : '';
 
-            return redirect()->back()->with('error', $moved . BulkStageMove::summary($stayed));
+            return redirect()->back()->with('error', $and_kept($moved . BulkStageMove::summary($stayed)));
         }
 
-        return redirect()->back()->with('success', 'Fase bijgewerkt.');
+        return redirect()->back()->with('success', $and_kept('Werkbonnen bijgewerkt.'));
     }
 }
