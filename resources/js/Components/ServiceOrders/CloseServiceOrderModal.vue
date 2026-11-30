@@ -1,65 +1,79 @@
 <template>
     <ModalDialog :open="open" title="Werkbon afronden en ondertekenen" max-width-class="sm:max-w-3xl"
         @update:open="handleDialogUpdateOpen">
-        <div class="space-y-6 max-h-[65vh] overflow-y-auto pr-1">
-            <div>
-                <RemarksComponent remarkable-type="App\Models\ServiceOrder" :remarkable-id="serviceOrder.id"
-                    :comments="serviceOrder.remarks" :disabled="true" />
-            </div>
+        <div class="max-h-[65vh] space-y-8 overflow-y-auto pr-1">
+            <SignoffSection title="Uitgevoerde werkzaamheden" :count="allTaskInstances.length"
+                data-tour="signoff.summary">
+                <p v-if="description"
+                    class="mb-4 whitespace-pre-line rounded-lavoro-sm bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300">
+                    {{ description }}
+                </p>
+                <TaskInstancesSummary :instances="allTaskInstances" />
+            </SignoffSection>
 
-            <div>
-                <h3 class="text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">Foto's</h3>
-                <div v-if="serviceOrder.images.length > 0" class="grid grid-cols-4 gap-2">
+            <SignoffSection title="Materialen" :count="materialRows.length">
+                <ul v-if="materialRows.length > 0"
+                    class="divide-y divide-gray-100 rounded-lavoro-sm border border-gray-200 dark:divide-slate-800 dark:border-slate-700">
+                    <li v-for="row in materialRows" :key="row.key"
+                        class="flex items-baseline justify-between gap-4 px-4 py-2.5 text-sm">
+                        <span class="min-w-0 text-gray-800 dark:text-slate-200">{{ row.name }}</span>
+                        <span class="flex-none tabular-nums text-gray-500 dark:text-slate-400">{{ row.quantity }}</span>
+                    </li>
+                </ul>
+                <p v-else class="text-sm text-gray-400 dark:text-slate-500">Geen materialen gebruikt.</p>
+            </SignoffSection>
+
+            <SignoffSection title="Foto's" :count="serviceOrder.images.length">
+                <div v-if="serviceOrder.images.length > 0" class="grid grid-cols-4 gap-2 sm:grid-cols-6">
                     <a v-for="image in serviceOrder.images" :key="image.id" :href="imageFileUrl(image)" data-type="image"
                         class="close-modal-lightbox block aspect-square overflow-hidden rounded-md ring-1 ring-gray-200 dark:ring-slate-700">
-                        <img :src="imageFileUrl(image)" :alt="image.name" class="w-full h-full object-cover" />
+                        <img :src="imageFileUrl(image)" :alt="image.name" class="h-full w-full object-cover" />
                     </a>
                 </div>
-                <p v-else class="text-sm text-gray-400 dark:text-slate-500">Geen foto's</p>
-            </div>
+                <p v-else class="text-sm text-gray-400 dark:text-slate-500">Geen foto's.</p>
+            </SignoffSection>
 
-            <div>
-                <MaterialsWidget :service-order-id="serviceOrder.id" :materials="materials"
-                    :freeform-materials="freeformMaterials" :all-materials="[]" :categories="[]"
-                    :usage-units="[]" :is-closed="true" :sent-to-administration="serviceOrder.sent_to_administration"
-                    :type="serviceOrder.type" />
-            </div>
+            <SignoffSection v-if="serviceOrder.remarks.length > 0" title="Opmerkingen"
+                :count="serviceOrder.remarks.length">
+                <RemarksComponent remarkable-type="App\Models\ServiceOrder" :remarkable-id="serviceOrder.id"
+                    :comments="serviceOrder.remarks" :disabled="true" :bare="true" />
+            </SignoffSection>
 
-            <div data-tour="signoff.summary">
-                <TaskInstancesSummary :instances="allTaskInstances" />
-            </div>
-
-            <div class="border-t border-gray-200 dark:border-slate-700 pt-4" data-tour="signoff.done">
-                <div class="flex items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-bold text-gray-900 dark:text-slate-100">Werkzaamheden gereed</h3>
-                        <p class="text-sm text-gray-500 dark:text-slate-400">
-                            {{ serviceOrder.is_closed
-                                ? 'De werkbon is gesloten, dit kan niet meer worden gewijzigd.'
-                                : 'Zet uit als er op locatie nog werk te doen is.' }}
-                        </p>
-                    </div>
-                    <SwitchComponent :model-value="serviceOrder.work_completed" :disabled="serviceOrder.is_closed"
-                        @update:modelValue="(v) => emit('update-work-completed', v)" />
+            <div class="flex items-center justify-between gap-4 rounded-lavoro-sm border p-4"
+                :class="serviceOrder.work_completed
+                    ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30'
+                    : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'"
+                data-tour="signoff.done">
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-slate-100">Werkzaamheden gereed</h3>
+                    <p class="text-sm text-gray-600 dark:text-slate-400">
+                        {{ workCompletedHint }}
+                    </p>
                 </div>
+                <SwitchComponent :model-value="serviceOrder.work_completed" :disabled="serviceOrder.is_closed"
+                    @update:modelValue="(v) => emit('update-work-completed', v)" />
             </div>
 
-            <div class="border-t border-gray-200 dark:border-slate-700 pt-4" data-tour="signoff.signature">
-                <h3 class="font-bold text-gray-900 dark:text-slate-100 mb-3">Handtekening</h3>
-
-                <div v-if="isSigned && !isResigning">
-                    <p class="text-sm font-semibold text-gray-900 dark:text-slate-100">{{ serviceOrder.signed_by }}</p>
-                    <img :src="serviceOrder.signature_base64" alt="Handtekening" class="mt-2 max-h-32">
+            <SignoffSection title="Handtekening klant" data-tour="signoff.signature">
+                <div v-if="isSigned && !isResigning"
+                    class="rounded-lavoro-sm border border-gray-200 p-4 dark:border-slate-700">
+                    <p class="text-sm text-gray-500 dark:text-slate-400">
+                        Getekend door
+                        <span class="font-semibold text-gray-900 dark:text-slate-100">{{ serviceOrder.signed_by }}</span>
+                    </p>
+                    <img :src="serviceOrder.signature_base64" alt="Handtekening"
+                        class="mt-3 max-h-32 rounded bg-white p-2">
                     <button v-if="!serviceOrder.is_closed" type="button" @click="startResigning"
-                        class="mt-3 text-sm text-lavoro-blue dark:text-blue-400 underline cursor-pointer">
+                        class="mt-3 cursor-pointer text-sm text-lavoro-blue underline dark:text-blue-400">
                         Opnieuw ondertekenen
                     </button>
                 </div>
                 <div v-else-if="!serviceOrder.is_closed">
-                    <TextInput v-model="signedByInput" label="Naam van tekeningsbevoegde" class="mb-4" />
+                    <TextInput v-model="signedByInput" label="Naam van wie tekent" class="mb-4" />
                     <SignaturePad ref="signaturePadRef" />
                 </div>
-            </div>
+                <p v-else class="text-sm text-gray-400 dark:text-slate-500">Deze werkbon is niet ondertekend.</p>
+            </SignoffSection>
         </div>
 
         <div v-if="plannedAfterToday && !serviceOrder.is_closed"
@@ -72,7 +86,8 @@
         </div>
 
         <template #footer>
-            <div v-if="!serviceOrder.is_closed && isEditing" class="flex justify-end">
+            <div v-if="!serviceOrder.is_closed && isEditing" class="flex items-center justify-end gap-4">
+                <p v-if="missingForConfirm" class="text-sm text-gray-500 dark:text-slate-400">{{ missingForConfirm }}</p>
                 <button type="button" :disabled="!canConfirm" @click="triggerConfirm" :class="[
                     'px-4 py-2 text-sm font-semibold text-white rounded-md',
                     canConfirm ? 'bg-green-600 hover:bg-green-700 cursor-pointer' : 'bg-gray-300 dark:bg-slate-700 cursor-not-allowed'
@@ -97,13 +112,14 @@ import 'glightbox/dist/css/glightbox.min.css';
 import { TriangleAlert } from '@lucide/vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
 import RemarksComponent from '@/Components/RemarksComponent.vue';
-import MaterialsWidget from '@/Components/Materials/MaterialsWidget.vue';
+import SignoffSection from '@/Components/ServiceOrders/SignoffSection.vue';
 import TaskInstancesSummary from '@/Components/ServiceOrders/TaskInstancesSummary.vue';
 import SignaturePad from '@/Components/UI/SignaturePad.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
 import { useScrollLock } from '@/Composables/useScrollLock.js';
 import { imageFileUrl } from '@/Utilities/imageFiles.js';
+import { nlQuantity } from '@/Utilities/Utilities.js';
 
 const props = defineProps({
     open: { type: Boolean, required: true },
@@ -129,11 +145,43 @@ const isSigned = computed(() =>
     && !!(props.serviceOrder.signature_base64 ?? '').toString().trim()
 );
 const isEditing = computed(() => !isSigned.value || isResigning.value);
-const canConfirm = computed(() =>
-    signedByInput.value.trim().length > 0
-    && !!signaturePadRef.value
-    && !signaturePadRef.value.isEmpty()
-);
+const hasName = computed(() => signedByInput.value.trim().length > 0);
+const hasSignature = computed(() => !!signaturePadRef.value && !signaturePadRef.value.isEmpty());
+const canConfirm = computed(() => hasName.value && hasSignature.value);
+
+const missingForConfirm = computed(() => {
+    if (!hasName.value && !hasSignature.value) {
+        return 'Vul een naam in en laat de klant tekenen.';
+    }
+    if (!hasName.value) {
+        return 'Vul de naam in van wie tekent.';
+    }
+    return hasSignature.value ? null : 'Laat de klant tekenen.';
+});
+
+const description = computed(() => (props.serviceOrder.description ?? '').trim());
+
+const materialRows = computed(() => [
+    ...props.materials.map(material => ({
+        key: 'material-' + material.pivot.id,
+        name: material.name,
+        quantity: nlQuantity(material.pivot.quantity) + (material.usage_unit ? ' ' + material.usage_unit.name : ''),
+    })),
+    ...props.freeformMaterials.map(freeform => ({
+        key: 'freeform-' + freeform.id,
+        name: freeform.description,
+        quantity: nlQuantity(freeform.quantity),
+    })),
+]);
+
+const workCompletedHint = computed(() => {
+    if (props.serviceOrder.is_closed) {
+        return 'De werkbon is gesloten, dit kan niet meer worden gewijzigd.';
+    }
+    return props.serviceOrder.work_completed
+        ? 'Al het werk op locatie is klaar. Zet uit als er nog iets moet gebeuren.'
+        : 'Er moet op locatie nog werk gebeuren.';
+});
 
 function startResigning() {
     isResigning.value = true;

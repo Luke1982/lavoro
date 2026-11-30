@@ -1,13 +1,11 @@
 <template>
     <div>
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">Uitgevoerde werkzaamheden</h3>
-
         <p v-if="rows.length === 0" class="text-sm text-gray-400 dark:text-slate-500">
             Er zijn geen taken op deze werkbon.
         </p>
 
         <ul v-else class="divide-y divide-gray-100 dark:divide-slate-800/60">
-            <li v-for="row in rows" :key="row.id" class="flex items-start gap-3 py-3">
+            <li v-for="row in rows" :key="row.id" class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                 <component :is="row.status.icon" :class="['w-5 h-5 mt-0.5 flex-none', row.status.classes]" />
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-semibold text-gray-800 dark:text-slate-200">{{ row.title }}</p>
