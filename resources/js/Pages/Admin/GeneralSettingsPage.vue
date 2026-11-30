@@ -1,248 +1,319 @@
 <template>
-    <div class="p-6 max-w-2xl">
-        <h1 class="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-6">Instellingen</h1>
+    <header class="mb-6 flex items-center gap-4">
+        <div class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-900/30">
+            <Settings class="size-7 text-lavoro-blue" />
+        </div>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-slate-100">Instellingen</h1>
+            <p class="text-sm text-gray-500 dark:text-slate-400">Wat voor het hele bedrijf geldt, per onderdeel van Lavoro.</p>
+        </div>
+    </header>
 
-        <section>
-            <h2 class="text-base font-semibold text-gray-900 dark:text-slate-100 mb-4">Locatie tracking</h2>
+    <ChaptersComponent>
+        <ChapterHeaders>
+            <ChapterHeader v-for="(item, index) in CHAPTERS" :key="item.label" :index="index">
+                <span class="inline-flex items-center gap-2"><component :is="item.icon" class="size-4" /> {{ item.label }}</span>
+            </ChapterHeader>
+        </ChapterHeaders>
+        <ChapterContents>
+            <template #chapter-0>
+                <div class="max-w-5xl space-y-4">
+                    <SettingRow title="Opmerkingen en foto's met tabbladen">
+                        <template #description>
+                            Voor iedereen, in de standaardweergave van een werkbon. Aan: één blok opmerkingen en één blok
+                            foto's, elk met een schakelaar tussen Intern en Extern (klant), zoals in de monteursweergave.
+                            Uit: interne en externe opmerkingen en foto's elk in een eigen blok.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="tabbedRemarksPhotosForm.value" @update="save(tabbedRemarksPhotosForm, 'serviceorder-tabbed-remarks-photos')" />
+                        </template>
+                        <template #illustration>
+                            <IllustrationRemarksLayout :tabbed="tabbedRemarksPhotosForm.value" />
+                        </template>
+                    </SettingRow>
 
-            <form @submit.prevent="submit" class="space-y-5">
-                <div class="flex gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Starttijd</label>
-                        <input type="time" v-model="form.start"
-                            class="rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900" />
-                        <p v-if="form.errors.start" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.errors.start }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Eindtijd</label>
-                        <input type="time" v-model="form.end"
-                            class="rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900" />
-                        <p v-if="form.errors.end" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.errors.end }}</p>
-                    </div>
+                    <SettingRow title="Minimum om een werkbon te sluiten">
+                        <template #description>
+                            Hoeveel foto's en opmerkingen er op een werkbon moeten staan voordat hij gesloten kan worden,
+                            voor de klant en intern apart geteld. Zet een veld op 0 voor geen minimum.
+                        </template>
+                        <form class="space-y-4" @submit.prevent="save(minimumsForm, 'serviceorder-minimums')">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div v-for="field in MINIMUM_FIELDS" :key="field.key">
+                                    <label :for="'minimum-' + field.key"
+                                        class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">{{ field.label }}</label>
+                                    <input :id="'minimum-' + field.key" v-model.number="minimumsForm[field.key]" type="number"
+                                        :class="[INPUT, 'w-24']" />
+                                    <p v-if="minimumsForm.errors[field.key]" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                        {{ minimumsForm.errors[field.key] }}
+                                    </p>
+                                </div>
+                            </div>
+                            <button type="submit" :disabled="minimumsForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationMinimums :minimums="minimumsForm.data()" />
+                        </template>
+                    </SettingRow>
+
+                    <SettingRow title="Afsluitende tekst">
+                        <template #description>
+                            Deze tekst wordt onderaan de werkbon-PDF getoond, direct boven de voettekst.
+                        </template>
+                        <form class="space-y-4" @submit.prevent="save(closingTextForm, 'serviceorder-closing-text')">
+                            <TipTapEditor v-model="closingTextForm.serviceorder_closing_text"
+                                :has-error="Boolean(closingTextForm.errors.serviceorder_closing_text)" />
+                            <p v-if="closingTextForm.errors.serviceorder_closing_text" class="text-xs text-red-600 dark:text-red-400">
+                                {{ closingTextForm.errors.serviceorder_closing_text }}
+                            </p>
+                            <button type="submit" :disabled="closingTextForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationClosingText :html="closingTextForm.serviceorder_closing_text ?? ''" />
+                        </template>
+                    </SettingRow>
                 </div>
+            </template>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Dagen</label>
-                    <div class="flex gap-2 flex-wrap">
-                        <button v-for="day in DAYS" :key="day.value" type="button" @click="toggleDay(day.value)" :class="[
-                            'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
-                            form.days.includes(day.value)
-                                ? 'bg-lavoro-blue border-lavoro-blue text-white'
-                                : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50',
-                        ]">
-                            {{ day.label }}
-                        </button>
-                    </div>
-                    <p v-if="form.errors.days" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.errors.days }}</p>
+            <template #chapter-1>
+                <div class="max-w-5xl space-y-4">
+                    <SettingRow title="Onbeschikbaarheid overschrijven toestaan">
+                        <template #description>
+                            Wanneer ingeschakeld kunnen planners een afspraak inplannen op een geblokkeerd tijdslot na
+                            bevestiging.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="overrideForm.value" @update="save(overrideForm, 'allow-override-unavailability')" />
+                        </template>
+                        <template #illustration>
+                            <IllustrationOverride :allowed="overrideForm.value" />
+                        </template>
+                    </SettingRow>
+
+                    <SettingRow title="Afspraakherinnering">
+                        <template #description>
+                            Hoeveel minuten voor het begin van een afspraak de monteurs die erop staan een herinnering
+                            krijgen, met de route en het nummer van de klant. Iedereen kan de herinnering voor zichzelf
+                            uitzetten onder Meldingen.
+                        </template>
+                        <form class="space-y-4" @submit.prevent="save(reminderForm, 'appointment-reminder')">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <input id="appointment-reminder-minutes" v-model.number="reminderForm.minutes" type="number"
+                                        aria-label="Minuten van tevoren" :class="[INPUT, 'w-24']" />
+                                    <span class="text-sm text-gray-700 dark:text-slate-300">minuten van tevoren</span>
+                                </div>
+                                <p v-if="reminderForm.errors.minutes" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ reminderForm.errors.minutes }}
+                                </p>
+                            </div>
+                            <button type="submit" :disabled="reminderForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationReminder :minutes="reminderForm.minutes" />
+                        </template>
+                    </SettingRow>
                 </div>
+            </template>
 
-                <div>
-                    <button type="submit" :disabled="form.processing"
-                        class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50">
-                        Opslaan
-                    </button>
+            <template #chapter-2>
+                <div class="max-w-5xl space-y-4">
+                    <SettingRow title="Machines onder een onderhoudscontract verbergen">
+                        <template #description>
+                            Voor iedereen, in de lijst en op de kaart; een lopend contract maakt zijn werkbonnen zelf aan.
+                            Staat dit uit, dan kiest ieder die onderhoudscontracten mag inzien het zelf, met de knoppen
+                            Contractmachines boven de lijst.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="contractAssetsForm.value" @update="save(contractAssetsForm, 'upcoming-contract-assets')" />
+                        </template>
+                        <template #illustration>
+                            <IllustrationContractAssets :hidden="contractAssetsForm.value" />
+                        </template>
+                    </SettingRow>
+
+                    <SettingRow title="Kleuren op de kaart">
+                        <template #description>
+                            De kleuren van de spelden en de legenda. Een adres krijgt de kleur van de eerste groep
+                            waarbinnen zijn eerstvolgende keuring valt; wat na de laatste groep komt, krijgt de kleur van
+                            Later.
+                        </template>
+                        <form class="space-y-3" @submit.prevent="submitMapDueColors">
+                            <div class="flex items-center gap-3">
+                                <input type="color" v-model="mapDueForm.expired" :class="COLOR_INPUT" aria-label="Kleur voor verlopen" />
+                                <span class="text-sm text-gray-700 dark:text-slate-300">Verlopen</span>
+                            </div>
+                            <p v-if="mapDueForm.errors.expired" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.expired }}</p>
+
+                            <div v-for="(band, index) in mapDueForm.bands" :key="index">
+                                <div class="flex items-center gap-3">
+                                    <input type="color" v-model="band.color" :class="COLOR_INPUT" aria-label="Kleur van de groep" />
+                                    <span class="text-sm text-gray-700 dark:text-slate-300">Binnen</span>
+                                    <input type="number" v-model.number="band.days" aria-label="Dagen" :class="[INPUT, 'w-20']" />
+                                    <span class="text-sm text-gray-700 dark:text-slate-300">{{ band.days === 1 ? 'dag' : 'dagen' }}</span>
+                                    <button type="button" title="Groep verwijderen" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400"
+                                        @click="removeDueBand(index)">
+                                        <Trash2 class="size-4" />
+                                    </button>
+                                </div>
+                                <p v-if="mapDueForm.errors[`bands.${index}.days`]" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ mapDueForm.errors[`bands.${index}.days`] }}
+                                </p>
+                                <p v-if="mapDueForm.errors[`bands.${index}.color`]" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ mapDueForm.errors[`bands.${index}.color`] }}
+                                </p>
+                            </div>
+
+                            <button type="button" class="flex items-center gap-1 text-sm text-lavoro-blue dark:text-blue-400 hover:underline"
+                                @click="addDueBand">
+                                <Plus class="size-4" />
+                                Groep toevoegen
+                            </button>
+                            <p v-if="mapDueForm.errors.bands" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.bands }}</p>
+
+                            <div class="flex items-center gap-3">
+                                <input type="color" v-model="mapDueForm.later" :class="COLOR_INPUT" aria-label="Kleur voor later" />
+                                <span class="text-sm text-gray-700 dark:text-slate-300">Later</span>
+                            </div>
+                            <p v-if="mapDueForm.errors.later" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.later }}</p>
+
+                            <div class="flex items-center gap-4 pt-2">
+                                <button type="submit" :disabled="mapDueForm.processing" :class="BUTTON">Opslaan</button>
+                                <button type="button" class="text-sm text-gray-600 dark:text-slate-400 hover:underline"
+                                    @click="loadDueColors(mapDueColorsDefaults)">
+                                    Standaardkleuren terugzetten
+                                </button>
+                            </div>
+                        </form>
+                        <template #illustration>
+                            <IllustrationMapColors :expired="mapDueForm.expired" :bands="mapDueForm.bands" :later="mapDueForm.later" />
+                        </template>
+                    </SettingRow>
                 </div>
-            </form>
-        </section>
+            </template>
 
-        <section class="mt-10">
-            <h2 class="text-base font-semibold text-gray-900 dark:text-slate-100 mb-4">Werkbon</h2>
+            <template #chapter-3>
+                <div class="max-w-5xl space-y-4">
+                    <SettingRow title="Locatie van monteurs volgen">
+                        <template #description>
+                            Alleen binnen deze tijden en op deze dagen deelt de app de locatie van monteurs, voor de
+                            monteurkaart in de planner. Daarbuiten staat er "Locatie gepauzeerd buiten werktijd" op hun
+                            telefoon.
+                        </template>
+                        <form class="space-y-5" @submit.prevent="save(locationForm, 'location-tracking')">
+                            <div class="flex gap-4">
+                                <div>
+                                    <label for="tracking-start" class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Starttijd</label>
+                                    <input id="tracking-start" type="time" v-model="locationForm.start" :class="INPUT" />
+                                    <p v-if="locationForm.errors.start" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ locationForm.errors.start }}</p>
+                                </div>
+                                <div>
+                                    <label for="tracking-end" class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Eindtijd</label>
+                                    <input id="tracking-end" type="time" v-model="locationForm.end" :class="INPUT" />
+                                    <p v-if="locationForm.errors.end" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ locationForm.errors.end }}</p>
+                                </div>
+                            </div>
 
-            <form @submit.prevent="submitClosingText" class="space-y-5">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Afsluitende tekst</label>
-                    <p class="text-xs text-gray-500 dark:text-slate-400 mb-2">
-                        Deze tekst wordt onderaan de werkbon-PDF getoond, direct boven de voettekst.
-                    </p>
-                    <textarea v-model="closingTextForm.serviceorder_closing_text" rows="5"
-                        class="block w-full rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900"></textarea>
-                    <p v-if="closingTextForm.errors.serviceorder_closing_text" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {{ closingTextForm.errors.serviceorder_closing_text }}
-                    </p>
+                            <div>
+                                <span class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Dagen</span>
+                                <div class="flex gap-2 flex-wrap">
+                                    <button v-for="day in WEEKDAYS" :key="day.value" type="button" @click="toggleDay(day.value)" :class="[
+                                        'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
+                                        locationForm.days.includes(day.value)
+                                            ? 'bg-lavoro-blue border-lavoro-blue text-white'
+                                            : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50',
+                                    ]">
+                                        {{ day.label }}
+                                    </button>
+                                </div>
+                                <p v-if="locationForm.errors.days" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ locationForm.errors.days }}</p>
+                            </div>
+
+                            <button type="submit" :disabled="locationForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationLocationTracking :start="locationForm.start" :end="locationForm.end" :days="locationForm.days" />
+                        </template>
+                    </SettingRow>
                 </div>
-
-                <div>
-                    <button type="submit" :disabled="closingTextForm.processing"
-                        class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50">
-                        Opslaan
-                    </button>
-                </div>
-            </form>
-
-            <div class="mt-6">
-                <form @submit.prevent="submitMinImages" class="space-y-5">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Minimum aantal foto's</label>
-                        <p class="text-xs text-gray-500 dark:text-slate-400 mb-2">
-                            Het minimum aantal publieke foto's dat toegevoegd moet zijn voordat een werkbon gesloten kan worden. Stel in op 0 voor geen minimum.
-                        </p>
-                        <input
-                            type="number"
-                            min="0"
-                            v-model.number="minImagesForm.min_images"
-                            class="rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900 w-24"
-                        />
-                        <p v-if="minImagesForm.errors.min_images" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                            {{ minImagesForm.errors.min_images }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <button
-                            type="submit"
-                            :disabled="minImagesForm.processing"
-                            class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50"
-                        >
-                            Opslaan
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </section>
-
-        <section class="mt-10">
-            <h2 class="text-base font-semibold text-gray-900 dark:text-slate-100 mb-4">Planning</h2>
-
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-700 dark:text-slate-300">Onbeschikbaarheid overschrijven toestaan</p>
-                    <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-                        Wanneer ingeschakeld kunnen planners een afspraak inplannen op een geblokkeerd tijdslot na bevestiging.
-                    </p>
-                </div>
-                <SwitchComponent v-model="overrideForm.value" @update="submitOverride" />
-            </div>
-
-            <form class="mt-6 space-y-3" @submit.prevent="submitReminder">
-                <div>
-                    <label for="appointment-reminder-minutes" class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                        Afspraakherinnering
-                    </label>
-                    <p class="text-xs text-gray-500 dark:text-slate-400 mb-2">
-                        Hoeveel minuten voor het begin van een afspraak de monteurs die erop staan een herinnering krijgen,
-                        met de route en het nummer van de klant. Iedereen kan de herinnering voor zichzelf uitzetten onder
-                        Meldingen.
-                    </p>
-                    <div class="flex items-center gap-2">
-                        <input
-                            id="appointment-reminder-minutes"
-                            v-model.number="reminderForm.minutes"
-                            type="number"
-                            class="rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900 w-24"
-                        />
-                        <span class="text-sm text-gray-700 dark:text-slate-300">minuten van tevoren</span>
-                    </div>
-                    <p v-if="reminderForm.errors.minutes" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {{ reminderForm.errors.minutes }}
-                    </p>
-                </div>
-
-                <button
-                    type="submit"
-                    :disabled="reminderForm.processing"
-                    class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50"
-                >
-                    Opslaan
-                </button>
-            </form>
-        </section>
-
-        <section class="mt-10">
-            <h2 class="text-base font-semibold text-gray-900 dark:text-slate-100 mb-4">Aankomende keuringen</h2>
-
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-700 dark:text-slate-300">Machines onder een onderhoudscontract verbergen</p>
-                    <p class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-                        Voor iedereen, in de lijst en op de kaart; een lopend contract maakt zijn werkbonnen zelf aan.
-                        Staat dit uit, dan kiest ieder die onderhoudscontracten mag inzien het zelf, met de knoppen
-                        Contractmachines boven de lijst.
-                    </p>
-                </div>
-                <SwitchComponent v-model="contractAssetsForm.value" @update="submitContractAssets" />
-            </div>
-        </section>
-
-        <section class="mt-10">
-            <h2 class="text-base font-semibold text-gray-900 dark:text-slate-100 mb-1">Kaart aankomende keuringen</h2>
-            <p class="text-xs text-gray-500 dark:text-slate-400 mb-4">
-                De kleuren van de spelden en de legenda. Een adres krijgt de kleur van de eerste groep waarbinnen
-                zijn eerstvolgende keuring valt; wat na de laatste groep komt, krijgt de kleur van Later.
-            </p>
-
-            <form @submit.prevent="submitMapDueColors" class="space-y-3">
-                <div class="flex items-center gap-3">
-                    <input type="color" v-model="mapDueForm.expired" :class="COLOR_INPUT" />
-                    <span class="text-sm text-gray-700 dark:text-slate-300">Verlopen</span>
-                </div>
-                <p v-if="mapDueForm.errors.expired" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.expired }}</p>
-
-                <div v-for="(band, index) in mapDueForm.bands" :key="index">
-                    <div class="flex items-center gap-3">
-                        <input type="color" v-model="band.color" :class="COLOR_INPUT" />
-                        <span class="text-sm text-gray-700 dark:text-slate-300">Binnen</span>
-                        <input type="number" v-model.number="band.days"
-                            class="w-20 rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900" />
-                        <span class="text-sm text-gray-700 dark:text-slate-300">{{ band.days === 1 ? 'dag' : 'dagen' }}</span>
-                        <button type="button" title="Groep verwijderen" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400"
-                            @click="removeDueBand(index)">
-                            <TrashIcon class="size-4" />
-                        </button>
-                    </div>
-                    <p v-if="mapDueForm.errors[`bands.${index}.days`]" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {{ mapDueForm.errors[`bands.${index}.days`] }}
-                    </p>
-                    <p v-if="mapDueForm.errors[`bands.${index}.color`]" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                        {{ mapDueForm.errors[`bands.${index}.color`] }}
-                    </p>
-                </div>
-
-                <button type="button" class="flex items-center gap-1 text-sm text-lavoro-blue dark:text-blue-400 hover:underline"
-                    @click="addDueBand">
-                    <PlusIcon class="size-4" />
-                    Groep toevoegen
-                </button>
-                <p v-if="mapDueForm.errors.bands" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.bands }}</p>
-
-                <div class="flex items-center gap-3">
-                    <input type="color" v-model="mapDueForm.later" :class="COLOR_INPUT" />
-                    <span class="text-sm text-gray-700 dark:text-slate-300">Later</span>
-                </div>
-                <p v-if="mapDueForm.errors.later" class="text-xs text-red-600 dark:text-red-400">{{ mapDueForm.errors.later }}</p>
-
-                <div class="flex items-center gap-4 pt-2">
-                    <button type="submit" :disabled="mapDueForm.processing"
-                        class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50">
-                        Opslaan
-                    </button>
-                    <button type="button" class="text-sm text-gray-600 dark:text-slate-400 hover:underline"
-                        @click="loadDueColors(mapDueColorsDefaults)">
-                        Standaardkleuren terugzetten
-                    </button>
-                </div>
-            </form>
-        </section>
-
-    </div>
+            </template>
+        </ChapterContents>
+    </ChaptersComponent>
 </template>
 
 <script setup>
 import { useForm } from '@inertiajs/vue3'
-import { PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import { WEEKDAYS } from '@/Utilities/Utilities'
+import { CalendarDays, ClipboardCheck, ClipboardList, MapPin, Plus, Settings, Trash2 } from '@lucide/vue'
+import ChaptersComponent from '@/Components/Chapters/ChaptersComponent.vue'
+import ChapterHeaders from '@/Components/Chapters/ChapterHeaders.vue'
+import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue'
+import ChapterContents from '@/Components/Chapters/ChapterContents.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
+import TipTapEditor from '@/Components/UI/TipTapEditor.vue'
+import SettingRow from '@/Components/Settings/SettingRow.vue'
+import IllustrationRemarksLayout from '@/Components/Settings/Illustrations/IllustrationRemarksLayout.vue'
+import IllustrationMinimums from '@/Components/Settings/Illustrations/IllustrationMinimums.vue'
+import IllustrationClosingText from '@/Components/Settings/Illustrations/IllustrationClosingText.vue'
+import IllustrationOverride from '@/Components/Settings/Illustrations/IllustrationOverride.vue'
+import IllustrationReminder from '@/Components/Settings/Illustrations/IllustrationReminder.vue'
+import IllustrationContractAssets from '@/Components/Settings/Illustrations/IllustrationContractAssets.vue'
+import IllustrationMapColors from '@/Components/Settings/Illustrations/IllustrationMapColors.vue'
+import IllustrationLocationTracking from '@/Components/Settings/Illustrations/IllustrationLocationTracking.vue'
 
+/**
+ * De instellingen die voor het hele bedrijf gelden, een tabblad per onderdeel.
+ * Elke instelling heeft een kleine schets van wat ze doet, die meebeweegt met
+ * wat er is ingevuld, ook voordat het is opgeslagen.
+ */
 const props = defineProps({
     locationTracking: { type: Object, required: true },
     serviceOrderClosingText: { type: String, default: '' },
     allowOverrideUnavailability: { type: Boolean, default: false },
-    serviceOrderMinImages: { type: Number, default: 0 },
+    serviceOrderMinimums: { type: Object, required: true },
+    serviceOrderTabbedRemarksPhotos: { type: Boolean, default: false },
     mapDueColors: { type: Object, required: true },
     mapDueColorsDefaults: { type: Object, required: true },
     appointmentReminderMinutes: { type: Number, required: true },
     upcomingHideContractAssets: { type: Boolean, default: false },
 })
 
+const CHAPTERS = [
+    { label: 'Werkbonnen', icon: ClipboardList },
+    { label: 'Planning', icon: CalendarDays },
+    { label: 'Aankomende keuringen', icon: ClipboardCheck },
+    { label: 'Locatie', icon: MapPin },
+]
+
+const MINIMUM_FIELDS = [
+    { key: 'images', label: "Foto's voor de klant" },
+    { key: 'internal_images', label: "Interne foto's" },
+    { key: 'remarks', label: 'Opmerkingen voor de klant' },
+    { key: 'internal_remarks', label: 'Interne opmerkingen' },
+]
+
+const INPUT = 'rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900'
+const BUTTON = 'inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-lavoro-blue disabled:opacity-50'
 const COLOR_INPUT = 'h-8 w-8 shrink-0 cursor-pointer rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 p-0.5'
+
+/** Saves one setting, and stays on the open tab where it was scrolled to. */
+const save = (form, setting, options = {}) => form.put('/admin/settings/' + setting, {
+    preserveScroll: true,
+    preserveState: true,
+    ...options,
+})
+
+const tabbedRemarksPhotosForm = useForm({ value: props.serviceOrderTabbedRemarksPhotos })
+const minimumsForm = useForm({ ...props.serviceOrderMinimums })
+const closingTextForm = useForm({ serviceorder_closing_text: props.serviceOrderClosingText })
+const overrideForm = useForm({ value: props.allowOverrideUnavailability })
+const reminderForm = useForm({ minutes: props.appointmentReminderMinutes })
+const contractAssetsForm = useForm({ value: props.upcomingHideContractAssets })
+const locationForm = useForm({
+    start: props.locationTracking.start,
+    end: props.locationTracking.end,
+    days: [...props.locationTracking.days],
+})
 
 const copyDueColors = ({ expired, bands, later }) => ({
     expired,
@@ -264,79 +335,16 @@ function removeDueBand(index) {
     mapDueForm.clearErrors()
 }
 
-function submitMapDueColors() {
-    mapDueForm.put('/admin/settings/map-due-colors', {
-        preserveScroll: true,
-        onSuccess: () => loadDueColors(props.mapDueColors),
-    })
-}
-
-const DAYS = [
-    { value: 1, label: 'Ma' },
-    { value: 2, label: 'Di' },
-    { value: 3, label: 'Wo' },
-    { value: 4, label: 'Do' },
-    { value: 5, label: 'Vr' },
-    { value: 6, label: 'Za' },
-    { value: 7, label: 'Zo' },
-]
-
-const form = useForm({
-    start: props.locationTracking.start,
-    end: props.locationTracking.end,
-    days: [...props.locationTracking.days],
-})
-
 function toggleDay(value) {
-    const index = form.days.indexOf(value)
+    const index = locationForm.days.indexOf(value)
     if (index === -1) {
-        form.days.push(value)
+        locationForm.days.push(value)
     } else {
-        form.days.splice(index, 1)
+        locationForm.days.splice(index, 1)
     }
 }
 
-const closingTextForm = useForm({
-    serviceorder_closing_text: props.serviceOrderClosingText,
-})
-
-const overrideForm = useForm({
-    value: props.allowOverrideUnavailability,
-})
-
-const contractAssetsForm = useForm({
-    value: props.upcomingHideContractAssets,
-})
-
-function submitContractAssets() {
-    contractAssetsForm.put('/admin/settings/upcoming-contract-assets', { preserveScroll: true })
-}
-
-const minImagesForm = useForm({
-    min_images: props.serviceOrderMinImages,
-})
-
-function submitMinImages() {
-    minImagesForm.put('/admin/settings/serviceorder-min-images')
-}
-
-const reminderForm = useForm({
-    minutes: props.appointmentReminderMinutes,
-})
-
-function submitReminder() {
-    reminderForm.put('/admin/settings/appointment-reminder', { preserveScroll: true })
-}
-
-function submit() {
-    form.put('/admin/settings/location-tracking')
-}
-
-function submitClosingText() {
-    closingTextForm.put('/admin/settings/serviceorder-closing-text')
-}
-
-function submitOverride() {
-    overrideForm.put('/admin/settings/allow-override-unavailability')
+function submitMapDueColors() {
+    save(mapDueForm, 'map-due-colors', { onSuccess: () => loadDueColors(props.mapDueColors) })
 }
 </script>

@@ -2,7 +2,6 @@
 
 namespace App\Domain\ServiceOrders;
 
-use App\Models\GeneralSetting;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
 use App\Models\ServiceOrderTaskInstance;
@@ -10,7 +9,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * What a werkbon must have before it closes: every task finished or cancelled,
- * enough photos for the customer, and the customer's signature.
+ * as many photos and remarks on each side as the administrator asks, and the
+ * customer's signature.
  *
  * The phase stepper and the bulk move ask the same question here. Asked in two
  * places, it would only take one forgotten rule for a bulk move to close a
@@ -45,13 +45,16 @@ class ClosingRequirements
                         . 'af of annuleer ze voordat je de werkbon sluit.'];
         }
 
-        $minimum = (int) GeneralSetting::get('serviceorder_min_images', 0);
-        $photos = $minimum > 0 ? $service_order->images()->count() : 0;
+        $minimums = ClosingMinimums::all();
 
-        if ($photos < $minimum) {
-            $unmet[] = ['field' => 'service_order_stage_id', 'short' => "te weinig foto's",
-                'message' => 'Er zijn minimaal ' . $minimum . " foto's vereist om de werkbon te sluiten."
-                    . ' Er zijn er ' . $photos . ' toegevoegd.'];
+        foreach (ClosingMinimums::COUNTED as $field => ['relation' => $relation, 'one' => $one, 'many' => $many]) {
+            $minimum = $minimums[$field];
+            $count = $minimum > 0 ? $service_order->{$relation}()->count() : 0;
+
+            if ($count < $minimum) {
+                $unmet[] = ['field' => 'service_order_stage_id', 'short' => 'te weinig ' . $many,
+                    'message' => $this->tooFew($minimum, $count, $one, $many)];
+            }
         }
 
         if (blank($service_order->signed_by) || blank($service_order->signature_base64)) {
@@ -71,5 +74,12 @@ class ClosingRequirements
             ->where('is_complete', false)
             ->where('is_cancelled', false)
             ->values();
+    }
+
+    /** "Er is minimaal 1 interne foto nodig om de werkbon te sluiten; er zijn er 0." */
+    private function tooFew(int $minimum, int $count, string $one, string $many): string
+    {
+        return ($minimum === 1 ? 'Er is minimaal 1 ' . $one : 'Er zijn minimaal ' . $minimum . ' ' . $many)
+            . ' nodig om de werkbon te sluiten; er ' . ($count === 1 ? 'is er 1' : 'zijn er ' . $count) . '.';
     }
 }

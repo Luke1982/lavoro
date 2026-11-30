@@ -43,7 +43,11 @@ class SettingChanged extends BaseSignal
         'location_tracking_end' => 'Locatie volgen tot',
         'location_tracking_days' => 'Locatie volgen op',
         'serviceorder_closing_text' => 'Afsluittekst van de werkbon',
-        'serviceorder_min_images' => "Minimaal aantal foto's op een werkbon",
+        'serviceorder_min_images' => "Minimaal aantal foto's voor de klant op een werkbon",
+        'serviceorder_min_internal_images' => "Minimaal aantal interne foto's op een werkbon",
+        'serviceorder_min_remarks' => 'Minimaal aantal opmerkingen voor de klant op een werkbon',
+        'serviceorder_min_internal_remarks' => 'Minimaal aantal interne opmerkingen op een werkbon',
+        'serviceorder_tabbed_remarks_photos' => "Opmerkingen en foto's op een werkbon met tabbladen",
         'allow_override_unavailability' => 'Inplannen bij afwezigheid toestaan',
         'appointment_reminder_minutes' => 'Herinnering voor een afspraak (minuten vooraf)',
         'map_due_colors' => 'Kleuren op de kaart',
@@ -85,7 +89,10 @@ class SettingChanged extends BaseSignal
         'planner_leading_color' => 'planner.manage_settings',
     ];
 
-    private const YES_NO = ['allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy'];
+    private const YES_NO = [
+        'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy',
+        'serviceorder_tabbed_remarks_photos',
+    ];
 
     private const RICH_TEXT = ['serviceorder_closing_text', 'quote_terms_text'];
 

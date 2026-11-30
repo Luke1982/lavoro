@@ -310,6 +310,11 @@ const props = defineProps({
         type: [Boolean, null],
         default: null
     },
+    /** Whether new photos may be added here, where the record decides more than the right to upload does. */
+    canUpload: {
+        type: [Boolean, null],
+        default: null
+    },
     /** Whether photos may be shared from here, where the record decides more than the right to change photos does. */
     canShare: {
         type: [Boolean, null],
@@ -361,7 +366,7 @@ watch(thumbnailSignature, () => {
     });
 });
 
-const mayUpload = () => props.canManage !== null ? props.canManage : hasPermission('image.upload');
+const mayUpload = () => props.canUpload !== false && (props.canManage !== null ? props.canManage : hasPermission('image.upload'));
 const mayEdit = () => props.canManage !== null ? props.canManage : hasPermission('image.edit');
 const mayUpdate = () => props.canManage !== null ? props.canManage : hasPermission('image.update');
 const mayDelete = () => props.canManage !== null ? props.canManage : hasPermission('image.delete');

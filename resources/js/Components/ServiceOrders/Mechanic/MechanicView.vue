@@ -15,26 +15,9 @@
             :categories="materialCategories" :usage-units="materialUsageUnits" :is-closed="serviceOrder.is_closed"
             :sent-to-administration="serviceOrder.sent_to_administration" :type="serviceOrder.type" />
 
-        <AudienceBox data-tour="mechanic.remarks" title="Opmerkingen" :icon="MessageSquare" chapter="remarks"
-            :internal-count="serviceOrder.internal_remarks.length" :external-count="serviceOrder.remarks.length">
-            <template #default="{ internal }">
-                <RemarksComponent :key="side(internal)" bare remarkable-type="App\Models\ServiceOrder"
-                    :remarkable-id="serviceOrder.id" :disabled="serviceOrder.is_closed" :internal="internal"
-                    :comments="remarks(internal)" />
-                <p v-if="serviceOrder.is_closed && !remarks(internal).length"
-                    class="text-sm text-gray-400 dark:text-slate-500">Geen opmerkingen.</p>
-            </template>
-        </AudienceBox>
+        <ServiceOrderRemarksBox data-tour="mechanic.remarks" :service-order="serviceOrder" />
 
-        <AudienceBox data-tour="mechanic.photos" title="Foto's" :icon="Camera" chapter="photos" initial="external"
-            :internal-count="serviceOrder.internal_images.length + serviceOrder.shared_images.length"
-            :external-count="serviceOrder.images.length">
-            <template #default="{ internal }">
-                <ImageUploadComponent :key="side(internal)" bare :existing="images(internal)"
-                    :shared="internal ? serviceOrder.shared_images : []" :imageable-id="serviceOrder.id"
-                    imageable-type="App\Models\ServiceOrder" :internal="internal" />
-            </template>
-        </AudienceBox>
+        <ServiceOrderPhotosBox data-tour="mechanic.photos" :service-order="serviceOrder" />
 
         <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
             documentable-type="\App\Models\ServiceOrder" />
@@ -48,15 +31,14 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Camera, Check, Eye, MessageSquare, Signature, TriangleAlert } from '@lucide/vue'
+import { Check, Eye, Signature, TriangleAlert } from '@lucide/vue'
 import { hasPermission } from '@/Utilities/Utilities'
-import RemarksComponent from '@/Components/RemarksComponent.vue'
-import ImageUploadComponent from '@/Components/ImageUploadComponent.vue'
 import DocumentUploadComponent from '@/Components/DocumentUploadComponent.vue'
 import VisitCard from '@/Components/ServiceOrders/Mechanic/VisitCard.vue'
 import WorkToDo from '@/Components/ServiceOrders/Mechanic/WorkToDo.vue'
 import MaterialsCompact from '@/Components/ServiceOrders/Mechanic/MaterialsCompact.vue'
-import AudienceBox from '@/Components/ServiceOrders/Mechanic/AudienceBox.vue'
+import ServiceOrderRemarksBox from '@/Components/ServiceOrders/ServiceOrderRemarksBox.vue'
+import ServiceOrderPhotosBox from '@/Components/ServiceOrders/ServiceOrderPhotosBox.vue'
 import FinishBar from '@/Components/ServiceOrders/Mechanic/FinishBar.vue'
 
 /**
@@ -85,15 +67,6 @@ const props = defineProps({
 })
 
 defineEmits(['times-updated', 'open-signoff', 'close-service-order'])
-
-/**
- * Beide kanten van een blok zijn aparte lijsten, en wat er één toont wordt bij
- * het omschakelen opnieuw opgebouwd: opmerkingen en foto's leggen bij hun
- * ontstaan vast aan welke kant ze toevoegen.
- */
-const side = (internal) => (internal ? 'internal' : 'external')
-const remarks = (internal) => (internal ? props.serviceOrder.internal_remarks : props.serviceOrder.remarks)
-const images = (internal) => (internal ? props.serviceOrder.internal_images : props.serviceOrder.images)
 
 /**
  * Wat de knop onderin doet hangt af van hoe ver de werkbon is: eerst laten

@@ -61,6 +61,7 @@ class ImageController extends Controller
 
         $record_class = Image::attachableType($request->imageable_type);
         $imageable_record = $record_class::findOrFail($request->imageable_id);
+        Image::refuseUnlessAddableTo($imageable_record, $request->boolean('internal', false));
         $directory = AttachImagesAction::folderFor($imageable_record);
 
         /**
@@ -285,6 +286,7 @@ class ImageController extends Controller
         $url = $request->url;
         $record_class = Image::attachableType($request->imageable_type);
         $imageable_record = $record_class::findOrFail($request->imageable_id);
+        Image::refuseUnlessAddableTo($imageable_record, false);
         $name = $request->name ?? 'Geïmporteerde afbeelding';
 
         $extension_map = [

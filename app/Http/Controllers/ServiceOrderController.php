@@ -60,6 +60,8 @@ use App\Services\ServiceOrderEventWidget;
 use App\Services\ServiceOrderLocationResolver;
 use App\Services\TaskChecks\TaskCheckLabels;
 use App\Services\TaskInstanceVisibility;
+use App\Support\RemarksAndPhotosLayout;
+use App\Support\ServiceOrderClosingText;
 use App\Traits\ReadsPerPage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
@@ -334,6 +336,7 @@ class ServiceOrderController extends Controller
             'customers' => Customer::orderBy('name')->get(['id', 'name']),
             'userRoles' => UserRole::orderBy('name')->get(['id', 'name', 'color']),
             'defaultLeadingColor' => GeneralSetting::get('planner_leading_color', 'event'),
+            'tabbedRemarksAndPhotos' => RemarksAndPhotosLayout::tabbed(),
             'eventWidgetEvents' => $event_widget->events($service_order, $user),
             'plannedAfterToday' => $event_widget->plannedAfterToday($service_order),
             'allMaterials' => $material_options,
@@ -719,7 +722,7 @@ class ServiceOrderController extends Controller
                 ->groupBy('date')
                 ->map(fn ($group) => $group->values()),
             'company' => $company,
-            'closingText' => trim((string) GeneralSetting::get('serviceorder_closing_text', '')),
+            'closingText' => ServiceOrderClosingText::html(),
             'remarks' => $serviceorder->remarks,
         ])->setPaper('a4');
         $pdf->getDomPDF()->getOptions()->set('defaultFont', 'Helvetica');

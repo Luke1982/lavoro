@@ -328,30 +328,38 @@
                                 :user-roles="userRoles" :leading-color="defaultLeadingColor"
                                 @times-updated="missingTimes = $event" />
                         </BoxComponent>
-                        <BoxComponent class="mt-6" data-tour="werkbon.remarks"
-                            v-if="!serviceOrder.is_closed || (serviceOrder.is_closed && serviceOrder.remarks.length > 0)">
-                            <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
-                                :disabled="serviceOrder.is_closed" :remarkable-id="serviceOrder.id"
-                                :comments="serviceOrder.remarks" />
-                        </BoxComponent>
-                        <BoxComponent class="mt-6" data-tour="werkbon.remarks.internal"
-                            v-if="!serviceOrder.is_closed || (serviceOrder.is_closed && serviceOrder.internal_remarks.length > 0)">
-                            <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
-                                :disabled="serviceOrder.is_closed" :remarkable-id="serviceOrder.id"
-                                :comments="serviceOrder.internal_remarks" :internal="true" />
-                        </BoxComponent>
+                        <ServiceOrderRemarksBox v-if="tabbedRemarksAndPhotos" class="mt-6" data-tour="werkbon.remarks"
+                            :service-order="serviceOrder" />
+                        <template v-else>
+                            <BoxComponent class="mt-6" data-tour="werkbon.remarks"
+                                v-if="!serviceOrder.is_closed || serviceOrder.remarks.length > 0">
+                                <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
+                                    :disabled="serviceOrder.is_closed" :remarkable-id="serviceOrder.id"
+                                    :comments="serviceOrder.remarks" />
+                            </BoxComponent>
+                            <BoxComponent class="mt-6" data-tour="werkbon.remarks.internal">
+                                <RemarksComponent :remarkable-type="'App\\Models\\ServiceOrder'"
+                                    :remarkable-id="serviceOrder.id" :comments="serviceOrder.internal_remarks"
+                                    :internal="true" />
+                            </BoxComponent>
+                        </template>
                         <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
                             documentable-type="\App\Models\ServiceOrder" class="mt-6" data-tour="werkbon.documents" />
-                        <BoxComponent class="mt-6" data-tour="werkbon.images">
-                            <ImageUploadComponent :existing="serviceOrder.images" :imageable-id="serviceOrder.id"
-                                imageable-type="App\Models\ServiceOrder" title="Foto's van het werk" />
-                        </BoxComponent>
-                        <BoxComponent class="mt-6" data-tour="werkbon.images.internal">
-                            <ImageUploadComponent :existing="serviceOrder.internal_images"
-                                :shared="serviceOrder.shared_images"
-                                :imageable-id="serviceOrder.id" imageable-type="App\Models\ServiceOrder"
-                                title="Foto's van het werk" :internal="true" />
-                        </BoxComponent>
+                        <ServiceOrderPhotosBox v-if="tabbedRemarksAndPhotos" class="mt-6" data-tour="werkbon.images"
+                            :service-order="serviceOrder" />
+                        <template v-else>
+                            <BoxComponent class="mt-6" data-tour="werkbon.images">
+                                <ImageUploadComponent :existing="serviceOrder.images" :imageable-id="serviceOrder.id"
+                                    imageable-type="App\Models\ServiceOrder" title="Foto's van het werk"
+                                    :can-upload="!serviceOrder.is_closed" />
+                            </BoxComponent>
+                            <BoxComponent class="mt-6" data-tour="werkbon.images.internal">
+                                <ImageUploadComponent :existing="serviceOrder.internal_images"
+                                    :shared="serviceOrder.shared_images"
+                                    :imageable-id="serviceOrder.id" imageable-type="App\Models\ServiceOrder"
+                                    title="Foto's van het werk" :internal="true" />
+                            </BoxComponent>
+                        </template>
                         <BoxComponent class="mt-6" data-tour="werkbon.signoff">
                             <SectionHeader :icon="Signature" title="Afronding en handtekening"
                                 subtitle="Rond de werkbon af en laat de klant tekenen." chapter="signoff" />
@@ -721,6 +729,8 @@ import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue';
 import ChapterContents from '@/Components/Chapters/ChapterContents.vue';
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue';
 import MechanicView from '@/Components/ServiceOrders/Mechanic/MechanicView.vue';
+import ServiceOrderRemarksBox from '@/Components/ServiceOrders/ServiceOrderRemarksBox.vue';
+import ServiceOrderPhotosBox from '@/Components/ServiceOrders/ServiceOrderPhotosBox.vue';
 import { useServiceOrderView } from '@/Composables/useServiceOrderView.js';
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js';
 import { imageFileUrl } from '@/Utilities/imageFiles.js';
@@ -775,6 +785,8 @@ const props = defineProps({
     viewerExecutes: { type: Boolean, default: false },
     mayReadServiceJobs: { type: Boolean, default: false },
     mayAddServiceJobs: { type: Boolean, default: false },
+    /** Whether remarks and photos each sit in one box with an internal/external switch, as in the mechanic view. */
+    tabbedRemarksAndPhotos: { type: Boolean, default: false },
 });
 
 const { view, preview } = useServiceOrderView(() => props.viewerExecutes);

@@ -3,6 +3,17 @@ import { imageFileUrl } from '@/Utilities/imageFiles.js';
 
 export const nlDate = (date) => dayjs(date).format("DD-MM-YYYY");
 
+/** The days of the week as the server numbers them, Monday first (ISO 8601). */
+export const WEEKDAYS = [
+    { value: 1, label: 'Ma' },
+    { value: 2, label: 'Di' },
+    { value: 3, label: 'Wo' },
+    { value: 4, label: 'Do' },
+    { value: 5, label: 'Vr' },
+    { value: 6, label: 'Za' },
+    { value: 7, label: 'Zo' },
+];
+
 /** "19 nov 2026": a date in a heading, where 19-11-2026 reads like a code. */
 export const nlDateMedium = (date) => (date
     ? new Date(date).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }).replace(".", "")

@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\ServiceOrders\ClosingMinimums;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAppointmentReminderRequest;
 use App\Http\Requests\Admin\UpdateBooleanSettingRequest;
 use App\Http\Requests\Admin\UpdateLocationTrackingSettingsRequest;
 use App\Http\Requests\Admin\UpdateMapDueColorsRequest;
 use App\Http\Requests\Admin\UpdateServiceOrderClosingTextRequest;
-use App\Http\Requests\Admin\UpdateServiceOrderMinImagesRequest;
+use App\Http\Requests\Admin\UpdateServiceOrderMinimumsRequest;
 use App\Models\GeneralSetting;
 use App\Services\AppointmentReminders;
 use App\Support\MapDueColors;
+use App\Support\RemarksAndPhotosLayout;
+use App\Support\ServiceOrderClosingText;
 use App\Support\UpcomingContractAssets;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -30,9 +33,10 @@ class GeneralSettingsController extends Controller
                     explode(',', GeneralSetting::get('location_tracking_days', '1,2,3,4,5'))
                 ),
             ],
-            'serviceOrderClosingText' => GeneralSetting::get('serviceorder_closing_text', ''),
+            'serviceOrderClosingText' => ServiceOrderClosingText::html() ?? '',
             'allowOverrideUnavailability' => GeneralSetting::get('allow_override_unavailability', '0') === '1',
-            'serviceOrderMinImages' => (int) GeneralSetting::get('serviceorder_min_images', 0),
+            'serviceOrderMinimums' => ClosingMinimums::all(),
+            'serviceOrderTabbedRemarksPhotos' => RemarksAndPhotosLayout::tabbed(),
             'mapDueColors' => MapDueColors::get(),
             'mapDueColorsDefaults' => MapDueColors::defaults(),
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
@@ -49,7 +53,7 @@ class GeneralSettingsController extends Controller
 
     public function updateServiceOrderClosingText(UpdateServiceOrderClosingTextRequest $request): RedirectResponse
     {
-        GeneralSetting::set('serviceorder_closing_text', $request->validated()['serviceorder_closing_text'] ?? '');
+        ServiceOrderClosingText::save($request->validated('serviceorder_closing_text'));
 
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
@@ -72,9 +76,16 @@ class GeneralSettingsController extends Controller
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
 
-    public function updateServiceOrderMinImages(UpdateServiceOrderMinImagesRequest $request): RedirectResponse
+    public function updateServiceOrderMinimums(UpdateServiceOrderMinimumsRequest $request): RedirectResponse
     {
-        GeneralSetting::set('serviceorder_min_images', $request->validated()['min_images']);
+        ClosingMinimums::save($request->validated());
+
+        return redirect()->back()->with('success', 'Instellingen opgeslagen.');
+    }
+
+    public function updateServiceOrderTabbedRemarksPhotos(UpdateBooleanSettingRequest $request): RedirectResponse
+    {
+        RemarksAndPhotosLayout::setTabbed($request->validated('value'));
 
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }

@@ -157,7 +157,10 @@ class ImagesOntoPhotos implements UndoablePasteHandler
 
     private function target(Paste $paste): Model
     {
-        return $this->placeable($paste->user, $paste->target['record'], $paste->target['id']);
+        $record = $this->placeable($paste->user, $paste->target['record'], $paste->target['id']);
+        Image::refuseUnlessAddableTo($record, $this->internal($paste));
+
+        return $record;
     }
 
     /** A record this person may add photos to by hand, as its own screen lets them (Image::mayUploadOn). */

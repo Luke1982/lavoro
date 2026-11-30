@@ -92,6 +92,11 @@
             font-size: 11px;
         }
 
+        .rich-text p { margin: 0 0 4px; }
+        .rich-text h2, .rich-text h3, .rich-text h4 { margin: 6px 0 3px; font-size: 1.1em; }
+        .rich-text ul, .rich-text ol { margin: 0 0 6px 16px; padding: 0; }
+        .rich-text blockquote { margin: 0 0 6px; padding-left: 8px; border-left: 2px solid #ccc; color: #555; }
+
         .footer {
             position: fixed;
             left: 0;
@@ -514,9 +519,9 @@
         </table>
     </div>
 
-    @if (($closingText ?? '') !== '')
+    @if ($closingText ?? null)
         <div class="hr"></div>
-        <div class="section small closing-text">{!! nl2br(e($closingText)) !!}</div>
+        <div class="section small closing-text rich-text">{!! $closingText !!}</div>
     @endif
 
     <div class="footer">{{ $company?->name }} {{ $company?->address_line1 }} @if ($company?->address_line2)

@@ -28,6 +28,8 @@ class AttachImagesAction
      */
     public function execute(Model $record, array $images, bool $internal = false): array
     {
+        Image::refuseUnlessAddableTo($record, $internal);
+
         $attached = array_map(function (array $columns) use ($record, $internal) {
             $image = Image::create($columns);
             $record->images()->attach($image->id, ['internal' => $internal]);

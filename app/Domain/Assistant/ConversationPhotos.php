@@ -2,9 +2,8 @@
 
 namespace App\Domain\Assistant;
 
+use App\Actions\Images\AttachImagesAction;
 use App\Domain\Assistant\Contracts\Attachment;
-use App\Domain\Signals\Attachments\ImageAttached;
-use App\Domain\Signals\Signals;
 use App\Models\Asset;
 use App\Models\Event;
 use App\Models\Image;
@@ -69,7 +68,8 @@ class ConversationPhotos
 
     /**
      * Into their storage, attached to the record the conversation settled, as
-     * long as they may add photos to it on its own screen.
+     * long as they may add photos to it on its own screen. Where photos for the
+     * customer can no longer be added, they go among the internal ones.
      *
      * @return array{count: int, home: string}|null Null when there is nothing to keep.
      */
@@ -89,9 +89,8 @@ class ConversationPhotos
 
         [$record, $noun] = $home;
 
-        $model_name = strtolower(class_basename($record));
-        $destination = 'uploaded/' . $model_name . '/' . $record->id . '/';
-        $kept = [];
+        $destination = AttachImagesAction::folderFor($record) . '/';
+        $images = [];
 
         foreach ($files as $file) {
             $name = 'assistent-' . basename($file);
@@ -99,20 +98,15 @@ class ConversationPhotos
             /** The same convention as a hand upload, so nothing downstream can tell them apart. */
             Storage::disk('public')->put($destination . $name, (string) Storage::disk('local')->get($file));
 
-            $image = Image::create([
-                'name' => $name,
-                'path' => $destination . $name,
-            ]);
-
-            $record->images()->attach($image->id);
-            $kept[] = $image;
+            $images[] = ['name' => $name, 'path' => $destination . $name];
         }
+
+        $internal = !Image::takesCustomerPhotos($record);
+        $kept = app(AttachImagesAction::class)->execute($record, $images, $internal);
 
         Storage::disk('local')->deleteDirectory($this->folder($conversation));
 
-        Signals::dispatch(new ImageAttached($record, count($kept), $kept[0]->path, $kept[0]->id));
-
-        return ['count' => count($kept), 'home' => $noun . ' #' . $record->id];
+        return ['count' => count($kept), 'home' => ($internal ? "de interne foto's van " : '') . $noun . ' #' . $record->id];
     }
 
     /** Whether this conversation has photos parked — which also means it HAD photos. */

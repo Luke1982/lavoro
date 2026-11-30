@@ -761,9 +761,13 @@ Route::group(
                 [GeneralSettingsController::class, 'updateAppointmentReminder'],
             )->name('admin.settings.appointment-reminder');
             Route::put(
-                'admin/settings/serviceorder-min-images',
-                [GeneralSettingsController::class, 'updateServiceOrderMinImages'],
-            )->name('admin.settings.serviceorder-min-images');
+                'admin/settings/serviceorder-minimums',
+                [GeneralSettingsController::class, 'updateServiceOrderMinimums'],
+            )->name('admin.settings.serviceorder-minimums');
+            Route::put(
+                'admin/settings/serviceorder-tabbed-remarks-photos',
+                [GeneralSettingsController::class, 'updateServiceOrderTabbedRemarksPhotos'],
+            )->name('admin.settings.serviceorder-tabbed-remarks-photos');
             Route::put(
                 'admin/settings/map-due-colors',
                 [GeneralSettingsController::class, 'updateMapDueColors'],
