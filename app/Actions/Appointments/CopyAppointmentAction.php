@@ -3,6 +3,7 @@
 namespace App\Actions\Appointments;
 
 use App\Domain\Planning\Clock;
+use App\Domain\Planning\Placement;
 use App\Domain\Signals\ServiceOrders\ServiceOrderScheduled;
 use App\Domain\Signals\Signals;
 use App\Enums\EventStatusses;
@@ -14,10 +15,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Copies an appointment to other days: the same times, the same werkbonnen,
- * the same crew with their breaks, diverging times and plan roles, and for an
- * appointment without a werkbon the same customer. A copy is work still to be
- * done, so it starts as Gepland whatever the original got to, and a crew
- * member who has since been removed does not come along.
+ * the same crew with their plan roles, and for an appointment without a
+ * werkbon the same customer. A copy is work still to be done, so it starts as
+ * Gepland whatever the original got to, and a crew member who has since been
+ * removed does not come along. A technician's break and diverging times were
+ * planned for that one day, so the copy leaves them behind: everybody on it
+ * works the copy's times, without a break.
  *
  * All copies of one request are made in one transaction: all of them or none,
  * and what reacts after the commit -- the push to Google above all -- sees
@@ -44,17 +47,10 @@ class CopyAppointmentAction
     {
         $service_orders = $event->serviceOrders()->get();
         $customer_ids = $event->no_service_order ? $event->customers()->pluck('customers.id')->all() : [];
-        $crew = $event->executingUsers()->withoutTrashed()->get();
-        $crew_ids = $crew->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $crew_ids = self::crewIds($event);
         $assignment = new AppointmentAssignment(
             user_ids: $crew_ids,
-            breaktimes: $crew->mapWithKeys(fn ($user) => [(int) $user->id => (int) $user->pivot->breaktime])->all(),
             user_roles: array_intersect_key($this->executingUserRoleMap($event), array_flip($crew_ids)),
-            diverging_times: $crew->mapWithKeys(fn ($user) => [(int) $user->id => [
-                'has_diverging_times' => (bool) $user->pivot->has_diverging_times,
-                'diverging_start' => $user->pivot->diverging_start,
-                'diverging_end' => $user->pivot->diverging_end,
-            ]])->all(),
         );
 
         return DB::transaction(fn () => array_map(
@@ -107,6 +103,22 @@ class CopyAppointmentAction
     }
 
     /**
+     * Where copies moved these many days would land and who would be on them:
+     * what the planner and the assistant check for collisions before copying.
+     * The original counts as well: a copy landing on it books its crew twice.
+     *
+     * @param  array<int, int>  $offsets
+     */
+    public static function placementFor(Event $event, array $offsets): Placement
+    {
+        return new Placement(
+            crew_ids: self::crewIds($event),
+            windows: array_map(fn (int $days) => self::windowFor($event, $days), array_values($offsets)),
+            movable: false,
+        );
+    }
+
+    /**
      * How many days a copy has to move to land on this date. Counted between
      * plain calendar days on the clock the work happens on, so a copy across
      * a clock change is never a day short.
@@ -147,6 +159,16 @@ class CopyAppointmentAction
         }
 
         return abs($offset) > self::MOST_DAYS_AWAY ? 'Kies een datum binnen een jaar van de afspraak.' : null;
+    }
+
+    /**
+     * Who comes along on a copy: the crew, less whoever has since been removed.
+     *
+     * @return array<int, int>
+     */
+    private static function crewIds(Event $event): array
+    {
+        return $event->executingUsers()->withoutTrashed()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**

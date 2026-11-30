@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Actions\Appointments\CopyAppointmentAction;
-use App\Actions\Appointments\MoveAppointmentAction;
 use App\Domain\Planning\Placement;
 use App\Http\Requests\Concerns\WarnsAboutCollisions;
 use App\Models\Event;
@@ -67,20 +66,8 @@ class EventCopyRequest extends FormRequest
             : [CopyAppointmentAction::offsetTo($this->route('event'), CarbonImmutable::parse($date))];
     }
 
-    /**
-     * Each copy, with the crew that comes along and their diverging times. A
-     * copy keeps the times of what it copies, so it offers no other.
-     */
     protected function placement(): ?Placement
     {
-        $event = $this->route('event');
-        $crew = $event->executingUsers()->withoutTrashed()->get();
-
-        return new Placement(
-            crew_ids: $crew->pluck('id')->map(fn ($id) => (int) $id)->all(),
-            windows: array_map(fn (int $days) => CopyAppointmentAction::windowFor($event, $days), $this->offsets()),
-            diverging_times: MoveAppointmentAction::storedDivergingTimes($crew),
-            movable: false,
-        );
+        return CopyAppointmentAction::placementFor($this->route('event'), $this->offsets());
     }
 }

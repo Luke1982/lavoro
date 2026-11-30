@@ -142,13 +142,7 @@ class ChangeEventTool implements ChecksBeforeConfirming, Confirmable, Tool
                 . implode(', ', array_map(fn (CarbonImmutable $date) => $date->format('d-m-Y'), $resolved['dates']))
                 . ' (' . count($resolved['dates']) . ' nieuwe ' . (count($resolved['dates']) === 1 ? 'afspraak' : 'afspraken')
                 . ', zelfde tijd, monteurs en werkbon)'
-                . $this->clashNote($call->user, new Placement(
-                    crew_ids: $this->crewIds($event),
-                    windows: array_map(fn (int $days) => CopyAppointmentAction::windowFor($event, $days), $resolved['offsets']),
-                    ignoring_event_id: $event->id,
-                    diverging_times: MoveAppointmentAction::storedDivergingTimes($event->executingUsers()->get()),
-                    movable: false,
-                ))
+                . $this->clashNote($call->user, CopyAppointmentAction::placementFor($event, $resolved['offsets']))
                 . $this->mailNote($event, EventTrigger::event_created, count($resolved['dates'])),
             'voorlopig' => 'markeren als voorlopig'
                 . $this->mailNote($event, EventTrigger::event_updated, 1),
