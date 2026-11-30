@@ -1,12 +1,12 @@
 <template>
     <div
         :class="['@container', border ? 'border-b border-gray-200 dark:border-slate-700/60 pb-3' : '', flush ? '' : 'mb-4']">
-        <!-- Actions sit beside the title, and wrap below it once the title would get
-             less than 12rem. `stack-actions` keeps them on their own row until the
-             header itself is wide enough, for widgets with a whole row of buttons. -->
+        <!-- Actions sit inline by default. `stack-actions` drops them onto their own
+             row until the header itself is wide enough, for widgets whose buttons
+             are too wide to share a line in a sidebar. -->
         <div
-            :class="stackActions ? 'flex flex-col gap-4 @3xl:flex-row @3xl:items-center @3xl:justify-between' : 'flex flex-wrap items-center justify-between gap-3'">
-            <div :class="['flex items-center min-w-0', stackActions ? '' : 'grow basis-48']">
+            :class="stackActions ? 'flex flex-col gap-4 @3xl:flex-row @3xl:items-center @3xl:justify-between' : ['flex items-center', $slots.actions ? 'justify-between' : '']">
+            <div class="flex items-center min-w-0">
                 <div :class="['flex-none flex items-center justify-center size-10 rounded-lavoro-sm mr-3', theme.bg]">
                     <component :is="icon" :class="['size-6 stroke-2', theme.text]" />
                 </div>
@@ -24,7 +24,7 @@
                 </div>
             </div>
             <div v-if="$slots.actions"
-                :class="stackActions ? 'flex items-center gap-3 @3xl:flex-none @3xl:flex-wrap' : 'flex-none flex items-center gap-3 ml-auto'">
+                :class="stackActions ? 'flex items-center gap-3 @3xl:flex-none @3xl:flex-wrap' : 'flex-none flex items-center gap-3 ml-3'">
                 <slot name="actions" />
             </div>
         </div>

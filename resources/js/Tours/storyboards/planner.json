@@ -544,8 +544,8 @@
                     "action": "openNewAppointment",
                     "skipIfMissing": true,
                     "title": "Planrol en taken",
-                    "text": "Een taak op een werkbon kan aan een **planrol** vastzitten. Die taak ziet een monteur alleen als die op een afspraak van de werkbon in die rol staat. Kies je hier geen rol, dan ziet de monteur die taak dus niet. De rol geldt per afspraak: op een andere werkbon kan dezelfde monteur een andere rol hebben. Taken zonder rol ziet iedereen, net als wie het recht heeft om alle taken te zien.",
-                    "say": "Een taak op een werkbon kan bij een planrol horen. Zo'n taak ziet de monteur alleen als je hier die rol kiest. Kies je geen rol, dan ziet de monteur die taak niet. Taken zonder rol ziet iedereen."
+                    "text": "Een taak op een werkbon kan aan een planrol vastzitten. Zo'n taak ziet alleen wie je in die rol op een afspraak van die werkbon inplant. De rol hoort bij de afspraak, niet bij de monteur. Taken zonder rol ziet iedereen, en wie alle taken mag zien, ziet ze altijd.",
+                    "say": "Een taak op een werkbon kan bij een planrol horen. Zo'n taak ziet alleen de monteur die je in die rol op de werkbon inplant. Taken zonder rol ziet iedereen."
                 },
                 {
                     "spot": "planner.appointment.preliminary",
