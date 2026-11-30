@@ -405,6 +405,10 @@
 
                 </div>
 
+                <div v-if="collisionWarning.collision" class="flex-shrink-0 px-6 pt-4">
+                    <CollisionList :collision="collisionWarning.collision" @alternative="takeAlternative" />
+                </div>
+
                 <!-- Footer -->
                 <div
                     class="flex items-end sm:items-center justify-between flex-shrink-0 px-6 py-4 border-t border-gray-100 dark:border-gray-700">
@@ -427,7 +431,7 @@
                         <button @click="save" :disabled="saving || deleting"
                             class="px-6 py-2.5 bg-lavoro-blue rounded-xl text-sm font-semibold text-white hover:bg-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <CheckIcon class="h-4 w-4" />
-                            {{ saving ? 'Opslaan...' : 'Opslaan' }}
+                            {{ saving ? 'Opslaan...' : collisionWarning.collision ? 'Toch opslaan' : 'Opslaan' }}
                         </button>
                     </div>
                 </div>
@@ -461,6 +465,8 @@ import TextInput from '@/Components/UI/TextInput.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import EmailPreviewModal from '@/Components/EmailPreviewModal.vue'
 import ServiceOrderCustomerChangeDialog from '@/Components/Planner/ServiceOrderCustomerChangeDialog.vue'
+import CollisionList from '@/Components/Planner/CollisionList.vue'
+import { alternativeMoments, useInlineCollisions } from '@/Composables/useCollisionConfirm.js'
 import { formatAddress, formatLocalDateAsISO, localToUtcDatetime, nlTime, hasPermission, nlDate, initials } from '@/Utilities/Utilities'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
@@ -1010,6 +1016,29 @@ async function deleteEvent() {
     }
 }
 
+/**
+ * What the new times land on and the free time beside them, as the server named
+ * them when it refused. Shown above the buttons until the times or the crew
+ * change again; saving while they are shown means going ahead anyway.
+ */
+const collisionWarning = useInlineCollisions(
+    () => [form.start_date, form.start_time, form.end_date, form.end_time, form.executing_user_ids, userDivergingTimes.value],
+)
+
+/**
+ * Saves at the free time the warning offers. The end follows a new start on
+ * its own (see the watch on the start above), so it is set once that has run.
+ */
+async function takeAlternative(alternative) {
+    const { start, end } = alternativeMoments(alternative)
+    form.start_date = formatLocalDateAsISO(start)
+    form.start_time = nlTime(start)
+    await nextTick()
+    form.end_date = formatLocalDateAsISO(end)
+    form.end_time = nlTime(end)
+    save()
+}
+
 async function save() {
     if (saving.value || deleting.value) return
 
@@ -1045,6 +1074,7 @@ async function save() {
             ),
             customer_id: selectedCustomer.value,
             eventable_id: form.create_service_order ? null : (form.eventable_id || null),
+            ...collisionWarning.allow(),
         }
         let pendingStandardEmails = []
         let queuedStandardEmails = []
@@ -1075,6 +1105,7 @@ async function save() {
         // child EmailPreviewModal it hosts) is unmounted immediately after.
         emit('saved', { eventId: savedEventId, pendingStandardEmails })
     } catch (e) {
+        if (collisionWarning.caught(e)) return
         if (e.response?.status === 422) {
             const errs = e.response.data?.errors || {}
             form.clearErrors()

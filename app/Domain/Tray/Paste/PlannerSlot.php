@@ -5,11 +5,15 @@ namespace App\Domain\Tray\Paste;
 use App\Actions\Appointments\AppointmentAssignment;
 use App\Actions\Appointments\CreateAppointmentAction;
 use App\Actions\Appointments\NewAppointment;
+use App\Domain\Planning\AppointmentCollisions;
 use App\Domain\Planning\Clock;
+use App\Domain\Planning\Collision;
+use App\Domain\Planning\Placement;
 use App\Exceptions\Refusal;
 use App\Models\Customer;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
@@ -42,6 +46,24 @@ final class PlannerSlot
     public function subtitle(): string
     {
         return 'Bij ' . $this->technician()->name . ', ' . $this->when();
+    }
+
+    /**
+     * What a new appointment for the technician on this spot would land on, for
+     * the question to show before anything is planned.
+     */
+    public function collision(): ?Collision
+    {
+        return app(AppointmentCollisions::class)->check(
+            $this->paste->user,
+            Placement::at([$this->technician()->id], $this->moment('start'), $this->moment('end')),
+        );
+    }
+
+    /** One end of the spot, "start" or "end", as the planner sent it. */
+    public function moment(string $end): CarbonImmutable
+    {
+        return Clock::fromMinute($this->paste->target[$end]);
     }
 
     /**

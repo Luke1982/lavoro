@@ -128,7 +128,8 @@ class TechnicianAvailability implements ForgetsTenantState
      *
      * Planning a crew means asking about the same day for several people at once,
      * so the whole grid is built from one read of the diary. Asking per person per
-     * day instead is the query storm this class exists to avoid.
+     * day instead is the query storm this class exists to avoid. An appointment
+     * looking for a new place leaves itself out, or it is always in its own way.
      *
      * @param  Collection<int, User>  $users
      * @return array<int, array<string, array<int, array{start_min: int, end_min: int}>>>
@@ -138,6 +139,7 @@ class TechnicianAvailability implements ForgetsTenantState
         CarbonImmutable $from,
         int $days,
         bool $ignore_time_off = false,
+        ?int $ignoring_event_id = null,
     ): array {
         $this->loadDiary($users, $from, $days);
 
@@ -146,7 +148,7 @@ class TechnicianAvailability implements ForgetsTenantState
         foreach ($users as $user) {
             for ($offset = 0; $offset < $days; $offset++) {
                 $day = $from->addDays($offset);
-                $grid[$user->id][$day->toDateString()] = $this->segmentsFrom($user, $day, $ignore_time_off);
+                $grid[$user->id][$day->toDateString()] = $this->segmentsFrom($user, $day, $ignore_time_off, $ignoring_event_id);
             }
         }
 

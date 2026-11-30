@@ -54,21 +54,12 @@ class EventSearch implements Searchable
                     $event->customerName(),
                     $event->display_location,
                 ])->filter()->implode(' · '),
-                $this->plannerLink($event),
+                $event->plannerLink(),
                 collect([$event->eventType?->name, ...$event->executingUsers->pluck('name')])
                     ->filter()
                     ->values()
                     ->all(),
             ))
             ->all();
-    }
-
-    private function plannerLink(Event $event): string
-    {
-        return '/planner?' . http_build_query([
-            'highlightevent' => $event->id,
-            'gotodate' => $event->start?->toIso8601String(),
-            'executing_user_ids' => $event->executingUsers->pluck('id')->implode(','),
-        ]);
     }
 }

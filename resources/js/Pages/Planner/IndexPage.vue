@@ -9,7 +9,8 @@
             :customers-use-ajax="customersUseAjax" :all-service-orders="allServiceOrders"
             :event-statusses="eventStatusses" :all-users="allUsers" :plannable-users="plannableUsersRef"
             :user-roles="userRoles" :latest-pings="props.latestPings"
-            :allow-override-unavailability="props.allowOverrideUnavailability" />
+            :allow-override-unavailability="props.allowOverrideUnavailability"
+            :default-planner-minutes="props.defaultPlannerMinutes" />
     </div>
 
     <!-- Desktop (md and up) -->
