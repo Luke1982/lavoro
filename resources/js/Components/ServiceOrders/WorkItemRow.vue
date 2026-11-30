@@ -2,22 +2,24 @@
     <div class="rounded-lavoro-sm border p-3 transition-colors" :class="settled
         ? 'border-gray-200/70 bg-gray-50/70 dark:border-slate-700/60 dark:bg-slate-800/40'
         : 'border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900'">
-        <div class="flex items-center gap-3">
-            <div class="flex size-11 flex-none items-center justify-center rounded-lg" :class="badge.bg">
-                <component :is="done ? CheckIcon : icon" class="size-6" :class="badge.text" />
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex min-w-0 grow basis-64 items-center gap-3">
+                <div class="flex size-11 flex-none items-center justify-center rounded-lg" :class="badge.bg">
+                    <component :is="done ? CheckIcon : icon" class="size-6" :class="badge.text" />
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold break-words"
+                        :class="settled ? 'text-gray-500 dark:text-slate-400' : 'text-gray-900 dark:text-slate-100'">
+                        {{ title }}
+                    </p>
+                    <p v-if="subtitle" class="mt-0.5 text-xs text-gray-500 dark:text-slate-400 line-clamp-3">{{ subtitle }}</p>
+                    <slot />
+                </div>
             </div>
-            <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold line-clamp-2"
-                    :class="settled ? 'text-gray-500 dark:text-slate-400' : 'text-gray-900 dark:text-slate-100'">
-                    {{ title }}
-                </p>
-                <p v-if="subtitle" class="mt-0.5 text-xs text-gray-500 dark:text-slate-400 line-clamp-2">{{ subtitle }}</p>
-                <slot />
-            </div>
-            <span v-if="muted" class="flex-none text-xs font-medium text-gray-400 dark:text-slate-500">{{ mutedLabel }}</span>
+            <span v-if="muted" class="ml-auto flex-none text-xs font-medium text-gray-400 dark:text-slate-500">{{ mutedLabel }}</span>
             <component v-else :is="href ? Link : 'button'" :href="href" :type="href ? undefined : 'button'"
                 :disabled="href ? undefined : disabled"
-                class="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-lavoro-sm px-3 py-2 text-sm font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                class="ml-auto inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-lavoro-sm px-3 py-2 text-sm font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
                 :class="done
                     ? 'border border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400'
                     : 'bg-lavoro-blue text-white hover:opacity-90'" @click="onAction">
@@ -41,6 +43,9 @@ import { Check as CheckIcon } from '@lucide/vue'
  *
  * Wat er verder bij hoort, zoals het materiaal van een taak, komt in `footer`:
  * over de hele breedte onder de regel, zodat het niet met de knop om ruimte vecht.
+ * Op een smalle regel (telefoon, grote letters) zakt de knop onder de titel, zodat
+ * de titel de hele breedte houdt. De grens staat in rem en groeit dus mee met de
+ * lettergrootte van het toestel.
  */
 const props = defineProps({
     icon: { type: [Object, Function], required: true },
