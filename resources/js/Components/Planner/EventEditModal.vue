@@ -38,15 +38,17 @@
                                 </div>
                                 <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Start</span>
                             </div>
-                            <div class="flex gap-2">
-                                <TextInput v-model="form.start_date" label="" type="date" class="flex-1" data-tour="planner.appointment.date"
+                            <div class="flex flex-wrap gap-2">
+                                <TextInput v-model="form.start_date" label="" type="date" class="flex-1 min-w-30" data-tour="planner.appointment.date"
                                     :has-error="Boolean(form.errors.start)" />
-                                <select v-model="startHour" :class="timeSelectClass(Boolean(form.errors.start))" data-tour="planner.appointment.time">
-                                    <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
-                                </select>
-                                <select v-model="startMinute" :class="timeSelectClass(Boolean(form.errors.start))" data-tour="planner.appointment.time">
-                                    <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
-                                </select>
+                                <div class="flex gap-2" data-tour="planner.appointment.time">
+                                    <select v-model="startHour" :class="timeSelectClass(Boolean(form.errors.start))">
+                                        <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
+                                    </select>
+                                    <select v-model="startMinute" :class="timeSelectClass(Boolean(form.errors.start))">
+                                        <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
+                                    </select>
+                                </div>
                             </div>
                             <p v-if="form.errors.start" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.start }}</p>
                         </div>
@@ -58,15 +60,17 @@
                                 </div>
                                 <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Einde</span>
                             </div>
-                            <div class="flex gap-2">
-                                <TextInput v-model="form.end_date" label="" type="date" class="flex-1" data-tour="planner.appointment.date"
+                            <div class="flex flex-wrap gap-2">
+                                <TextInput v-model="form.end_date" label="" type="date" class="flex-1 min-w-30" data-tour="planner.appointment.date"
                                     :has-error="Boolean(form.errors.end)" />
-                                <select v-model="endHour" :class="timeSelectClass(Boolean(form.errors.end))" data-tour="planner.appointment.time">
-                                    <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
-                                </select>
-                                <select v-model="endMinute" :class="timeSelectClass(Boolean(form.errors.end))" data-tour="planner.appointment.time">
-                                    <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
-                                </select>
+                                <div class="flex gap-2" data-tour="planner.appointment.time">
+                                    <select v-model="endHour" :class="timeSelectClass(Boolean(form.errors.end))">
+                                        <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
+                                    </select>
+                                    <select v-model="endMinute" :class="timeSelectClass(Boolean(form.errors.end))">
+                                        <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
+                                    </select>
+                                </div>
                             </div>
                             <p v-if="form.errors.end" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.end }}</p>
                         </div>
