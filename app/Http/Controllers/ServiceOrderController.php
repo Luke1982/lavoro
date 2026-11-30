@@ -9,6 +9,7 @@ use App\Actions\Tickets\AttachTicketToServiceOrderAction;
 use App\Actions\Tickets\DetachTicketFromServiceOrderAction;
 use App\Domain\Integrations\Area;
 use App\Domain\Integrations\Sync\ServiceOrderSender;
+use App\Domain\Letterhead\Documents\ServiceOrderSheet;
 use App\Domain\ServiceOrders\BulkFieldUpdate;
 use App\Domain\ServiceOrders\BulkStageMove;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
@@ -34,7 +35,6 @@ use App\Jobs\BulkMoveServiceOrderStageJob;
 use App\Mail\ServiceOrderPdfMail;
 use App\Mail\ServiceOrderWithJobsPdfMail;
 use App\Models\AssistantFilter;
-use App\Models\Company;
 use App\Models\Customer;
 use App\Models\DocumentCategory;
 use App\Models\EventUserExecution;
@@ -60,10 +60,10 @@ use App\Services\ServiceOrderEventWidget;
 use App\Services\ServiceOrderLocationResolver;
 use App\Services\TaskChecks\TaskCheckLabels;
 use App\Services\TaskInstanceVisibility;
+use App\Support\PdfDocument;
 use App\Support\RemarksAndPhotosLayout;
 use App\Support\ServiceOrderClosingText;
 use App\Traits\ReadsPerPage;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -603,17 +603,8 @@ class ServiceOrderController extends Controller
             'project',
             'remarks.user',
         ]);
-        $company = Company::where('is_main', true)->first();
-        $logo = Company::pdfLogo($company);
         $description_text = trim((string) ($serviceorder->description ?? ''));
         $display_timezone = config('app.display_timezone');
-        $first_event = $serviceorder->events->sortBy('start')->first();
-        $execution_location = $serviceorder->location_id
-            ? $serviceorder->resolved_location
-            : ($first_event?->location ?: $serviceorder->resolved_location);
-        $planned_date = $first_event
-            ? $first_event->start->copy()->setTimezone($display_timezone)
-            : $serviceorder->order_date;
 
         $executing_users = $serviceorder->events
             ->sortBy('start')
@@ -666,12 +657,9 @@ class ServiceOrderController extends Controller
             ->concat($all_freeform_materials->filter(fn ($freeform) => $freeform->unforseen)->map($map_freeform))
             ->values();
 
-        $pdf = Pdf::loadView('pdf.serviceorder', [
+        return PdfDocument::make('pdf.serviceorder', [
             'serviceOrder' => $serviceorder,
-            'logo' => $logo,
             'descriptionText' => $description_text,
-            'plannedDate' => $planned_date,
-            'executionLocation' => $execution_location,
             'executingUsers' => $executing_users,
             'tickets' => $serviceorder->tickets,
             'jobs' => $serviceorder->serviceJobs,
@@ -700,13 +688,9 @@ class ServiceOrderController extends Controller
                 ->filter()
                 ->groupBy('date')
                 ->map(fn ($group) => $group->values()),
-            'company' => $company,
             'closingText' => ServiceOrderClosingText::html(),
             'remarks' => $serviceorder->remarks,
-        ])->setPaper('a4');
-        $pdf->getDomPDF()->getOptions()->set('defaultFont', 'Helvetica');
-
-        return $pdf;
+        ], new ServiceOrderSheet($serviceorder));
     }
 
     /**

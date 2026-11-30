@@ -2,14 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Letterhead\Letterhead;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** A picture that goes out in every mail to every customer is no secret to a colleague. */
-class EmailImageReadRequest extends FormRequest
+class LetterheadReadRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return (bool) $this->user()?->can('manage', Letterhead::class);
     }
 
     public function rules(): array

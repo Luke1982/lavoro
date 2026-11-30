@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ServiceOrders\AddServiceJobsAction;
+use App\Domain\Letterhead\Documents\ServiceJobSheet;
 use App\Domain\Signals\ServiceOrders\ServiceJobCompleted;
 use App\Domain\Signals\ServiceOrders\ServiceJobEmailed;
 use App\Domain\Signals\ServiceOrders\ServiceJobReopened;
@@ -22,10 +23,9 @@ use App\Http\Requests\ServiceJobShowRequest;
 use App\Http\Requests\ServiceJobUpdateRequest;
 use App\Mail\ServiceJobPdfMail;
 use App\Models\Asset;
-use App\Models\Company;
 use App\Models\ServiceJob;
 use App\Models\ServiceOrder;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -489,22 +489,8 @@ class ServiceJobController extends Controller
             'childJobs.asset.product.productType.serviceCheckGroups',
         ]);
 
-        $asset = $servicejob->asset;
-        $product = $asset?->product;
-        $customer = $asset?->resolvedCustomer();
-        $location = $asset?->resolvedLinkedLocation();
-        $address_source = $location ?? $customer;
-        $address = trim(collect([
-            $address_source?->address,
-            trim(($address_source?->postal_code ?? '') . ' ' . ($address_source?->city ?? '')),
-        ])->filter()->implode(', '));
-        $new_expiry_date = null;
-        if ($servicejob->completed_on && $asset?->next_service_date
-            && $servicejob->getDaysToAdvanceNextServiceDate($servicejob->days_temporary_approval) !== null) {
-            $new_expiry_date = Carbon::parse($asset->next_service_date)->format('d-m-Y');
-        }
-        $pt_name = trim((string) ($product?->productType?->name ?? 'installatie'));
-        $pt_name_lower = Str::lower($pt_name);
+        $product = $servicejob->asset?->product;
+        $pt_name_lower = Str::lower(trim((string) ($product?->productType?->name ?? 'installatie')));
 
         $raw_groups = $this->buildRawGroups(
             $servicejob->checkInstances,
@@ -520,8 +506,6 @@ class ServiceJobController extends Controller
         }
         $is_temp_approved = $outcome === ServiceJobOutcomeEnum::tijdelijk_goedkeur->value;
         $is_repair = $outcome === ServiceJobOutcomeEnum::reparatie->value;
-        $main_company = Company::where('is_main', true)->first();
-        $logo = Company::pdfLogo($main_company);
 
         $childJobSections = $servicejob->childJobs->map(fn ($childJob) => [
             'asset_label' => $childJob->asset->product->brand->name
@@ -541,15 +525,8 @@ class ServiceJobController extends Controller
                 . ' — ' . ($servicejob->parentJob->asset->serial_number ?? '-')
             : null;
 
-        $pdf = Pdf::loadView('pdf.servicejob', [
+        return PdfDocument::make('pdf.servicejob', [
             'serviceJob' => $servicejob,
-            'asset' => $asset,
-            'product' => $product,
-            'customer' => $customer,
-            'location' => $location,
-            'address' => $address,
-            'newExpiryDate' => $new_expiry_date,
-            'ptName' => $pt_name,
             'ptNameLower' => $pt_name_lower,
             'groups' => $raw_groups,
             'remarksText' => $remarks_text,
@@ -558,15 +535,10 @@ class ServiceJobController extends Controller
             'tmpUntil' => $tmp_until,
             'isTempApproved' => $is_temp_approved,
             'isRepair' => $is_repair,
-            'logo' => $logo,
-            'company' => $main_company,
             'childJobSections' => $childJobSections,
             'isChildJob' => $isChildJob,
             'parentJobLabel' => $parentJobLabel,
-        ])->setPaper('a4');
-        $pdf->getDomPDF()->getOptions()->set('defaultFont', 'Helvetica');
-
-        return $pdf;
+        ], new ServiceJobSheet($servicejob));
     }
 
     private function buildRawGroups(Collection $instances, $productType): array

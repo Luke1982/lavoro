@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\EmailImageReadRequest;
+use App\Http\Requests\LetterheadImageReadRequest;
 use App\Http\Requests\ImageFileReadRequest;
 use App\Models\Company;
-use App\Models\EmailImage;
+use App\Models\LetterheadImage;
 use App\Models\Image;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -37,9 +37,9 @@ class FileController extends Controller
         return $this->servePublicFile($variant === 'negative' ? $company->logo_negative_path : $company->logo_path);
     }
 
-    public function emailImage(EmailImageReadRequest $request, EmailImage $email_image)
+    public function letterheadImage(LetterheadImageReadRequest $request, LetterheadImage $letterhead_image)
     {
-        return $this->servePublicFile($email_image->path);
+        return $this->servePublicFile($letterhead_image->path);
     }
 
     private function servePublicFile(?string $path): StreamedResponse

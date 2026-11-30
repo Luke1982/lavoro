@@ -4,8 +4,8 @@ namespace App\Policies;
 
 use App\Models\User;
 
-/** The header and footer frame every standard e-mail, so whoever manages those lays them out. */
-class EmailLayoutPolicy
+/** The letterhead frames every standard e-mail, so whoever manages those designs it, for the PDFs as well. */
+class LetterheadPolicy
 {
     public function manage(User $user): bool
     {

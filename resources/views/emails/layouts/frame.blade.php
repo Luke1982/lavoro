@@ -1,11 +1,11 @@
 {{--
-    Every mail to a customer: the header and footer from the e-mail layout around
-    what the mail itself says. $email_layout is only passed by the preview of a
-    layout that is not saved yet; $message only exists while actually sending.
+    Every mail to a customer: the letterhead for mails around what the mail
+    itself says. $letterhead is only passed by the preview of a letterhead that
+    is not saved yet; $message only exists while actually sending.
 --}}
 @php
-    $frame = new \App\Domain\Mail\Layout\EmailLayoutRenderer(
-        $email_layout ?? \App\Domain\Mail\Layout\EmailLayout::current(),
+    $frame = \App\Domain\Letterhead\LetterheadRenderer::forMail(
+        $letterhead ?? \App\Domain\Letterhead\Letterhead::current(\App\Domain\Letterhead\LetterheadKind::email),
         $message ?? null,
     );
 @endphp
@@ -17,8 +17,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title')</title>
     <style>
-        .email-layout-text p { margin: 0 0 4px 0; }
-        .email-layout-text a { color: inherit; }
+        .letterhead-text p { margin: 0 0 4px 0; }
+        .letterhead-text * { font-size: inherit; line-height: inherit; }
+        .letterhead-text a { color: inherit; }
         .email-content h1 { font-size: 18px; margin: 0 0 20px 0; color: #1a202c; }
         .email-content p { margin: 0 0 16px 0; }
         .email-content .label { font-weight: 600; }

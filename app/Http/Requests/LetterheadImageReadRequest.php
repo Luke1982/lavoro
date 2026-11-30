@@ -2,14 +2,14 @@
 
 namespace App\Http\Requests;
 
-use App\Domain\Mail\Layout\EmailLayout;
 use Illuminate\Foundation\Http\FormRequest;
 
-class EmailLayoutReadRequest extends FormRequest
+/** A picture that goes out to every customer on the letterhead is no secret to a colleague. */
+class LetterheadImageReadRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->can('manage', EmailLayout::class);
+        return $this->user() !== null;
     }
 
     public function rules(): array

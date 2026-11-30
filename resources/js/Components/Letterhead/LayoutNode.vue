@@ -7,11 +7,16 @@
                 @drop="editor.land($event, halfTarget(side))" />
         </template>
 
-        <div :style="marginStyle">
+        <div class="relative" :style="marginStyle">
+            <SpacingHandles v-if="handles && parent" kind="margin" :box="node.margin" />
             <div class="relative rounded-sm outline-offset-0" :class="outline" :style="boxStyle" @click.stop="editor.toggle(node.id)">
                 <LayoutGroup v-if="isGroup(node)" :group="node" :path="path" />
                 <LayoutBlock v-else :block="node" :selected="selected" />
+                <SpacingHandles v-if="handles" kind="padding" :box="node.padding" />
 
+                <span v-if="selected && parent" class="pointer-events-none absolute -top-3.5 left-0 z-30 rounded bg-lavoro-blue px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow">
+                    {{ name }}
+                </span>
                 <div v-if="selected && parent" class="absolute -top-3.5 right-0 z-30 flex items-center gap-0.5 rounded-md bg-white p-0.5 shadow ring-1 ring-black/10">
                     <button type="button" draggable="true" title="Verplaatsen" aria-label="Verplaatsen" :class="TOOL"
                         class="cursor-grab" @click.stop @dragstart="editor.startDrag($event, { kind: 'node', id: node.id })" @dragend="editor.endDrag()">
@@ -47,13 +52,14 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ArrowUpLeft, GripVertical, Trash2 } from '@lucide/vue'
-import { followPointer, useEmailLayoutEditor } from '@/Composables/useEmailLayoutEditor'
-import { isGroup, resizeShares, spacing } from '@/Utilities/emailLayout'
-import LayoutBlock from '@/Components/EmailLayout/LayoutBlock.vue'
-import LayoutGroup from '@/Components/EmailLayout/LayoutGroup.vue'
+import { followPointer, useLetterheadEditor } from '@/Composables/useLetterheadEditor'
+import { BLOCK_LABELS, GROUP_LABELS, isGroup, resizeShares, spacing } from '@/Utilities/letterhead'
+import LayoutBlock from '@/Components/Letterhead/LayoutBlock.vue'
+import LayoutGroup from '@/Components/Letterhead/LayoutGroup.vue'
+import SpacingHandles from '@/Components/Letterhead/SpacingHandles.vue'
 
 /**
- * One element in the place its group gives it, drawn as the mail draws it: the
+ * One element in the place its group gives it, drawn as the mail or PDF draws it: the
  * space between it and the one before, its margin, its padding and background,
  * then the block or group itself. Clicking it selects it, clicking it again
  * lets go. While something is dragged, its edges take what is dropped there.
@@ -65,22 +71,35 @@ const props = defineProps({
     index: { type: Number, default: 0 },
 })
 
-const editor = useEmailLayoutEditor()
+const editor = useLetterheadEditor()
 const slotEl = ref(null)
 const selected = computed(() => editor.selectedId === props.node.id)
+const handles = computed(() => selected.value && !editor.dragged)
+const name = computed(() => isGroup(props.node) ? GROUP_LABELS[props.node.direction] : BLOCK_LABELS[props.node.type])
 
 const MAIN_AXIS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' }
+const FROM_HORIZONTAL = { left: 'start', center: 'center', right: 'end' }
+const FROM_VERTICAL = { top: 'start', middle: 'center', bottom: 'end' }
 const TOOL = 'rounded p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-800'
 
 const inRow = computed(() => props.parent?.direction === 'row')
 
+/**
+ * Where the group puts this element, as the mail or PDF does: in a row at its share of
+ * the width and at the row's height, in a column across the full width or at
+ * the side the column says. A block aligned on its own overrides both.
+ */
 const slotStyle = computed(() => {
     const parent = props.parent
     if (!parent) return {}
     const gap = props.index ? parent.gap : 0
-    return inRow.value
-        ? { paddingLeft: gap + 'px', flex: props.node.basis ? `0 0 ${props.node.basis}%` : '1 1 0%', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: MAIN_AXIS[parent.align_items] }
-        : { paddingTop: gap + 'px', display: 'flex', flexDirection: 'column', alignItems: MAIN_AXIS[parent.align_items] }
+    const own = !isGroup(props.node)
+    if (inRow.value) {
+        const vertical = own && props.node.valign ? FROM_VERTICAL[props.node.valign] : parent.align_items
+        return { paddingLeft: gap + 'px', flex: props.node.basis ? `0 0 ${props.node.basis}%` : '1 1 0%', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: MAIN_AXIS[vertical] }
+    }
+    const horizontal = parent.align_items === 'stretch' || !own ? parent.align_items : FROM_HORIZONTAL[props.node.align ?? 'left']
+    return { paddingTop: gap + 'px', display: 'flex', flexDirection: 'column', alignItems: MAIN_AXIS[horizontal] }
 })
 
 const marginStyle = computed(() => ({

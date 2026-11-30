@@ -2,12 +2,11 @@
     <div class="p-6">
         <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Opmaak e-mails</h1>
-                <p class="text-sm text-gray-500 dark:text-slate-400">
-                    De kop en de voet van elke e-mail aan een klant: afspraakbevestigingen, werkbonnen, keuringen en offertes.
-                </p>
+                <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Briefpapier</h1>
+                <p class="text-sm text-gray-500 dark:text-slate-400">{{ COPY[kind].intro }}</p>
             </div>
             <div class="flex items-center gap-3">
+                <SegmentedToggle :model-value="kind" :options="kinds" @update:model-value="switchKind" />
                 <span v-if="form.isDirty" class="text-sm text-gray-500 dark:text-slate-400">Niet opgeslagen</span>
                 <button type="button" :class="SECONDARY" :disabled="previewing" @click="openPreview">
                     <Eye class="size-4" /> Voorbeeld
@@ -20,12 +19,14 @@
         </header>
 
         <div class="flex flex-col gap-6 xl:flex-row xl:items-start">
-            <div class="min-w-0 flex-1 overflow-x-auto rounded-xl bg-gray-100 px-16 py-8 ring-1 ring-gray-200 dark:bg-slate-800 dark:ring-slate-700"
+            <div class="min-w-0 flex-1 overflow-x-auto rounded-xl bg-gray-100 py-8 ring-1 ring-gray-200 dark:bg-slate-800 dark:ring-slate-700"
+                :class="isPdf ? 'px-4' : 'px-16'"
                 @click="editor.select(null)">
-                <div class="mx-auto w-[600px] rounded-lg bg-white shadow-sm">
+                <div class="mx-auto bg-white shadow-sm" :class="isPdf ? 'rounded-sm' : 'rounded-lg'" :style="sheetStyle">
                     <template v-for="(label, section) in SECTIONS" :key="section">
-                        <div v-if="section === 'footer'" class="border-y border-dashed border-gray-200 px-8 py-10 text-center text-sm text-gray-400">
-                            Hier komt de tekst van de e-mail zelf
+                        <div v-if="section === 'footer'" class="border-y border-dashed border-gray-200 px-8 text-center text-sm text-gray-400"
+                            :class="isPdf ? 'my-6 py-32' : 'py-10'">
+                            {{ COPY[kind].body }}
                         </div>
                         <div class="relative" :style="sectionStyle(form.layout[section])">
                             <button type="button" class="absolute -left-14 top-2 rounded px-1.5 py-0.5 text-xs font-medium"
@@ -62,32 +63,54 @@
             </aside>
         </div>
 
-        <ModalDialog v-model:open="preview.open" title="Voorbeeld" max-width-class="sm:max-w-3xl">
-            <iframe :srcdoc="preview.html" sandbox="allow-same-origin" title="Voorbeeld van een e-mail"
-                class="h-[70vh] w-full rounded border border-gray-200 dark:border-slate-700" />
+        <ModalDialog v-model:open="preview.open" title="Voorbeeld" max-width-class="sm:max-w-4xl">
+            <iframe v-if="preview.url" :src="preview.url" v-bind="isPdf ? {} : { sandbox: 'allow-same-origin' }"
+                title="Voorbeeld" class="h-[75vh] w-full rounded border border-gray-200 dark:border-slate-700" />
         </ModalDialog>
     </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, toRaw } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, toRaw } from 'vue'
 import axios from 'axios'
-import { useForm, usePage } from '@inertiajs/vue3'
-import { Building2, Columns3, Eye, Group, Image, Minus, MoveVertical, Rows3, Type } from '@lucide/vue'
+import { router, useForm, usePage } from '@inertiajs/vue3'
+import { Building2, Columns3, Eye, Group, Image, Minus, MoveVertical, Rows3, Table, Type } from '@lucide/vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
-import LayoutNode from '@/Components/EmailLayout/LayoutNode.vue'
-import NodeInspector from '@/Components/EmailLayout/NodeInspector.vue'
-import { HINT, PANEL, SECONDARY } from '@/Components/EmailLayout/styles'
-import { provideEmailLayoutEditor } from '@/Composables/useEmailLayoutEditor'
-import { BLOCK_LABELS, GROUP_LABELS, SECTIONS, locate } from '@/Utilities/emailLayout'
+import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
+import LayoutNode from '@/Components/Letterhead/LayoutNode.vue'
+import NodeInspector from '@/Components/Letterhead/NodeInspector.vue'
+import { HINT, PANEL, SECONDARY } from '@/Components/Letterhead/styles'
+import { provideLetterheadEditor } from '@/Composables/useLetterheadEditor'
+import { BLOCK_LABELS, GROUP_LABELS, SECTIONS, locate } from '@/Utilities/letterhead'
 
 const props = defineProps({
+    kind: { type: String, required: true },
+    kinds: { type: Array, required: true },
+    width: { type: Number, required: true },
     layout: { type: Object, required: true },
     images: { type: Array, required: true },
     placeholders: { type: Array, required: true },
     values: { type: Object, required: true },
     logoUrl: { type: String, default: null },
 })
+
+const COPY = {
+    email: {
+        intro: 'De kop en de voet van elke e-mail aan een klant: afspraakbevestigingen, werkbonnen, keuringen en offertes.',
+        body: 'Hier komt de tekst van de e-mail zelf',
+    },
+    serviceorder: {
+        intro: 'De kop bovenaan en de voet onderaan elke pagina van de werkbon als PDF, met de gegevens van de werkbon als plaatshouders.',
+        body: 'Hier komen de uitvoerders, het werk, de materialen en de foto’s',
+    },
+    servicejob: {
+        intro: 'De kop bovenaan en de voet onderaan elke pagina van de keuring als PDF, met de gegevens van de keuring als plaatshouders.',
+        body: 'Hier komen de keurpunten en de uitkomst',
+    },
+}
+
+/** A4 at 96 dots per inch with the margins the PDF has, so what fits here fits on paper. */
+const A4 = { width: 794, top: 60, side: 68, bottom: 106 }
 
 const PALETTE = {
     Blokken: [
@@ -96,6 +119,7 @@ const PALETTE = {
         { type: 'image', label: BLOCK_LABELS.image, icon: Image },
         { type: 'divider', label: BLOCK_LABELS.divider, icon: Minus },
         { type: 'spacer', label: BLOCK_LABELS.spacer, icon: MoveVertical },
+        { type: 'table', label: BLOCK_LABELS.table, icon: Table },
     ],
     Indeling: [
         { type: 'group', label: GROUP_LABELS.group, icon: Group },
@@ -107,13 +131,18 @@ const PALETTE = {
 const page = usePage()
 const form = useForm({ layout: structuredClone(toRaw(props.layout)) })
 
-const editor = provideEmailLayoutEditor(form.layout, {
+const editor = provideLetterheadEditor(form.layout, {
     images: reactive(Object.fromEntries(props.images.map(image => [image.id, image]))),
     values: props.values,
     placeholders: props.placeholders,
     logoUrl: props.logoUrl,
     errors: () => form.errors,
 })
+
+const isPdf = computed(() => props.kind !== 'email')
+const sheetStyle = computed(() => isPdf.value
+    ? { width: A4.width + 'px', padding: `${A4.top}px ${A4.side}px ${A4.bottom}px` }
+    : { width: props.width + 'px' })
 
 const selected = computed(() => editor.selectedId && locate(form.layout, editor.selectedId))
 
@@ -128,22 +157,30 @@ const generalErrors = computed(() => Object.entries(form.errors)
 const locatable = key => /^layout\.(header|footer)(\.children\.\d+)*\./.test(key)
 
 function save() {
-    form.put('/email-layout', { preserveScroll: true })
+    form.put(`/letterheads/${props.kind}`, { preserveScroll: true })
+}
+
+function switchKind(kind) {
+    if (form.isDirty && !confirm('Je wijzigingen zijn nog niet opgeslagen. Toch wisselen?')) return
+    router.visit(`/letterheads/${kind}`)
 }
 
 const previewing = ref(false)
-const preview = reactive({ open: false, html: '' })
+const preview = reactive({ open: false, url: null })
 
+/** The server makes the real thing, a mail or a PDF, and it is shown as it comes. */
 async function openPreview() {
     previewing.value = true
     form.clearErrors()
     try {
-        const { data } = await axios.post('/email-layout/preview', { layout: form.layout })
-        preview.html = data.html
+        const { data } = await axios.post(`/letterheads/${props.kind}/preview`, { layout: form.layout }, { responseType: 'blob' })
+        if (preview.url) URL.revokeObjectURL(preview.url)
+        preview.url = URL.createObjectURL(data)
         preview.open = true
     } catch (e) {
         if (e.response?.status === 422) {
-            form.setError(Object.fromEntries(Object.entries(e.response.data.errors).map(([key, messages]) => [key, messages[0]])))
+            const { errors } = JSON.parse(await e.response.data.text())
+            form.setError(Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, messages[0]])))
         } else {
             page.props.flash.error = 'Kon het voorbeeld niet maken'
         }
@@ -151,4 +188,6 @@ async function openPreview() {
         previewing.value = false
     }
 }
+
+onBeforeUnmount(() => preview.url && URL.revokeObjectURL(preview.url))
 </script>

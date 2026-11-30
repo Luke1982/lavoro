@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Domain\Mail\Layout;
+namespace App\Domain\Letterhead;
 
 use App\Models\Company;
-use App\Models\EmailImage;
 use App\Models\GeneralSetting;
+use App\Models\LetterheadImage;
 use App\Support\AddressFormatter;
 use App\Support\Placeholders;
 use App\Support\RichText;
@@ -13,19 +13,18 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 
 /**
- * The header and footer every mail to a customer is framed in, as a beheerder
- * lays them out. Each is a group, and a group lays out what is in it the way
+ * The header and footer a mail or a PDF to a customer is framed in, as a
+ * beheerder lays them out: the company's letterhead, one for each kind. Each is a group, and a group lays out what is in it the way
  * flexbox does: side by side or stacked, aligned, with space between. What is
  * in it is a block (text, logo, picture, line, space) or another group. Every
  * element has its own margin and padding.
  *
- * Stored as one setting. Until anybody designs one, the frame is what the mails
- * always had: the logo on top, a copyright line below.
+ * Stored as one setting per kind. Until anybody designs one, the frame is what
+ * the documents always had: the logo on top, below a copyright line in a mail
+ * and the address and the general terms on paper.
  */
-final class EmailLayout
+final class Letterhead
 {
-    public const SETTING = 'email_layout';
-
     public const SECTIONS = ['header' => 'Kop', 'footer' => 'Voet'];
 
     public const BLOCKS = [
@@ -34,6 +33,7 @@ final class EmailLayout
         'image' => 'Afbeelding',
         'divider' => 'Lijn',
         'spacer' => 'Ruimte',
+        'table' => 'Tabel',
     ];
 
     public const GROUP = 'group';
@@ -46,6 +46,12 @@ final class EmailLayout
 
     public const ALIGNMENTS = ['left', 'center', 'right'];
 
+    public const VERTICAL_ALIGNMENTS = ['top', 'middle', 'bottom'];
+
+    public const MAX_TABLE_ROWS = 20;
+
+    public const MAX_TABLE_COLUMNS = 6;
+
     /** How deep elements go below the header or footer itself. */
     public const MAX_DEPTH = 4;
 
@@ -53,7 +59,7 @@ final class EmailLayout
 
     public const SIDES = ['top', 'right', 'bottom', 'left'];
 
-    private const PLACEHOLDERS = [
+    private const COMPANY_PLACEHOLDERS = [
         'company_name' => 'Bedrijfsnaam',
         'company_address' => 'Adres',
         'company_phone' => 'Telefoon',
@@ -62,6 +68,7 @@ final class EmailLayout
         'company_coc_number' => 'KvK-nummer',
         'company_vat_number' => 'Btw-nummer',
         'company_iban' => 'IBAN',
+        'company_country' => 'Land',
         'current_year' => 'Huidig jaar',
     ];
 
@@ -97,7 +104,7 @@ final class EmailLayout
                 $root . '.id' => ['required', 'string', 'max:40'],
                 $root . '.type' => ['required', Rule::in([self::GROUP])],
                 $root . '.color' => ['required', self::colour()],
-                $root . '.font_size' => ['required', 'integer', 'between:10,20'],
+                $root . '.font_size' => ['required', 'integer', 'between:8,20'],
                 ...self::groupRules($root, null),
                 ...self::boxRules($root),
             ];
@@ -126,24 +133,31 @@ final class EmailLayout
     }
 
     /** @return array<string, mixed> */
-    public static function current(): array
+    public static function current(LetterheadKind $kind): array
     {
-        $stored = json_decode((string) GeneralSetting::get(self::SETTING), true);
+        $stored = json_decode((string) GeneralSetting::get($kind->setting()), true);
 
-        return is_array($stored) ? $stored : self::default();
-    }
-
-    /** @param  array<string, mixed>  $layout  as validated */
-    public static function save(array $layout): void
-    {
-        $layout = self::normalize($layout);
-
-        GeneralSetting::set(self::SETTING, json_encode($layout, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        EmailImage::pruneExcept(self::imageIds($layout));
+        return is_array($stored) ? $stored : self::default($kind);
     }
 
     /**
-     * What a person sent, made safe to mail: every text cleaned of anything but
+     * Stores the letterhead and lets go of the pictures no letterhead shows any
+     * more, of either kind.
+     *
+     * @param  array<string, mixed>  $layout  as validated
+     */
+    public static function save(LetterheadKind $kind, array $layout): void
+    {
+        $layout = self::normalize($layout);
+
+        GeneralSetting::set($kind->setting(), json_encode($layout, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $in_use = collect(LetterheadKind::cases())->flatMap(fn (LetterheadKind $other) => self::imageIds(self::current($other)));
+        LetterheadImage::pruneExcept($in_use->unique()->values()->all());
+    }
+
+    /**
+     * What a person sent, made safe to send: every text cleaned of anything but
      * the editor's own markup.
      *
      * @param  array<string, mixed>  $layout  as validated
@@ -155,26 +169,22 @@ final class EmailLayout
     }
 
     /** @return array<string, mixed> */
-    public static function default(): array
+    public static function default(LetterheadKind $kind): array
     {
-        return [
-            'header' => self::root('header', '#ffffff', '#1f2933', 14, [
-                self::node('header-logo', ['type' => 'logo', 'width' => 160, 'align' => 'center']),
-            ]),
-            'footer' => self::root('footer', '#ffffff', '#6b7280', 12, [
-                self::node('footer-text', [
-                    'type' => 'text',
-                    'align' => 'center',
-                    'html' => '<p>© ' . Placeholders::token('current_year') . ' ' . Placeholders::token('company_name') . '</p>',
-                ]),
-            ]),
-        ];
+        return LetterheadDefaults::for($kind);
     }
 
-    /** @return array<int, array{token: string, label: string}> */
-    public static function placeholders(): array
+    /**
+     * The company's own details, and on a document's letterhead what that
+     * document fills in about itself.
+     *
+     * @return array<int, array{token: string, label: string}>
+     */
+    public static function placeholders(LetterheadKind $kind): array
     {
-        return Placeholders::offered(self::PLACEHOLDERS);
+        $document = $kind->document();
+
+        return Placeholders::offered([...self::COMPANY_PLACEHOLDERS, ...($document ? $document::placeholders() : [])]);
     }
 
     /** @return array<string, ?string> */
@@ -193,6 +203,7 @@ final class EmailLayout
             'company_coc_number' => $company?->coc_number,
             'company_vat_number' => $company?->vat_number,
             'company_iban' => $company?->iban,
+            'company_country' => $company?->country,
             'current_year' => now()->format('Y'),
         ];
     }
@@ -219,13 +230,13 @@ final class EmailLayout
      * The uploaded pictures the layout shows, by id.
      *
      * @param  array<string, mixed>  $layout
-     * @return Collection<int, EmailImage>
+     * @return Collection<int, LetterheadImage>
      */
     public static function images(array $layout): Collection
     {
         $ids = self::imageIds($layout);
 
-        return $ids === [] ? new Collection : EmailImage::query()->whereKey($ids)->get()->keyBy('id');
+        return $ids === [] ? new Collection : LetterheadImage::query()->whereKey($ids)->get()->keyBy('id');
     }
 
     /**
@@ -282,13 +293,16 @@ final class EmailLayout
             $type => ['required', Rule::in($nests ? [...array_keys(self::BLOCKS), self::GROUP] : array_keys(self::BLOCKS))],
             $path . '.basis' => ['nullable', 'integer', 'between:10,100'],
             $path . '.align' => ['nullable', Rule::in(self::ALIGNMENTS)],
+            $path . '.valign' => ['nullable', Rule::in(self::VERTICAL_ALIGNMENTS)],
             $path . '.html' => ['nullable', 'required_if:' . $type . ',text', 'string', 'max:5000'],
             $path . '.width' => ['nullable', 'required_if:' . $type . ',logo,image', 'integer', 'between:24,560'],
-            $path . '.image_id' => ['nullable', 'required_if:' . $type . ',image', 'integer', 'exists:email_images,id'],
+            $path . '.image_id' => ['nullable', 'required_if:' . $type . ',image', 'integer', 'exists:letterhead_images,id'],
             $path . '.alt' => ['nullable', 'string', 'max:200'],
             $path . '.link' => ['nullable', 'url:http,https', 'max:500'],
             $path . '.color' => ['nullable', self::colour()],
             $path . '.height' => ['nullable', 'required_if:' . $type . ',spacer', 'integer', 'between:4,120'],
+            $path . '.font_size' => ['nullable', 'integer', 'between:8,32'],
+            ...self::tableRules($path, $type),
             ...self::boxRules($path),
             ...($nests ? self::groupRules($path, $type) : []),
         ];
@@ -316,6 +330,28 @@ final class EmailLayout
         }
 
         return $result;
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    private static function tableRules(string $path, string $type): array
+    {
+        $required = 'required_if:' . $type . ',table';
+
+        return [
+            $path . '.lines' => ['nullable', 'boolean'],
+            $path . '.line_color' => ['nullable', self::colour()],
+            $path . '.cell_padding' => ['nullable', $required, 'integer', 'between:0,20'],
+            $path . '.widths' => ['nullable', $required, 'array', 'max:' . self::MAX_TABLE_COLUMNS],
+            $path . '.widths.*' => ['integer', 'between:5,100'],
+            $path . '.rows' => ['nullable', $required, 'array', 'max:' . self::MAX_TABLE_ROWS],
+            $path . '.rows.*.id' => ['required', 'string', 'max:40'],
+            $path . '.rows.*.background' => ['nullable', self::colour()],
+            $path . '.rows.*.hide_empty' => ['nullable', 'boolean'],
+            $path . '.rows.*.cells' => ['required', 'array', 'min:1', 'max:' . self::MAX_TABLE_COLUMNS],
+            $path . '.rows.*.cells.*.id' => ['required', 'string', 'max:40'],
+            $path . '.rows.*.cells.*.html' => ['nullable', 'string', 'max:2000'],
+            $path . '.rows.*.cells.*.background' => ['nullable', self::colour()],
+        ];
     }
 
     /**
@@ -348,9 +384,39 @@ final class EmailLayout
     {
         return match ($node['type']) {
             'text' => [...$node, 'html' => RichText::clean($node['html'] ?? null) ?? ''],
+            'table' => self::normalizeTable($node),
             self::GROUP => [...$node, 'children' => array_map(self::normalizeNode(...), $node['children'] ?? [])],
             default => $node,
         };
+    }
+
+    /**
+     * Every row as many cells as there are columns, the widths summing to the
+     * full width, every cell's text cleaned like any other.
+     *
+     * @param  array<string, mixed>  $table
+     * @return array<string, mixed>
+     */
+    private static function normalizeTable(array $table): array
+    {
+        $count = count($table['widths']);
+        $total = array_sum($table['widths']) ?: 1;
+        $widths = array_map(fn (int $width) => (int) round($width / $total * 100), $table['widths']);
+        $widths[$count - 1] += 100 - array_sum($widths);
+
+        $rows = array_map(fn (array $row) => [
+            ...$row,
+            'cells' => array_map(
+                fn (int $index) => [
+                    'id' => $row['cells'][$index]['id'] ?? $row['id'] . '-' . $index,
+                    'background' => $row['cells'][$index]['background'] ?? null,
+                    'html' => RichText::clean($row['cells'][$index]['html'] ?? null) ?? '',
+                ],
+                range(0, $count - 1),
+            ),
+        ], $table['rows']);
+
+        return [...$table, 'widths' => $widths, 'rows' => $rows];
     }
 
     /** @param  array<string, mixed>  $group */
@@ -392,38 +458,5 @@ final class EmailLayout
                 yield $node;
             }
         }
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $children
-     * @return array<string, mixed>
-     */
-    private static function root(string $section, string $background, string $color, int $font_size, array $children): array
-    {
-        return [
-            ...self::node($section, [
-                'type' => self::GROUP,
-                'direction' => 'column',
-                'justify' => 'start',
-                'align_items' => 'stretch',
-                'gap' => 8,
-                'background' => $background,
-                'children' => $children,
-            ]),
-            'padding' => ['top' => 20, 'right' => 32, 'bottom' => 20, 'left' => 32],
-            'color' => $color,
-            'font_size' => $font_size,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $fields
-     * @return array<string, mixed>
-     */
-    private static function node(string $id, array $fields): array
-    {
-        $none = array_fill_keys(self::SIDES, 0);
-
-        return ['id' => $id, 'basis' => null, 'padding' => $none, 'margin' => $none, ...$fields];
     }
 }

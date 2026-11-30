@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A picture in the header or footer of the e-mails, such as a quality mark. It
- * lives only as long as the layout uses it.
+ * A picture on the letterhead, such as a quality mark. It lives only as long
+ * as a letterhead shows it.
  */
-class EmailImage extends Model
+class LetterheadImage extends Model
 {
     protected $fillable = [
         'path',
@@ -25,15 +25,14 @@ class EmailImage extends Model
     public static function upload(UploadedFile $file): self
     {
         return self::create([
-            'path' => $file->store('email-images', 'public'),
+            'path' => $file->store('letterhead-images', 'public'),
             'width' => (getimagesize($file->getRealPath()) ?: [0])[0],
         ]);
     }
 
     /**
-     * Removes the pictures the layout no longer shows. One uploaded in the last
-     * day is spared: it may belong to a layout somebody is still putting
-     * together. The files go once the removal is committed.
+     * Removes the pictures no letterhead shows. One uploaded in the last day is
+     * spared: it may belong to a letterhead somebody is still putting together. The files go once the removal is committed.
      *
      * @param  array<int, int>  $used_ids
      */

@@ -20,12 +20,12 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useEmailLayoutEditor } from '@/Composables/useEmailLayoutEditor'
-import LayoutNode from '@/Components/EmailLayout/LayoutNode.vue'
+import { useLetterheadEditor } from '@/Composables/useLetterheadEditor'
+import LayoutNode from '@/Components/Letterhead/LayoutNode.vue'
 
 /**
  * What a group holds, laid out with flexbox: side by side or stacked. The
- * space between the elements is theirs (see LayoutNode), as it is in the mail.
+ * space between the elements is theirs (see LayoutNode), as it is in the mail or PDF.
  */
 const props = defineProps({
     group: { type: Object, required: true },
@@ -34,7 +34,7 @@ const props = defineProps({
 
 const JUSTIFY = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' }
 
-const editor = useEmailLayoutEditor()
+const editor = useLetterheadEditor()
 const row = computed(() => props.group.direction === 'row')
 const end = computed(() => ({ kind: 'into', parentId: props.group.id, beforeId: null }))
 const active = computed(() => editor.isTarget(end.value))

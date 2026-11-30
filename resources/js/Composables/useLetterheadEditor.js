@@ -1,38 +1,49 @@
-import { inject, provide, reactive, ref } from 'vue'
+import { inject, provide, reactive, ref, watch } from 'vue'
 import axios from 'axios'
 import { usePage } from '@inertiajs/vue3'
-import { canDrop, drop, remove, ungroup } from '@/Utilities/emailLayout'
+import { canDrop, drop, remove, ungroup } from '@/Utilities/letterhead'
 
-const KEY = Symbol('emailLayoutEditor')
+const KEY = Symbol('letterheadEditor')
 
 const sameTarget = (a, b) => !!a && !!b && ['kind', 'parentId', 'beforeId', 'id', 'side'].every(key => a[key] === b[key])
 
 /**
- * What every part of the e-mail layout editor shares: the layout itself, which
+ * What every part of the letterhead editor shares: the letterhead itself, which
  * element is selected, what is being dragged and where it would land. The page
  * provides it; the groups and blocks below take it.
  *
  * @param {object} layout the reactive layout, changed in place
  * @param {object} context { images, values, placeholders, logoUrl, errors } as the page has them
  */
-export function provideEmailLayoutEditor(layout, context) {
+export function provideLetterheadEditor(layout, context) {
     const page = usePage()
     const selectedId = ref(null)
+    const activeCell = ref(null)
     const dragged = ref(null)
     const target = ref(null)
+
+    watch(selectedId, id => {
+        if (activeCell.value?.tableId !== id) activeCell.value = null
+    })
 
     const editor = reactive({
         ...context,
         layout,
         selectedId,
+        activeCell,
         dragged,
         target,
-        /** The one way an element's settings change, from its handles and from the panel beside the mail. */
+        /** The one way an element's settings change, from its handles and from the panel beside the design. */
         update(node, changes) {
             Object.assign(node, changes)
         },
         select(id) {
             selectedId.value = id
+        },
+        /** A table's cell to edit beside the design; clicking it selects the table too. */
+        activateCell(tableId, row, column) {
+            selectedId.value = tableId
+            activeCell.value = { tableId, row, column }
         },
         toggle(id) {
             selectedId.value = selectedId.value === id ? null : id
@@ -49,7 +60,7 @@ export function provideEmailLayoutEditor(layout, context) {
             event.stopPropagation()
             dragged.value = what
             event.dataTransfer.effectAllowed = 'move'
-            event.dataTransfer.setData('application/x-email-layout', what.kind)
+            event.dataTransfer.setData('application/x-letterhead', what.kind)
         },
         over(event, where) {
             if (!dragged.value || !canDrop(layout, dragged.value, where)) return
@@ -88,7 +99,7 @@ export function provideEmailLayoutEditor(layout, context) {
             const upload = new FormData()
             upload.append('image', file)
             try {
-                const { data } = await axios.post('/email-layout/images', upload)
+                const { data } = await axios.post('/letterheads/images', upload)
                 context.images[data.id] = data
                 editor.update(block, { image_id: data.id, width: Math.min(data.width, block.width) })
             } catch (e) {
@@ -112,23 +123,25 @@ function pickFile(accept) {
     })
 }
 
-export function useEmailLayoutEditor() {
+export function useLetterheadEditor() {
     return inject(KEY)
 }
 
 /**
- * Follows a pointer pressed on a resize handle until it is let go, reporting
- * how far it moved from where it was pressed.
+ * Follows a pointer pressed on a handle until it is let go, reporting how far
+ * it moved from where it was pressed, with the move itself for its modifier
+ * keys, and telling when it is let go.
  */
-export function followPointer(event, onMove) {
+export function followPointer(event, onMove, onEnd = () => {}) {
     const handle = event.currentTarget
     const startX = event.clientX
     const startY = event.clientY
-    const move = moved => onMove(moved.clientX - startX, moved.clientY - startY)
+    const move = moved => onMove(moved.clientX - startX, moved.clientY - startY, moved)
     const stop = () => {
         handle.removeEventListener('pointermove', move)
         handle.removeEventListener('pointerup', stop)
         handle.removeEventListener('pointercancel', stop)
+        onEnd()
     }
 
     event.preventDefault()

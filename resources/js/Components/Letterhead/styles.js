@@ -1,4 +1,4 @@
-/** The form controls beside the mail in the e-mail layout editor, alike in every panel. */
+/** The form controls beside the design in the letterhead editor, alike in every panel. */
 export const LABEL = 'block space-y-1 text-sm font-medium text-gray-700 dark:text-slate-300'
 export const HINT = 'text-xs text-gray-500 dark:text-slate-400'
 export const INPUT = 'block w-full rounded-md border-gray-300 bg-white text-sm shadow-sm focus:border-lavoro-blue focus:ring-lavoro-blue dark:border-slate-600 dark:bg-slate-900'

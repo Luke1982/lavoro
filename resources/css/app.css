@@ -473,9 +473,17 @@
     margin-block: 0;
 }
 
-/* Een plaatshouder in de editor is een grijs blokje, zodat je ziet dat Lavoro dat stuk zelf invult. */
+/* Een plaatshouder in de editor is een pil met zijn naam, zodat je ziet dat Lavoro dat stuk zelf invult; het kruisje haalt hem weg. */
 .ProseMirror .standard-email-placeholder {
-    @apply rounded bg-gray-200 px-1 py-0.5 text-gray-700 dark:bg-slate-600 dark:text-slate-100;
+    @apply mx-px inline-flex select-none items-center gap-1 whitespace-nowrap rounded-full bg-blue-50 py-px pl-2 pr-1 align-baseline text-[0.85em] font-medium leading-snug text-lavoro-blue ring-1 ring-inset ring-blue-200 dark:bg-sky-900/40 dark:text-sky-300 dark:ring-sky-800;
+}
+
+.ProseMirror .standard-email-placeholder.ProseMirror-selectednode {
+    @apply ring-2 ring-lavoro-blue;
+}
+
+.ProseMirror .standard-email-placeholder-remove {
+    @apply inline-flex size-3.5 items-center justify-center rounded-full text-[0.9em] leading-none text-blue-400 hover:bg-lavoro-blue hover:text-white dark:text-sky-500;
 }
 
 .rich-text h1,

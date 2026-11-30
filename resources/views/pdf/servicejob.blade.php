@@ -1,14 +1,8 @@
-<!doctype html>
-<html lang="nl">
+@extends('pdf.layouts.letterhead')
 
-<head>
-    <meta charset="utf-8">
-    <title>Keuring {{ $serviceJob->id }}</title>
-    <style>
-        @page {
-            margin: 12mm 14mm;
-        }
+@section('title')Keuring {{ $serviceJob->id }}@endsection
 
+@section('styles')
         body,
         table,
         td,
@@ -94,71 +88,10 @@
         .remark-col {
             width: 35%;
         }
+    
+@endsection
 
-        .footer {
-            position: fixed;
-            left: 14mm;
-            right: 14mm;
-            bottom: -4mm;
-            font-size: 9px;
-            color: #555;
-            text-align: center;
-        }
-    </style>
-</head>
-
-<body>
-    <table style="width:100%; border-collapse:collapse; margin-bottom:6px;">
-        <tr>
-            <td style="width:35%; vertical-align:middle;">
-                @if ($logo['data'] ?? null)
-                    <img src="{{ $logo['data'] }}" alt="Logo" style="{{ $logo['style'] }}" />
-                @endif
-            </td>
-            <td style="text-align:center; vertical-align:middle;">
-                <h1 style="margin:0;">Checklist periodieke inspectie / keuring {{ $ptName }}</h1>
-            </td>
-        </tr>
-    </table>
-
-    <table class="small" style="margin-bottom:12px;">
-        <tr>
-            <th style="width:20%">Naam klant / eigenaar</th>
-            <td style="width:30%">{{ $customer?->name }}</td>
-            <th style="width:20%">Tel.nr.</th>
-            <td style="width:30%">{{ $customer?->phone ?? '—' }}</td>
-        </tr>
-        <tr>
-            <th style="width:20%">{{ $location ? 'Locatie' : 'Adres' }}</th>
-            <td style="width:30%">
-                @if ($location?->title)
-                    {{ $location->title }}<br>
-                @endif
-                {{ $address !== '' ? $address : '—' }}
-            </td>
-            <th style="width:20%">Datum keuring</th>
-            <td style="width:30%">{{ optional($serviceJob->created_at)->format('d-m-Y') }}</td>
-        </tr>
-        <tr>
-            <th style="width:20%">Naam keurmeester</th>
-            <td style="width:30%">{{ $serviceJob->completedBy->name ?? '—' }}</td>
-            <th style="width:20%">Werkbon #</th>
-            <td style="width:30%">{{ $serviceJob->service_order_id }}</td>
-        </tr>
-        <tr>
-            <th style="width:20%">Merk</th>
-            <td style="width:30%">{{ $product?->brand?->name ?? '—' }}</td>
-            <th style="width:20%">Model / Serienummer</th>
-            <td style="width:30%">{{ trim(($product?->model ?? '') . ' / ' . ($asset?->serial_number ?? '')) }}</td>
-        </tr>
-        <tr>
-            <th style="width:20%">Nieuwe verloopdatum</th>
-            <td style="width:30%">{{ $newExpiryDate ?? '—' }}</td>
-            <th style="width:20%">&nbsp;</th>
-            <td style="width:30%">&nbsp;</td>
-        </tr>
-    </table>
-
+@section('content')
     {{-- Parent context (when this is a child job) --}}
     @if($isChildJob && $parentJobLabel)
     <div style="margin-bottom: 12px; padding: 6px 10px; background: #eff6ff; border-left: 3px solid #3b82f6; font-size: 10px;">
@@ -342,12 +275,4 @@
         </div>
         @endforeach
     @endif
-
-    <div class="footer">{{ $company?->name }} {{ $company?->address_line1 }} @if ($company?->address_line2)
-            {{ $company?->address_line2 }}
-        @endif {{ $company?->postal_code }} {{ $company?->city }} {{ $company?->country }} |
-        Gegenereerd op {{ now()->format('d-m-Y H:i') }} | Asset ID {{ $asset?->id }} | Keuring
-        #{{ $serviceJob->id }}</div>
-</body>
-
-</html>
+@endsection

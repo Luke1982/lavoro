@@ -55,6 +55,34 @@ function buildMentionExtension() {
         renderText({ node }) {
             return node.attrs.id
         },
+        /**
+         * On screen a placeholder is a pill with the name a person knows it by
+         * and a cross to take it out: one piece, kept or removed whole, never a
+         * stray bracket. What is saved keeps the token, which the server fills in.
+         */
+        addNodeView() {
+            return ({ node, getPos, editor: currentEditor }) => {
+                const pill = document.createElement('span')
+                pill.className = PLACEHOLDER_CLASS
+                pill.contentEditable = 'false'
+                pill.dataset.id = node.attrs.id
+                pill.textContent = props.placeholders?.find((placeholder) => placeholder.token === node.attrs.id)?.label ?? node.attrs.id
+
+                const remove = document.createElement('button')
+                remove.type = 'button'
+                remove.className = PLACEHOLDER_CLASS + '-remove'
+                remove.textContent = '×'
+                remove.setAttribute('aria-label', 'Plaatshouder weghalen')
+                remove.addEventListener('mousedown', (event) => {
+                    event.preventDefault()
+                    const position = getPos()
+                    currentEditor.chain().focus().deleteRange({ from: position, to: position + node.nodeSize }).run()
+                })
+                pill.appendChild(remove)
+
+                return { dom: pill }
+            }
+        },
     }).configure({
         suggestion: {
             char: '{{',

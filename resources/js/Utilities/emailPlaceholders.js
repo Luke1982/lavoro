@@ -24,3 +24,8 @@ export function chipPlaceholders(html) {
 export function fillPlaceholders(html, values) {
     return (html || '').replace(CHIP, '$1').replace(TOKEN, (token, name) => name in values ? escapeHtml(values[name]) : token)
 }
+
+/** The names of the placeholders a text holds, chip or token alike. */
+export function placeholdersIn(html) {
+    return [...(html || '').replace(CHIP, '$1').matchAll(TOKEN)].map(match => match[1])
+}

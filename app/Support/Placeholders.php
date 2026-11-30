@@ -31,6 +31,18 @@ final class Placeholders
     }
 
     /**
+     * The names of the tokens a template holds.
+     *
+     * @return array<int, string>
+     */
+    public static function in(string $template): array
+    {
+        preg_match_all('/\{\{([a-z_]+)\}\}/', $template, $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    /**
      * One pass over the template, so a value that happens to contain a token is
      * never filled in a second time. In HTML a value is escaped and keeps its
      * line breaks; on a single line of plain text it loses them instead.

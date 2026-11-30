@@ -1,5 +1,5 @@
 /**
- * The e-mail header and footer as the editor changes them. Each is a group; a
+ * A letterhead's header and footer as the editor changes them. Each is a group; a
  * group holds blocks and other groups and lays them out side by side (a row)
  * or stacked (a column). Every change works on the layout in place, so a
  * reactive layout redraws by itself.
@@ -9,13 +9,16 @@
  */
 export const SECTIONS = { header: 'Kop', footer: 'Voet' }
 
-export const BLOCK_LABELS = { text: 'Tekst', logo: 'Logo', image: 'Afbeelding', divider: 'Lijn', spacer: 'Ruimte' }
+export const BLOCK_LABELS = { text: 'Tekst', logo: 'Logo', image: 'Afbeelding', divider: 'Lijn', spacer: 'Ruimte', table: 'Tabel' }
 export const GROUP_LABELS = { group: 'Groep', row: 'Rij', column: 'Kolom' }
 
 export const LIMITS = {
     width: { min: 24, max: 560 },
     height: { min: 4, max: 120 },
     basis: { min: 10, max: 100 },
+    column: { min: 5, max: 100 },
+    tableRows: { min: 1, max: 20 },
+    tableColumns: { min: 1, max: 6 },
 }
 
 const MAX_DEPTH = 4
@@ -30,14 +33,21 @@ const group = (direction, fields = {}) => ({
     gap: 12, background: null, children: [], ...fields,
 })
 
+const tableCell = () => ({ id: newId(), html: '', background: null })
+const tableRow = columns => ({ id: newId(), background: null, hide_empty: false, cells: Array.from({ length: columns }, tableCell) })
+
 const NEW = {
-    text: () => ({ type: 'text', align: 'left', html: '<p>Nieuwe tekst</p>' }),
+    text: () => ({ type: 'text', align: 'left', font_size: null, html: '<p>Nieuwe tekst</p>' }),
     logo: () => ({ type: 'logo', align: 'left', width: 160 }),
     image: () => ({ type: 'image', align: 'left', width: 120, image_id: null, alt: '', link: '' }),
     divider: () => ({ type: 'divider', color: '#e5e7eb' }),
     spacer: () => ({ type: 'spacer', height: 16 }),
+    table: () => ({
+        type: 'table', align: 'left', lines: true, line_color: '#b9c2cc', cell_padding: 4,
+        widths: [50, 50], rows: [tableRow(2), tableRow(2)],
+    }),
     group: () => ({ ...group('column', { background: '#f3f4f6', gap: 8 }), padding: even(12) }),
-    row: () => group('row'),
+    row: () => group('row', { children: [create('column'), create('column')] }),
     column: () => group('column', { gap: 8 }),
 }
 
@@ -52,7 +62,7 @@ export function clamp(value, { min, max }) {
 
 export const isGroup = node => node.type === 'group'
 
-/** The element with this id and where it sits: its part of the mail, its parent, its place there, and how deep it is. */
+/** The element with this id and where it sits: its part of the letterhead, its parent, its place there, and how deep it is. */
 export function locate(layout, id) {
     const search = (node, parent, index, depth) => {
         if (node.id === id) return { node, parent, index, depth }
@@ -159,3 +169,63 @@ export function resizeShares(row, leftIndex, startShares, deltaPercent) {
 
 /** A box of margin or padding as CSS writes it. */
 export const spacing = box => `${box.top}px ${box.right}px ${box.bottom}px ${box.left}px`
+
+/** What a row is made of when it gets another part: columns; and a column: rows. */
+const slotKind = group => group.direction === 'row' ? 'column' : 'row'
+
+const isEmptyGroup = node => isGroup(node) && node.children.length === 0
+
+/** One more part in a row or column, as deep as groups may still go. */
+export function canAddSlot(layout, group) {
+    const found = locate(layout, group.id)
+    return group.children.length < MAX_CHILDREN && found.depth + 2 <= MAX_DEPTH
+}
+
+export function addSlot(layout, group) {
+    if (canAddSlot(layout, group)) group.children.push(create(slotKind(group)))
+}
+
+/** Only an empty last part goes: whatever was put in it would go with it. */
+export const canRemoveSlot = group => group.children.length > 0 && isEmptyGroup(group.children.at(-1))
+
+export function removeSlot(group) {
+    if (canRemoveSlot(group)) group.children.pop()
+}
+
+const isEmptyCell = cell => !cell.html || cell.html.replace(/<[^>]*>/g, '').trim() === ''
+
+export const canRemoveTableRow = table => table.rows.length > LIMITS.tableRows.min && table.rows.at(-1).cells.every(isEmptyCell)
+export const canRemoveTableColumn = table => table.widths.length > LIMITS.tableColumns.min && table.rows.every(row => isEmptyCell(row.cells.at(-1)))
+
+export function addTableRow(table) {
+    if (table.rows.length < LIMITS.tableRows.max) table.rows.push(tableRow(table.widths.length))
+}
+
+export function removeTableRow(table) {
+    if (canRemoveTableRow(table)) table.rows.pop()
+}
+
+/** A column more or less, the widths shared evenly again. */
+export function addTableColumn(table) {
+    if (table.widths.length >= LIMITS.tableColumns.max) return
+    table.rows.forEach(row => row.cells.push(tableCell()))
+    table.widths = evenly(table.widths.length + 1)
+}
+
+export function removeTableColumn(table) {
+    if (!canRemoveTableColumn(table)) return
+    table.rows.forEach(row => row.cells.pop())
+    table.widths = evenly(table.widths.length - 1)
+}
+
+function evenly(count) {
+    const width = Math.floor(100 / count)
+    return Array.from({ length: count }, (_, index) => index === count - 1 ? 100 - width * index : width)
+}
+
+/** Moves the border between two columns of a table, neither getting narrower than allowed. */
+export function resizeTableColumns(table, leftIndex, startWidths, deltaPercent) {
+    const pair = startWidths[leftIndex] + startWidths[leftIndex + 1]
+    const left = clamp(startWidths[leftIndex] + deltaPercent, { min: LIMITS.column.min, max: pair - LIMITS.column.min })
+    table.widths = startWidths.map((width, index) => index === leftIndex ? left : index === leftIndex + 1 ? pair - left : width)
+}

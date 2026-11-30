@@ -123,6 +123,12 @@ class ServiceJobPdfTest extends TestCase
         $job->checkInstances()->first()->images()->attach($image->id, ['main' => false]);
     }
 
+    /** What the keuring tells its letterhead, as the PDF fills it in. */
+    private function letterhead(string $name): ?string
+    {
+        return $this->view_data['letterhead_values'][$name];
+    }
+
     private function assertPdfStreams(ServiceJob $job): void
     {
         $response = $this->withoutExceptionHandling()
@@ -142,9 +148,8 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertPdfStreams($job);
 
-        $this->assertNull($this->view_data['location']);
-        $this->assertSame('Klantstraat 1, 1234AB Utrecht', $this->view_data['address']);
-        $this->assertNull($this->view_data['newExpiryDate']);
+        $this->assertSame('Klantstraat 1, 1234AB Utrecht', $this->letterhead('location_address'));
+        $this->assertSame('—', $this->letterhead('new_expiry_date'));
         $this->assertSame([], $this->view_data['groups']);
     }
 
@@ -174,8 +179,7 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertPdfStreams($job);
 
-        $this->assertTrue($location->is($this->view_data['location']));
-        $this->assertSame('Havenweg 7, 9999ZZ Groningen', $this->view_data['address']);
+        $this->assertSame("Magazijn Noord\nHavenweg 7, 9999ZZ Groningen", $this->letterhead('location_address'));
     }
 
     public function test_a_completed_keuring_shows_the_new_expiry_date(): void
@@ -189,7 +193,7 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertPdfStreams($job);
 
-        $this->assertSame('30-06-2027', $this->view_data['newExpiryDate']);
+        $this->assertSame('30-06-2027', $this->letterhead('new_expiry_date'));
     }
 
     public function test_a_temporarily_approved_keuring_renders_its_extra_lines(): void
@@ -204,7 +208,7 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertTrue($this->view_data['isTempApproved']);
         $this->assertNotNull($this->view_data['tmpUntil']);
-        $this->assertSame('30-12-2026', $this->view_data['newExpiryDate']);
+        $this->assertSame('30-12-2026', $this->letterhead('new_expiry_date'));
     }
 
     public function test_a_rejected_keuring_shows_no_new_expiry_date(): void
@@ -216,7 +220,7 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertPdfStreams($job);
 
-        $this->assertNull($this->view_data['newExpiryDate']);
+        $this->assertSame('—', $this->letterhead('new_expiry_date'));
     }
 
     public function test_a_combined_keuring_renders_from_the_parent_and_from_the_part(): void
@@ -251,8 +255,8 @@ class ServiceJobPdfTest extends TestCase
 
         $this->assertPdfStreams($this->job($part));
 
-        $this->assertTrue($customer->is($this->view_data['customer']));
-        $this->assertTrue($location->is($this->view_data['location']));
+        $this->assertSame($customer->name, $this->letterhead('customer_name'));
+        $this->assertStringContainsString('Havenweg 7', $this->letterhead('location_address'));
     }
 
     public function test_the_keuring_pdf_can_be_emailed(): void

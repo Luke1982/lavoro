@@ -2,7 +2,8 @@
 
 namespace App\Domain\Signals\Settings;
 
-use App\Domain\Mail\Layout\EmailLayout;
+use App\Domain\Letterhead\Letterhead;
+use App\Domain\Letterhead\LetterheadKind;
 use App\Domain\Quotes\QuoteLayout;
 use App\Domain\Signals\BaseSignal;
 use App\Models\GeneralSetting;
@@ -54,7 +55,9 @@ class SettingChanged extends BaseSignal
         'map_due_colors' => 'Kleuren op de kaart',
         'upcoming_hide_contract_assets' => 'Contractmachines verbergen bij aankomende activiteiten',
         'quote_layout' => 'Opmaak van de offerte',
-        EmailLayout::SETTING => 'Opmaak van de e-mails',
+        'email_layout' => 'Briefpapier voor e-mails',
+        'serviceorder_pdf_layout' => 'Briefpapier voor de werkbon',
+        'servicejob_pdf_layout' => 'Briefpapier voor de keuring',
         'quote_payment_terms' => 'Betalingsvoorwaarden op de offerte',
         'quote_max_upfront_percent' => 'Hoogste aanbetaling op een offerte (%)',
         'quote_hourly_rate' => 'Uurtarief op de offerte',
@@ -89,7 +92,9 @@ class SettingChanged extends BaseSignal
     private const PERMISSIONS = [
         'defaultplannerminutes' => 'planner.manage_settings',
         'planner_leading_color' => 'planner.manage_settings',
-        EmailLayout::SETTING => 'standardemail.manage',
+        'email_layout' => 'standardemail.manage',
+        'serviceorder_pdf_layout' => 'standardemail.manage',
+        'servicejob_pdf_layout' => 'standardemail.manage',
     ];
 
     private const YES_NO = [
@@ -206,7 +211,7 @@ class SettingChanged extends BaseSignal
                 explode(',', $value),
             )),
             $key === 'quote_layout' => QuoteLayout::describe(json_decode($value, true) ?: []),
-            $key === EmailLayout::SETTING => EmailLayout::describe($value),
+            LetterheadKind::fromSetting($key) !== null => Letterhead::describe($value),
             $key === 'quote_terms_path' => $previous ? 'vorige PDF' : 'nieuwe PDF',
             default => $value,
         };
