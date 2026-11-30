@@ -43,7 +43,7 @@ class ProjectOverview
             ->where('project_id', $project->id);
 
         $orders = (clone $visible_orders)
-            ->with('serviceOrderStage:id,name,is_closed_state,is_invoiced_state')
+            ->with('serviceOrderStage:id,name,is_closed_state,is_invoiced_state,is_plannable_state,is_planned_state')
             ->withMin('events', 'start')
             ->orderByDesc('id')
             ->limit($limit)
@@ -81,6 +81,7 @@ class ProjectOverview
                 'description' => $order->description,
                 'stage' => $order->serviceOrderStage?->name,
                 'is_closed' => $order->is_closed,
+                'awaits_planning' => (bool) $order->serviceOrderStage?->awaitsPlanning(),
                 'first_appointment' => $order->events_min_start
                     ? Clock::toLocal($order->events_min_start)->toIso8601String()
                     : null,

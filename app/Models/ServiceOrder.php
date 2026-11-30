@@ -328,9 +328,7 @@ class ServiceOrder extends Model
     {
         return $query
             ->whereDoesntHave('project', fn ($q) => $q->openForPlanning())
-            ->whereHas('serviceOrderStage', fn ($q) => $q
-                ->where('is_plannable_state', true)
-                ->where('is_planned_state', false));
+            ->whereHas('serviceOrderStage', fn ($q) => $q->awaitsPlanning());
     }
 
     /**

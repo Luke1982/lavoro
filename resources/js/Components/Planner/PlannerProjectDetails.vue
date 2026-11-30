@@ -75,8 +75,15 @@
                     <li v-for="order in overview.service_orders" :key="order.service_order_id">
                         <component :is="canOpenOrders ? Link : 'div'"
                             :href="canOpenOrders ? `/serviceorders/${order.service_order_id}` : undefined"
-                            class="flex items-center gap-2 py-1 text-xs"
-                            :class="canOpenOrders ? 'hover:text-lavoro-blue dark:hover:text-blue-400' : ''">
+                            :draggable="order.awaits_planning ? 'true' : undefined"
+                            class="flex items-center gap-2 py-1 text-xs bg-white dark:bg-slate-900"
+                            :class="[
+                                canOpenOrders ? 'hover:text-lavoro-blue dark:hover:text-blue-400' : '',
+                                order.awaits_planning ? 'cursor-grab active:cursor-grabbing' : '',
+                            ]"
+                            @dragstart="onDragStart($event, order)">
+                            <ArrowsRightLeftIcon v-if="order.awaits_planning"
+                                class="size-3 shrink-0 text-gray-400 dark:text-slate-500" />
                             <span class="font-semibold shrink-0">#{{ order.service_order_id }}</span>
                             <span class="truncate flex-1 text-gray-600 dark:text-slate-400">{{ order.description || order.stage }}</span>
                             <span class="shrink-0 text-[11px]" :class="orderStateClass(order)">{{ orderState(order) }}</span>
@@ -87,6 +94,11 @@
                     class="mt-0.5 text-[11px] text-gray-400 dark:text-slate-500">
                     +{{ overview.total_orders - overview.service_orders.length }} meer op de projectpagina
                 </div>
+                <div v-if="overview.service_orders.some(order => order.awaits_planning)"
+                    class="mt-1 flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-500">
+                    <ArrowsRightLeftIcon class="size-3" />
+                    <span>Sleep een werkbon met dit teken naar de planning</span>
+                </div>
             </div>
         </template>
     </div>
@@ -95,10 +107,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { CalendarIcon, MapPinIcon, UserIcon } from '@heroicons/vue/24/outline'
+import { hideAllPoppers } from 'floating-vue'
+import { ArrowsRightLeftIcon, CalendarIcon, MapPinIcon, UserIcon } from '@heroicons/vue/24/outline'
 import { nlDate, nlDecimal, projectStatusClass } from '@/Utilities/Utilities'
 import { canReadServiceOrders } from '@/Utilities/serviceOrders'
 import { loadProjectOverview } from '@/Utilities/projectOverviews'
+import { setServiceOrderDragData } from '@/Utilities/plannerDnd'
+import { startFlyingDragImage } from '@/Utilities/flyingDragImage'
 
 /**
  * Het hele project in een ballon naast zijn balk in de planner: looptijd,
@@ -149,6 +164,24 @@ function orderStateClass(order) {
     if (order.is_closed) return 'text-green-600 dark:text-green-400'
     if (order.first_appointment) return 'text-gray-500 dark:text-slate-400'
     return 'text-amber-600 dark:text-amber-400'
+}
+
+/**
+ * Een werkbon die op een afspraak wacht sleep je uit de ballon net zo naar de
+ * planning als uit de lijst rechts; die van een afgelopen project staan alleen
+ * daar en niet onder de balk. Eenmaal onderweg gaat de ballon dicht, zodat hij
+ * niet over de planning ligt.
+ */
+function onDragStart(e, order) {
+    if (!order.awaits_planning) return
+
+    setServiceOrderDragData(e, {
+        id: order.service_order_id,
+        description: order.description,
+        customer_id: overview.value.project.customer_id,
+    })
+    startFlyingDragImage(e)
+    requestAnimationFrame(() => hideAllPoppers())
 }
 
 onMounted(async () => {

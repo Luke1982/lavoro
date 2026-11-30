@@ -72,6 +72,23 @@ class ServiceOrderStage extends Model
     }
 
     /**
+     * Een werkbon in deze fase wacht op een afspraak: de planner biedt hem aan om
+     * naar de planning te slepen.
+     */
+    public function awaitsPlanning(): bool
+    {
+        return $this->is_plannable_state === true && $this->is_planned_state !== true;
+    }
+
+    /**
+     * Dezelfde vraag als awaitsPlanning(), maar voor een query.
+     */
+    public function scopeAwaitsPlanning($query)
+    {
+        return $query->where('is_plannable_state', true)->where('is_planned_state', false);
+    }
+
+    /**
      * De fase waar een werkbon naartoe gaat als zijn afspraak vervalt, of null
      * als er geen is ingesteld: dan blijft de werkbon staan waar hij stond.
      */

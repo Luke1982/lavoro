@@ -289,7 +289,7 @@
                         ]
                     },
                     "title": "Alles over een project",
-                    "text": "Houd de muis op de naam van een projectbalk. Dan zie je het hele project: de looptijd, de projectleider, hoe ver het is, de mijlpalen die nog komen en **alle** werkbonnen, ook die al gepland zijn. Klik op een werkbon om hem te openen. Op een werkbon onder de balk zie je zo wat erop staat.",
+                    "text": "Houd de muis op de naam van een projectbalk. Dan zie je het hele project: de looptijd, de projectleider, hoe ver het is, de mijlpalen die nog komen en **alle** werkbonnen, ook die al gepland zijn. Klik op een werkbon om hem te openen, of sleep er een met het sleepteken zo naar de planning. Op een werkbon onder de balk zie je zo wat erop staat.",
                     "say": "Houd de muis op de naam van een project. Dan zie je hoe ver het is, welke mijlpalen er nog komen, en alle werkbonnen. Ook die al gepland zijn. Op een werkbon onder de balk werkt het net zo."
                 },
                 {
