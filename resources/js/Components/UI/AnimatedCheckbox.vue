@@ -12,7 +12,7 @@
                 :fill="color"
                 :style="{
                     opacity: bgVisible ? 1 : 0,
-                    transition: bgFading ? `opacity ${BG_MS}ms ease` : 'none',
+                    transition: bgFading ? `opacity ${BG_MS}ms cubic-bezier(0.33, 1, 0.68, 1)` : 'none',
                 }"
             />
             <!-- Grey/blue track ring — stays grey while ring is animating -->
@@ -49,10 +49,10 @@
 <script setup>
 import { ref, watch } from 'vue'
 
-const RING_MS   = 420
-const BG_MS     = 180
-const CHECK_MS  = 260
-const BOUNCE_MS = 320
+const RING_MS   = 280
+const BG_MS     = 110
+const CHECK_MS  = 200
+const BOUNCE_MS = 300
 
 const props = defineProps({
     modelValue:  { type: Boolean, default: false },
@@ -115,13 +115,13 @@ function toggle() {
             checkAnimating.value = true
 
             setTimeout(() => {
-                // Phase 4 — bounce
+                // Phase 4 — bounce, overlapping the end of the checkmark
                 bouncing.value = true
                 setTimeout(() => {
                     bouncing.value = false
                     animating = false
                 }, BOUNCE_MS)
-            }, CHECK_MS)
+            }, CHECK_MS / 2)
         }, BG_MS)
     }, RING_MS)
 }
@@ -149,7 +149,7 @@ function toggle() {
 .ring-animate {
     stroke-dasharray: 75.4;
     stroke-dashoffset: 75.4;
-    animation: ring-fill v-bind(RING_MS + 'ms') linear forwards;
+    animation: ring-fill v-bind(RING_MS + 'ms') cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 /* ── Checkmark ───────────────────────────────────────── */
@@ -164,20 +164,20 @@ function toggle() {
 }
 
 .check-path--animate {
-    animation: check-draw v-bind(CHECK_MS + 'ms') ease forwards;
+    animation: check-draw v-bind(CHECK_MS + 'ms') cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
 /* ── Bounce ──────────────────────────────────────────── */
 @keyframes checkbox-bounce {
-    0%   { transform: scale(1); }
-    30%  { transform: scale(1.25); }
-    60%  { transform: scale(0.9); }
-    80%  { transform: scale(1.08); }
+    0%   { transform: scale(1);    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+    35%  { transform: scale(1.18); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    65%  { transform: scale(0.95); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    85%  { transform: scale(1.03); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
     100% { transform: scale(1); }
 }
 
 .checkbox-btn--bounce {
-    animation: checkbox-bounce v-bind(BOUNCE_MS + 'ms') ease forwards;
+    animation: checkbox-bounce v-bind(BOUNCE_MS + 'ms') forwards;
 }
 
 @keyframes ring-fill {
