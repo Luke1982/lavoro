@@ -116,4 +116,27 @@ class Location extends Model
     {
         return AddressFormatter::format($this->address, $this->postal_code, $this->city) ?? '';
     }
+
+    /**
+     * The shape a location picker offers: the title with its city, and the
+     * address fields a form copies over when the location is picked.
+     *
+     * @return array<string, mixed>
+     */
+    public function toComboOption(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->city ? $this->title . ' – ' . $this->city : $this->title,
+            'address' => $this->address,
+            'postal_code' => $this->postal_code,
+            'city' => $this->city,
+            'search' => implode(' ', array_filter([
+                $this->location_code,
+                $this->address,
+                $this->postal_code,
+                $this->country,
+            ])),
+        ];
+    }
 }

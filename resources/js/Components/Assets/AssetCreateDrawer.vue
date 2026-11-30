@@ -21,9 +21,10 @@
             </Field>
             <Transition v-else v-bind="fadeUp">
                 <Field v-if="form.customer_id" label="Locatie">
-                    <ComboBox v-model="form.location_id" :options="locationOptions" :empty-message="locationMessage"
-                        placeholder="Geen locatie" :has-error="Boolean(form.errors.location_id)"
-                        :error-message="form.errors.location_id" />
+                    <LocationPicker v-model="form.location_id" :customer-id="form.customer_id"
+                        :options="locationOptions" :empty-message="locationMessage" placeholder="Geen locatie"
+                        :has-error="Boolean(form.errors.location_id)" :error-message="form.errors.location_id"
+                        @created="addLocation" />
                 </Field>
             </Transition>
             <Field label="Serienummer" data-tour="machines.new.serial">
@@ -70,7 +71,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import ComboBox from '@/Components/UI/ComboBox.vue';
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue';
 import Field from '@/Components/UI/DrawerField.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
@@ -81,6 +81,7 @@ import ProductPicker from '@/Components/Products/ProductPicker.vue';
 import CustomerPicker from '@/Components/Customers/CustomerPicker.vue';
 import { useComboSearch } from '@/Composables/useComboSearch';
 import { useCustomerLocations } from '@/Composables/useCustomerLocations';
+import LocationPicker from '@/Components/Locations/LocationPicker.vue';
 import { hasPermission, todayIso, nextServiceIso } from '@/Utilities/Utilities';
 import { fadeUp } from '@/Utilities/transitions';
 import { useTour } from '@/Composables/useTour';
@@ -116,7 +117,7 @@ const { options: productOptions, searching: productSearching, search: searchProd
 const { options: customerOptions, searching: customerSearching, search: searchCustomers } =
     useComboSearch('customers', props.allCustomers, props.customersUseAjax);
 
-const { locations: locationOptions, load: loadLocations, message: locationMessage } = useCustomerLocations();
+const { locations: locationOptions, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations();
 
 const form = useForm({
     product_id: props.product?.id ?? null,

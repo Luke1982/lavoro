@@ -56,7 +56,11 @@ class LocationController extends Controller
 
     public function store(LocationStoreRequest $request)
     {
-        app(CreateLocationAction::class)->execute($request->sanitized());
+        $location = app(CreateLocationAction::class)->execute($request->sanitized());
+
+        if ($request->wantsJson()) {
+            return response()->json($location->toComboOption(), 201);
+        }
 
         return redirect()->back()->with('success', 'Locatie aangemaakt.');
     }

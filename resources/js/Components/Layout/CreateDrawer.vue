@@ -9,8 +9,9 @@
                     <FieldError :message="form.errors.customer_id" />
                 </Field>
                 <Field v-if="form.customer_id" label="Locatie">
-                    <ComboBox v-model="form.location_id" :options="locations" :empty-message="locationMessage"
-                        placeholder="Optioneel" />
+                    <LocationPicker v-model="form.location_id" :customer-id="form.customer_id" :options="locations"
+                        :empty-message="locationMessage" placeholder="Optioneel"
+                        @created="addLocation" />
                     <FieldError :message="form.errors.location_id" />
                 </Field>
             </template>
@@ -127,6 +128,7 @@ import Field from '@/Components/UI/DrawerField.vue'
 import FieldError from '@/Components/UI/DrawerFieldError.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
+import LocationPicker from '@/Components/Locations/LocationPicker.vue'
 import { mapAssetForSelect } from '@/Utilities/Utilities'
 
 /**
@@ -187,7 +189,7 @@ watch(selectedAsset, (asset) => { form.asset_id = asset?.id ?? null })
  * vangnet op, dus een geweigerd verzoek eindigde als een leeg keuzelijstje
  * zonder uitleg. De composable weet waarom de lijst leeg is en zegt het.
  */
-const { locations, load: loadLocations, message: locationMessage } = useCustomerLocations()
+const { locations, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations()
 const users = ref([])
 const eventTypes = ref([])
 const saving = ref(false)

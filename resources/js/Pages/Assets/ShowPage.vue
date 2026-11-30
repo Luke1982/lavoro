@@ -87,6 +87,8 @@
                         <EditableTextField type="combobox" v-model="form.location_id" :options="locationOptions"
                             :readonly="!canUpdate" label="Locatie" indicator="link" :error="form.errors.location_id"
                             :empty-message="locationMessage"
+                            :picker="LocationPicker"
+                            :picker-props="{ customerId: form.customer_id, onCreated: addLocation }"
                             @revert="form.clearErrors('location_id')">
                             <template #display>
                                 <Link v-if="asset.linked_location" :href="`/locations/${asset.linked_location.id}`"
@@ -493,6 +495,7 @@ import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue';
 import { BuildingOffice2Icon, CalendarDaysIcon, ChevronRightIcon, ClipboardDocumentCheckIcon, ClockIcon, CubeIcon, ExclamationCircleIcon, ExclamationTriangleIcon, HashtagIcon, LinkIcon, MapPinIcon, PlusIcon, PuzzlePieceIcon, ShieldCheckIcon, TrashIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline';
 import { Link, useForm, router } from '@inertiajs/vue3';
 import { useCustomerLocations } from '@/Composables/useCustomerLocations';
+import LocationPicker from '@/Components/Locations/LocationPicker.vue';
 import { ref, watch, computed, reactive, onMounted, nextTick } from 'vue';
 import ComboBox from '@/Components/UI/ComboBox.vue';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
@@ -563,7 +566,7 @@ const form = useForm({
 /** A child machine is owned through its parent, so its customer is not editable here. */
 const isChildAsset = computed(() => Boolean(props.asset.parent_asset_id))
 
-const { locations: locationOptions, load: loadLocations, message: locationMessage } = useCustomerLocations();
+const { locations: locationOptions, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations();
 
 onMounted(() => loadLocations(form.customer_id));
 

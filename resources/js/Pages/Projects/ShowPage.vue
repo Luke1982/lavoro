@@ -53,6 +53,8 @@
                             <div class="col-span-12 md:col-span-10" data-tour="project.location">
                                 <EditableTextField type="combobox" v-model="form.location_id" :options="locationOptions"
                                     :empty-message="locationMessage" :error="form.errors.location_id"
+                                    :picker="LocationPicker"
+                                    :picker-props="{ customerId: project.customer_id, onCreated: addLocation }"
                                     @revert="form.clearErrors('location_id')" :readonly="!canUpdate">
                                     <template #display>
                                         <Link v-if="selectedLocation" :href="`/locations/${selectedLocation.id}`"
@@ -552,6 +554,7 @@ import DropdownMenu from '@/Components/UI/DropdownMenu.vue'
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
 import ProjectProgress from '@/Components/Projects/ProjectProgress.vue'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
+import LocationPicker from '@/Components/Locations/LocationPicker.vue'
 import axios from 'axios'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue'
@@ -665,7 +668,7 @@ watch(() => [props.project.location_id, props.project.contact_id], ([locationId,
     nextTick(() => { syncingFromServer = false })
 })
 
-const { locations: locationOptions, load: loadLocations, message: locationMessage } = useCustomerLocations()
+const { locations: locationOptions, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations()
 
 watch(() => props.project.customer_id, loadLocations, { immediate: true })
 

@@ -1,6 +1,7 @@
 <template>
     <ComboBox v-bind="$attrs" v-model="selected" :create-label="canCreate ? createLabel : ''" @create="startCreating" />
-    <component :is="modal" v-if="canCreate" v-model:open="creating" :typed="typed" @created="select" />
+    <component :is="modal" v-if="canCreate" v-model:open="creating" v-bind="modalProps" :typed="typed"
+        @created="select" />
 </template>
 
 <script setup>
@@ -13,7 +14,8 @@ import { hasPermission } from '@/Utilities/Utilities'
  * it does not have. Whoever holds `permission` types the missing record and
  * picks the last row; `modal` opens with what was typed (its `typed` prop) and
  * emits `created` with the option it made. That option goes to the parent,
- * which owns the list, and is selected.
+ * which owns the list, and is selected. `modalProps` carries what the form
+ * needs besides the text, such as the customer a new location belongs to.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -23,6 +25,7 @@ const props = defineProps({
     createLabel: { type: String, required: true },
     permission: { type: String, required: true },
     modal: { type: Object, required: true },
+    modalProps: { type: Object, default: () => ({}) },
 })
 
 const emit = defineEmits(['created'])

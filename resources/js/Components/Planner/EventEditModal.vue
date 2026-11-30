@@ -195,17 +195,18 @@
                                 <TextInput v-if="locationMode === 'freeform'" v-model="form.location" label=""
                                     type="text" class="flex-1 min-w-0" :placeholder="locationPlaceholder"
                                     data-tour="planner.appointment.location.address" />
-                                <ComboBox v-else v-model="selectedLocationId" :options="locationOptions"
-                                    data-tour="planner.appointment.location.pick"
+                                <LocationPicker v-else v-model="selectedLocationId" :customer-id="selectedCustomer"
+                                    :options="locationOptions" data-tour="planner.appointment.location.pick"
                                     :initial-id="selectedLocationId" class="flex-1 min-w-0"
                                     :empty-message="locationMessage" placeholder="Kies een locatie"
+                                    @created="addLocation"
                                     @update:model-value="onLocationPicked" />
 
                                 <ExclamationTriangleIcon v-if="hasDeviatingLocation"
                                     class="shrink-0 size-5 text-amber-500"
                                     v-tooltip="'Deze afspraak heeft een eigen adres, niet het adres van de werkbon of de klant'" />
 
-                                <button v-if="locationMode === 'freeform' && hasLocations" type="button"
+                                <button v-if="locationMode === 'freeform' && canPickLocation" type="button"
                                     data-tour="planner.appointment.location.pick" @click="switchToPickerLocation"
                                     class="shrink-0 p-2 rounded-md text-slate-500 dark:text-slate-400 hover:text-lavoro-blue dark:hover:text-blue-400 hover:bg-lavoro-lightblue dark:hover:bg-blue-900/40 cursor-pointer transition-colors"
                                     v-tooltip="'Kies een locatie van deze klant'">
@@ -463,6 +464,7 @@ import ServiceOrderCustomerChangeDialog from '@/Components/Planner/ServiceOrderC
 import { formatAddress, formatLocalDateAsISO, localToUtcDatetime, nlTime, hasPermission, nlDate, initials } from '@/Utilities/Utilities'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
+import LocationPicker from '@/Components/Locations/LocationPicker.vue'
 import { useStandardEmailPreview } from '@/Composables/useStandardEmailPreview'
 import { useScrollLock } from '@/Composables/useScrollLock'
 
@@ -606,11 +608,15 @@ function customerName(id) {
  * An appointment is either at one of the customer's locations (location_id) or
  * at a free-text address. Picking a location also writes its address into the
  * free-text field, so consumers that read `location` keep working; the link
- * stays the source of truth. The picker is only offered when the selected
- * customer actually has locations.
+ * stays the source of truth. The picker is offered once the selected customer
+ * has locations, or, to whoever may make one, as soon as there is a customer to
+ * make it on.
  */
-const { locations: locationOptions, load: loadCustomerLocations, message: locationMessage } = useCustomerLocations()
-const hasLocations = computed(() => locationOptions.value.length > 0)
+const { locations: locationOptions, load: loadCustomerLocations, message: locationMessage, add: addLocation } = useCustomerLocations()
+const canCreateLocation = hasPermission('location.create')
+const canPickLocation = computed(() =>
+    locationOptions.value.length > 0 || (canCreateLocation && Boolean(selectedCustomer.value))
+)
 const locationMode = ref(props.initial.location_id ? 'picker' : 'freeform')
 const selectedLocationId = ref(props.initial.location_id || null)
 
@@ -657,8 +663,8 @@ function switchToFreeformLocation() {
     form.location_id = null
 }
 
-watch(hasLocations, (has) => {
-    if (!has && locationMode.value === 'picker') {
+watch(canPickLocation, (can) => {
+    if (!can && locationMode.value === 'picker') {
         switchToFreeformLocation()
     }
 })

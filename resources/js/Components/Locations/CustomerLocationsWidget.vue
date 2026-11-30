@@ -56,43 +56,7 @@
 
         <DrawerComponent v-if="canCreate" v-model="addDrawerOpen" title="Nieuwe locatie toevoegen"
             subtitle="Vul de gegevens in van de nieuwe locatie.">
-            <div class="divide-y divide-gray-200 dark:divide-slate-700">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 py-4 sm:items-center">
-                    <label class="text-sm font-bold text-gray-900 dark:text-slate-200">Titel <span class="text-red-500">*</span></label>
-                    <div class="sm:col-span-2">
-                        <TextInput v-model="addForm.title" :has-error="Boolean(addForm.errors.title)"
-                            :error-message="addForm.errors.title" />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 py-4 sm:items-center">
-                    <label class="text-sm font-bold text-gray-900 dark:text-slate-200">Locatiecode</label>
-                    <div class="sm:col-span-2">
-                        <TextInput v-model="addForm.location_code" :has-error="Boolean(addForm.errors.location_code)"
-                            :error-message="addForm.errors.location_code" />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 py-4 sm:items-center">
-                    <label class="text-sm font-bold text-gray-900 dark:text-slate-200">Adres <span class="text-red-500">*</span></label>
-                    <div class="sm:col-span-2">
-                        <TextInput v-model="addForm.address" :has-error="Boolean(addForm.errors.address)"
-                            :error-message="addForm.errors.address" />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 py-4 sm:items-center">
-                    <label class="text-sm font-bold text-gray-900 dark:text-slate-200">Postcode</label>
-                    <div class="sm:col-span-2">
-                        <TextInput v-model="addForm.postal_code" :has-error="Boolean(addForm.errors.postal_code)"
-                            :error-message="addForm.errors.postal_code" />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 py-4 sm:items-center">
-                    <label class="text-sm font-bold text-gray-900 dark:text-slate-200">Plaats</label>
-                    <div class="sm:col-span-2">
-                        <TextInput v-model="addForm.city" :has-error="Boolean(addForm.errors.city)"
-                            :error-message="addForm.errors.city" />
-                    </div>
-                </div>
-            </div>
+            <LocationFormFields :form="addForm" />
             <template #footer>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="closeAddDrawer"
@@ -111,9 +75,10 @@
 
 <script setup>
 import { ref } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { MapPinIcon, PlusIcon, ChevronRightIcon, TrashIcon } from '@heroicons/vue/24/outline';
-import TextInput from '@/Components/UI/TextInput.vue';
+import LocationFormFields from '@/Components/Locations/LocationFormFields.vue';
+import { useLocationForm } from '@/Composables/useLocationForm';
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue';
 import LocationDeleteModal from '@/Components/Locations/LocationDeleteModal.vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
@@ -137,17 +102,10 @@ function openMapModal(location) {
 }
 
 const addDrawerOpen = ref(false);
-const addForm = useForm({
-    customer_id: props.customerId,
-    title: '',
-    location_code: '',
-    address: '',
-    postal_code: '',
-    city: '',
-});
+const addForm = useLocationForm(props.customerId);
 
 function openAddDrawer() {
-    addForm.reset('title', 'location_code', 'address', 'postal_code', 'city');
+    addForm.reset();
     addForm.clearErrors();
     addDrawerOpen.value = true;
 }

@@ -37,18 +37,18 @@
                                 <ListboxOption v-for="option in options" :key="option.value" :value="option"
                                     as="template" v-slot="{ active, selected: isSelected }">
                                     <li
-                                        :class="[active ? 'bg-indigo-600 text-white dark:bg-indigo-500' : 'text-gray-900 dark:text-white', 'cursor-default select-none p-4 text-sm']">
+                                        :class="[active ? 'bg-lavoro-blue text-white' : 'text-gray-900 dark:text-white', 'cursor-default select-none p-4 text-sm']">
                                         <div class="flex flex-col">
                                             <div class="flex justify-between">
                                                 <p :class="isSelected ? 'font-semibold' : 'font-normal'">{{ option.title
                                                 }}</p>
                                                 <span v-if="isSelected"
-                                                    :class="active ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'">
+                                                    :class="active ? 'text-white' : 'text-lavoro-blue dark:text-blue-400'">
                                                     <CheckIcon class="size-5" aria-hidden="true" />
                                                 </span>
                                             </div>
                                             <p v-if="option.description"
-                                                :class="[active ? 'text-indigo-200 dark:text-indigo-100' : 'text-gray-500 dark:text-gray-400', 'mt-2']">
+                                                :class="[active ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400', 'mt-2']">
                                                 {{ option.description }}
                                             </p>
                                         </div>

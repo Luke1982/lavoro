@@ -20,7 +20,8 @@
             <textarea v-else-if="type === 'textarea'" v-model="local"
                 :class="['flex-grow p-2 border rounded-l-md', error ? 'border-red-500' : 'border-gray-300 dark:border-slate-600']"
                 rows="8"></textarea>
-            <ComboBox v-else-if="type === 'combobox'" :modelValue="local" :options="options" :multiple="multiple"
+            <component :is="picker ?? ComboBox" v-else-if="type === 'combobox'" v-bind="pickerProps"
+                :modelValue="local" :options="options" :multiple="multiple"
                 :initialId="local" :hasError="Boolean(error)" :errorMessage="error" :emptyMessage="emptyMessage"
                 :hasExternalSearching="hasExternalSearching" :searching="searching" @change="$emit('change', $event)"
                 @update:modelValue="onComboBoxSelect" class="flex-grow min-w-0" />
@@ -82,6 +83,12 @@ const props = defineProps({
     options: { type: Array, default: () => [] },
     /** Passed straight to the ComboBox: what it says when it has nothing to offer. */
     emptyMessage: { type: String, default: '' },
+    /**
+     * A picker to edit with in place of the plain ComboBox, such as one that can
+     * make a missing record. It takes what a ComboBox takes, plus `pickerProps`.
+     */
+    picker: { type: Object, default: null },
+    pickerProps: { type: Object, default: () => ({}) },
     multiple: { type: Boolean, default: false },
     decoration: { type: Boolean, default: true },
     /**
@@ -272,6 +279,11 @@ function handleOutsideClick(e) {
         // The combobox dropdown is teleported to <body>, so a click on an option
         // lands outside rootRef — don't treat that as leaving the field.
         if (e.target.closest('[data-combobox-dropdown]')) return;
+        // So is a dialog the picker opened on top to make a missing record:
+        // closing the field there would take that dialog down with it. A dialog
+        // the field itself sits in is just its surroundings.
+        const dialog = e.target.closest('[role="dialog"]');
+        if (dialog && !dialog.contains(rootRef.value)) return;
         if (inErrorState.value) return;
         if (slots.open) {
             editing.value = false;

@@ -130,6 +130,8 @@
                                         type="combobox" label="Locatie" v-model="form.location_id"
                                         :options="locationOptions" :error="form.errors.location_id"
                                         :empty-message="locationMessage" clearable
+                                        :picker="LocationPicker"
+                                        :picker-props="{ customerId: form.customer_id, onCreated: addLocation }"
                                         @update="onLocationChange" @revert="form.clearErrors('location_id')">
                                         <template #display>
                                             <Link v-if="selectedLocation" :href="`/locations/${selectedLocation.id}`"
@@ -703,6 +705,7 @@ import MaterialsFinancialOverview from '@/Components/Materials/MaterialsFinancia
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useCustomerLocations } from '@/Composables/useCustomerLocations';
+import LocationPicker from '@/Components/Locations/LocationPicker.vue';
 import StepsProgressBar from '@/Components/UI/StepsProgressBar.vue'
 import RemarksComponent from '@/Components/RemarksComponent.vue';
 import DocumentUploadComponent from '@/Components/DocumentUploadComponent.vue';
@@ -930,7 +933,7 @@ const form = useForm({
     actual_end_time: props.serviceOrder.actual_end_time ? props.serviceOrder.actual_end_time.substring(0, 5) : null,
 });
 
-const { locations: locationOptions, load: loadLocations, message: locationMessage } = useCustomerLocations();
+const { locations: locationOptions, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations();
 
 const selectedLocation = computed(() => {
     if (!form.location_id) return null;

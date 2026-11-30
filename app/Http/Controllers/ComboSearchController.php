@@ -16,6 +16,7 @@ use App\Http\Requests\UserSearchRequest;
 use App\Models\Asset;
 use App\Models\Customer;
 use App\Models\EventType;
+use App\Models\Location;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\ServiceOrder;
@@ -205,19 +206,7 @@ class ComboSearchController extends Controller
             ->when($term !== '', fn ($query) => $query->matchesText(SearchTerm::like($term)))
             ->orderBy('title')
             ->get(['id', 'title', 'location_code', 'address', 'postal_code', 'city', 'country'])
-            ->map(fn ($l) => [
-                'id' => $l->id,
-                'name' => $l->city ? "{$l->title} – {$l->city}" : $l->title,
-                'address' => $l->address,
-                'postal_code' => $l->postal_code,
-                'city' => $l->city,
-                'search' => implode(' ', array_filter([
-                    $l->location_code,
-                    $l->address,
-                    $l->postal_code,
-                    $l->country,
-                ])),
-            ]);
+            ->map(fn (Location $location) => $location->toComboOption());
 
         return response()->json($results);
     }

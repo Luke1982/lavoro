@@ -8,7 +8,7 @@
         </ComboboxLabel>
         <div :class="[label ? 'mt-2' : '', 'relative']" ref="wrapperRef">
             <ComboboxInput :class="{
-                'w-full rounded-md border-0 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-10 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-600 ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:focus:ring-indigo-500 sm:text-sm sm:leading-6 disabled:bg-gray-100 dark:disabled:bg-slate-700': !hasError,
+                'w-full rounded-md border-0 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-10 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-600 ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-lavoro-blue sm:text-sm sm:leading-6 disabled:bg-gray-100 dark:disabled:bg-slate-700': !hasError,
                 'w-full rounded-md border-0 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-10 text-red-900 dark:text-red-500 placeholder:text-red-400 dark:placeholder:text-red-600 ring-1 ring-inset ring-red-300 dark:ring-red-500 focus:ring-2 focus:ring-inset focus:ring-red-600 dark:focus:ring-red-500 sm:text-sm sm:leading-6 disabled:bg-gray-100 dark:disabled:bg-slate-700': hasError,
             }" @change="query = $event.target.value" @blur="onBlur" @focus="onFocus" :display-value="displayValue"
                 ref="inputRef" :default-value="filteredOptions[0]?.name" :placeholder="effectivePlaceholder"
@@ -32,7 +32,7 @@
                         <ComboboxOption v-for="option in filteredOptions" :key="option.id" :value="option" as="template"
                             v-slot="{ active, selected }">
                             <li
-                                :class="['relative cursor-default select-none py-2 pl-3 pr-9', active ? 'bg-indigo-600 text-white dark:bg-indigo-500' : 'text-gray-900 dark:text-slate-100']">
+                                :class="['relative cursor-default select-none py-2 pl-3 pr-9', active ? 'bg-lavoro-blue text-white' : 'text-gray-900 dark:text-slate-100']">
                                 <slot name="option" :option="option" :active="active" :selected="selected">
                                     <div class="flex items-center">
                                         <img v-if="withImages && option.image_url" :src="option.image_url" alt=""
@@ -46,14 +46,14 @@
                                     </div>
                                 </slot>
                                 <span v-if="selected"
-                                    :class="['absolute inset-y-0 right-0 flex items-start pt-2 pr-2', active ? 'text-white' : 'text-indigo-600 dark:text-indigo-400']">
+                                    :class="['absolute inset-y-0 right-0 flex items-start pt-2 pr-2', active ? 'text-white' : 'text-lavoro-blue dark:text-blue-400']">
                                     <CheckIcon class="h-5 w-5" aria-hidden="true" />
                                 </span>
                             </li>
                         </ComboboxOption>
                         <ComboboxOption v-if="showCreate" :value="createOption" as="template" v-slot="{ active }">
                             <li data-combobox-create data-tour="combo.create"
-                                :class="['relative flex cursor-default select-none items-center gap-2 py-2 pl-3 pr-9', filteredOptions.length > 0 && 'border-t border-gray-100 dark:border-slate-700', active ? 'bg-indigo-600 text-white dark:bg-indigo-500' : 'text-indigo-600 dark:text-indigo-400']">
+                                :class="['relative flex cursor-default select-none items-center gap-2 py-2 pl-3 pr-9', filteredOptions.length > 0 && 'border-t border-gray-100 dark:border-slate-700', active ? 'bg-lavoro-blue text-white' : 'text-lavoro-blue dark:text-blue-400']">
                                 <PlusIcon class="h-4 w-4 flex-none" aria-hidden="true" />
                                 <span class="truncate">{{ createLabel }} ‘{{ createOption.name }}’</span>
                             </li>

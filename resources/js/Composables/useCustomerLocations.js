@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
+import { hasPermission } from '@/Utilities/Utilities';
 
 /**
  * What the picker says when it has nothing to offer. The wording lives here
@@ -12,6 +13,7 @@ const messages = {
     idle: 'Kies eerst een klant.',
     loading: 'Locaties worden geladen…',
     empty: 'Deze klant heeft nog geen locaties. Je maakt ze aan bij de klant, onder Locaties.',
+    emptyCreatable: 'Deze klant heeft nog geen locaties. Typ een naam om er een aan te maken.',
     forbidden: 'Je mag de locaties van deze klant niet opvragen. Vraag een beheerder om het recht ‘Locaties bekijken’.',
     failed: 'De locaties konden niet worden opgehaald. Probeer het opnieuw of herlaad de pagina.',
 };
@@ -24,7 +26,10 @@ const messages = {
 export function useCustomerLocations() {
     const locations = ref([]);
     const state = ref('idle');
-    const message = computed(() => messages[state.value] ?? '');
+    const canCreate = hasPermission('location.create');
+    const message = computed(() =>
+        messages[state.value === 'empty' && canCreate ? 'emptyCreatable' : state.value] ?? ''
+    );
 
     let requestSeq = 0;
 
@@ -56,5 +61,11 @@ export function useCustomerLocations() {
         }
     };
 
-    return { locations, load, message };
+    /** Takes in a location just made, so it can be picked at once. */
+    const add = (option) => {
+        locations.value.unshift(option);
+        state.value = 'ready';
+    };
+
+    return { locations, load, message, add };
 }
