@@ -6,12 +6,14 @@ use App\Domain\Signals\BaseSignal;
 use App\Models\Image;
 use App\Models\ServiceCheckInstance;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
- * A photo went from one record to another, or to the other side of the same
+ * Photos went from one record to another, or to the other side of the same
  * one: from the internal photos of a werkbon to the ones the customer sees. The
- * photo itself is the same, only where it hangs moved. Told where it is now and
- * where it was, so both timelines say where it went.
+ * photos themselves are the same, only where they hang moved. Told where they
+ * are now and where they were, so both timelines say where they went. Photos
+ * moved together from one place are one move, and one entry.
  */
 class ImageMoved extends BaseSignal
 {
@@ -21,7 +23,8 @@ class ImageMoved extends BaseSignal
 
     public function __construct(
         public Model $record,
-        public Image $image,
+        /** @var Collection<int, Image> */
+        public Collection $images,
         public bool $internal,
         public Model $from,
         public bool $from_internal,
@@ -56,14 +59,21 @@ class ImageMoved extends BaseSignal
 
     public function activityDescription(): ?string
     {
-        return 'Afbeelding "' . $this->image->name . '" verplaatst van ' . $this->wasAt() . ' naar ' . $this->isAt();
+        $what = $this->images->count() === 1
+            ? 'Afbeelding "' . $this->images->first()->name . '"'
+            : $this->images->count() . ' afbeeldingen';
+
+        return $what . ' verplaatst van ' . $this->wasAt() . ' naar ' . $this->isAt();
     }
 
     public function activityMetadata(): ?array
     {
         return $this->withCheckpoint([
-            'thumbnail_path' => $this->image->path,
-            'thumbnail_image_id' => $this->image->id,
+            'count' => $this->images->count(),
+            'image_ids' => $this->images->pluck('id')->all(),
+            'image_names' => $this->images->pluck('name')->all(),
+            'thumbnail_path' => $this->images->first()?->path,
+            'thumbnail_image_id' => $this->images->first()?->id,
         ]);
     }
 

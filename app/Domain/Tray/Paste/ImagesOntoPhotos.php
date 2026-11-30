@@ -83,10 +83,10 @@ class ImagesOntoPhotos implements UndoablePasteHandler
                 }
             }
 
-            $origins = $new->map(fn (Image $image) => [
-                'image_id' => $image->id,
-                ...app(MoveImageAction::class)->execute($image, $record, $internal),
-            ])->values()->all();
+            $origins = collect(app(MoveImageAction::class)->executeMany($new, $record, $internal))
+                ->map(fn (array $origin, int $image_id) => ['image_id' => $image_id, ...$origin])
+                ->values()
+                ->all();
             $placed = $new->map->fresh()->all();
         } else {
             $placed = app(CopyImagesAction::class)->execute($record, $new, $internal);
@@ -131,22 +131,24 @@ class ImagesOntoPhotos implements UndoablePasteHandler
                 throw new Refusal("Je mag deze foto's hier niet weghalen.");
             }
 
-            $origin = $origins->get($image->id);
-
-            if ($origin === null) {
+            if (!$origins->has($image->id)) {
                 app(RemoveImageAction::class)->execute($image);
-
-                continue;
             }
-
-            app(MoveImageAction::class)->execute(
-                $image,
-                $this->placeable($user, $origin['imageable_type'], $origin['imageable_id']),
-                (bool) $origin['internal'],
-                (bool) $origin['main'],
-                (bool) $origin['shared'],
-            );
         }
+
+        $images->filter(fn (Image $image) => $origins->has($image->id))
+            ->groupBy(fn (Image $image) => $origins[$image->id]['imageable_type'] . ':' . $origins[$image->id]['imageable_id']
+                . ':' . (int) $origins[$image->id]['internal'])
+            ->each(function (Collection $group) use ($user, $origins) {
+                $origin = $origins[$group->first()->id];
+
+                app(MoveImageAction::class)->executeMany(
+                    $group,
+                    $this->placeable($user, $origin['imageable_type'], $origin['imageable_id']),
+                    (bool) $origin['internal'],
+                    $origins->only($group->modelKeys())->all(),
+                );
+            });
 
         $one = $images->count() === 1;
 
