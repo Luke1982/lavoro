@@ -25,6 +25,8 @@ use App\Services\TenantSuperAdmins;
 use App\Support\Money;
 use App\Support\Tenancy;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -117,11 +119,6 @@ class TenantController extends Controller
     {
         $tenant = Tenant::on('central')->findOrFail($id);
 
-        $spent = (int) DB::connection('central')->table('assistant_usage')
-            ->where('tenant_id', $tenant->id)
-            ->where('created_at', '>=', now()->startOfMonth())
-            ->sum('cost_micros');
-
         $allowance = (int) ($tenant->ai_allowance_micros
             ?? PricingSetting::value('ai_allowance_micros', 12_500_000));
 
@@ -200,9 +197,9 @@ class TenantController extends Controller
             'modules' => Module::on('central')->orderBy('sort_order')->get(['key', 'name', 'price_cents']),
             'ai' => [
                 /** In cents to the screen: the screen converted itself, in three places slightly differently. */
-                'spent_cents' => Money::fromMicros($spent),
                 'allowance_cents' => Money::fromMicros($allowance),
                 'is_default' => $tenant->ai_allowance_micros === null,
+                'months' => $this->aiSpentPerMonth($tenant),
                 'topup_cents' => Money::fromMicros((int) AiTopup::on('central')
                     ->where('tenant_id', $tenant->id)->sum('granted_micros')),
                 'rate_cents' => (int) PricingSetting::value('ai_topup_cents_per_euro_granted', 200),
@@ -318,6 +315,35 @@ class TenantController extends Controller
                     . ' staat klaar voor de volgende factuur.'
                 : ''),
         );
+    }
+
+    /**
+     * What the assistant cost per month, newest first, from the first month
+     * anything was used up to this one. A month without usage is in the list
+     * with zero, so the panel can tell "nothing used" from "not shown".
+     *
+     * @return list<array{month: string, spent_cents: int}>
+     */
+    private function aiSpentPerMonth(Tenant $tenant): array
+    {
+        $spent_micros = DB::connection('central')->table('assistant_usage')
+            ->where('tenant_id', $tenant->id)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(cost_micros) as micros")
+            ->groupBy('month')
+            ->pluck('micros', 'month');
+
+        $this_month = CarbonImmutable::now()->startOfMonth();
+        $first_month = $spent_micros->keys()->push($this_month->format('Y-m'))->min();
+
+        return collect(CarbonPeriod::create($first_month . '-01', '1 month', $this_month))
+            ->reverse()
+            ->map(fn (CarbonInterface $month) => $month->format('Y-m'))
+            ->map(fn (string $month) => [
+                'month' => $month,
+                'spent_cents' => Money::fromMicros((int) ($spent_micros[$month] ?? 0)),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

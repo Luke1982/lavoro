@@ -57,7 +57,7 @@ const screens = [
         tenant,
         packages: [{ key: 'starter', name: 'Starter', price_cents: 2750 }],
         modules: [{ key: 'quotes', name: 'Offertes', price_cents: 2750 }],
-        ai: { spent_cents: 0, allowance_cents: 2250, is_default: true, topup_cents: 0, rate_cents: 200 },
+        ai: { months: [{ month: '2026-12', spent_cents: 0 }], allowance_cents: 2250, is_default: true, topup_cents: 0, rate_cents: 200 },
         topups: [],
         subscription: { lines: [], total_cents: 2750, commission_cents: 0 },
         billing: { demo: false, next_on: null, next: null, pending: [] },
