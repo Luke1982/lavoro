@@ -67,6 +67,19 @@ final class AppointmentHours
         );
     }
 
+    /**
+     * The hours of one monteur on one appointment, or null when they are not on
+     * it or it was cancelled.
+     *
+     * @param  Event|null  $event  loaded with executingUsers and executions
+     */
+    public static function ofMember(?Event $event, int $user_id, string $timezone): ?self
+    {
+        $member = $event?->executingUsers->firstWhere('id', $user_id);
+
+        return $member === null || $event->isCancelled() ? null : self::for($event, $member, $timezone);
+    }
+
     /** The monteur filled in when they started and when they finished. */
     public function isRegistered(): bool
     {

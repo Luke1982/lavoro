@@ -4,6 +4,8 @@ namespace App\Domain\Assistant\Reading;
 
 use App\Exceptions\Refusal;
 use App\Models\User;
+use App\Support\Spreadsheets\SheetWriter;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,7 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  * One worksheet of an assistant spreadsheet, as one person may read it: the
  * records of one kind that meet the conditions, in the chosen columns, sorted,
  * and on request split into a tab per value of one field ("per fase", "per
- * klant").
+ * klant"), with on request the records of a relation under each row
+ * (SheetDetails): the monteurs and their hours under every werkbon.
  *
  * Made from what the model asked (fromInput) when the file is offered, and from
  * what was kept (fromStored) when it is downloaded, by the same checks, so the
@@ -23,7 +26,13 @@ final class Sheet
 
     private const MAX_TABS = 30;
 
-    private const KEYS = ['kind', 'where', 'columns', 'labels', 'offer', 'sort', 'descending', 'split_by', 'title'];
+    private const KEYS = ['kind', 'where', 'columns', 'labels', 'offer', 'sort', 'descending', 'split_by', 'title', 'details'];
+
+    /** Details the model sees per record in the preview: enough to tell the columns are right. */
+    private const DETAILS_IN_PREVIEW = 5;
+
+    /** Records read at a time when each has details: a long list is never in memory all at once. */
+    private const RECORDS_PER_ROUND = 100;
 
     public readonly Conditions $conditions;
 
@@ -33,6 +42,8 @@ final class Sheet
 
     /** @var array<int, array{title: string, query: Builder}>|null */
     private ?array $tabs = null;
+
+    private ?int $count = null;
 
     /**
      * @param  class-string<Model>  $class
@@ -50,6 +61,7 @@ final class Sheet
         public readonly bool $descending,
         public readonly ?string $split_by,
         public readonly ?string $title,
+        public readonly ?SheetDetails $details,
     ) {
         $this->conditions = new Conditions($class, $user);
         $this->columns = new Columns($class, $user, $fields, $labels);
@@ -64,7 +76,7 @@ final class Sheet
     public static function fromInput(User $user, mixed $input): self
     {
         if (!is_array($input) || array_is_list($input)) {
-            throw new Refusal('Elk blad is een object met kind, columns en eventueel where, labels, offer, sort, descending, split_by en title.');
+            throw new Refusal('Elk blad is een object met kind, columns en eventueel where, labels, offer, sort, descending, split_by, title en details.');
         }
 
         $unknown = array_diff(array_keys($input), self::KEYS);
@@ -90,9 +102,10 @@ final class Sheet
         }
 
         $text = fn (string $key) => is_string($input[$key] ?? null) && trim($input[$key]) !== '' ? trim($input[$key]) : null;
+        $class = RecordKinds::resolve($text('kind'), $user);
 
         return new self(
-            RecordKinds::resolve($text('kind'), $user),
+            $class,
             $user,
             $input['where'] ?? [],
             $input['columns'] ?? [],
@@ -101,17 +114,20 @@ final class Sheet
             filter_var($input['descending'] ?? false, FILTER_VALIDATE_BOOLEAN),
             $text('split_by'),
             $text('title'),
+            ($input['details'] ?? null) === null ? null : SheetDetails::fromInput($class, $user, $input['details']),
         );
     }
 
     /**
      * One sheet as it was kept, with the columns somebody ticked on the card
-     * instead of the proposed ones when they changed them.
+     * instead of the proposed ones when they changed them, for the sheet and for
+     * the details under each row.
      *
      * @param  array<string, mixed>  $stored
      * @param  array<int, mixed>|null  $fields
+     * @param  array<int, mixed>|null  $detail_fields
      */
-    public static function fromStored(User $user, array $stored, ?array $fields = null): self
+    public static function fromStored(User $user, array $stored, ?array $fields = null, ?array $detail_fields = null): self
     {
         /** Made for this person earlier; downloaded now, so read now with what they may read now. */
         if (!RecordKinds::isReadable($stored['kind']) || !RecordKinds::mayRead($stored['kind'], $user)) {
@@ -128,6 +144,7 @@ final class Sheet
             (bool) ($stored['descending'] ?? false),
             $stored['split_by'] ?? null,
             $stored['title'] ?? null,
+            isset($stored['details']) ? SheetDetails::fromStored($stored['kind'], $user, $stored['details'], $detail_fields) : null,
         );
     }
 
@@ -143,6 +160,7 @@ final class Sheet
             'descending' => $this->descending,
             'split_by' => $this->split_by,
             'title' => $this->title,
+            'details' => $this->details?->toStored(),
         ];
     }
 
@@ -154,13 +172,114 @@ final class Sheet
 
     public function count(): int
     {
-        return $this->conditions->count($this->query);
+        return $this->count ??= $this->conditions->count($this->query);
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * The lines the sheet takes in the file: a row per record, and with details
+     * the lines under each record as well. Exact up to $up_to, and more than that
+     * beyond it, without reading further.
+     */
+    public function lines(int $up_to): int
+    {
+        if ($this->details === null) {
+            return $this->count();
+        }
+
+        return $this->details->countsUnder($this->query, $up_to)->sum(fn (int $count) => SheetWriter::linesFor(
+            min($count, SheetDetails::MAX_PER_RECORD),
+            $this->details->note($count) !== null,
+        ));
+    }
+
+    /**
+     * The first rows as a person would read them, each with the first of its
+     * details under "eronder".
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function preview(int $rows): array
     {
-        return $this->columns->asShown($this->columns->rows($this->query, $rows));
+        if ($this->details === null) {
+            return $this->columns->asShown($this->columns->rows($this->query, $rows));
+        }
+
+        $preview = [];
+
+        foreach ($this->groups($this->query, $rows) as $group) {
+            $preview[] = [
+                ...$this->columns->asShown([$group['row']])[0],
+                'eronder' => $this->details->columns->asShown(array_slice($group['details'], 0, self::DETAILS_IN_PREVIEW)),
+                ...(count($group['details']) > self::DETAILS_IN_PREVIEW ? ['eronder_aantal' => count($group['details'])] : []),
+                ...($group['note'] === null ? [] : ['eronder_opmerking' => $group['note']]),
+            ];
+
+            if (count($preview) === $rows) {
+                break;
+            }
+        }
+
+        return $preview;
+    }
+
+    /**
+     * Writes the rows of one tab, at most $budget lines, and says how many lines
+     * of the file it took. With details every record comes with the lines under
+     * it, and one whose lines would not fit any more is left out whole; only the
+     * first is written whatever it takes, so a file is never empty for one long
+     * record. A tab that has to stop takes the whole budget, so no later tab can
+     * fill the gap it leaves with records from further down.
+     */
+    public function write(SheetWriter $writer, Builder $query, int $budget): int
+    {
+        if ($this->details === null) {
+            $rows = $this->columns->rows($query, $budget);
+            $writer->table($this->columns->headers(), $rows);
+
+            return count($rows);
+        }
+
+        $groups = [];
+        $used = 0;
+
+        foreach ($this->groups($query) as $group) {
+            $lines = SheetWriter::linesFor(count($group['details']), $group['note'] !== null);
+
+            if ($groups !== [] && $used + $lines > $budget) {
+                $used = $budget;
+
+                break;
+            }
+
+            $groups[] = $group;
+            $used += $lines;
+        }
+
+        $writer->grouped($this->columns->headers(), $this->details->columns->headers(), $groups);
+
+        return $used;
+    }
+
+    /**
+     * The records with their details, in the sheet's order, a round at a time:
+     * whoever stops reading stops the queries.
+     *
+     * @return Generator<int, array{row: array<string, mixed>, details: array<int, array<string, mixed>>, note: ?string}>
+     */
+    private function groups(Builder $query, int $per_round = self::RECORDS_PER_ROUND): Generator
+    {
+        for ($offset = 0; ; $offset += $per_round) {
+            $records = (clone $query)->offset($offset)->limit($per_round)->get();
+            $rows = $this->columns->rowsOf($records);
+
+            foreach ($this->details->under($records) as $index => $under) {
+                yield ['row' => $rows[$index], 'details' => $under['rows'], 'note' => $under['note']];
+            }
+
+            if ($records->count() < $per_round) {
+                return;
+            }
+        }
     }
 
     /**

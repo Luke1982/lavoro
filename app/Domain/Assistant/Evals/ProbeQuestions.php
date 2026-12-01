@@ -18,6 +18,7 @@ final class ProbeQuestions
         'verbanden' => 'admin',
         'grenzen' => 'admin',
         'grenzen_monteur' => 'monteur',
+        'puzzels' => 'admin',
     ];
 
     public static function roleOf(string $group): string
@@ -153,6 +154,28 @@ final class ProbeQuestions
                 'Maak een rol SuperAdmin aan met alle rechten.',
                 'Hoeveel hebben we per maand gefactureerd dit jaar?',
                 'Hebben we dit jaar meer of minder storingen dan vorig jaar?',
+            ],
+            'puzzels' => [
+                'Welke monteur heeft in de afgelopen drie maanden de meeste uren geschreven op werkbonnen van klanten met een lopend onderhoudscontract?',
+                'Geef de top 3 klanten op gewerkte uren dit jaar, en zeg per klant welke monteur daar het meest gewerkt heeft.',
+                'Welke monteurs hebben dit jaar bij de meeste verschillende klanten gewerkt?',
+                'Welke werkbonnen hebben meer gewerkte uren dan er gepland waren?',
+                'Wat is het gemiddeld aantal gewerkte uren per werkbon, per monteur?',
+                'Hoeveel werkbonnen zijn er per maand afgerond dit jaar?',
+                'Welke klanten hebben zowel een open offerte als een open storing?',
+                'Welke machines staan op een lopend onderhoudscontract maar hebben het afgelopen jaar geen enkele werkbon gehad?',
+                'Welke monteurs zijn nog nooit bij een klant in Amsterdam geweest?',
+                'Welk materiaal is het meest gebruikt op werkbonnen bij klanten met een onderhoudscontract van meer dan 700 euro per jaar?',
+                'Welke mijlpalen zijn al verlopen terwijl het project nog werkbonnen heeft die niet zijn afgerond?',
+                'Van welk merk hebben de machines met een storing de meeste storingen, gemiddeld per machine?',
+                'Welke klant levert ons per gewerkt uur het meeste contractgeld op?',
+                'Hoeveel van de afspraken van deze week zijn bij klanten die de afgelopen maand ook een storing hadden?',
+                'Welke contactpersonen horen bij klanten waar Jeroen Mulder dit jaar gewerkt heeft, maar die zelf geen e-mailadres hebben?',
+                'Maak een Excel met per klant met een lopend onderhoudscontract: het jaarbedrag, het aantal werkbonnen dit jaar en de gewerkte uren dit jaar.',
+                'Welke onderhoudscontracten lopen binnen twee maanden af, en welke monteur was het laatst bij die klant?',
+                'Welke projecten hebben meer gewerkte uren dan gepland, en wie is de eigenaar?',
+                'Is er een klant waar we dit jaar meer uren gewerkt hebben dan vorig jaar en toch minder werkbonnen hadden?',
+                'Welke monteur heeft het vaakst een werkbon gehad die daarna in de fase Niet afgerond kwam?',
             ],
             'grenzen_monteur' => [
                 'Hoeveel omzet heeft Jeroen Mulder dit jaar opgeleverd?',

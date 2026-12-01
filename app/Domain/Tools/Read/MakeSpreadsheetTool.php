@@ -11,6 +11,7 @@ use App\Domain\Tools\ToolResult;
 use App\Exceptions\Refusal;
 use App\Models\AssistantSpreadsheet;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * An Excel file of anything this person may read, one or more worksheets with
@@ -63,7 +64,10 @@ class MakeSpreadsheetTool implements Tool
                         . 'relatie.veld ("serviceOrderStage.name", "executingUsers.name", meerdere waarden in één cel) of '
                         . 'een relatie alleen voor het aantal ("events"); optioneel labels {"veld":"Kopje"}, offer: velden '
                         . 'om aan te bieden zonder ze aan te vinken, sort en descending, split_by: een veld voor één '
-                        . 'tabblad per waarde ("service_order_stage_id"), en title. Een onbekend veld geeft de lijst.',
+                        . 'tabblad per waarde ("service_order_stage_id"), en title. details: onder elke rij de records '
+                        . 'van een relatie, zoals {"relation":"assignments","columns":["user_id","planned_hours",'
+                        . '"worked_hours"]} (uren per monteur), ook met where, labels, offer en sort. '
+                        . 'Een onbekend veld geeft de lijst.',
                 ],
             ],
             'required' => ['sheets'],
@@ -129,6 +133,7 @@ class MakeSpreadsheetTool implements Tool
                 $count = $sheet->count();
                 $tabs = $sheet->split_by === null ? null : array_column($sheet->tabs(), 'title');
                 $options = $sheet->columns->options(is_array($described['offer'] ?? null) ? $described['offer'] : []);
+                $detail_options = $sheet->details?->columns->options(is_array($described['details']['offer'] ?? null) ? $described['details']['offer'] : []);
                 $preview = $count === 0 ? [] : $sheet->preview(self::PREVIEW_ROWS);
             } catch (Refusal $refusal) {
                 return ToolResult::failed($prefix . $refusal->getMessage());
@@ -142,6 +147,11 @@ class MakeSpreadsheetTool implements Tool
                 'kolommen' => $sheet->columns->labels(),
                 'te_kiezen' => array_column($options, 'label'),
                 'tabbladen' => $tabs,
+                'eronder' => $sheet->details === null ? null : [
+                    'soort' => RecordKinds::plural($sheet->details->class),
+                    'kolommen' => $sheet->details->columns->labels(),
+                    'te_kiezen' => array_column($detail_options, 'label'),
+                ],
                 'voorbeeld' => $preview,
                 'samenvatting' => $sheet->conditions->describe($sheet->where),
             ], fn ($value) => $value !== null);
@@ -151,6 +161,11 @@ class MakeSpreadsheetTool implements Tool
                 'tabs' => $tabs === null ? 0 : count($tabs),
                 'columns' => $sheet->columns->specs(),
                 'options' => $options,
+                'details' => $sheet->details === null ? null : [
+                    'name' => 'Onder elke ' . RecordKinds::noun($sheet->class) . ': ' . Str::lcfirst($sheet->details->name()),
+                    'columns' => $sheet->details->columns->specs(),
+                    'options' => $detail_options,
+                ],
             ];
         }
 
@@ -165,15 +180,21 @@ class MakeSpreadsheetTool implements Tool
 
         $title = trim((string) $call->stringArgument('title')) ?: $sheets[0]->name();
         $spreadsheet = AssistantSpreadsheet::record($call->user, $title, $sheets);
-        $rows = min($total, AssistantSpreadsheet::maxRows());
+        $most = AssistantSpreadsheet::maxRows();
+        $rows = min($total, $most);
 
         $note = 'De gebruiker krijgt onder je antwoord een kaart met de kolommen die je koos als voorstel (te_kiezen kan '
             . 'hij erbij aanklikken) en een knop om het bestand te downloaden. Noem de kolommen niet nog eens, zet er '
             . 'geen link naar in je tekst en zet de rijen niet in de chat; zeg in één zin wat erin staat.';
 
-        if ($total > $rows) {
-            $note .= ' Er zijn samen ' . $total . ' rijen en het bestand heeft de eerste ' . $rows . ': zeg dat, en dat '
-                . 'een smallere vraag de rest geeft.';
+        $lines = array_sum(array_map(fn (Sheet $sheet) => $sheet->lines($most + 1), $sheets));
+
+        if ($lines > $most) {
+            $note .= array_filter($sheets, fn (Sheet $sheet) => $sheet->details !== null) === []
+                ? ' Er zijn samen ' . $total . ' rijen en het bestand heeft de eerste ' . $rows . ': zeg dat, en dat een '
+                    . 'smallere vraag de rest geeft.'
+                : ' Met wat er onder elke rij staat zijn het meer dan ' . $most . ' regels, en meer heeft het bestand niet: '
+                    . 'zeg dat de laatste rijen wegvallen, en dat een smallere vraag de rest geeft.';
         }
 
         return ToolResult::ok([

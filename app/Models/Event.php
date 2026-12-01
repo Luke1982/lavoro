@@ -350,6 +350,12 @@ class Event extends Model
         }
     }
 
+    /** The monteurs planned on this appointment, as records with their hours. */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(EventAssignment::class, 'userable_id');
+    }
+
     public function executions(): HasMany
     {
         return $this->hasMany(EventUserExecution::class);

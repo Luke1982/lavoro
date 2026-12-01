@@ -787,6 +787,13 @@ class ServiceOrder extends Model
         return $this->morphToMany(Event::class, 'eventable');
     }
 
+    /** The monteurs planned on this werkbon's appointments, one per monteur per appointment, with their hours. */
+    public function assignments(): BelongsToMany
+    {
+        return $this->belongsToMany(EventAssignment::class, 'eventables', 'eventable_id', 'event_id', 'id', 'userable_id')
+            ->wherePivot('eventable_type', self::class);
+    }
+
     /**
      * What the assistant can filter on, count with and put in a spreadsheet
      * besides the columns: worked out by the same code the screens use.

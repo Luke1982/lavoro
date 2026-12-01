@@ -3,10 +3,9 @@
 namespace App\Models;
 
 use App\Domain\Assistant\Reading\Measure;
-use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Planning\Clock;
+use App\Models\Traits\SeenThroughItsAppointment;
 use App\Support\Spreadsheets\AppointmentHours;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class EventUserExecution extends Model
 {
     use HasFactory;
+    use SeenThroughItsAppointment;
 
     protected $fillable = [
         'event_id',
@@ -102,17 +102,6 @@ class EventUserExecution extends Model
             ->wherePivot('eventable_type', ServiceOrder::class);
     }
 
-    /** The registrations on appointments this person may see, as the planner shows them. */
-    public function scopeVisibleTo(Builder $query, ?User $user): Builder
-    {
-        /** Whoever the appointments' own rule keeps nothing from has nothing kept from them here either. */
-        if ($user !== null && !RecordKinds::narrowsFor(Event::class, $user)) {
-            return $query;
-        }
-
-        return $query->whereHas('event', fn (Builder $event) => $event->visibleTo($user));
-    }
-
     /**
      * The hours of this registration as the planner and the project exports count
      * them (AppointmentHours): worked without the break and the planned time of
@@ -123,12 +112,7 @@ class EventUserExecution extends Model
      */
     public static function assistantMeasures(): array
     {
-        $hours = function (self $execution): ?AppointmentHours {
-            $event = $execution->event;
-            $member = $event?->executingUsers->firstWhere('id', $execution->user_id);
-
-            return $member === null || $event->isCancelled() ? null : AppointmentHours::for($event, $member, Clock::zone());
-        };
+        $hours = fn (self $execution) => AppointmentHours::ofMember($execution->event, $execution->user_id, Clock::zone());
         $with = ['event.executingUsers', 'event.executions'];
 
         return [

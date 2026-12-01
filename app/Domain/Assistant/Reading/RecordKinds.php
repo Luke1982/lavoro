@@ -15,6 +15,7 @@ use App\Models\DayRoute;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\Event;
+use App\Models\EventAssignment;
 use App\Models\EventType;
 use App\Models\EventUserExecution;
 use App\Models\FreeformMaterial;
@@ -158,6 +159,7 @@ final class RecordKinds
         QuoteTemplate::class => 'offertesjabloon',
         QuoteUnit::class => 'offerte-eenheid',
         EventUserExecution::class => 'urenregistratie',
+        EventAssignment::class => 'inzet',
     ];
 
     /**
@@ -194,6 +196,7 @@ final class RecordKinds
         QuoteVersion::class => 'offerteversies',
         Role::class => 'rollen',
         EventUserExecution::class => 'urenregistraties',
+        EventAssignment::class => 'inzetten',
     ];
 
     /**

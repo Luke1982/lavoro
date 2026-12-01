@@ -249,7 +249,7 @@ class AssistantController extends Controller
     public function spreadsheet(AssistantSpreadsheetRequest $request, AssistantSpreadsheet $spreadsheet): StreamedResponse
     {
         return XlsxDownload::response(
-            $spreadsheet->build($request->user(), $request->validated('tz') ?: Clock::zone(), $request->validated('columns') ?? []),
+            $spreadsheet->build($request->user(), $request->validated('tz') ?: Clock::zone(), $request->validated('columns') ?? [], $request->validated('details') ?? []),
             $spreadsheet->fileName(),
         );
     }

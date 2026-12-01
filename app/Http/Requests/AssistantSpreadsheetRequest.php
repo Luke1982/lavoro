@@ -19,6 +19,9 @@ class AssistantSpreadsheetRequest extends FormRequest
             'columns' => ['nullable', 'array', 'max:10'],
             'columns.*' => ['array', 'max:30'],
             'columns.*.*' => ['string', 'max:100'],
+            'details' => ['nullable', 'array', 'max:10'],
+            'details.*' => ['array', 'max:30'],
+            'details.*.*' => ['string', 'max:100'],
         ];
     }
 }

@@ -547,6 +547,18 @@ final class Conditions
         $this->compare($query, $this->fields, $condition['field'], $op, $value);
     }
 
+    /**
+     * Whether any of these conditions is on a measure: one worked out per record,
+     * over every record of the kind, which a condition on related records cannot
+     * narrow first.
+     *
+     * @param  array<int, mixed>  $conditions
+     */
+    public function measuresAny(array $conditions): bool
+    {
+        return array_filter($conditions, fn ($condition) => $this->isMeasured($condition)) !== [];
+    }
+
     private function isMeasured(mixed $condition): bool
     {
         return is_array($condition) && !isset($condition['has']) && is_string($condition['field'] ?? null)
@@ -655,7 +667,7 @@ final class Conditions
             throw new Refusal('Bij "count" hoort als value een heel getal vanaf 0.');
         }
 
-        if (!is_array($inner) || array_filter($inner, fn ($entry) => $related->isMeasured($entry)) !== []) {
+        if (!is_array($inner) || $related->measuresAny($inner)) {
             throw new Refusal('"where" bij "count" is een lijst met voorwaarden, zonder berekende velden.');
         }
 
@@ -681,7 +693,7 @@ final class Conditions
         $related = $this->deeper($relation->getRelated()::class);
         $inner = $condition['where'] ?? [];
 
-        if (!is_array($inner) || array_filter($inner, fn ($entry) => $related->isMeasured($entry)) !== []) {
+        if (!is_array($inner) || $related->measuresAny($inner)) {
             throw new Refusal('"where" bij "has" is een lijst met voorwaarden, zonder berekende velden.');
         }
 

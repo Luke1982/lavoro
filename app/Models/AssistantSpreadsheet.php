@@ -17,11 +17,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * columns and a download button.
  *
  * Kept as what goes in it, not as a file: per worksheet the kind, the same
- * conditions a filter link takes, the columns, the order and an optional split
- * into a tab per value. The file is made when it is downloaded, compiled again
- * with the rights of whoever downloads it and with the columns they ticked on
- * the card, so it never holds a record or a field they may not read at that
- * moment. Only the person who asked may download it.
+ * conditions a filter link takes, the columns, the order, an optional split
+ * into a tab per value and the records of a relation under each row. The file
+ * is made when it is downloaded, compiled again with the rights of whoever
+ * downloads it and with the columns they ticked on the card, so it never holds
+ * a record or a field they may not read at that moment. Only the person who
+ * asked may download it.
  *
  * Kept as long as the assistant's conversations (assistant.keep_months), like
  * the filter links, and removed with them.
@@ -82,8 +83,9 @@ class AssistantSpreadsheet extends Model
      * so, not a file with the column quietly left out.
      *
      * @param  array<int|string, mixed>  $chosen  per sheet, the columns ticked on the card
+     * @param  array<int|string, mixed>  $chosen_details  per sheet, the columns of the details under each row ticked on the card
      */
-    public function build(User $user, string $timezone, array $chosen = []): Spreadsheet
+    public function build(User $user, string $timezone, array $chosen = [], array $chosen_details = []): Spreadsheet
     {
         $book = new Spreadsheet;
         $book->removeSheetByIndex(0);
@@ -93,27 +95,38 @@ class AssistantSpreadsheet extends Model
         $titles = [];
 
         foreach ($this->sheets as $index => $stored) {
-            $fields = isset($chosen[$index]) && is_array($chosen[$index]) ? array_values($chosen[$index]) : null;
-            $sheet = Sheet::fromStored($user, $stored, $fields);
+            $sheet = Sheet::fromStored($user, $stored, self::ticked($chosen, $index), self::ticked($chosen_details, $index));
 
             foreach ($sheet->tabs() as $tab) {
                 if ($budget <= 0) {
                     break 2;
                 }
 
-                $rows = $sheet->columns->rows($tab['query'], $budget);
-                $budget -= count($rows);
-
                 $worksheet = $book->addSheet(new Worksheet($book, $this->sheetTitle($tab['title'], $titles)));
-                (new SheetWriter($worksheet, $timezone))->table($sheet->columns->headers(), $rows);
+                $budget -= $sheet->write(new SheetWriter($worksheet, $timezone), $tab['query'], $budget);
                 $worksheet->freezePane('A2');
-                $worksheet->setAutoFilter($worksheet->calculateWorksheetDimension());
+
+                /** A filter on rows that are records and details at once would pull them apart. */
+                if ($sheet->details === null) {
+                    $worksheet->setAutoFilter($worksheet->calculateWorksheetDimension());
+                }
             }
         }
 
         $book->setActiveSheetIndex(0);
 
         return $book;
+    }
+
+    /**
+     * The fields ticked on the card for one sheet, or null to keep what was proposed.
+     *
+     * @param  array<int|string, mixed>  $per_sheet
+     * @return array<int, mixed>|null
+     */
+    private static function ticked(array $per_sheet, int|string $index): ?array
+    {
+        return is_array($per_sheet[$index] ?? null) ? array_values($per_sheet[$index]) : null;
     }
 
     /** The title with today's date, as a file name any system accepts. */

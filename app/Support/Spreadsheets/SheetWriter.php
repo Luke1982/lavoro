@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
@@ -39,6 +40,14 @@ final class SheetWriter
 
     public const PERCENT = '0.0%';
 
+    /** The band behind each record of a grouped table, so its details read as belonging to it. */
+    private const RECORD_FILL = 'DDEBF7';
+
+    /** Behind the header of the details under a record. */
+    private const DETAILS_HEADER_FILL = 'F2F2F2';
+
+    private const NOTE_COLOUR = '808080';
+
     private int $row = 1;
 
     public function __construct(
@@ -69,6 +78,56 @@ final class SheetWriter
         $this->autoSize(count($columns));
     }
 
+    /** The lines grouped() writes for one record: its row, its details under their header, its note, and an empty line. */
+    public static function linesFor(int $details, bool $note): int
+    {
+        return 1 + ($details === 0 ? 0 : 1 + $details) + ($note ? 1 : 0) + 1;
+    }
+
+    /**
+     * A table with a smaller table under each of its rows: the row on a coloured
+     * band, then one column in the details with a header of their own, a note
+     * where there is one ("Geen inzetten"), and an empty line before the next.
+     *
+     * @param  array<int|string, string|null>  $columns  as table() takes them
+     * @param  array<int|string, string|null>  $detail_columns  the same, for the details
+     * @param  iterable<array{row: array<string, mixed>, details: array<int, array<string, mixed>>, note: ?string}>  $groups
+     */
+    public function grouped(array $columns, array $detail_columns, iterable $groups): void
+    {
+        $columns = $this->formatsByHeader($columns);
+        $detail_columns = $this->formatsByHeader($detail_columns);
+        $headers = array_keys($columns);
+        $detail_headers = array_keys($detail_columns);
+        $width = max(count($columns), count($detail_columns) + 1);
+
+        $this->line(array_fill_keys($headers, null), array_combine($headers, $headers), bold: true);
+
+        foreach ($groups as $group) {
+            $this->fill(1, $width, self::RECORD_FILL);
+            $this->line($columns, $group['row']);
+
+            if ($group['details'] !== []) {
+                $this->fill(2, count($detail_columns) + 1, self::DETAILS_HEADER_FILL);
+                $this->line(array_fill_keys($detail_headers, null), array_combine($detail_headers, $detail_headers), bold: true, offset: 1);
+
+                foreach ($group['details'] as $values) {
+                    $this->line($detail_columns, $values, offset: 1);
+                }
+            }
+
+            if ($group['note'] !== null) {
+                $this->put(2, $group['note']);
+                $this->sheet->getStyle('B' . $this->row)->getFont()->setItalic(true)->getColor()->setRGB(self::NOTE_COLOUR);
+                $this->row++;
+            }
+
+            $this->row++;
+        }
+
+        $this->autoSize($width);
+    }
+
     /**
      * A title in bold, then a label and its value per line, then an empty line.
      *
@@ -96,19 +155,27 @@ final class SheetWriter
      * @param  array<string, string|null>  $columns
      * @param  array<string, mixed>  $values
      */
-    private function line(array $columns, array $values, bool $bold = false): void
+    private function line(array $columns, array $values, bool $bold = false, int $offset = 0): void
     {
-        $column = 1;
+        $column = 1 + $offset;
         foreach ($columns as $header => $format) {
             $this->put($column++, $values[$header] ?? null, $format);
         }
 
         if ($bold) {
-            $last = Coordinate::stringFromColumnIndex(count($columns));
-            $this->sheet->getStyle('A' . $this->row . ':' . $last . $this->row)->getFont()->setBold(true);
+            $first = Coordinate::stringFromColumnIndex(1 + $offset);
+            $last = Coordinate::stringFromColumnIndex(count($columns) + $offset);
+            $this->sheet->getStyle($first . $this->row . ':' . $last . $this->row)->getFont()->setBold(true);
         }
 
         $this->row++;
+    }
+
+    /** A background behind the current row, from one column to another. */
+    private function fill(int $from, int $to, string $colour): void
+    {
+        $range = Coordinate::stringFromColumnIndex($from) . $this->row . ':' . Coordinate::stringFromColumnIndex($to) . $this->row;
+        $this->sheet->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($colour);
     }
 
     private function put(int $column, mixed $value, ?string $format = null): void

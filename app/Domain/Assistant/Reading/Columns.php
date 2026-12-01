@@ -10,6 +10,7 @@ use BackedEnum;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use UnitEnum;
@@ -204,12 +205,28 @@ final class Columns
      */
     public function rows(Builder $query, int $limit): array
     {
-        $query = clone $query;
+        return $this->rowsOf((clone $query)->limit($limit)->get());
+    }
+
+    /**
+     * The rows of records somebody already has, in their order: the details
+     * under each row of a sheet, loaded through the relation.
+     *
+     * @param  EloquentCollection<int, Model>  $records
+     * @return array<int, array<string, mixed>>
+     */
+    public function rowsOf(EloquentCollection $records): array
+    {
+        if ($records->isEmpty()) {
+            return [];
+        }
+
         $loads = [];
+        $counts = [];
 
         foreach ($this->columns as $index => $column) {
             if ($column['count']) {
-                $query->withCount([$column['relation'] . ' as ' . $this->countAlias($index) => fn (Builder $inner) => RecordKinds::constrain($inner, $this->user)]);
+                $counts[$column['relation'] . ' as ' . $this->countAlias($index)] = fn (Builder $inner) => RecordKinds::constrain($inner, $this->user);
             } elseif ($column['relation'] !== null) {
                 /** A list is capped per record, on the relation: a cap on the query underneath would count every record's together. */
                 $loads[$column['relation']] = function (Relation $relation) use ($column) {
@@ -222,7 +239,12 @@ final class Columns
             }
         }
 
-        $records = $query->with($loads)->limit($limit)->get();
+        $records->load($loads);
+
+        if ($counts !== []) {
+            $records->loadCount($counts);
+        }
+
         $names = $this->names($records->all());
         $measured = [];
 

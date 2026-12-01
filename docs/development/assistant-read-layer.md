@@ -136,7 +136,8 @@ person may read.
 `kind` and `where` as `read_records`, plus `columns` (a list of fields), optional
 `labels` (field => header), `offer` (fields to offer unticked), `sort` (a field
 of the kind), `descending`, `split_by` (a field: one worksheet per value, at most
-30, named after the value, a foreign key by its name) and `title`. A column is:
+30, named after the value, a foreign key by its name), `title` and `details`
+(records under each row, below). A column is:
 
 - a field of the kind (`order_date`); a foreign key named in
   `$activity_relations` comes back as that name, a field with the
@@ -175,6 +176,40 @@ same turn replaces the earlier card (the model correcting itself). The downloads
 on `assistant_questions` so a reopened conversation has them. At most
 `assistant.spreadsheet_max_rows` rows (5000) per file, over all its worksheets.
 Pruned with the filters (`PruneAssistantFiltersJob`, `assistant:prune`).
+
+### Records under each row
+
+A sheet may carry `details`: `relation` (a relation of the kind to many),
+`columns`, and optionally `where`, `labels`, `offer`, `sort` and `descending`, all
+read as for a sheet but of the related kind (`SheetDetails`). The relation must
+lead to a kind this person may read (`Fields::relation`), and the details are
+loaded through a subquery of that kind's own `Conditions::query`, so the
+relation cannot reach past its visibility or past `where`. That subquery runs
+over every record of the kind, so its `where` takes no measure, as under `has`
+and `count` (`Conditions::measuresAny`). At most `SheetDetails::MAX_PER_RECORD`
+(200) per row; a row with more says so, and so does a row with none.
+
+`SheetWriter::grouped` writes it: every record on a coloured band, under it the
+details one column in with a header of their own, then an empty line;
+`SheetWriter::linesFor` is the one place that knows how many lines that takes.
+The records are read a hundred at a time, and reading stops when the file is
+full. A record whose lines would not fit any more is left out whole, and a tab
+that had to stop uses up the file, so no later tab fills the gap. When the file
+is offered, `Sheet::lines` counts the details per record in one query, and the
+model is told when not everything fits. Such a worksheet gets no autofilter,
+since filtering would pull details away from their record. The model's preview
+has the first details of each row under `eronder`. The card shows their columns
+as a second row of chips, sent as `details[<sheet>][<n>]`.
+
+`EventAssignment` (kind `inzet`) is what hours per monteur per werkbon need: one
+monteur planned on one appointment, a row of `userables` read as a record, with
+the planned hours from the moment someone is planned and the worked hours once
+registered (`AppointmentHours::ofMember`, the same lines the project export
+prints). A registration (`EventUserExecution`) only exists once a monteur fills
+in their times. `ServiceOrder::assignments` and `Event::assignments` lead to it.
+Both are seen by whoever sees the appointment (`SeenThroughItsAppointment`), and
+an assignment goes through `user()`, so `HidesSuperAdmins` keeps MajorLabel's
+account out of it.
 
 A value stored as a data URL (a signature) is never read out: `RecordReader` and
 the spreadsheet show `(afbeelding)` or `(bestand)` instead (`Fields::withoutFileData`).

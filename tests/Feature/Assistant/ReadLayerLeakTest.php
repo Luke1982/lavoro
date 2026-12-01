@@ -16,6 +16,7 @@ use App\Models\CustomField;
 use App\Models\DayRoute;
 use App\Models\Document;
 use App\Models\Event;
+use App\Models\EventAssignment;
 use App\Models\EventUserExecution;
 use App\Models\FreeformMaterial;
 use App\Models\Image;
@@ -102,6 +103,7 @@ class ReadLayerLeakTest extends TestCase
         Customer::class => 'customer.read',
         DayRoute::class => 'event.see_all',
         Event::class => 'event.see_all',
+        EventAssignment::class => 'event.see_all',
         EventUserExecution::class => 'event.see_all',
         Product::class => 'product.read',
         Project::class => 'project.read',
@@ -223,6 +225,8 @@ class ReadLayerLeakTest extends TestCase
         $order->images()->attach($this->make(Image::class, ['name' => 'foto.jpg', 'path' => 'images/foto.jpg'])->id);
         $order->documents()->attach($this->make(Document::class, ['name' => 'bon.pdf', 'path' => 'documents/bon.pdf'])->id);
         $order->remarks()->attach($this->make(Remark::class, ['content' => 'Sleutel bij de buren'])->id);
+
+        Event::query()->firstOrFail()->executingUsers()->attach($user->id, ['type' => 'executing']);
 
         $this->make(DayRoute::class, ['user_id' => $user->id, 'date' => '2026-11-25', 'stops' => [], 'finish' => '17:00', 'links' => []]);
         $this->make(UserUnavailability::class, ['user_id' => $user->id, 'type' => 'holiday', 'date' => '2026-12-24']);
