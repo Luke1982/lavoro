@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Assistant\Transcription\TranscriptionSetup;
 use App\Http\Middleware\TenancyBeforeCsrfForStatefulApi;
 use App\Http\Middleware\TenancyForStatefulApi;
 use App\Models\Central\IssuerSetting;
@@ -727,14 +728,13 @@ class TenancyDoctor extends Command
     private function checkTranscription(): void
     {
         $driver = (string) config('assistant.transcription.driver');
-        $config = config('assistant.transcription.drivers.' . $driver);
         $ffprobe = (string) config('tours.ffprobe');
 
         match (true) {
-            !is_array($config) => $this->bad('ASSISTANT_TRANSCRIPTION_DRIVER "' . $driver . '" does not exist --'
-                . ' every recording sent to the assistant is refused'),
-            $driver !== 'fake' && blank($config['key'] ?? null) => $this->bad('no key for transcription with '
-                . $driver . ' -- the Inspreken button refuses every recording'),
+            !TranscriptionSetup::driverExists() => $this->bad('ASSISTANT_TRANSCRIPTION_DRIVER "' . $driver . '" does not exist --'
+                . ' the Inspreken button is hidden'),
+            !TranscriptionSetup::hasKey() => $this->bad('no key for transcription with '
+                . $driver . ' -- the Inspreken button is hidden'),
             !is_executable($ffprobe) => $this->bad('ffprobe not found at ' . $ffprobe . ' -- recordings are'
                 . ' booked at nothing and tour audio cannot be made'),
             default => $this->pass('transcription with ' . $driver),

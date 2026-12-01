@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Tools\Read\Concerns\OffersAChoice;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
 use App\Domain\Tools\Tool;
@@ -106,6 +107,7 @@ class FindMaterialTool implements Tool
         }
 
         $content = ['materials' => $materials->map(fn (Material $material) => $this->rowFor($material))->all()];
+        $content['materials'] = app(RecordReader::class)->alongside($content['materials'], $materials, $call->user);
 
         $choice = $reorder || $like === null ? null : $this->choiceOf(
             $materials,

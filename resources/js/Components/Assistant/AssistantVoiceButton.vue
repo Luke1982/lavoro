@@ -1,12 +1,12 @@
 <template>
     <button type="button" :disabled="starting || (busy && !recording)" :title="label" :aria-label="label"
-        class="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium ring-1 disabled:opacity-60"
+        class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium disabled:opacity-60"
         :class="recording
-            ? 'bg-rose-50 text-rose-700 ring-rose-300 dark:bg-rose-900/30 dark:text-rose-200 dark:ring-rose-700'
-            : 'text-slate-600 ring-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:ring-rose-300 dark:text-slate-400 dark:ring-slate-700 dark:hover:bg-rose-900/20 dark:hover:text-rose-300'"
+            ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200'
+            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-slate-300 dark:hover:bg-slate-800'"
         @click="toggle">
         <StopIcon v-if="recording" class="size-4 animate-pulse text-rose-600" />
-        <MicrophoneIcon v-else class="size-4 text-rose-600 dark:text-rose-400" />
+        <MicrophoneIcon v-else class="size-4 text-gray-400 dark:text-slate-500" />
         {{ recording ? clock : busy ? 'Omzetten…' : unsent ? 'Opnieuw omzetten' : 'Inspreken' }}
     </button>
 </template>

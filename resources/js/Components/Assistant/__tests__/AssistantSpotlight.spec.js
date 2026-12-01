@@ -5,7 +5,7 @@ const get = vi.fn()
 const post = vi.fn()
 
 vi.mock('axios', () => ({ default: { get: (...a) => get(...a), post: (...a) => post(...a) } }))
-vi.mock('@inertiajs/vue3', () => ({ router: { on: () => () => {}, visit: vi.fn() } }))
+vi.mock('@inertiajs/vue3', () => ({ router: { on: () => () => {}, visit: vi.fn() }, usePage: () => ({ props: { auth: { can: { speak_to_assistant: true } } } }) }))
 vi.mock('@/Composables/useNavigator.js', () => ({ closeNavigator: vi.fn() }))
 
 import AssistantSpotlight from '../AssistantSpotlight.vue'

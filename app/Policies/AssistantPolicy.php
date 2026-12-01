@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\AssistantSpreadsheet;
 use App\Models\User;
 
 /**
@@ -18,6 +19,16 @@ class AssistantPolicy
     public function use(User $user): bool
     {
         return self::licensed() && $user->hasExplicitPermission('assistant.use');
+    }
+
+    /**
+     * An Excel file the assistant made is downloaded by the person it was made
+     * for, like their conversations are read by them alone. The file is made
+     * with their rights at that moment, so it never holds more than they may read.
+     */
+    public function download(User $user, AssistantSpreadsheet $spreadsheet): bool
+    {
+        return $this->use($user) && (int) $spreadsheet->user_id === (int) $user->id;
     }
 
     public static function licensed(): bool

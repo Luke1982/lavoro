@@ -54,7 +54,7 @@ class ProjectFigures
             'taskInstances.freeformMaterials',
         ])->get();
 
-        $hours = $this->hourTotals($this->appointments($orders, Clock::zone())->pluck('hours')->filter());
+        $hours = $this->hoursOf($orders);
         $today = Clock::todayAsDate();
         $states = $project->milestones()->get()
             ->map(fn (ProjectMilestone $milestone) => $milestone->lateness($today)['state']);
@@ -83,6 +83,18 @@ class ProjectFigures
                 'spent' => $this->moneyTotals($this->materialLines($orders, collect()))['Verkoopwaarde'],
             ] : null,
         ];
+    }
+
+    /**
+     * The hour totals of these werkbonnen, by the headers of the export: the
+     * project page, its export and the assistant all count hours here.
+     *
+     * @param  Collection<int, ServiceOrder>  $orders  loaded with events.executingUsers and events.executions
+     * @return array<string, int|float>
+     */
+    public function hoursOf(Collection $orders): array
+    {
+        return $this->hourTotals($this->appointments($orders, Clock::zone())->pluck('hours')->filter());
     }
 
     /**

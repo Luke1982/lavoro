@@ -15,6 +15,7 @@ use App\Jobs\PruneAssistantQuestionsJob;
 use App\Jobs\PruneLocationPingsJob;
 use App\Jobs\ReconcileStorageUsageJob;
 use App\Jobs\ReinstallDemoTenantJob;
+use App\Jobs\ReviewAssistantAnswersJob;
 use App\Jobs\SendAppointmentRemindersJob;
 use App\Models\Tenant;
 use App\Support\Tenancy;
@@ -72,6 +73,10 @@ Schedule::call(fn () => $forEachTenant(fn () => PruneAssistantQuestionsJob::disp
 /** The assistant's one-time filters on overview pages, kept as long as its conversations. */
 Schedule::call(fn () => $forEachTenant(fn () => PruneAssistantFiltersJob::dispatch()))
     ->dailyAt('03:22')->name('assistant-prune-filters')->withoutOverlapping();
+
+/** What the assistant could not do last week, read from the real questions, per customer. */
+Schedule::call(fn () => $forEachTenant(fn () => ReviewAssistantAnswersJob::dispatch()))
+    ->weeklyOn(1, '06:00')->name('assistant-review-answers')->withoutOverlapping();
 
 /**
  * A deletion already clears its photos. This catches the ones deleted without a

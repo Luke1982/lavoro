@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Measure;
 use App\Domain\Signals\Contracts\ContractAssetDetached;
 use App\Domain\Signals\ServiceOrders\ServiceOrderUnlinkedFromContract;
 use App\Domain\Signals\Signals;
@@ -288,6 +289,27 @@ class MaintenanceContract extends Model
             'geannuleerd' => $query->cancelled(),
             default => throw new InvalidArgumentException('Onbekende contractstatus "' . $status . '": kies actief, toekomstig, verlopen of geannuleerd.'),
         };
+    }
+
+    /**
+     * What the assistant can filter on, add up and put in a spreadsheet besides
+     * the columns. The price is the one the contract carries, typed in or kept
+     * current by its formula (RecalculateContractPrice), so a contract is worth
+     * the same here whichever way it is priced.
+     *
+     * @return array<string, Measure>
+     */
+    public static function assistantMeasures(): array
+    {
+        return [
+            'annual_price' => new Measure(
+                label: 'Jaarbedrag',
+                explanation: 'wat het contract per jaar opbrengt: de prijs per termijn, vast of uit de prijsformule, maal het aantal termijnen per jaar, zonder eenmalige kosten',
+                with: [],
+                value: fn (self $contract) => $contract->annualPrice(),
+                permission: 'maintenancecontract.see_financials',
+            ),
+        ];
     }
 
     /**

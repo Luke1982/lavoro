@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Measure;
 use App\Domain\Search\SearchTerm;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderStageChanged;
@@ -18,6 +19,7 @@ use App\Models\Traits\HasOwner;
 use App\Models\Traits\RecordsHistory;
 use App\Models\Traits\RemarkableTrait;
 use App\Services\MateriableService;
+use App\Services\ProjectFigures;
 use Carbon\Carbon;
 use Database\Factories\ServiceOrderFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -783,6 +785,33 @@ class ServiceOrder extends Model
     public function events()
     {
         return $this->morphToMany(Event::class, 'eventable');
+    }
+
+    /**
+     * What the assistant can filter on, count with and put in a spreadsheet
+     * besides the columns: worked out by the same code the screens use.
+     *
+     * @return array<string, Measure>
+     */
+    public static function assistantMeasures(): array
+    {
+        $hours = fn (self $order) => app(ProjectFigures::class)->hoursOf($order->newCollection([$order]));
+        $with = ['events.executingUsers', 'events.executions'];
+
+        return [
+            'planned_hours' => new Measure(
+                label: 'Geplande uren',
+                explanation: 'geplande uren van alle monteurs samen, zonder pauze en zonder geannuleerde afspraken',
+                with: $with,
+                value: fn (self $order) => $hours($order)['Geplande uren'],
+            ),
+            'worked_hours' => new Measure(
+                label: 'Gewerkte uren',
+                explanation: 'door de monteurs geregistreerde uren, samen, zonder pauze',
+                with: $with,
+                value: fn (self $order) => $hours($order)['Gewerkte uren'],
+            ),
+        ];
     }
 
     public function pastOpenEvents()

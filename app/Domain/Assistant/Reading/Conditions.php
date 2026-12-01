@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * Turns the assistant's conditions into a query, and answers it in the database.
@@ -43,6 +44,14 @@ final class Conditions
 
     private const MAX_GROUPS = 50;
 
+    private const COUNT_OPS = ['=', '!=', '<', '>', '<=', '>='];
+
+    /** How many records a measure is worked out for at most, to filter or add up. */
+    private const MAX_MEASURED = 2000;
+
+    /** How many relations deep "has" and "count" may reach: machine, werkbon, afspraak, uren. */
+    private const MAX_DEPTH = 4;
+
     /** The ways a yes or a no may be written, for a ja/nee field and for "not". */
     private const YES = [true, 1, '1', 'true', 'ja'];
 
@@ -51,7 +60,7 @@ final class Conditions
     private Fields $fields;
 
     /** @param  class-string<Model>  $class */
-    public function __construct(public readonly string $class, private readonly User $user)
+    public function __construct(public readonly string $class, private readonly User $user, private readonly int $depth = 0)
     {
         $this->fields = new Fields($class, $user);
     }
@@ -77,8 +86,24 @@ final class Conditions
             throw new Refusal('Hoogstens ' . self::MAX_CONDITIONS . ' voorwaarden tegelijk.');
         }
 
+        /**
+         * A measure is worked out per record by the application's own code, so it
+         * narrows last: over what every other condition already left.
+         */
+        $measured = [];
+
         foreach ($conditions as $condition) {
+            if ($this->isMeasured($condition)) {
+                $measured[] = $condition;
+
+                continue;
+            }
+
             $this->applyOne($query, $condition);
+        }
+
+        foreach ($measured as $condition) {
+            $this->applyMeasure($query, $condition);
         }
 
         return $query;
@@ -94,44 +119,37 @@ final class Conditions
     {
         $this->checkSummable($field);
 
+        if ($this->fields->isMeasure($field)) {
+            return round(array_sum(array_filter($this->measured($query, $field), 'is_numeric')), 2);
+        }
+
         $total = (clone $query)->sum($query->qualifyColumn($field));
 
         return $total + 0;
     }
 
     /**
-     * How many there are per value of one field, largest first, with the total of
-     * a numeric field per group when asked. A foreign key comes back named.
+     * How many there are per value of one field, with the total of a numeric
+     * field or a measure per group when asked: the largest total first then, the
+     * largest group otherwise. A foreign key comes back named.
      *
      * @return array{groups: array<int, array<string, mixed>>, more: bool}
      */
     public function group(Builder $query, string $field, ?string $sum = null): array
     {
-        $this->fields->check($field);
-
-        if ($this->fields->type($field) === 'moment') {
-            throw new Refusal('Groeperen op een tijdstip ("' . $field . '") geeft één groep per seconde. Kies een ander veld.');
-        }
-
-        if ($this->fields->isUnique($field)) {
-            throw new Refusal('Groeperen op een uniek veld ("' . $field . '") geeft een lijst — gebruik link.');
-        }
-
         if ($sum !== null) {
             $this->checkSummable($sum);
         }
 
-        $qualified = $query->qualifyColumn($field);
-        $grammar = $query->getQuery()->getGrammar();
+        if ($this->leadsThroughARelation($field)) {
+            return $this->groupedThrough($query, $field, $sum);
+        }
 
-        $rows = (clone $query)->reorder()->toBase()
-            ->select([$qualified . ' as value'])
-            ->selectRaw('count(*) as aantal')
-            ->when($sum !== null, fn ($q) => $q->selectRaw('sum(' . $grammar->wrap($query->qualifyColumn($sum)) . ') as totaal'))
-            ->groupBy($qualified)
-            ->orderByDesc('aantal')
-            ->limit(self::MAX_GROUPS + 1)
-            ->get();
+        self::checkGroupable($this->fields, $field);
+
+        $rows = $sum !== null && $this->fields->isMeasure($sum)
+            ? $this->measuredGroups($query, $field, $sum)
+            : $this->countedGroups($query, $field, $sum);
 
         $more = $rows->count() > self::MAX_GROUPS;
         $rows = $rows->take(self::MAX_GROUPS);
@@ -155,6 +173,197 @@ final class Conditions
         })->values()->all();
 
         return ['groups' => $groups, 'more' => $more];
+    }
+
+    /** Whether a field of a kind can be grouped on: readable, stored, and with values that recur. */
+    private static function checkGroupable(Fields $fields, string $field): void
+    {
+        $fields->check($field);
+
+        if ($fields->isMeasure($field)) {
+            throw new Refusal('Groeperen gaat niet op een berekend veld; tel het per groep op met sum, of filter erop met where.');
+        }
+
+        if ($fields->type($field) === 'moment') {
+            throw new Refusal('Groeperen op een tijdstip ("' . $field . '") geeft één groep per seconde. Kies een ander veld.');
+        }
+
+        if ($fields->isUnique($field)) {
+            throw new Refusal('Groeperen op een uniek veld ("' . $field . '") geeft een lijst — gebruik link.');
+        }
+    }
+
+    /** Whether a group path starts with a relation of this kind ("executingUsers", "serviceOrders.customer", "customer.city") rather than naming its own column. */
+    private function leadsThroughARelation(string $path): bool
+    {
+        return Fields::relationOf($this->class, explode('.', $path)[0]) !== null;
+    }
+
+    /**
+     * Per related record, or per value of a related record's field: the
+     * afspraken per monteur, the uren per klant through the werkbon, the
+     * werkbonnen per machine through the keuringen. A record counts once in
+     * every group it reaches, so an afspraak with two monteurs counts for both;
+     * a record that reaches none this person may see is the group "(geen, of
+     * niet zichtbaar)". Worked out per record,
+     * over at most MAX_MEASURED, every step read through its own kind's
+     * visibility.
+     *
+     * @return array{groups: array<int, array<string, mixed>>, more: bool}
+     */
+    private function groupedThrough(Builder $query, string $path, ?string $sum): array
+    {
+        [$relations, $column] = $this->walk($path);
+        $model = $query->getModel();
+        $keys = $this->keysOfAtMostMeasured($query, 'Per "' . $path . '" tel');
+
+        $visible = fn ($relation) => RecordKinds::constrain($relation->getQuery(), $this->user);
+        $loads = [];
+
+        foreach (array_keys($relations) as $step) {
+            $loads[implode('.', array_slice($relations, 0, $step + 1))] = $visible;
+        }
+
+        $records = $model->newQuery()->whereKey($keys)->with($loads)->get();
+        $values = match (true) {
+            $sum === null => [],
+            $this->fields->isMeasure($sum) => $this->fields->measure($sum)->of($records, $this->user),
+            default => $records->mapWithKeys(fn (Model $record) => [$record->getKey() => $record->getAttribute($sum)])->all(),
+        };
+        $groups = [];
+
+        foreach ($records as $record) {
+            $reached = collect([$record]);
+
+            foreach ($relations as $relation) {
+                $reached = $reached->flatMap(fn (Model $from) => collect([$from->getRelation($relation)])->flatten()->filter());
+            }
+
+            $targets = $reached->mapWithKeys(fn (Model $target) => $column === null
+                ? ['k' . $target->getKey() => [$target->getKey(), $target]]
+                : [($value = $target->getRawOriginal($column)) === null ? '' : 'v' . $value => [$value, null]]);
+
+            foreach ($targets->isEmpty() ? ['' => [null, null]] : $targets->all() as $group => [$value, $target]) {
+                $groups[$group] ??= ['value' => $value, 'target' => $target, 'aantal' => 0, 'totaal' => 0.0];
+                $groups[$group]['aantal']++;
+                $groups[$group]['totaal'] += is_numeric($values[$record->getKey()] ?? null) ? $values[$record->getKey()] : 0;
+            }
+        }
+
+        $sorted = collect($groups)->sortByDesc($sum === null ? 'aantal' : 'totaal')->values();
+
+        return [
+            'groups' => $sorted->take(self::MAX_GROUPS)->map(fn (array $group) => array_filter([
+                $path => $group['value'],
+                'naam' => $group['target'] === null ? ($group['value'] === null ? '(geen, of niet zichtbaar)' : null) : self::nameOf($group['target']),
+                'aantal' => $group['aantal'],
+                ...($sum === null ? [] : ['totaal_' . $sum => round($group['totaal'], 2)]),
+            ], fn ($entry) => $entry !== null))->all(),
+            'more' => $sorted->count() > self::MAX_GROUPS,
+        ];
+    }
+
+    /**
+     * A group path checked step by step: up to two relations, each to a kind
+     * this person may read, and at the end a relation or a readable field of
+     * the last kind reached.
+     *
+     * @return array{0: array<int, string>, 1: ?string}
+     */
+    private function walk(string $path): array
+    {
+        $class = $this->class;
+        $relations = [];
+        $steps = explode('.', $path);
+
+        foreach ($steps as $index => $step) {
+            $fields = new Fields($class, $this->user);
+
+            if (Fields::relationOf($class, $step) === null && $index === count($steps) - 1 && $relations !== []) {
+                self::checkGroupable($fields, $step);
+
+                return [$relations, $step];
+            }
+
+            if (count($relations) === 2) {
+                throw new Refusal('Groeperen gaat hoogstens twee relaties ver, zoals "serviceOrders.customer".');
+            }
+
+            $class = $fields->relation($step)->getRelated()::class;
+            $relations[] = $step;
+        }
+
+        return [$relations, null];
+    }
+
+    /** How a record is called in a group: as its timeline calls it, else by its name, title or number. */
+    private static function nameOf(Model $record): string
+    {
+        $label = method_exists($record, 'historyLabel') ? $record->historyLabel() : null;
+
+        if (is_string($label) && trim($label) !== '') {
+            return $label;
+        }
+
+        foreach (Fields::NAME_COLUMNS as $column) {
+            $name = $record->getAttribute($column);
+
+            if (is_scalar($name) && trim((string) $name) !== '') {
+                return (string) $name;
+            }
+        }
+
+        return RecordKinds::noun($record::class) . ' #' . $record->getKey();
+    }
+
+    /**
+     * Per value, counted by the database: the largest total first when there is
+     * one to add up, the largest group otherwise.
+     *
+     * @return Collection<int, object{value: mixed, aantal: int, totaal?: mixed}>
+     */
+    private function countedGroups(Builder $query, string $field, ?string $sum): Collection
+    {
+        $qualified = $query->qualifyColumn($field);
+        $grammar = $query->getQuery()->getGrammar();
+
+        return (clone $query)->reorder()->toBase()
+            ->select([$qualified . ' as value'])
+            ->selectRaw('count(*) as aantal')
+            ->when($sum !== null, fn ($q) => $q->selectRaw('sum(' . $grammar->wrap($query->qualifyColumn($sum)) . ') as totaal'))
+            ->groupBy($qualified)
+            ->orderByDesc($sum === null ? 'aantal' : 'totaal')
+            ->limit(self::MAX_GROUPS + 1)
+            ->get();
+    }
+
+    /**
+     * Per value, with a measure added up: worked out per record, the only way a
+     * measure can be, then totalled per value of the field, largest first. The
+     * hours per monteur, the contract value per customer.
+     *
+     * @return Collection<int, object{value: mixed, aantal: int, totaal: float}>
+     */
+    private function measuredGroups(Builder $query, string $field, string $sum): Collection
+    {
+        $measured = $this->measured($query, $sum);
+        $model = $query->getModel();
+        $values = $model->newQuery()->whereKey(array_keys($measured))->toBase()
+            ->pluck($model->qualifyColumn($field), $model->qualifyColumn($model->getKeyName()));
+        $groups = [];
+
+        foreach ($values as $id => $value) {
+            $group = $value === null ? '' : 'v' . $value;
+            $groups[$group] ??= (object) ['value' => $value, 'aantal' => 0, 'totaal' => 0.0];
+            $groups[$group]->aantal++;
+            $groups[$group]->totaal += is_numeric($measured[$id] ?? null) ? $measured[$id] : 0;
+        }
+
+        return collect($groups)
+            ->each(fn (object $group) => $group->totaal = round($group->totaal, 2))
+            ->sortByDesc('totaal')
+            ->values()
+            ->take(self::MAX_GROUPS + 1);
     }
 
     /**
@@ -252,17 +461,24 @@ final class Conditions
      */
     public function describe(array $conditions): string
     {
+        $plural = ucfirst(RecordKinds::plural($this->class));
+        $parts = $this->describeParts($conditions);
+
+        return $parts === '' ? $plural : $plural . ' ' . $parts;
+    }
+
+    /** The conditions as the end of a sentence: "waarbij ... en waarbij ...". */
+    private function describeParts(array $conditions): string
+    {
         $parts = array_map(fn ($condition) => $this->describeOne($condition), $conditions);
 
-        $plural = ucfirst(RecordKinds::plural($this->class));
-
         if ($parts === []) {
-            return $plural;
+            return '';
         }
 
         $last = array_pop($parts);
 
-        return $plural . ' ' . ($parts === [] ? $last : implode(', ', $parts) . ' en ' . $last);
+        return $parts === [] ? $last : implode(', ', $parts) . ' en ' . $last;
     }
 
     private function applyOne(Builder $query, mixed $condition): void
@@ -271,16 +487,27 @@ final class Conditions
             throw new Refusal('Elke voorwaarde is een object, bijvoorbeeld {"field": "city", "op": "=", "value": "Tiel"} of {"has": "events", "not": true}.');
         }
 
-        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not']);
+        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not', 'count', 'where']);
 
         if ($unknown !== []) {
-            throw new Refusal('Onbekend in een voorwaarde: ' . implode(', ', $unknown) . '. Gebruik field, op en value, of has en not.');
+            throw new Refusal('Onbekend in een voorwaarde: ' . implode(', ', $unknown) . '. Gebruik field, op en value, has en not, '
+                . 'of count met where, op en value.');
+        }
+
+        if (isset($condition['count'])) {
+            $this->applyCount($query, $condition);
+
+            return;
         }
 
         if (isset($condition['has'])) {
             $this->applyHas($query, $condition);
 
             return;
+        }
+
+        if (isset($condition['where'])) {
+            throw new Refusal('"where" binnen een voorwaarde hoort bij "has" of "count": {"has": "customer", "where": [...]}.');
         }
 
         if (array_key_exists('not', $condition)) {
@@ -301,6 +528,10 @@ final class Conditions
             $related_fields = new Fields($related, $this->user);
             $related_fields->check($column);
 
+            if ($related_fields->isMeasure($column)) {
+                throw new Refusal('Een berekend veld ("' . $column . '") gaat alleen over de soort zelf, niet via een relatie.');
+            }
+
             $this->validateValue($related_fields, $column, $op, $value);
 
             $query->whereHas($relation_name, function (Builder $inner) use ($related_fields, $column, $op, $value) {
@@ -316,14 +547,143 @@ final class Conditions
         $this->compare($query, $this->fields, $condition['field'], $op, $value);
     }
 
+    private function isMeasured(mixed $condition): bool
+    {
+        return is_array($condition) && !isset($condition['has']) && is_string($condition['field'] ?? null)
+            && $this->fields->isMeasure($condition['field']);
+    }
+
+    /** Keeps the records whose measure meets the condition, worked out over what is left. */
+    private function applyMeasure(Builder $query, array $condition): void
+    {
+        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value']);
+
+        if ($unknown !== []) {
+            throw new Refusal('Onbekend in een voorwaarde: ' . implode(', ', $unknown) . '. Gebruik field, op en value.');
+        }
+
+        $field = $condition['field'];
+        $this->fields->check($field);
+        $op = $this->op($condition);
+        $value = $condition['value'] ?? null;
+        $this->validateValue($this->fields, $field, $op, $value);
+
+        $values = $this->measured($query, $field);
+        $keep = array_keys(array_filter($values, fn ($measured) => self::meets($measured, $op, $value)));
+
+        $query->whereKey($keep);
+    }
+
+    /**
+     * The measure for every record the query finds, by key; refused past
+     * MAX_MEASURED, since each one is worked out on its own.
+     *
+     * @return array<int|string, int|float|null>
+     */
+    private function measured(Builder $query, string $field): array
+    {
+        $keys = $this->keysOfAtMostMeasured($query, 'Voor "' . $this->fields->label($field) . '" reken');
+
+        return $this->fields->measure($field)->of($query->getModel()->newQuery()->whereKey($keys)->get(), $this->user);
+    }
+
+    /**
+     * The keys of the matching records, for work done per record; refused past
+     * MAX_MEASURED, with what was asked ("Voor "Geplande uren" reken") leading
+     * the sentence.
+     *
+     * @return array<int, int|string>
+     */
+    private function keysOfAtMostMeasured(Builder $query, string $asked): array
+    {
+        $model = $query->getModel();
+        $keys = (clone $query)->reorder()->limit(self::MAX_MEASURED + 1)->pluck($model->qualifyColumn($model->getKeyName()));
+
+        if ($keys->count() > self::MAX_MEASURED) {
+            throw new Refusal($asked . ' ik elke ' . RecordKinds::noun($this->class) . ' apart na, en dit zijn er meer dan '
+                . self::MAX_MEASURED . '. Beperk ze eerst met andere voorwaarden.');
+        }
+
+        return $keys->all();
+    }
+
+    private static function meets(int|float|null $measured, string $op, mixed $wanted): bool
+    {
+        if ($op === 'empty' || $op === 'filled') {
+            return ($measured === null) === ($op === 'empty');
+        }
+
+        if ($measured === null) {
+            return $op === '!=';
+        }
+
+        return match ($op) {
+            'in' => in_array($measured + 0, array_map(fn ($entry) => $entry + 0, (array) $wanted)),
+            '=' => $measured == $wanted + 0,
+            '!=' => $measured != $wanted + 0,
+            '<' => $measured < $wanted + 0,
+            '>' => $measured > $wanted + 0,
+            '<=' => $measured <= $wanted + 0,
+            '>=' => $measured >= $wanted + 0,
+            default => false,
+        };
+    }
+
+    /**
+     * How many related records a record has, optionally of a certain sort:
+     * {"count": "tickets", "where": [{"field": "status", "op": "!=", "value": "Gesloten"}], "op": ">", "value": 3}.
+     * The related records are counted through their own visibility, and the
+     * conditions on them are checked like any other, against their own kind.
+     */
+    private function applyCount(Builder $query, array $condition): void
+    {
+        if (!is_string($condition['count']) || isset($condition['field']) || isset($condition['has'])) {
+            throw new Refusal('Gebruik {"count": "<relatie>", "where": [...], "op": ">", "value": 3} los.');
+        }
+
+        $relation = $this->fields->relation($condition['count']);
+        $related = $this->deeper($relation->getRelated()::class);
+        $op = $this->op($condition);
+        $value = filter_var($condition['value'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $inner = $condition['where'] ?? [];
+
+        if (!in_array($op, self::COUNT_OPS, true)) {
+            throw new Refusal('Bij een aantal hoort ' . implode(' ', self::COUNT_OPS) . '.');
+        }
+
+        if ($value === false) {
+            throw new Refusal('Bij "count" hoort als value een heel getal vanaf 0.');
+        }
+
+        if (!is_array($inner) || array_filter($inner, fn ($entry) => $related->isMeasured($entry)) !== []) {
+            throw new Refusal('"where" bij "count" is een lijst met voorwaarden, zonder berekende velden.');
+        }
+
+        $query->whereHas($condition['count'], function (Builder $counted) use ($related, $inner) {
+            RecordKinds::constrain($counted, $this->user);
+            $related->apply($counted, $inner);
+        }, $op, $value);
+    }
+
+    /**
+     * Has one (or, with not, none) of the related records, those meeting their
+     * own conditions when given: a werkbon whose customer has no contract, an
+     * hour registration on an appointment of a werkbon with a certain machine.
+     * Each step is read through its own kind's visibility, as a count is.
+     */
     private function applyHas(Builder $query, array $condition): void
     {
         if (!is_string($condition['has']) || isset($condition['field']) || isset($condition['op'])) {
-            throw new Refusal('Gebruik {"has": "<relatie>"} los, met "not": true voor "heeft er geen".');
+            throw new Refusal('Gebruik {"has": "<relatie>"} los, met "where" voor voorwaarden op die records en "not": true voor "heeft er geen".');
         }
 
-        $this->fields->relation($condition['has']);
-        $visible = fn (Builder $inner) => RecordKinds::constrain($inner, $this->user);
+        $relation = $this->fields->relation($condition['has']);
+        $related = $this->deeper($relation->getRelated()::class);
+        $inner = $condition['where'] ?? [];
+
+        if (!is_array($inner) || array_filter($inner, fn ($entry) => $related->isMeasured($entry)) !== []) {
+            throw new Refusal('"where" bij "has" is een lijst met voorwaarden, zonder berekende velden.');
+        }
 
         $not = self::yesOrNo($condition['not'] ?? false);
 
@@ -331,11 +691,22 @@ final class Conditions
             throw new Refusal('"not" is ja of nee; geef true of false.');
         }
 
-        if ($not) {
-            $query->whereDoesntHave($condition['has'], $visible);
-        } else {
-            $query->whereHas($condition['has'], $visible);
+        $meets = function (Builder $inner_query) use ($related, $inner) {
+            RecordKinds::constrain($inner_query, $this->user);
+            $related->apply($inner_query, $inner);
+        };
+
+        $not ? $query->whereDoesntHave($condition['has'], $meets) : $query->whereHas($condition['has'], $meets);
+    }
+
+    /** @param  class-string<Model>  $class */
+    private function deeper(string $class): self
+    {
+        if ($this->depth >= self::MAX_DEPTH) {
+            throw new Refusal('Hoogstens ' . self::MAX_DEPTH . ' relaties diep. Zoek eerst de records van een tussenstap op en gebruik hun id\'s met "in".');
         }
+
+        return new self($class, $this->user, $this->depth + 1);
     }
 
     private function op(array $condition): string
@@ -512,11 +883,30 @@ final class Conditions
 
     private function describeOne(array $condition): string
     {
+        if (isset($condition['count'])) {
+            $relation = Fields::relationOf($this->class, $condition['count']);
+            $related = $relation?->getRelated()::class;
+            $inner = $related === null ? '' : (new self($related, $this->user))->describeParts((array) ($condition['where'] ?? []));
+            $words = match (strtolower(trim($condition['op'] ?? '='))) {
+                '>' => 'meer dan',
+                '>=' => 'minstens',
+                '<' => 'minder dan',
+                '<=' => 'hoogstens',
+                '!=' => 'niet precies',
+                default => 'precies',
+            };
+
+            return 'met ' . $words . ' ' . ($condition['value'] ?? 0) . ' ' . ($related === null ? $condition['count'] : RecordKinds::plural($related))
+                . ($inner === '' ? '' : ' (' . $inner . ')');
+        }
+
         if (isset($condition['has'])) {
             $relation = Fields::relationOf($this->class, $condition['has']);
-            $noun = $relation ? RecordKinds::noun($relation->getRelated()::class) : $condition['has'];
+            $related = $relation?->getRelated()::class;
+            $noun = $related === null ? $condition['has'] : RecordKinds::noun($related);
+            $inner = $related === null ? '' : (new self($related, $this->user))->describeParts((array) ($condition['where'] ?? []));
 
-            return (self::yesOrNo($condition['not'] ?? false) ? 'zonder ' : 'met ') . $noun;
+            return (self::yesOrNo($condition['not'] ?? false) ? 'zonder ' : 'met ') . $noun . ($inner === '' ? '' : ' (' . $inner . ')');
         }
 
         $field = $condition['field'];

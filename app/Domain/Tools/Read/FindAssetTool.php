@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Planning\Clock;
 use App\Domain\Tools\Read\Concerns\OffersAChoice;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
@@ -112,6 +113,7 @@ class FindAssetTool implements Tool
             'status' => $asset->status,
             'next_service_date' => $asset->next_service_date,
         ])->all();
+        $rows = app(RecordReader::class)->alongside($rows, $assets, $call->user);
 
         $content = ['assets' => $rows];
 

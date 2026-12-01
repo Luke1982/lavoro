@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Assistant\Transcription\TranscriptionSetup;
 use App\Enums\TicketStatusses;
 use App\Models\Assistant;
 use App\Models\AssistantFilter;
@@ -89,7 +90,9 @@ class HandleInertiaRequests extends Middleware
                  * is a second implementation waiting to disagree with the first.
                  */
                 'can' => [
-                    'use_assistant' => AssistantPolicy::licensed() && ($request->user()?->can('use', Assistant::class) ?? false),
+                    'use_assistant' => $assistant = AssistantPolicy::licensed() && ($request->user()?->can('use', Assistant::class) ?? false),
+                    /** Only where a recording can be turned into text: a button that refuses every recording is worse than none. */
+                    'speak_to_assistant' => $assistant && TranscriptionSetup::configured(),
                 ],
             ],
             /**

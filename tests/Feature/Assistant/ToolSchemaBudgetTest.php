@@ -75,8 +75,17 @@ class ToolSchemaBudgetTest extends TestCase
      * any readable kind, and a link to the overview with exactly those records,
      * so a question about forty werkbonnen is no longer answered with forty rows.
      * 1176 bytes, its kind list given as examples rather than an enum.
+     *
+     * 52000 on 2026-12-01 for make_spreadsheet: an Excel file of anything the
+     * person may read, with the columns the question asks for (1704 bytes), and
+     * contact persons in find_customer and search_service_orders, after the
+     * assistant told a planner the system keeps no contact person per werkbon.
+     *
+     * 53000 on 2026-12-01 for perform_action: anything a person can save on a
+     * screen, run through that screen's own route, read from the code rather
+     * than built as a tool per screen (893 bytes).
      */
-    private const ROOM_FOR = 50100;
+    private const ROOM_FOR = 53000;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

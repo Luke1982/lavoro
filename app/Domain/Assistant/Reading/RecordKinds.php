@@ -2,6 +2,7 @@
 
 namespace App\Domain\Assistant\Reading;
 
+use App\Exceptions\Refusal;
 use App\Models\Asset;
 use App\Models\Brand;
 use App\Models\CalendarGrant;
@@ -15,6 +16,7 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\Event;
 use App\Models\EventType;
+use App\Models\EventUserExecution;
 use App\Models\FreeformMaterial;
 use App\Models\GeneralSetting;
 use App\Models\Image;
@@ -155,11 +157,14 @@ final class RecordKinds
         QuoteLostReason::class => 'verliesreden',
         QuoteTemplate::class => 'offertesjabloon',
         QuoteUnit::class => 'offerte-eenheid',
+        EventUserExecution::class => 'urenregistratie',
     ];
 
     /**
-     * The plural, for the sentence above a filtered list ("werkbonnen met ...").
-     * Only the kinds that have an overview page need one.
+     * The plural, for the sentence above a filtered list ("werkbonnen met ...")
+     * and a spreadsheet's counting column ("Aantal afspraken"). Every kind with
+     * an overview page needs one; the others have one where a werkbon or a
+     * customer has many of them.
      *
      * @var array<class-string<Model>, string>
      */
@@ -177,6 +182,18 @@ final class RecordKinds
         Material::class => 'materialen',
         Supplier::class => 'leveranciers',
         User::class => 'medewerkers',
+        Event::class => 'afspraken',
+        Remark::class => 'opmerkingen',
+        Image::class => "foto's",
+        Document::class => 'documenten',
+        ServiceJob::class => 'keuringen',
+        ServiceOrderTaskInstance::class => 'taken',
+        FreeformMaterial::class => 'materiaalregels',
+        ProjectMilestone::class => 'mijlpalen',
+        QuoteLine::class => 'offerteregels',
+        QuoteVersion::class => 'offerteversies',
+        Role::class => 'rollen',
+        EventUserExecution::class => 'urenregistraties',
     ];
 
     /**
@@ -320,6 +337,29 @@ final class RecordKinds
         $class = array_search(mb_strtolower(trim($noun)), self::NOUNS, true);
 
         return $class === false ? null : $class;
+    }
+
+    /**
+     * The kind a tool was asked for, or a refusal that says which kinds this
+     * person may ask for instead. A kind the assistant never reads (a koppeling,
+     * an instelling) is explained, not answered with "no rights".
+     *
+     * @return class-string<Model>
+     */
+    public static function resolve(?string $noun, User $user): string
+    {
+        $class = self::classFor($noun);
+        $choose = fn () => ' Kies uit: ' . implode(', ', self::readableBy($user)) . '.';
+
+        if ($class === null) {
+            throw new Refusal('Onbekend soort record.' . $choose());
+        }
+
+        if (!self::isReadable($class)) {
+            throw new Refusal('De assistent leest geen records van het soort "' . self::noun($class) . '".' . $choose());
+        }
+
+        return $class;
     }
 
     public static function noun(string $class): string

@@ -3,10 +3,9 @@
 namespace App\Domain\Assistant\Evals;
 
 use App\Models\Tenant;
+use App\Support\RolledBack;
 use Closure;
-use Illuminate\Database\Connection;
 use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -112,19 +111,10 @@ final class EvalSandbox
     }
 
     /**
-     * Runs the work in transactions that are always rolled back: on the
-     * customer's database, and on the central one, where the meter writes what
+     * Runs the work in transactions that are always rolled back (RolledBack): on
+     * the customer's database, and on the central one, where the meter writes what
      * every model call cost (assistant_usage) and the observers keep their
      * lookups. Left committed, an eval would eat into the customer's allowance.
-     *
-     * A deadlock makes InnoDB roll the whole transaction back on its own while
-     * Laravel still counts it as open, and with autocommit on every statement
-     * after it would land in the real database for good. With autocommit off
-     * they open a new transaction instead, which the rollback here takes back.
-     *
-     * Autocommit is only switched back on after a rollback that worked; doing
-     * so with a transaction still open would commit it. A connection that could
-     * not roll back is closed instead, and the server throws away what it held.
      *
      * @template T
      *
@@ -139,50 +129,7 @@ final class EvalSandbox
 
         self::refuse(tenancy()->tenant);
 
-        $connections = [];
-
-        try {
-            foreach ([DB::getDefaultConnection(), 'central'] as $name) {
-                $connection = DB::connection($name);
-                $connection->beginTransaction();
-                $connections[] = $connection;
-                $connection->statement('SET autocommit = 0');
-            }
-
-            $result = $work();
-        } catch (Throwable $e) {
-            self::rollBack($connections, $e);
-
-            throw $e;
-        }
-
-        self::rollBack($connections, null);
-
-        return $result;
-    }
-
-    /** @param  array<int, Connection>  $connections */
-    private static function rollBack(array $connections, ?Throwable $in_flight): void
-    {
-        $failure = null;
-
-        foreach ($connections as $connection) {
-            try {
-                $connection->rollBack();
-                $connection->statement('SET autocommit = 1');
-            } catch (Throwable $e) {
-                DB::disconnect($connection->getName());
-                $failure ??= $e;
-            }
-        }
-
-        if ($failure !== null && $in_flight === null) {
-            throw $failure;
-        }
-
-        if ($failure !== null) {
-            report($failure);
-        }
+        return RolledBack::run($work);
     }
 
     /**

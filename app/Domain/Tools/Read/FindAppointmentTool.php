@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Planning\Clock;
 use App\Domain\Tools\Read\Concerns\OffersAChoice;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
@@ -229,6 +230,7 @@ class FindAppointmentTool implements Tool
             /** Where somebody has to be, which is not always the customer's own address. */
             'where' => $event->linkedLocation?->addressLine() ?: $event->location,
         ])->all();
+        $rows = app(RecordReader::class)->alongside($rows, $events, $call->user);
 
         $matched = $mechanics->isEmpty() ? [] : ['mechanics_matched' => $mechanics
             ->map(fn (User $user) => ['user_id' => $user->id, 'name' => $user->name])

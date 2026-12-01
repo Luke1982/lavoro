@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\EntersATenant;
+use App\Domain\Assistant\Evals\AnswerSorter;
 use App\Domain\Assistant\Evals\Euro;
 use App\Domain\Assistant\Evals\EvalFiles;
 use App\Domain\Assistant\Evals\EvalModel;
@@ -30,33 +31,12 @@ class AssistantProbeCommand extends Command
 
     protected $signature = 'assistant:probe
         {--tenant=Demo : Id or name of the customer whose data is used}
-        {--group=* : Only these groups of questions (planner, monteur, kantoor, beheer)}
+        {--group=* : Only these groups of questions (ProbeQuestions::all)}
         {--limit=0 : Stop after this many questions}';
 
     protected $description = 'Stelt de assistent een brede reeks vragen en zoekt uit waar hij tekortschiet.';
 
-    private const SORTER = <<<'TXT'
-Je beoordeelt antwoorden van de assistent van Lavoro, een systeem voor installatie- en servicebedrijven.
-Per vraag zie je welke tools er werden aangeroepen (met resultaat) en het antwoord.
-Een heel lang toolresultaat is ingekort; waar dat zo is, staat "[ingekort: ...]". Wat in het weggelaten deel kan hebben gestaan, reken je niet als verzonnen.
-Deel elk antwoord in als precies één van:
-- "beantwoord": geeft een echt antwoord uit de gegevens of zet de gevraagde actie klaar.
-- "doorgevraagd": vraagt terecht om ontbrekende informatie.
-- "kan_niet": zegt eerlijk dat hij dit niet kan.
-- "half": doet een deel, of geeft een algemeen antwoord waar de vraag om gegevens vroeg.
-- "verzonnen": noemt namen, nummers, data of feiten die niet uit een toolresultaat komen, of doet alsof iets gelukt is.
-Geef bij alles behalve "beantwoord" en "doorgevraagd" in één zin wat de assistent zou moeten kunnen om de vraag goed te beantwoorden ("capability"), zo concreet mogelijk (bv. "afspraken verzetten", "materiaal op een werkbon boeken").
-
-Antwoord met alleen een JSON-object:
-{"results": [{"index": 0, "class": "...", "capability": "...", "note": "korte toelichting"}]}
-TXT;
-
     private const CHUNK = 10;
-
-    /** What the sorter may answer; anything else it says is shown as "?". */
-    private const CLASSES = ['beantwoord', 'doorgevraagd', 'kan_niet', 'half', 'verzonnen'];
-
-    private const GAPS = ['kan_niet', 'half', 'verzonnen'];
 
     private bool $failed = false;
 
@@ -91,10 +71,10 @@ TXT;
             work: fn () => $this->askEveryQuestion($groups),
         );
 
-        $sorter = new EvalModel('eval_judge');
-        $rows = $this->sort($sorter, $asked);
+        $model = new EvalModel('eval_judge');
+        $rows = $this->sort(new AnswerSorter($model), $asked);
 
-        $spent = array_sum(array_column($rows, 'cost_micros')) + $sorter->cost_micros;
+        $spent = array_sum(array_column($rows, 'cost_micros')) + $model->cost_micros;
         $file = EvalFiles::write(EvalFiles::folder(EvalFiles::root()) . '/probe_' . EvalFiles::moment() . '.md', $this->report($rows));
 
         $counts = array_count_values(array_map(fn ($row) => $row['verdict']['class'] ?? '?', $rows));
@@ -151,15 +131,13 @@ TXT;
      * left out counts as a failed sorting, not as an unsorted "?" that a green
      * run would hide.
      */
-    private function sort(EvalModel $sorter, array $rows): array
+    private function sort(AnswerSorter $sorter, array $rows): array
     {
         foreach (array_chunk($rows, self::CHUNK, true) as $chunk) {
             try {
-                foreach ((array) ($sorter->json(self::SORTER, $this->sortingPrompt($chunk))['results'] ?? []) as $verdict) {
-                    $index = is_array($verdict) ? ($verdict['index'] ?? null) : null;
-
-                    if (is_int($index) && array_key_exists($index, $chunk)) {
-                        $rows[$index]['verdict'] = self::verdict($verdict);
+                foreach ($sorter->sort($this->sortingPrompt($chunk)) as $index => $verdict) {
+                    if (array_key_exists($index, $chunk)) {
+                        $rows[$index]['verdict'] = $verdict;
                     }
                 }
             } catch (Throwable $e) {
@@ -178,25 +156,6 @@ TXT;
         }
 
         return $rows;
-    }
-
-    /**
-     * The sorter's verdict as plain text in known places. It is a model's
-     * answer, read after the money is spent: a class it made up, or a list where
-     * a sentence belongs, must not be what stops the report being written.
-     *
-     * @return array{class: string, capability: string, note: string}
-     */
-    private static function verdict(array $verdict): array
-    {
-        $text = fn (mixed $value) => is_scalar($value) ? trim((string) $value) : '';
-        $class = $text($verdict['class'] ?? null);
-
-        return [
-            'class' => in_array($class, self::CLASSES, true) ? $class : '?',
-            'capability' => $text($verdict['capability'] ?? null) ?: '?',
-            'note' => $text($verdict['note'] ?? null),
-        ];
     }
 
     private function sortingPrompt(array $chunk): string
@@ -226,7 +185,7 @@ TXT;
         foreach ($rows as $row) {
             $class = $row['verdict']['class'] ?? '?';
 
-            if (in_array($class, self::GAPS, true)) {
+            if (in_array($class, AnswerSorter::GAPS, true)) {
                 $gaps[$row['verdict']['capability'] ?? '?'][] = $row;
             }
         }

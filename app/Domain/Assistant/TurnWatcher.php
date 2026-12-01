@@ -36,6 +36,9 @@ final class TurnWatcher
     /** @var array<int, array<string, mixed>> */
     public array $tours = [];
 
+    /** @var array<int, array<string, mixed>> Files made this turn, each a card with its columns and a download button. */
+    public array $downloads = [];
+
     /** @var array<int, Closure> */
     private array $listeners = [];
 
@@ -105,6 +108,31 @@ final class TurnWatcher
         }
 
         /**
+         * Only the file's id travels in the result, never its address: a link
+         * the model writes into its answer would be followed as a page and close
+         * the box, where the button under the answer downloads in place.
+         */
+        if (isset($content['download']['spreadsheet']) && !$failed) {
+            $download = $content['download'];
+            $kinds = (array) ($download['kinds'] ?? []);
+
+            /**
+             * The same file again in one turn is the model correcting its first.
+             * Asked for the open werkbonnen without photos, it made one of every
+             * werkbon without photos, counted again, and made the right one under
+             * the same title; two cards left the person to guess which was which.
+             * So a later file with the same title about the same records takes the
+             * earlier one's place; one with a title of its own is a second file.
+             */
+            $this->downloads = array_values(array_filter(
+                $this->downloads,
+                fn (array $earlier) => ($earlier['title'] ?? null) !== ($download['title'] ?? null)
+                    || array_intersect((array) ($earlier['kinds'] ?? []), $kinds) === [],
+            ));
+            $this->downloads[] = $download;
+        }
+
+        /**
          * A question the model asks itself outranks one a lookup offered before
          * it: that one was about something the model has since decided, and two
          * pickers side by side got two contradictory answers. A choice offered
@@ -140,6 +168,7 @@ final class TurnWatcher
             'unreadable' => array_values(array_unique($this->unreadable)),
             'photos' => $this->photos,
             'tours' => $this->tours,
+            'downloads' => $this->downloads,
         ];
     }
 }

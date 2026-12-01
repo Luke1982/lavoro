@@ -190,6 +190,11 @@ Route::group(
             ->middleware('throttle:20,1')
             ->name('assistant.photos.discard');
 
+        /** An Excel file the assistant offered, made at the moment it is downloaded. */
+        Route::get('assistant/spreadsheets/{spreadsheet}', [AssistantController::class, 'spreadsheet'])
+            ->middleware('throttle:30,1')
+            ->name('assistant.spreadsheet');
+
         Route::post('assistant/report', [AssistantController::class, 'report'])
             ->middleware('throttle:10,1')
             ->name('assistant.report');

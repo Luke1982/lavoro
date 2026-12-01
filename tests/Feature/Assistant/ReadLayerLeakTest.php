@@ -16,6 +16,7 @@ use App\Models\CustomField;
 use App\Models\DayRoute;
 use App\Models\Document;
 use App\Models\Event;
+use App\Models\EventUserExecution;
 use App\Models\FreeformMaterial;
 use App\Models\Image;
 use App\Models\InternalAnnouncement;
@@ -101,6 +102,7 @@ class ReadLayerLeakTest extends TestCase
         Customer::class => 'customer.read',
         DayRoute::class => 'event.see_all',
         Event::class => 'event.see_all',
+        EventUserExecution::class => 'event.see_all',
         Product::class => 'product.read',
         Project::class => 'project.read',
         Role::class => '(super admin)',

@@ -3,6 +3,7 @@
 namespace App\Domain\Tools\Read;
 
 use App\Domain\Assistant\Reading\Conditions;
+use App\Domain\Assistant\Reading\Fields;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Tools\Tool;
@@ -12,6 +13,8 @@ use App\Domain\Tools\ToolResult;
 use App\Exceptions\Refusal;
 use App\Models\AssistantFilter;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The assistant's general read: one record by id, or a count, total or grouping
@@ -28,6 +31,14 @@ use App\Models\User;
  */
 class ReadRecordsTool implements Tool
 {
+    /**
+     * A handful of matches comes back with each one's number and name, so a
+     * colleague asked for by name is a number the next step can use; looking one
+     * up used to end in a count and a link, and a form that wants an id stayed out
+     * of reach. Not a list for the chat: past this many it is a count and a link.
+     */
+    private const NAMED_UP_TO = 10;
+
     public static function name(): string
     {
         return 'read_records';
@@ -58,16 +69,16 @@ class ReadRecordsTool implements Tool
                     'type' => 'array',
                     'items' => ['type' => 'object'],
                     'description' => 'En: {"field":"order_date","op":"<","value":"2026-10-25"}, {"has":"events",'
-                        . '"not":true}, {"field":"customer.city","op":"=","value":"Tiel"}. op: = != < > <= >= in like '
+                        . '"not":true}, {"has":"customer","where":[...]}, {"field":"customer.city","op":"=","value":"Tiel"}, {"count":"tickets","where":[...],"op":">","value":3}. op: = != < > <= >= in like '
                         . 'empty filled. Datum JJJJ-MM-DD.',
                 ],
                 'sum' => [
                     'type' => 'string',
-                    'description' => 'Getalveld om op te tellen.',
+                    'description' => 'Getalveld of berekend veld om op te tellen, met group per waarde.',
                 ],
                 'group' => [
                     'type' => 'string',
-                    'description' => 'Veld om per waarde te tellen.',
+                    'description' => 'Veld of relatie om per waarde te tellen: status, executingUsers (per monteur), serviceOrders.customer.',
                 ],
                 'link' => [
                     'type' => 'boolean',
@@ -110,18 +121,13 @@ class ReadRecordsTool implements Tool
 
     public function execute(ToolCall $call): ToolResult
     {
-        $class = RecordKinds::classFor($call->stringArgument('kind'));
-
-        if ($class === null) {
-            return ToolResult::failed('Onbekend soort record. Kies uit: ' . implode(', ', RecordKinds::readableBy($call->user)) . '.');
+        try {
+            $class = RecordKinds::resolve($call->stringArgument('kind'), $call->user);
+        } catch (Refusal $refusal) {
+            return ToolResult::failed($refusal->getMessage());
         }
 
         $noun = RecordKinds::noun($class);
-
-        if (!RecordKinds::isReadable($class)) {
-            return ToolResult::failed('De assistent leest geen records van het soort "' . $noun . '". Kies uit: '
-                . implode(', ', RecordKinds::readableBy($call->user)) . '.');
-        }
 
         if ($call->wasGiven('id')) {
             $also = array_values(array_filter(['where', 'sum', 'group', 'link'], fn (string $key) => $call->wasGiven($key)));
@@ -156,6 +162,8 @@ class ReadRecordsTool implements Tool
                 if ($grouped['more']) {
                     $content['opmerking'] = 'Alleen de ' . count($grouped['groups']) . ' grootste groepen staan hier.';
                 }
+            } elseif ($content['aantal'] > 0 && $content['aantal'] <= self::NAMED_UP_TO) {
+                $content['records'] = $this->named($class, $query, $call->user);
             }
         } catch (Refusal $refusal) {
             return ToolResult::failed($refusal->getMessage());
@@ -185,5 +193,24 @@ class ReadRecordsTool implements Tool
         $content['samenvatting'] = $summary;
 
         return ToolResult::ok($content, 'Link naar ' . $content['aantal'] . ' ' . RecordKinds::plural($class));
+    }
+
+    /**
+     * @param  class-string<Model>  $class
+     * @return array<int, array<string, mixed>>
+     */
+    private function named(string $class, Builder $query, User $user): array
+    {
+        $fields = new Fields($class, $user);
+        $key = (new $class)->getKeyName();
+        $name = collect(Fields::NAME_COLUMNS)->first(fn (string $column) => isset($fields->columns()[$column]) && $fields->refusal($column) === null);
+
+        return (clone $query)
+            ->reorder()
+            ->orderBy($query->qualifyColumn($key))
+            ->limit(self::NAMED_UP_TO)
+            ->get()
+            ->map(fn ($record) => array_filter(['id' => $record->getKey(), 'naam' => $name === null ? null : $record->getAttribute($name)], fn ($value) => $value !== null))
+            ->all();
     }
 }

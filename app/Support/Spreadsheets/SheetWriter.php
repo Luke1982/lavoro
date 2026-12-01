@@ -25,6 +25,14 @@ final class SheetWriter
 
     public const DATE = 'yyyy-mm-dd';
 
+    /** The same moments as people here write them: 01-12-2026 14:30. */
+    public const DUTCH_DATETIME = 'dd-mm-yyyy hh:mm';
+
+    public const DUTCH_DATE = 'dd-mm-yyyy';
+
+    /** Formats that show a calendar day, written without shifting it into the timezone. */
+    private const DAY_FORMATS = [self::DATE, self::DUTCH_DATE];
+
     public const EURO = '"€" #,##0.00';
 
     public const HOURS = '0.00';
@@ -113,7 +121,7 @@ final class SheetWriter
 
         if ($value instanceof CarbonInterface) {
             $format ??= self::DATETIME;
-            $serial = $format === self::DATE ? $this->dateSerial($value) : $this->serial($value);
+            $serial = in_array($format, self::DAY_FORMATS, true) ? $this->dateSerial($value) : $this->serial($value);
             $this->sheet->setCellValue($coordinate, $serial);
         } elseif (is_int($value) || is_float($value)) {
             $this->sheet->setCellValue($coordinate, $value);

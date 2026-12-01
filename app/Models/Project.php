@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Measure;
 use App\Enums\ProjectStatuses;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
+use App\Services\ProjectFigures;
 use App\Support\ProjectNumbers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -277,6 +279,36 @@ class Project extends Model
     public function milestones()
     {
         return $this->hasMany(ProjectMilestone::class)->orderBy('projected_date');
+    }
+
+    /**
+     * What the assistant can filter on, count with and put in a spreadsheet
+     * besides the columns: the hours as the project page counts them, over the
+     * werkbonnen the person asking may see.
+     *
+     * @return array<string, Measure>
+     */
+    public static function assistantMeasures(): array
+    {
+        $hours = fn (self $project) => app(ProjectFigures::class)->hoursOf($project->serviceOrders);
+        $with = ['serviceOrders.events.executingUsers', 'serviceOrders.events.executions'];
+
+        return [
+            'planned_hours' => new Measure(
+                label: 'Geplande uren',
+                explanation: 'geplande uren op alle werkbonnen van het project samen, zoals op de projectpagina',
+                with: $with,
+                value: fn (self $project) => $hours($project)['Geplande uren'],
+                visible: ['serviceOrders'],
+            ),
+            'worked_hours' => new Measure(
+                label: 'Gewerkte uren',
+                explanation: 'geregistreerde uren op alle werkbonnen van het project samen, zoals op de projectpagina',
+                with: $with,
+                value: fn (self $project) => $hours($project)['Gewerkte uren'],
+                visible: ['serviceOrders'],
+            ),
+        ];
     }
 
     public function serviceOrders()

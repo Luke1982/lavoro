@@ -18,6 +18,7 @@ use App\Domain\Tools\Read\FindProjectTool;
 use App\Domain\Tools\Read\FindQuoteTool;
 use App\Domain\Tools\Read\FindTicketTool;
 use App\Domain\Tools\Read\ListMacrosTool;
+use App\Domain\Tools\Read\MakeSpreadsheetTool;
 use App\Domain\Tools\Read\NoteFileTool;
 use App\Domain\Tools\Read\OfferTourTool;
 use App\Domain\Tools\Read\ReadDocumentationTool;
@@ -47,6 +48,7 @@ use App\Domain\Tools\Write\CreateProductTool;
 use App\Domain\Tools\Write\CreateServiceOrderTool;
 use App\Domain\Tools\Write\CreateTicketTool;
 use App\Domain\Tools\Write\DraftQuoteTool;
+use App\Domain\Tools\Write\PerformActionTool;
 use App\Domain\Tools\Write\RegisterHoursTool;
 use App\Domain\Tools\Write\RunMacroTool;
 use App\Domain\Tools\Write\SaveDocumentTool;
@@ -117,6 +119,8 @@ return [
         FindQuoteTool::class,
         DraftQuoteTool::class,
         ReadRecordsTool::class,
+        MakeSpreadsheetTool::class,
+        PerformActionTool::class,
     ],
 
     /*
@@ -131,6 +135,14 @@ return [
     */
 
     'max_results' => 25,
+
+    /*
+    | Hoeveel rijen één Excel-bestand van de assistent hoogstens heeft, over al
+    | zijn werkbladen. Het bestand wordt bij het downloaden in het geheugen
+    | gemaakt; dit beschermt de webserver. Zijn er meer, dan zegt hij dat.
+    */
+
+    'spreadsheet_max_rows' => env('ASSISTANT_SPREADSHEET_MAX_ROWS', 5000),
 
     /*
     |---------------------------------------------------------------------------
@@ -453,6 +465,16 @@ return [
     'photo_days' => env('ASSISTANT_PHOTO_DAYS', 7),
 
     'reports_path' => env('ASSISTANT_REPORTS_PATH', 'assistant-reports'),
+
+    /*
+    | Het weekoverzicht van wat de assistent niet kon (ReviewAssistantAnswersJob):
+    | welk model de echte gesprekken van vorige week beoordeelt, en hoeveel
+    | gesprekken per klant hoogstens, want elk gesprek kost een paar cent.
+    */
+
+    'review_model' => env('ASSISTANT_REVIEW_MODEL', 'eval_judge'),
+
+    'review_max_conversations' => env('ASSISTANT_REVIEW_MAX_CONVERSATIONS', 50),
 
     'pricing' => [
         'claude-sonnet-5-5' => ['input' => 2.00, 'output' => 10.00, 'cache_write' => 2.50, 'cache_read' => 0.10],

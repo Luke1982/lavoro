@@ -26,7 +26,24 @@ class ConversationReport
     /** Enough of a result to see the shape of it, without pasting a database in. */
     private const RESULT_CHARS = 1200;
 
-    public function markdownFor(string $conversation, User $user, ?string $reason = null): ?string
+    /**
+     * Keeps a report on the private reports disk, in a folder of its own when
+     * given, under the same retention as the conversations (assistant:prune).
+     *
+     * @return string The path it was written to.
+     */
+    public function put(string $name, string $markdown, string $folder = ''): string
+    {
+        $path = trim((string) config('assistant.reports_path', 'assistant-reports'), '/')
+            . ($folder === '' ? '' : '/' . trim($folder, '/')) . '/' . $name;
+
+        Storage::disk(config('assistant.reports_disk', 'local'))->put($path, $markdown);
+
+        return $path;
+    }
+
+    /** @param  bool  $with_photos  false for a reader that only needs the words: a photo is embedded whole */
+    public function markdownFor(string $conversation, User $user, ?string $reason = null, bool $with_photos = true): ?string
     {
         $turns = AssistantQuestion::query()
             ->where('user_id', $user->id)
@@ -66,7 +83,7 @@ class ConversationReport
             $lines[] = $line;
         }
 
-        foreach ($this->photosIn($conversation) as $line) {
+        foreach ($with_photos ? $this->photosIn($conversation) : [] as $line) {
             $lines[] = $line;
         }
 

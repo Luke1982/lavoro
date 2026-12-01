@@ -22,6 +22,9 @@ use Throwable;
  */
 class ToolExecutor
 {
+    /** Argument names that hold something never written down or repeated: a password, a key, a token. */
+    public const SECRETS = '/password|secret|token|api_key|credential/i';
+
     /** How many lines of a changed preview the refusal repeats before it stops. */
     private const CHANGED_LINES_SHOWN = 5;
 
@@ -162,7 +165,7 @@ class ToolExecutor
                 [
                     'status' => 'bevestiging_nodig',
                     'preview' => $preview ?? 'Deze actie wacht op bevestiging.',
-                    'proposed' => $call->arguments,
+                    'proposed' => self::withoutSecrets($call->arguments),
                     'confirmation_token' => ConfirmationToken::for(
                         $call->name,
                         $call->arguments,
@@ -291,7 +294,7 @@ class ToolExecutor
                 'user_id' => $call->user->id,
                 'tool' => $call->name,
                 'external_id' => $call->external_id,
-                'arguments' => $call->arguments,
+                'arguments' => self::withoutSecrets($call->arguments),
                 'outcome' => $outcome,
                 'result' => mb_substr($result->toModelContent(), 0, 4000),
                 'duration_ms' => (int) round((microtime(true) - $started_at) * 1000),
@@ -301,5 +304,26 @@ class ToolExecutor
         }
 
         return $result;
+    }
+
+    /**
+     * The arguments as they are kept: a password or a key a model was handed is
+     * never written down, whatever the tool did with it. The log is read by
+     * whoever looks into a reported conversation.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    public static function withoutSecrets(array $arguments): array
+    {
+        foreach ($arguments as $key => $value) {
+            if (is_string($key) && preg_match(self::SECRETS, $key)) {
+                $arguments[$key] = '(weggelaten)';
+            } elseif (is_array($value)) {
+                $arguments[$key] = self::withoutSecrets($value);
+            }
+        }
+
+        return $arguments;
     }
 }

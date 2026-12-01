@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Customer extends Model
 {
@@ -207,7 +208,7 @@ class Customer extends Model
             ->get();
     }
 
-    public function openTickets()
+    public function openTickets(): HasManyThrough
     {
         $relation = $this->hasManyThrough(
             Ticket::class,
@@ -222,7 +223,7 @@ class Customer extends Model
         return $relation;
     }
 
-    public function pendingTickets()
+    public function pendingTickets(): HasManyThrough
     {
         $relation = $this->hasManyThrough(
             Ticket::class,
@@ -237,7 +238,7 @@ class Customer extends Model
         return $relation;
     }
 
-    public function closedTickets()
+    public function closedTickets(): HasManyThrough
     {
         $relation = $this->hasManyThrough(
             Ticket::class,

@@ -19,17 +19,20 @@ use App\Http\Requests\AssistantHistoryRequest;
 use App\Http\Requests\AssistantPhotosRequest;
 use App\Http\Requests\AssistantPromptStoreRequest;
 use App\Http\Requests\AssistantReportRequest;
+use App\Http\Requests\AssistantSpreadsheetRequest;
 use App\Mail\AssistantConversationReportedMail;
 use App\Models\AssistantPrompt;
 use App\Models\AssistantQuestion;
+use App\Models\AssistantSpreadsheet;
 use App\Models\User;
+use App\Support\Spreadsheets\XlsxDownload;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -209,7 +212,8 @@ class AssistantController extends Controller
      * no question above it — and they are half of what was said.
      *
      * Choices come back, so an answer that ends in "kies hieronder" still has
-     * something below it. Confirmations do not: their approvals have expired, and
+     * something below it, and so do the Excel files offered, which are made when
+     * they are downloaded. Confirmations do not: their approvals have expired, and
      * a button that cannot work is worse than none.
      */
     public function conversation(AssistantHistoryRequest $request, string $conversation): JsonResponse
@@ -232,8 +236,22 @@ class AssistantController extends Controller
                 'failure' => $turn->failure,
                 'tools' => $turn->tools ?? [],
                 'choices' => $turn->choices ?? [],
+                'downloads' => $turn->downloads ?? [],
             ])->all(),
         ]);
+    }
+
+    /**
+     * An Excel file the assistant offered, made now with the rights of the person
+     * downloading it, who is the person it was made for, in the columns they left
+     * ticked on the card.
+     */
+    public function spreadsheet(AssistantSpreadsheetRequest $request, AssistantSpreadsheet $spreadsheet): StreamedResponse
+    {
+        return XlsxDownload::response(
+            $spreadsheet->build($request->user(), $request->validated('tz') ?: Clock::zone(), $request->validated('columns') ?? []),
+            $spreadsheet->fileName(),
+        );
     }
 
     public function confirm(AssistantConfirmRequest $request, AssistantSession $session): JsonResponse
@@ -422,10 +440,9 @@ class AssistantController extends Controller
         }
 
         $name = Clock::toLocal(now())->format('Y-m-d_H-i') . '_' . $user->id . '_' . $conversation . '.md';
-        $path = trim((string) config('assistant.reports_path', 'assistant-reports'), '/') . '/' . $name;
 
         try {
-            Storage::disk(config('assistant.reports_disk', 'local'))->put($path, $markdown);
+            $path = $reports->put($name, $markdown);
         } catch (Throwable $e) {
             Log::error('Kon gespreksrapport niet wegschrijven', ['exception' => $e]);
 
@@ -567,6 +584,7 @@ class AssistantController extends Controller
                  * pickers, and reopened later it must not offer them as live.
                  */
                 'choices' => $answer === null || $watcher->choices === [] ? null : $watcher->choices,
+                'downloads' => $answer === null || $watcher->downloads === [] ? null : $watcher->downloads,
                 'rounds' => $answer?->tool_rounds ?? 0,
                 'cost_micros' => $answer?->cost_micros ?? 0,
             ]);

@@ -5,6 +5,7 @@ namespace App\Domain\Assistant\Reading;
 use App\Domain\Planning\Clock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -21,6 +22,9 @@ use Illuminate\Support\Facades\Gate;
 final class RecordReader
 {
     private const LONGEST_TEXT = 1500;
+
+    /** A text in a list of search results: enough to recognise it, the record itself has the rest. */
+    private const LONGEST_IN_A_LIST = 300;
 
     /**
      * @param  class-string<Model>  $class
@@ -48,6 +52,12 @@ final class RecordReader
             $values[$column] = $this->shown($fields, $column, $record, $value);
         }
 
+        foreach ($fields->measures() as $name => $measure) {
+            if ($fields->refusal($name) === null) {
+                $values[$name] = $measure->of($record->newCollection([$record]), $user)[$record->getKey()] ?? null;
+            }
+        }
+
         $names = (new Conditions($class, $user))->namesOf($values);
 
         $result = [
@@ -64,6 +74,76 @@ final class RecordReader
         }
 
         return $result;
+    }
+
+    /**
+     * Search results with everything else this person may read on each record.
+     *
+     * A search tool shapes its rows for the question it answers, and a row that
+     * leaves a field out reads to the model as "the system does not keep that":
+     * asked for the werkbonnen of a contact person, it told a planner werkbonnen
+     * have no contact person, because the search never showed one. So every row
+     * gets `velden`: each readable column that has a value and is not in the row
+     * already, a foreign key with the name of the record it points at under the
+     * relation's name, long texts cut short. Measures are not worked out here;
+     * they are a where or a read away.
+     *
+     * @param  array<int, mixed>  $rows  in the order of $records
+     * @param  Collection<int, Model>  $records
+     * @return array<int, mixed>
+     */
+    public function alongside(array $rows, Collection $records, User $user): array
+    {
+        $records = $records->values();
+        $class = $records->first() === null ? null : $records->first()::class;
+
+        if ($class === null || !RecordKinds::mayRead($class, $user)) {
+            return $rows;
+        }
+
+        $fields = new Fields($class, $user);
+        $readable = array_flip(array_filter($fields->readable(), fn (string $column) => !$fields->isMeasure($column)));
+        $full = RecordKinds::query($class, $user)->whereKey($records->map->getKey()->all())->get()->keyBy(fn (Model $record) => $record->getKey());
+        $conditions = new Conditions($class, $user);
+        $names = [];
+
+        foreach ($fields->nameSources() as $column => [$relation]) {
+            $ids = isset($readable[$column]) ? $full->pluck($column)->filter(fn ($id) => $id !== null && $id !== '')->unique()->values()->all() : [];
+
+            if ($ids !== []) {
+                $names[$column] = [$relation, $conditions->namesFor($column, $ids)];
+            }
+        }
+
+        foreach ($rows as $index => $row) {
+            $record = $full->get($records[$index]?->getKey());
+
+            if ($record === null || !is_array($row)) {
+                continue;
+            }
+
+            $record->makeVisible($fields->unlockedHidden())->setAppends([]);
+            $values = [];
+
+            foreach (array_intersect_key($record->attributesToArray(), $readable) as $column => $value) {
+                $value = $this->shown($fields, $column, $record, $value, self::LONGEST_IN_A_LIST);
+
+                if ($value === null || $value === '') {
+                    continue;
+                }
+
+                $values[$column] = $value;
+
+                if (is_scalar($value) && isset($names[$column][1][$value])) {
+                    $values[$names[$column][0]] = $names[$column][1][$value];
+                }
+            }
+
+            unset($values[$record->getKeyName()]);
+            $rows[$index]['velden'] = array_diff_key($values, $row);
+        }
+
+        return $rows;
     }
 
     /**
@@ -84,7 +164,7 @@ final class RecordReader
         return $policy === null || !method_exists($policy, 'view') || $user->can('view', $record);
     }
 
-    private function shown(Fields $fields, string $column, Model $record, mixed $value): mixed
+    private function shown(Fields $fields, string $column, Model $record, mixed $value, int $longest = self::LONGEST_TEXT): mixed
     {
         if ($fields->type($column) === 'moment' && $record->getRawOriginal($column) !== null) {
             return Clock::toLocal($record->getRawOriginal($column))->toDateTimeString();
@@ -94,8 +174,10 @@ final class RecordReader
             $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 
-        if (is_string($value) && mb_strlen($value) > self::LONGEST_TEXT) {
-            return mb_substr($value, 0, self::LONGEST_TEXT) . '…';
+        $value = Fields::withoutFileData($value);
+
+        if (is_string($value) && mb_strlen($value) > $longest) {
+            return mb_substr($value, 0, $longest) . '…';
         }
 
         return $value;

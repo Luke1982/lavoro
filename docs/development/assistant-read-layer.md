@@ -82,8 +82,9 @@ Two refinements, both in `App\Domain\Assistant\Reading\Fields`:
   alone, also when the model lists it in `$hidden`: `$hidden` only keeps it out
   of JSON that travels to pages without the check (a werkbon's
   `financial_comments`). Every other hidden column is never read.
-- `$activity_relations` also holds formatters (`[Money::class, 'euros']`); only
-  an entry whose first element is a relation of the model names a record.
+- Only an `$activity_relations` entry whose first element is a relation of the
+  model names a record. An amount in euros is the one `$activity_formats` gives
+  `[Money::class, 'euros']`; a spreadsheet writes it as an amount.
 
 `tests/Feature/Assistant/ReadLayerLeakTest` makes rows of every readable kind
 (through its factory, or through the record it hangs off) and holds each to: no
@@ -117,16 +118,136 @@ reads every storing too.
 - `id` — one record, if `view` allows it.
 - `where` — conditions (below), answered as a count, optionally `sum` of one
   numeric field, optionally grouped by one field, computed in the database over
-  every visible matching record. Never a list of rows in the chat.
+  every visible matching record. Never a list of rows in the chat; ten matches or
+  fewer come back as `records` with their number and name, for the next step.
 - `link: true` with `where` — a link to the kind's overview page showing exactly
   those records (below), plus the count.
 
 `id` together with `where`, `sum`, `group` or `link` is refused rather than half
 answered. The result speaks Dutch, like the tool: `soort`, `aantal`,
-`totaal_<veld>`, `groepen`, `velden`, `namen`, `link`, `samenvatting`. A kind the
+`totaal_<veld>`, `groepen`, `records`, `velden`, `namen`, `link`, `samenvatting`. A kind the
 assistant never reads (a koppeling, an instelling) is explained, not answered
 with "no rights"; an unknown kind or relation is answered with the ones this
 person may read.
+
+## Spreadsheets
+
+`make_spreadsheet` takes a `title` and `sheets`, up to ten. A sheet has the same
+`kind` and `where` as `read_records`, plus `columns` (a list of fields), optional
+`labels` (field => header), `offer` (fields to offer unticked), `sort` (a field
+of the kind), `descending`, `split_by` (a field: one worksheet per value, at most
+30, named after the value, a foreign key by its name) and `title`. A column is:
+
+- a field of the kind (`order_date`); a foreign key named in
+  `$activity_relations` comes back as that name, a field with the
+  `[Money::class, 'euros']` formatter as an amount, a date as `dd-mm-yyyy`;
+- `relation.field`, one level deep; a relation to many gives every value in one
+  cell (`executingUsers.name`); a record's `name` or `title` is headed after the
+  record ("Fase", "Medewerkers");
+- a relation to many on its own (`events`): how many there are;
+- a measure (below).
+
+`App\Domain\Assistant\Reading\Columns` checks every field through `Fields` and
+every relation through `Fields::relation`, and loads related records and counts
+through `RecordKinds::constrain`, so a column holds exactly what `read_records`
+would let this person read. `Sheet` is one worksheet: the conditions, the
+columns, the order, the split, made from what the model sent (`fromInput`) and
+again from what was kept (`fromStored`) by the same checks. The model gets the
+count, the headers, the columns it can still offer and the first three rows; the
+rows themselves never go into the chat.
+
+The box shows the proposal as a card (`AssistantSpreadsheetCard`): the chosen
+columns ticked, the labelled fields of the kind and the model's `offer` one click
+away. Ticking and unticking changes nothing on the server; the download sends the
+ticked fields (`columns[<sheet>][<n>]`) and the file is built from them, through the
+same checks.
+
+What is stored (`assistant_spreadsheets`, tenant table) is the request, not the
+file: the title and the sheets. The file is made when it is downloaded
+(`GET /assistant/spreadsheets/{uuid}`), compiled again with the downloader's
+rights, so it never holds a row or a field they may no longer read; a condition
+or column now closed to them is a refusal, not a file with the column left out.
+Only the person it was made for may download it (`AssistantPolicy::download`).
+The tool result carries only the uuid, never a path: a link written into the
+answer would be followed as a page and close the box. `TurnWatcher` passes it to
+the box; a later file with the same title about the same kind of records in the
+same turn replaces the earlier card (the model correcting itself). The downloads of a turn are kept
+on `assistant_questions` so a reopened conversation has them. At most
+`assistant.spreadsheet_max_rows` rows (5000) per file, over all its worksheets.
+Pruned with the filters (`PruneAssistantFiltersJob`, `assistant:prune`).
+
+A value stored as a data URL (a signature) is never read out: `RecordReader` and
+the spreadsheet show `(afbeelding)` or `(bestand)` instead (`Fields::withoutFileData`).
+
+## Measures
+
+A measure is a fact about a record that is not a column but is worked out from
+what hangs off it, by the application's own code: a werkbon's `planned_hours` is
+`AppointmentHours` summed over every monteur on every appointment, as the project
+page sums it. A model declares them in `assistantMeasures()` (name => `Measure`
+with a label, a one-line explanation, the relations to load and the value), and
+from then on they are fields everywhere in the read layer without a tool being
+touched:
+
+- `where` (`{"field":"planned_hours","op":">","value":4}`): applied after every
+  other condition, over at most 2000 records, each worked out on its own;
+- `sum`, also per group (`group` by a column, `sum` a measure: the hours per
+  monteur), a spreadsheet column, and the record `read_records` returns by id;
+- the overview of what the system keeps, sent with every question
+  (`Catalogue`), lists every measure, so the model knows it exists.
+
+Not as the field to group by, not `sort`, not through a relation. The first relation of every path
+is loaded through its kind's visibility, so a measure counts only what this
+person may see. A measure with a `permission` is closed like a gated column.
+
+## Doing what the screens do
+
+`perform_action` runs any action a person can take on a screen: every route of
+the signed-in app that changes something and whose controller takes a form
+request (`App\Domain\Assistant\Actions\Action`, read from the routes, never a
+list). The model names the action (`serviceorders.update`), the route's
+parameters and the fields; the record numbers are bound by the router itself,
+and the request that runs has to match the named route (a value with a slash, an
+unknown parameter or a field starting with `_` is refused). Fields no chat can
+give, a signature, consent, a password or a key, are refused by name.
+
+`RouteRunner` sends the request through the HTTP kernel as the person (a fresh
+copy of them on the guard, their session cookie, its CSRF token, `Accept:
+application/json`) and reads what the screen would: a 422 with the form's
+messages, a 403, or what the route flashed (`errors`, `error`, `warning`,
+`success`, `info`). Before the button it is rehearsed: inside `RolledBack` (also
+the eval sandbox's), with mail, queued work and outgoing HTTP faked, every local
+disk replaced by a `RehearsalDisk` that notes writes and deletes, and the session
+and queued cookies put back afterwards. The button shows the timeline's own
+sentences for what changed (or, where the timeline records nothing, the fields
+sent), the mail sent, the jobs that follow, the files touched, whether another
+service would be called, and whether the screen's e-mails follow after the
+commit (those listeners only run after a real commit and are not run in a
+rehearsal). A rehearsal that only failed on the made-up answer of another
+service may still be confirmed; the button says the outcome is not known
+beforehand. The click runs it once, for real, keeping what the route did to the
+session as a click would, sealed on the `updated_at` of every record the route
+binds and on what the button said would follow. A rehearsed insert uses up an
+auto-increment number. A controller method marked `#[NotForTheAssistant]` (a
+device signing up for notifications, a sign-in coming back from Google) is no
+action at all.
+
+## What the assistant is told up front
+
+`Catalogue::text()` describes every kind with a plural, from the models: the
+fields the timeline names (with the values of an enum field), the relations to
+readable kinds, and the measures. It is appended to the system prompt, so it is
+the same for everybody and sits in the cached prefix (about 3,300 tokens).
+`Catalogue::forCompany()` adds the company's werkbon phases and what each means
+to the per-question context. A field or relation in the catalogue is one the
+system keeps; the model is told never to say otherwise.
+
+## Search results carry everything
+
+Every search tool shapes its rows, then `RecordReader::alongside()` adds `velden`:
+each readable column with a value that the row does not already have, a foreign
+key with its name under the relation's name, long texts cut at 300 characters.
+A field a search left out read to the model as a field the system does not keep.
 
 ## Conditions
 
@@ -142,7 +263,15 @@ A fixed shape, never method names:
   Columns are checked against the table; a hidden or permission-gated column is
   refused for a person who may not read it.
 - `op` is one of `= != < > <= >= in like empty filled`.
-- `has` names a relation method of the model; `not: true` makes it "has none".
+- `has` names a relation method of the model; `not: true` makes it "has none",
+  and its own `where` narrows the related records first (`{"has":"customer",
+  "where":[{"has":"maintenanceContracts","not":true}]}`: a werkbon of a customer
+  without a contract). `has` and `count` reach at most four relations deep.
+- `count` names one too, with its own `where` on the related kind and an `op` and
+  whole `value`: `{"count":"tickets","where":[{"field":"status","op":"!=","value":"Gesloten"}],"op":">","value":3}`.
+  The related records are counted through their own visibility.
+- A relation method may build its relation first and narrow it before returning
+  it (`$relation = $this->hasManyThrough(...)`, a customer's `openTickets`).
 - Dates are `JJJJ-MM-DD`, read on the local clock.
 - `like` means "contains" (`%value%`, wildcards escaped). `!=` also matches an
   empty column, `empty` is null (or `''` for text).
@@ -150,6 +279,12 @@ A fixed shape, never method names:
   relation builders (checked in its source or return type before it is ever
   called), not `morphTo`, to a kind this person may read; that kind's own
   visibility is applied inside the `whereHas`.
+- `group` may also follow one or two relations: `executingUsers` (per monteur),
+  `serviceOrders.customer` (hours per customer through the werkbon),
+  `customer.city`. A record counts once in every group it reaches, records
+  reaching none this person may see are "(geen, of niet zichtbaar)", each step is read through its kind's visibility,
+  and it is worked out per record over at most 2000, named as the timeline
+  names the record (`historyLabel`).
 - `group` takes one of the model's own columns (not a moment, and not a unique
   one: that is a list, and a list is a link), largest 50 groups; a foreign key
   comes back with the name through `$activity_relations`, only for related

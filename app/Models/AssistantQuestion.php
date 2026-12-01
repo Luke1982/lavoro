@@ -23,6 +23,7 @@ class AssistantQuestion extends Model
         'page',
         'tools',
         'choices',
+        'downloads',
         'rounds',
         'cost_micros',
     ];
@@ -30,6 +31,7 @@ class AssistantQuestion extends Model
     protected $casts = [
         'tools' => 'array',
         'choices' => 'array',
+        'downloads' => 'array',
         'is_continuation' => 'boolean',
     ];
 

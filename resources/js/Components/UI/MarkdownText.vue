@@ -167,8 +167,15 @@ function onClick(event) {
 .assistant-markdown :deep(th),
 .assistant-markdown :deep(td) {
     border: 1px solid var(--color-slate-200, #e2e8f0);
-    padding: 0.2rem 0.45rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.875em;
     text-align: left;
+}
+
+/** The header row as the app's own tables have it: grey, and a shade heavier. */
+.assistant-markdown :deep(th) {
+    background: var(--color-gray-50, #f9fafb);
+    font-weight: 600;
 }
 
 .assistant-markdown :deep(hr) {
@@ -203,6 +210,10 @@ function onClick(event) {
     .assistant-markdown :deep(td),
     .assistant-markdown :deep(hr) {
         border-color: var(--color-slate-700, #334155);
+    }
+
+    .assistant-markdown :deep(th) {
+        background: var(--color-slate-800, #1e293b);
     }
 }
 </style>

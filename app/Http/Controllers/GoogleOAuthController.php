@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Assistant\Actions\NotForTheAssistant;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\GoogleCalendarConnected;
 use App\Domain\Signals\Users\GoogleCalendarDisconnected;
@@ -63,6 +64,7 @@ class GoogleOAuthController extends Controller
         return redirect()->route('me.edit');
     }
 
+    #[NotForTheAssistant]
     public function finish(GoogleCalendarConnectRequest $request): RedirectResponse
     {
         $code = (string) $request->session()->pull(self::PENDING_CODE);

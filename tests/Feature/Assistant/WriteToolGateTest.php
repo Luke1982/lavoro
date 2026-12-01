@@ -201,7 +201,7 @@ class WriteToolGateTest extends TestCase
             $this->assertStringContainsString('nog niets gewijzigd', $result->content['note'] ?? '');
         }
 
-        $this->assertSame(18, $proposed, 'a write tool was added or lost without this test noticing');
+        $this->assertSame(19, $proposed, 'a write tool was added or lost without this test noticing');
     }
 
     /**
@@ -308,6 +308,11 @@ class WriteToolGateTest extends TestCase
                 'start' => '08:00',
                 'end' => '16:30',
                 'break_minutes' => 30,
+            ],
+            'perform_action' => [
+                'action' => 'customers.update',
+                'parameters' => ['customer' => $customer->id],
+                'fields' => ['name' => 'Bijgewerkte naam'],
             ],
             'draft_quote' => [
                 'customer_id' => $customer->id,

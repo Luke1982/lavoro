@@ -2,11 +2,13 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
 use App\Domain\Tools\Tool;
 use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolProfile;
 use App\Domain\Tools\ToolResult;
+use App\Models\Contact;
 use App\Models\ServiceOrder;
 use App\Models\User;
 
@@ -27,7 +29,7 @@ class SearchServiceOrderTool implements Tool
     public function description(): string
     {
         return 'Zoekt werkbonnen op nummer, omschrijving, klant, adres, fase, monteur, '
-            . 'inkoopordernummer of factuurnummer, eventueel beperkt tot één klant of alleen open werkbonnen. '
+            . 'inkoopordernummer of factuurnummer, eventueel beperkt tot klanten, contactpersonen of alleen open werkbonnen. '
             . 'Gebruik dit voor vragen als "welke werkbonnen staan nog open bij klant X" '
             . 'of "welke werkbonnen lopen er op de Dorpsstraat".';
     }
@@ -51,6 +53,11 @@ class SearchServiceOrderTool implements Tool
                     'items' => ['type' => 'integer'],
                     'description' => 'Beperk tot deze klanten. Geef ze in één keer mee, '
                         . 'niet één zoekopdracht per klant.',
+                ],
+                'contact_ids' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'integer'],
+                    'description' => 'Beperk tot werkbonnen met deze contactpersonen (contact_id uit find_customer).',
                 ],
                 'only_open' => [
                     'type' => 'boolean',
@@ -105,7 +112,13 @@ class SearchServiceOrderTool implements Tool
         $limit = (int) config('assistant.max_results', 25);
         $search = $call->stringArgument('query');
         $customer_ids = $call->integerListArgument('customer_ids');
+        $contact_ids = $call->integerListArgument('contact_ids');
         $ids = $call->integerListArgument('ids');
+        $sees_contacts = $call->user->can('viewAny', Contact::class);
+
+        if ($contact_ids !== [] && !$sees_contacts) {
+            return ToolResult::failed('Deze gebruiker mag geen contactpersonen zien, dus ook niet op contactpersoon zoeken.');
+        }
 
         $query = ServiceOrder::query()
             ->visibleTo($call->user)
@@ -113,7 +126,8 @@ class SearchServiceOrderTool implements Tool
                 'customer:id,name',
                 'serviceOrderStage:id,name,is_closed_state,is_invoiced_state',
                 'linkedLocation:id,title,address,postal_code,city',
-            ]);
+            ])
+            ->when($sees_contacts, fn ($q) => $q->with('contact:id,first_name,last_name'));
 
         if ($ids !== []) {
             $query->whereIn('id', $ids);
@@ -121,6 +135,10 @@ class SearchServiceOrderTool implements Tool
 
         if ($customer_ids !== []) {
             $query->whereIn('customer_id', $customer_ids);
+        }
+
+        if ($contact_ids !== []) {
+            $query->whereIn('contact_id', $contact_ids);
         }
 
         if (filled($search)) {
@@ -178,11 +196,13 @@ class SearchServiceOrderTool implements Tool
             'customer' => $order->customer?->name,
             'where' => $order->linkedLocation?->addressLine(),
             'customer_id' => $order->customer_id,
+            ...($sees_contacts ? ['contact' => $order->contact?->full_name] : []),
             'order_date' => $order->order_date?->toDateString(),
             'stage' => $order->serviceOrderStage?->name,
             'is_closed' => $order->is_closed,
             'closed_on' => $order->closed_on,
         ])->all();
+        $rows = app(RecordReader::class)->alongside($rows, $orders, $call->user);
 
         return $this->answerWithCount(['service_orders' => $rows], count($rows), $matching, $limit, 'werkbonnen');
     }

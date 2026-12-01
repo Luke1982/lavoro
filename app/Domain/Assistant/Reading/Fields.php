@@ -4,7 +4,12 @@ namespace App\Domain\Assistant\Reading;
 
 use App\Exceptions\Refusal;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
@@ -28,8 +33,14 @@ final class Fields
 
     private const NEVER = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
+    /** The columns a record goes by, in this order: a column of just that names the record itself. */
+    public const NAME_COLUMNS = ['name', 'title', 'number', 'subject'];
+
     /** @var array<string, bool> */
     private static array $returns_a_relation = [];
+
+    /** @var array<string, Measure>|null */
+    private ?array $measures = null;
 
     private Model $model;
 
@@ -56,19 +67,51 @@ final class Fields
     }
 
     /**
-     * The columns this person may read.
+     * The columns this person may read, and the measures (worked-out fields such
+     * as a werkbon's planned hours) after them.
      *
      * @return array<int, string>
      */
     public function readable(): array
     {
-        return array_values(array_filter(array_keys($this->columns()), fn (string $column) => $this->refusal($column) === null));
+        return array_values(array_filter(
+            [...array_keys($this->columns()), ...array_keys($this->measures())],
+            fn (string $column) => $this->refusal($column) === null,
+        ));
+    }
+
+    /**
+     * The measures the kind declares (Measure), by name.
+     *
+     * @return array<string, Measure>
+     */
+    public function measures(): array
+    {
+        return $this->measures ??= Measure::forKind($this->class);
+    }
+
+    public function isMeasure(string $name): bool
+    {
+        return !isset($this->columns()[$name]) && isset($this->measures()[$name]);
+    }
+
+    public function measure(string $name): Measure
+    {
+        return $this->measures()[$name];
     }
 
     /** Null when the column may be read, otherwise why not, in words the model can act on. */
     public function refusal(string $column): ?string
     {
         $noun = RecordKinds::noun($this->class);
+
+        if ($this->isMeasure($column)) {
+            $permission = $this->measure($column)->permission;
+
+            return $permission === null || $this->user->hasPermission($permission)
+                ? null
+                : 'Het veld "' . $column . '" van een ' . $noun . ' mag deze gebruiker niet zien.';
+        }
 
         if (!isset($this->columns()[$column])) {
             return 'Een ' . $noun . ' heeft geen veld "' . $column . '". Velden: ' . implode(', ', $this->readable()) . '.';
@@ -119,6 +162,10 @@ final class Fields
 
     public function type(string $column): string
     {
+        if ($this->isMeasure($column)) {
+            return 'number';
+        }
+
         $cast = $this->model->getCasts()[$column] ?? null;
 
         if (in_array($cast, ['bool', 'boolean'], true)) {
@@ -138,7 +185,47 @@ final class Fields
     /** The readable name of a column, as the timeline labels it. */
     public function label(string $column): string
     {
+        if ($this->isMeasure($column)) {
+            return $this->measure($column)->label;
+        }
+
         return $this->map('activity_labels')[$column] ?? str_replace('_', ' ', $column);
+    }
+
+    /**
+     * The columns the timeline has a name for and this person may read: the
+     * fields that mean something to people, as opposed to keys and bookkeeping.
+     *
+     * @return array<int, string>
+     */
+    public function labelled(): array
+    {
+        return array_values(array_filter(
+            [...array_keys($this->map('activity_labels')), ...array_keys($this->measures())],
+            fn (string $column) => (isset($this->columns()[$column]) || $this->isMeasure($column)) && $this->refusal($column) === null,
+        ));
+    }
+
+    /** Whether the timeline shows this column as an amount in euros (`$activity_formats`: `[Money::class, 'euros']`). */
+    public function isEuros(string $column): bool
+    {
+        $source = $this->map('activity_formats')[$column] ?? null;
+
+        return is_array($source) && array_values($source) === [Money::class, 'euros'];
+    }
+
+    /**
+     * A file kept in a column as a data URL (a signature, a drawn sketch) stands
+     * in for itself in a few words. Sent whole, one signature is tens of
+     * thousands of tokens of base64 that tell nobody anything.
+     */
+    public static function withoutFileData(mixed $value): mixed
+    {
+        if (!is_string($value) || !str_starts_with($value, 'data:') || !str_contains(substr($value, 0, 100), ';base64,')) {
+            return $value;
+        }
+
+        return str_starts_with($value, 'data:image/') ? '(afbeelding)' : '(bestand)';
     }
 
     /**
@@ -153,8 +240,8 @@ final class Fields
 
     /**
      * Every foreign key named through `$activity_relations`, as column => [relation,
-     * display column]. The same map also holds formatters (`[Money::class, 'euros']`)
-     * that turn a value into text; those name no record and are left out.
+     * display column]. Only an entry whose first element is a relation of the
+     * model names a record; anything else is left out.
      *
      * @return array<string, array{0: string, 1: string}>
      */
@@ -213,23 +300,42 @@ final class Fields
      */
     public function relationNames(): array
     {
-        $names = [];
+        return array_keys(array_filter(
+            self::relationsOf($this->class),
+            fn (Relation $relation) => RecordKinds::mayRead($relation->getRelated()::class, $this->user),
+        ));
+    }
 
-        foreach ((new \ReflectionClass($this->class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-            if (str_starts_with($method->getDeclaringClass()->getName(), 'Illuminate\\')) {
-                continue;
-            }
+    /**
+     * Every relation of the kind, by method name, sorted: the methods relationOf
+     * accepts. Who may follow which is the caller's business.
+     *
+     * @param  class-string<Model>  $class
+     * @return array<string, Relation>
+     */
+    public static function relationsOf(string $class): array
+    {
+        $relations = [];
 
-            $relation = self::relationOf($this->class, $method->getName());
-
-            if ($relation !== null && RecordKinds::mayRead($relation->getRelated()::class, $this->user)) {
-                $names[] = $method->getName();
+        foreach ((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if (!str_starts_with($method->getDeclaringClass()->getName(), 'Illuminate\\')
+                && ($relation = self::relationOf($class, $method->getName())) !== null) {
+                $relations[$method->getName()] = $relation;
             }
         }
 
-        sort($names);
+        ksort($relations);
 
-        return $names;
+        return $relations;
+    }
+
+    /** Whether the relation gives one record rather than a list. */
+    public static function isToOne(Relation $relation): bool
+    {
+        return $relation instanceof BelongsTo
+            || $relation instanceof HasOne
+            || $relation instanceof MorphOne
+            || $relation instanceof HasOneThrough;
     }
 
     /** @param  class-string<Model>  $class */
@@ -310,11 +416,14 @@ final class Fields
         return str_starts_with($cast, 'encrypted') || str_starts_with(class_basename($cast), 'AsEncrypted');
     }
 
-    /** A protected map off the model, read the way RecordsHistory reads it. */
     private function map(string $property): array
     {
-        $model = $this->model;
+        return self::mapOf($this->model, $property);
+    }
 
+    /** A protected map off a model (`$activity_labels`, ...), read the way RecordsHistory reads it. */
+    public static function mapOf(Model $model, string $property): array
+    {
         $read = function () use ($property) {
             return property_exists($this, $property) && is_array($this->{$property}) ? $this->{$property} : [];
         };

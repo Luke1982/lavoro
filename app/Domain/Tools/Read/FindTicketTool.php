@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Planning\Clock;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
 use App\Domain\Tools\Tool;
@@ -203,6 +204,7 @@ class FindTicketTool implements Tool
             'closed_by' => $ticket->closedBy?->name,
             'closed_by_id' => $ticket->closed_by_id,
         ])->all();
+        $rows = app(RecordReader::class)->alongside($rows, $tickets, $call->user);
 
         return $this->answerWithCount(['tickets' => $rows], count($rows), $matching, $limit, 'storingen');
     }

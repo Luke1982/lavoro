@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\RecordReader;
 use App\Domain\Contracts\ContractLabels;
 use App\Domain\Planning\Clock;
 use App\Domain\Tools\Read\Concerns\ReportsTheWholeCount;
@@ -167,6 +168,7 @@ class FindMaintenanceContractsTool implements Tool
                 ->count(),
             'link' => '/maintenancecontracts/' . $contract->id,
         ])->values()->all();
+        $rows = app(RecordReader::class)->alongside($rows, $shown, $call->user);
 
         $content = [
             'contracts' => $rows,
