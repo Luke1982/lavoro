@@ -1,5 +1,5 @@
 <template>
-    <AudienceBox v-if="tabbed" v-bind="$attrs" title="Foto's" :icon="Camera" chapter="photos" initial="external"
+    <AudienceBox v-if="layout !== 'separate'" v-bind="$attrs" title="Foto's" :icon="Camera" chapter="photos" initial="external"
         :internal-count="serviceOrder.internal_images.length + serviceOrder.shared_images.length"
         :external-count="serviceOrder.images.length">
         <template #default="{ internal }">
@@ -45,5 +45,5 @@ defineProps({
     serviceOrder: { type: Object, required: true },
 })
 
-const { tabbed, internalTour } = useAudienceLayout()
+const { layout, internalTour } = useAudienceLayout()
 </script>

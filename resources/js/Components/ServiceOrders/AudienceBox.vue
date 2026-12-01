@@ -8,10 +8,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Lock, Users } from '@lucide/vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import SectionHeader from '@/Components/UI/SectionHeader.vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
+import { AUDIENCES } from '@/Composables/useAudienceLayout'
 
 /**
  * Een blok met twee kanten: wat alleen voor collega's is, en wat de klant op de
@@ -29,8 +29,8 @@ const props = defineProps({
 
 const audience = ref(props.initial)
 
-const options = computed(() => [
-    { value: 'internal', label: 'Intern', icon: Lock, count: props.internalCount },
-    { value: 'external', label: 'Extern (klant)', icon: Users, count: props.externalCount },
-])
+const options = computed(() => AUDIENCES.map((audience) => ({
+    ...audience,
+    count: audience.value === 'internal' ? props.internalCount : props.externalCount,
+})))
 </script>

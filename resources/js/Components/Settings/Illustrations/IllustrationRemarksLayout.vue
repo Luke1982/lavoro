@@ -1,12 +1,24 @@
 <template>
     <Transition name="fade" mode="out-in">
-        <div v-if="tabbed" key="tabbed" class="w-[15rem] space-y-2">
+        <div v-if="layout !== 'separate'" :key="layout" class="w-[15rem] space-y-2">
             <div v-for="block in BLOCKS" :key="block.title"
                 class="rounded-lg bg-white p-2 ring-1 ring-gray-200 dark:bg-slate-900 dark:ring-slate-700">
                 <p class="flex items-center gap-1 text-[9px] font-semibold text-gray-900 dark:text-slate-100">
                     <component :is="block.icon" class="size-3 text-lavoro-blue" /> {{ block.title }}
                 </p>
-                <div class="relative mt-1.5 grid grid-cols-2 rounded-md bg-gray-100 p-0.5 text-center text-[7px] font-semibold dark:bg-slate-800">
+                <div v-if="layout === 'unified' && !block.photos" class="mt-1.5 space-y-1">
+                    <div v-for="(remark, index) in LIST" :key="index" class="flex items-center gap-1 transition-opacity duration-300"
+                        :class="shown(index) ? 'opacity-100' : 'opacity-0'">
+                        <span class="w-8 rounded px-0.5 text-center text-[6px] font-semibold uppercase"
+                            :class="remark.internal
+                                ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
+                                : 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300'">
+                            {{ remark.internal ? 'Intern' : 'Extern' }}
+                        </span>
+                        <span class="h-1.5 rounded-full bg-gray-200 dark:bg-slate-700" :class="remark.width" />
+                    </div>
+                </div>
+                <div v-else class="relative mt-1.5 grid grid-cols-2 rounded-md bg-gray-100 p-0.5 text-center text-[7px] font-semibold dark:bg-slate-800">
                     <span class="absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded bg-white shadow-sm transition-transform duration-500 dark:bg-slate-700"
                         :class="{ 'translate-x-full': external }" />
                     <span class="relative flex items-center justify-center gap-0.5 py-0.5"
@@ -61,10 +73,12 @@ import { useIllustrationLoop } from '@/Composables/useIllustrationLoop'
 
 /**
  * De zijbalk van een werkbon: met tabbladen schakelt elk blok tussen intern en
- * extern; zonder staan er vier blokken, en licht er steeds een op.
+ * extern; als één lijst komen de opmerkingen een voor een binnen, elk met voor
+ * wie ze is, en schakelen alleen de foto's; met losse blokken staan er vier, en
+ * licht er steeds een op.
  */
 defineProps({
-    tabbed: { type: Boolean, default: false },
+    layout: { type: String, required: true },
 })
 
 const BLOCKS = [
@@ -79,8 +93,17 @@ const SEPARATE = [
     { title: "Interne foto's", icon: Lock, internal: true, photos: true },
 ]
 
+const LIST = [
+    { internal: true, width: 'w-16' },
+    { internal: false, width: 'w-24' },
+    { internal: true, width: 'w-12' },
+]
+
 const step = useIllustrationLoop(4, 1400, 0)
 const external = computed(() => step.value % 2 === 1)
+
+/** The list fills one remark at a time and then stays full a while; without motion it is full at once. */
+const shown = (index) => step.value === 0 || index < step.value
 </script>
 
 <style scoped>

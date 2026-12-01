@@ -15,6 +15,7 @@ use App\Domain\ServiceOrders\BulkStageMove;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderEmailed;
 use App\Domain\Signals\Signals;
+use App\Enums\RemarksAndPhotosLayout;
 use App\Enums\ServiceOrderTypes;
 use App\Http\Requests\ServiceOrderAttachMaterialRequest;
 use App\Http\Requests\ServiceOrderBulkUpdateRequest;
@@ -61,7 +62,6 @@ use App\Services\ServiceOrderLocationResolver;
 use App\Services\TaskChecks\TaskCheckLabels;
 use App\Services\TaskInstanceVisibility;
 use App\Support\PdfDocument;
-use App\Support\RemarksAndPhotosLayout;
 use App\Support\ServiceOrderClosingText;
 use App\Traits\ReadsPerPage;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
@@ -337,7 +337,7 @@ class ServiceOrderController extends Controller
             'customers' => Customer::orderBy('name')->get(['id', 'name']),
             'userRoles' => UserRole::orderBy('name')->get(['id', 'name', 'color']),
             'defaultLeadingColor' => GeneralSetting::get('planner_leading_color', 'event'),
-            'tabbedRemarksAndPhotos' => RemarksAndPhotosLayout::tabbed(),
+            'remarksAndPhotosLayout' => RemarksAndPhotosLayout::current(),
             'eventWidgetEvents' => $event_widget->events($service_order, $user),
             'plannedAfterToday' => $event_widget->plannedAfterToday($service_order),
             'allMaterials' => $material_options,

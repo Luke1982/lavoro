@@ -18,17 +18,18 @@
         <ChapterContents>
             <template #chapter-0>
                 <div class="max-w-5xl space-y-4">
-                    <SettingRow title="Opmerkingen en foto's met tabbladen">
+                    <SettingRow title="Opmerkingen en foto's">
                         <template #description>
-                            Voor iedereen, op een werkbon in de standaardweergave en in de monteursweergave. Aan: één
-                            blok opmerkingen en één blok foto's, elk met een schakelaar tussen Intern en Extern (klant).
-                            Uit: interne en externe opmerkingen en foto's elk in een eigen blok.
+                            Voor iedereen, op een werkbon in de standaardweergave en in de monteursweergave. Losse
+                            blokken: interne en externe opmerkingen en foto's elk in een eigen blok. Tabbladen: één blok
+                            opmerkingen en één blok foto's, elk met een schakelaar tussen Intern en Extern (klant). Eén
+                            lijst: alle opmerkingen onder elkaar, bij elke opmerking staat of ze intern of extern is en
+                            dat kies je bij het plaatsen; de foto's staan dan met tabbladen.
                         </template>
-                        <template #switch>
-                            <SwitchComponent v-model="tabbedRemarksPhotosForm.value" @update="save(tabbedRemarksPhotosForm, 'serviceorder-tabbed-remarks-photos')" />
-                        </template>
+                        <SegmentedToggle v-model="layoutForm.value" :options="LAYOUT_OPTIONS"
+                            @update:model-value="save(layoutForm, 'serviceorder-remarks-photos-layout')" />
                         <template #illustration>
-                            <IllustrationRemarksLayout :tabbed="tabbedRemarksPhotosForm.value" />
+                            <IllustrationRemarksLayout :layout="layoutForm.value" />
                         </template>
                     </SettingRow>
 
@@ -251,6 +252,7 @@ import ChapterHeaders from '@/Components/Chapters/ChapterHeaders.vue'
 import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue'
 import ChapterContents from '@/Components/Chapters/ChapterContents.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
+import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
 import TipTapEditor from '@/Components/UI/TipTapEditor.vue'
 import SettingRow from '@/Components/Settings/SettingRow.vue'
 import IllustrationRemarksLayout from '@/Components/Settings/Illustrations/IllustrationRemarksLayout.vue'
@@ -272,7 +274,8 @@ const props = defineProps({
     serviceOrderClosingText: { type: String, default: '' },
     allowOverrideUnavailability: { type: Boolean, default: false },
     serviceOrderMinimums: { type: Object, required: true },
-    serviceOrderTabbedRemarksPhotos: { type: Boolean, default: false },
+    remarksAndPhotosLayout: { type: String, required: true },
+    remarksAndPhotosLayouts: { type: Array, required: true },
     mapDueColors: { type: Object, required: true },
     mapDueColorsDefaults: { type: Object, required: true },
     appointmentReminderMinutes: { type: Number, required: true },
@@ -306,7 +309,9 @@ const save = (form, setting, options = {}) => form.put('/admin/settings/' + sett
     ...options,
 })
 
-const tabbedRemarksPhotosForm = useForm({ value: props.serviceOrderTabbedRemarksPhotos })
+const LAYOUT_OPTIONS = props.remarksAndPhotosLayouts.map(({ id, name }) => ({ value: id, label: name }))
+
+const layoutForm = useForm({ value: props.remarksAndPhotosLayout })
 const minimumsForm = useForm({ ...props.serviceOrderMinimums })
 const closingTextForm = useForm({ serviceorder_closing_text: props.serviceOrderClosingText })
 const overrideForm = useForm({ value: props.allowOverrideUnavailability })

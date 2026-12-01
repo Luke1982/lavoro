@@ -1,5 +1,10 @@
 <template>
-    <AudienceBox v-if="tabbed" v-bind="$attrs" title="Opmerkingen" :icon="MessageSquare" chapter="remarks"
+    <BoxComponent v-if="layout === 'unified'" v-bind="$attrs">
+        <RemarksComponent sided remarkable-type="App\Models\ServiceOrder" :remarkable-id="serviceOrder.id"
+            :customer-side-closed="serviceOrder.is_closed" :comments="allRemarks" />
+    </BoxComponent>
+
+    <AudienceBox v-else-if="layout === 'tabbed'" v-bind="$attrs" title="Opmerkingen" :icon="MessageSquare" chapter="remarks"
         :internal-count="serviceOrder.internal_remarks.length" :external-count="serviceOrder.remarks.length">
         <template #default="{ internal }">
             <RemarksComponent :key="internal ? 'internal' : 'external'" bare remarkable-type="App\Models\ServiceOrder"
@@ -31,10 +36,10 @@ import AudienceBox from '@/Components/ServiceOrders/AudienceBox.vue'
 import { useAudienceLayout } from '@/Composables/useAudienceLayout'
 
 /**
- * De opmerkingen van een werkbon, intern en extern: in één blok achter een
- * schakelaar, of als twee losse blokken, zoals de beheerder het instelde. Wat
- * de klant ziet ligt vast zodra de werkbon gesloten is; een interne opmerking
- * plaats je ook daarna nog.
+ * De opmerkingen van een werkbon, intern en extern: als één lijst waarin elke
+ * opmerking zegt voor wie ze is, in één blok achter een schakelaar, of als twee
+ * losse blokken, zoals de beheerder het instelde. Wat de klant ziet ligt vast
+ * zodra de werkbon gesloten is; een interne opmerking plaats je ook daarna nog.
  *
  * Als losse blokken valt dat van de klant weg zodra de werkbon gesloten is en
  * er niets in staat; de plek voor de rondleiding schuift dan naar het interne.
@@ -48,7 +53,11 @@ const props = defineProps({
     serviceOrder: { type: Object, required: true },
 })
 
-const { tabbed, internalTour } = useAudienceLayout()
+const { layout, internalTour } = useAudienceLayout()
 
 const showsExternal = computed(() => !props.serviceOrder.is_closed || props.serviceOrder.remarks.length > 0)
+
+/** Both sides, newest first, as each side's own list is. */
+const allRemarks = computed(() => [...props.serviceOrder.remarks, ...props.serviceOrder.internal_remarks]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id))
 </script>

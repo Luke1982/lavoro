@@ -765,8 +765,8 @@ const props = defineProps({
     viewerExecutes: { type: Boolean, default: false },
     mayReadServiceJobs: { type: Boolean, default: false },
     mayAddServiceJobs: { type: Boolean, default: false },
-    /** Whether remarks and photos each sit in one box with an internal/external switch, as in the mechanic view. */
-    tabbedRemarksAndPhotos: { type: Boolean, default: false },
+    /** How remarks and photos are laid out, in both views: separate, tabbed or unified (useAudienceLayout). */
+    remarksAndPhotosLayout: { type: String, default: 'separate' },
 });
 
 const { view, preview } = useServiceOrderView(() => props.viewerExecutes);

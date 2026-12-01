@@ -3,17 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\ServiceOrders\ClosingMinimums;
+use App\Enums\RemarksAndPhotosLayout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAppointmentReminderRequest;
 use App\Http\Requests\Admin\UpdateBooleanSettingRequest;
 use App\Http\Requests\Admin\UpdateLocationTrackingSettingsRequest;
 use App\Http\Requests\Admin\UpdateMapDueColorsRequest;
+use App\Http\Requests\Admin\UpdateRemarksAndPhotosLayoutRequest;
 use App\Http\Requests\Admin\UpdateServiceOrderClosingTextRequest;
 use App\Http\Requests\Admin\UpdateServiceOrderMinimumsRequest;
 use App\Models\GeneralSetting;
 use App\Services\AppointmentReminders;
 use App\Support\MapDueColors;
-use App\Support\RemarksAndPhotosLayout;
 use App\Support\ServiceOrderClosingText;
 use App\Support\UpcomingContractAssets;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,8 @@ class GeneralSettingsController extends Controller
             'serviceOrderClosingText' => ServiceOrderClosingText::html() ?? '',
             'allowOverrideUnavailability' => GeneralSetting::get('allow_override_unavailability', '0') === '1',
             'serviceOrderMinimums' => ClosingMinimums::forSettings(),
-            'serviceOrderTabbedRemarksPhotos' => RemarksAndPhotosLayout::tabbed(),
+            'remarksAndPhotosLayout' => RemarksAndPhotosLayout::current(),
+            'remarksAndPhotosLayouts' => RemarksAndPhotosLayout::comboBoxArray(),
             'mapDueColors' => MapDueColors::get(),
             'mapDueColorsDefaults' => MapDueColors::defaults(),
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
@@ -83,9 +85,9 @@ class GeneralSettingsController extends Controller
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
 
-    public function updateServiceOrderTabbedRemarksPhotos(UpdateBooleanSettingRequest $request): RedirectResponse
+    public function updateRemarksAndPhotosLayout(UpdateRemarksAndPhotosLayoutRequest $request): RedirectResponse
     {
-        RemarksAndPhotosLayout::setTabbed($request->validated('value'));
+        $request->layout()->save();
 
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }

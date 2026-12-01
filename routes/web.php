@@ -778,9 +778,9 @@ Route::group(
                 [GeneralSettingsController::class, 'updateServiceOrderMinimums'],
             )->name('admin.settings.serviceorder-minimums');
             Route::put(
-                'admin/settings/serviceorder-tabbed-remarks-photos',
-                [GeneralSettingsController::class, 'updateServiceOrderTabbedRemarksPhotos'],
-            )->name('admin.settings.serviceorder-tabbed-remarks-photos');
+                'admin/settings/serviceorder-remarks-photos-layout',
+                [GeneralSettingsController::class, 'updateRemarksAndPhotosLayout'],
+            )->name('admin.settings.serviceorder-remarks-photos-layout');
             Route::put(
                 'admin/settings/map-due-colors',
                 [GeneralSettingsController::class, 'updateMapDueColors'],

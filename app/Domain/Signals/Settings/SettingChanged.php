@@ -6,6 +6,7 @@ use App\Domain\Letterhead\Letterhead;
 use App\Domain\Letterhead\LetterheadKind;
 use App\Domain\Quotes\QuoteLayout;
 use App\Domain\Signals\BaseSignal;
+use App\Enums\RemarksAndPhotosLayout;
 use App\Models\GeneralSetting;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
@@ -51,7 +52,7 @@ class SettingChanged extends BaseSignal
         'serviceorder_min_internal_remarks' => 'Minimaal aantal interne opmerkingen op een werkbon',
         'serviceorder_min_remarks_length' => 'Minimaal aantal tekens per verplichte opmerking voor de klant',
         'serviceorder_min_internal_remarks_length' => 'Minimaal aantal tekens per verplichte interne opmerking',
-        'serviceorder_tabbed_remarks_photos' => "Opmerkingen en foto's op een werkbon met tabbladen",
+        'serviceorder_remarks_photos_layout' => "Opmerkingen en foto's op een werkbon",
         'allow_override_unavailability' => 'Inplannen bij afwezigheid toestaan',
         'appointment_reminder_minutes' => 'Herinnering voor een afspraak (minuten vooraf)',
         'map_due_colors' => 'Kleuren op de kaart',
@@ -103,7 +104,6 @@ class SettingChanged extends BaseSignal
 
     private const YES_NO = [
         'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy',
-        'serviceorder_tabbed_remarks_photos',
     ];
 
     private const RICH_TEXT = ['serviceorder_closing_text', 'quote_terms_text'];
@@ -210,6 +210,7 @@ class SettingChanged extends BaseSignal
             in_array($key, self::YES_NO, true) => $value === '1' ? 'Ja' : 'Nee',
             in_array($key, self::RICH_TEXT, true) => RichText::plain($value),
             $key === 'planner_leading_color' => $value === 'role' ? 'planrol' : 'afspraaktype',
+            $key === RemarksAndPhotosLayout::SETTING => RemarksAndPhotosLayout::tryFrom($value)?->label() ?? $value,
             $key === 'location_tracking_days' => implode(', ', array_map(
                 fn (string $day) => self::WEEKDAYS[(int) $day] ?? $day,
                 explode(',', $value),
