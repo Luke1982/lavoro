@@ -1,9 +1,15 @@
 <template>
     <BoxComponent extra-classes="flex flex-col h-full" padding="flex-1 min-h-0 overflow-y-auto" data-tour="planner.unplanned">
         <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2 px-3 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-2">
                 <div class="text-xs text-lavoro-dark dark:text-slate-200 truncate">Niet ingeplande werkbonnen</div>
-                <SwitchComponent v-model="showContractOrders" :title="contractSwitchTitle" data-tour="planner.unplanned.contract" />
+                <div class="flex items-center gap-2 ml-auto">
+                    <span class="text-xs text-gray-500 dark:text-slate-400 cursor-pointer select-none"
+                        @click="showContractOrders = !showContractOrders">
+                        Contractwerkbonnen<template v-if="contractOrderCount"> ({{ contractOrderCount }})</template>
+                    </span>
+                    <SwitchComponent v-model="showContractOrders" :title="contractSwitchTitle" data-tour="planner.unplanned.contract" />
+                </div>
             </div>
 
             <div v-if="listedServiceOrders.length" class="px-3">
