@@ -20,7 +20,7 @@ class RolePolicy
 
     public function view(User $user, Role $role): bool
     {
-        return $role->name !== Role::SUPERADMIN && $this->viewAny($user);
+        return !Role::isSuperAdminName($role->name) && $this->viewAny($user);
     }
 
     /** Making roles and choosing what is in them stays the admin's; see the user form for handing them out. */

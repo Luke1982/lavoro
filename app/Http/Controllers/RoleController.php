@@ -39,7 +39,7 @@ class RoleController extends Controller
     public function update(RoleUpdateRequest $request, Role $role)
     {
         /** Whoever may not see it may not fill it with users either, a super admin through Gate::before included. */
-        abort_if($role->name === Role::SUPERADMIN, 404);
+        abort_if(Role::isSuperAdminName($role->name), 404);
 
         $data = $request->validated();
 

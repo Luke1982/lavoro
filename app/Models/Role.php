@@ -30,6 +30,16 @@ class Role extends Model
      */
     public const SUPERADMIN = 'superadmin';
 
+    /**
+     * Whether a name is ours, compared the way the database compares it: without
+     * regard to case. "SuperAdmin" made by a customer would otherwise be found by
+     * every check that asks the database for the role named superadmin.
+     */
+    public static function isSuperAdminName(?string $name): bool
+    {
+        return $name !== null && strcasecmp(trim($name), self::SUPERADMIN) === 0;
+    }
+
     protected $fillable = [
         'name',
     ];
@@ -65,7 +75,7 @@ class Role extends Model
      */
     public function recordHistory(string $action): void
     {
-        if (in_array(self::SUPERADMIN, [$this->name, $this->getRawOriginal('name')], true)) {
+        if (self::isSuperAdminName($this->name) || self::isSuperAdminName($this->getRawOriginal('name'))) {
             return;
         }
 
