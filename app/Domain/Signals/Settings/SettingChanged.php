@@ -49,6 +49,8 @@ class SettingChanged extends BaseSignal
         'serviceorder_min_internal_images' => "Minimaal aantal interne foto's op een werkbon",
         'serviceorder_min_remarks' => 'Minimaal aantal opmerkingen voor de klant op een werkbon',
         'serviceorder_min_internal_remarks' => 'Minimaal aantal interne opmerkingen op een werkbon',
+        'serviceorder_min_remarks_length' => 'Minimaal aantal tekens per verplichte opmerking voor de klant',
+        'serviceorder_min_internal_remarks_length' => 'Minimaal aantal tekens per verplichte interne opmerking',
         'serviceorder_tabbed_remarks_photos' => "Opmerkingen en foto's op een werkbon met tabbladen",
         'allow_override_unavailability' => 'Inplannen bij afwezigheid toestaan',
         'appointment_reminder_minutes' => 'Herinnering voor een afspraak (minuten vooraf)',

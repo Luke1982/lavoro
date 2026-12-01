@@ -35,7 +35,7 @@ class GeneralSettingsController extends Controller
             ],
             'serviceOrderClosingText' => ServiceOrderClosingText::html() ?? '',
             'allowOverrideUnavailability' => GeneralSetting::get('allow_override_unavailability', '0') === '1',
-            'serviceOrderMinimums' => ClosingMinimums::all(),
+            'serviceOrderMinimums' => ClosingMinimums::forSettings(),
             'serviceOrderTabbedRemarksPhotos' => RemarksAndPhotosLayout::tabbed(),
             'mapDueColors' => MapDueColors::get(),
             'mapDueColorsDefaults' => MapDueColors::defaults(),

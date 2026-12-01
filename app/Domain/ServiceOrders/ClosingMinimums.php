@@ -8,6 +8,9 @@ use App\Models\GeneralSetting;
  * How many photos and remarks a werkbon needs before it closes, as the
  * administrator set them. Each side is counted on its own: a photo for the
  * customer does not make up for a missing internal one. Zero is no minimum.
+ *
+ * Remarks can also be held to a length: then only the remarks that long count
+ * towards the minimum, and any beyond it may be as short as they like.
  */
 final class ClosingMinimums
 {
@@ -24,6 +27,16 @@ final class ClosingMinimums
         'internal_remarks' => ['relation' => 'internalRemarks', 'one' => 'interne opmerking', 'many' => 'interne opmerkingen'],
     ];
 
+    /**
+     * The counted remarks that can be held to a length, and the field that holds it.
+     *
+     * @var array<string, string>
+     */
+    public const LENGTHS = [
+        'remarks' => 'remarks_length',
+        'internal_remarks' => 'internal_remarks_length',
+    ];
+
     /** @return array<string, int> */
     public static function all(): array
     {
@@ -32,10 +45,29 @@ final class ClosingMinimums
             ->all();
     }
 
+    /** How many characters each required remark of this kind needs: 0, or anything not a remark, is any length. */
+    public static function lengthOf(string $counted): int
+    {
+        return isset(self::LENGTHS[$counted]) ? (int) GeneralSetting::get(self::setting(self::LENGTHS[$counted]), 0) : 0;
+    }
+
+    /**
+     * The counts and the lengths together, as the settings screen edits them.
+     *
+     * @return array<string, int>
+     */
+    public static function forSettings(): array
+    {
+        return [
+            ...self::all(),
+            ...collect(self::LENGTHS)->mapWithKeys(fn (string $field, string $counted) => [$field => self::lengthOf($counted)])->all(),
+        ];
+    }
+
     /** @param  array<string, int>  $minimums */
     public static function save(array $minimums): void
     {
-        foreach (array_intersect_key($minimums, self::COUNTED) as $field => $minimum) {
+        foreach (array_intersect_key($minimums, self::COUNTED + array_flip(self::LENGTHS)) as $field => $minimum) {
             GeneralSetting::set(self::setting($field), $minimum);
         }
     }

@@ -35,7 +35,8 @@
                     <SettingRow title="Minimum om een werkbon te sluiten">
                         <template #description>
                             Hoeveel foto's en opmerkingen er op een werkbon moeten staan voordat hij gesloten kan worden,
-                            voor de klant en intern apart geteld. Zet een veld op 0 voor geen minimum.
+                            voor de klant en intern apart geteld. Met een aantal tekens tellen alleen opmerkingen die zo
+                            lang zijn mee; opmerkingen boven het minimum mogen korter. Zet een veld op 0 voor geen minimum.
                         </template>
                         <form class="space-y-4" @submit.prevent="save(minimumsForm, 'serviceorder-minimums')">
                             <div class="grid grid-cols-2 gap-4">
@@ -290,6 +291,8 @@ const MINIMUM_FIELDS = [
     { key: 'internal_images', label: "Interne foto's" },
     { key: 'remarks', label: 'Opmerkingen voor de klant' },
     { key: 'internal_remarks', label: 'Interne opmerkingen' },
+    { key: 'remarks_length', label: 'Tekens per opmerking voor de klant' },
+    { key: 'internal_remarks_length', label: 'Tekens per interne opmerking' },
 ]
 
 const INPUT = 'rounded-md border-gray-300 dark:border-slate-600 shadow-sm text-sm focus:border-lavoro-blue focus:ring-lavoro-blue bg-white dark:bg-slate-900'

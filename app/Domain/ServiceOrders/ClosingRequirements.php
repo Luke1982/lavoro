@@ -49,11 +49,12 @@ class ClosingRequirements
 
         foreach (ClosingMinimums::COUNTED as $field => ['relation' => $relation, 'one' => $one, 'many' => $many]) {
             $minimum = $minimums[$field];
-            $count = $minimum > 0 ? $service_order->{$relation}()->count() : 0;
+            $length = ClosingMinimums::lengthOf($field);
+            $count = $minimum > 0 ? $this->countOf($service_order, $relation, $length) : 0;
 
             if ($count < $minimum) {
                 $unmet[] = ['field' => 'service_order_stage_id', 'short' => 'te weinig ' . $many,
-                    'message' => $this->tooFew($minimum, $count, $one, $many)];
+                    'message' => $this->tooFew($minimum, $count, $one, $many, $length)];
             }
         }
 
@@ -76,10 +77,39 @@ class ClosingRequirements
             ->values();
     }
 
-    /** "Er is minimaal 1 interne foto nodig om de werkbon te sluiten; er zijn er 0." */
-    private function tooFew(int $minimum, int $count, string $one, string $many): string
+    /**
+     * How many there are on the werkbon. With a length, only the remarks of at
+     * least that many characters count: whatever stands beyond the minimum may
+     * be shorter, but it does not make up for a required one.
+     *
+     * The relation's own order goes: it names created_at unqualified, which only
+     * resolves when the whole remark is selected, not just its content.
+     */
+    private function countOf(ServiceOrder $service_order, string $relation, int $length): int
     {
+        if ($length === 0) {
+            return $service_order->{$relation}()->count();
+        }
+
+        return $service_order->{$relation}()
+            ->reorder()
+            ->pluck('remarks.content')
+            ->filter(fn (?string $content) => mb_strlen(trim((string) $content)) >= $length)
+            ->count();
+    }
+
+    /**
+     * "Er is minimaal 1 interne foto nodig om de werkbon te sluiten; er zijn er 0."
+     * With a length: "Er zijn minimaal 2 interne opmerkingen van minstens 20 tekens
+     * nodig om de werkbon te sluiten; er is er 1 die lang genoeg is."
+     */
+    private function tooFew(int $minimum, int $count, string $one, string $many, int $length = 0): string
+    {
+        $long_enough = $length > 0 ? ' van minstens ' . $length . ' tekens' : '';
+
         return ($minimum === 1 ? 'Er is minimaal 1 ' . $one : 'Er zijn minimaal ' . $minimum . ' ' . $many)
-            . ' nodig om de werkbon te sluiten; er ' . ($count === 1 ? 'is er 1' : 'zijn er ' . $count) . '.';
+            . $long_enough . ' nodig om de werkbon te sluiten; er '
+            . ($count === 1 ? 'is er 1' : 'zijn er ' . $count)
+            . ($length > 0 ? ($count === 1 ? ' die lang genoeg is' : ' die lang genoeg zijn') : '') . '.';
     }
 }
