@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\GoogleCalendarConnected;
 use App\Domain\Signals\Users\GoogleCalendarDisconnected;
+use App\Http\Requests\GoogleCalendarConnectRequest;
 use App\Models\GoogleCalendarIntegration;
 use App\Models\GoogleSyncedCalendar;
 use App\Services\Google\GoogleCalendarApi;
@@ -20,12 +21,13 @@ use Illuminate\Support\Str;
 
 class GoogleOAuthController extends Controller
 {
+    /** The code Google sent back, waiting in the session for finish() to trade it. */
+    public const PENDING_CODE = 'google_oauth_code';
+
     public function __construct(private GoogleClientFactory $client_factory) {}
 
-    public function start(Request $request): RedirectResponse
+    public function start(GoogleCalendarConnectRequest $request): RedirectResponse
     {
-        abort_unless(Auth::user()->hasPermission('google_calendar.connect') || Auth::user()->isAdmin(), 403);
-
         $state = Str::random(40);
         $request->session()->put('google_oauth_state', $state);
 
@@ -35,14 +37,17 @@ class GoogleOAuthController extends Controller
         return redirect()->away($client->createAuthUrl());
     }
 
-    public function callback(Request $request): RedirectResponse
+    /**
+     * Google sends the browser back here and waits on it, so this only checks
+     * the answer and hands the browser to the profile page at once. The page
+     * then calls finish() while it shows that the link is being made.
+     */
+    public function callback(GoogleCalendarConnectRequest $request): RedirectResponse
     {
         $expected_state = $request->session()->pull('google_oauth_state');
         if (!$expected_state || !hash_equals($expected_state, (string) $request->query('state'))) {
             return redirect()->route('me.edit')->with('error', __('google.oauth_state_mismatch'));
         }
-
-        abort_unless(Auth::user()->hasPermission('google_calendar.connect') || Auth::user()->isAdmin(), 403);
 
         if ($request->has('error')) {
             return redirect()->route('me.edit')->with('error', __('google.oauth_denied'));
@@ -51,6 +56,18 @@ class GoogleOAuthController extends Controller
         $code = (string) $request->query('code');
         if ($code === '') {
             return redirect()->route('me.edit')->with('error', __('google.oauth_no_code'));
+        }
+
+        $request->session()->put(self::PENDING_CODE, $code);
+
+        return redirect()->route('me.edit');
+    }
+
+    public function finish(GoogleCalendarConnectRequest $request): RedirectResponse
+    {
+        $code = (string) $request->session()->pull(self::PENDING_CODE);
+        if ($code === '') {
+            return redirect()->route('me.edit');
         }
 
         $client = $this->client_factory->unauthenticatedClient();

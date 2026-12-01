@@ -83,8 +83,9 @@
             <div :class="[page.props.noPadding ? 'px-4 pt-4' : 'px-4 sm:px-6 lg:px-8', 'empty:hidden']">
                 <PageNotice v-if="showGoogleReconnectBanner" tone="warning" :icon="CalendarIcon"
                     title="Google Agenda-synchronisatie gepauzeerd" action-label="Opnieuw koppelen"
-                    action-href="/google/oauth/start" dismissible @dismiss="dismissGoogleBanner"
+                    dismissible @action="reconnectingGoogle = true" @dismiss="dismissGoogleBanner"
                     text="Koppel je Google Agenda opnieuw om je afspraken weer te synchroniseren." />
+                <GoogleConnectDialog v-if="showGoogleReconnectBanner" v-model:open="reconnectingGoogle" />
                 <AssistantFilterBanner />
             </div>
             <div :class="[page.props.noPadding ? '' : 'px-4 sm:px-6 lg:px-8', 'max-w-full']">
@@ -137,6 +138,7 @@ import MobileTabBar from '@/Components/Layout/MobileTabBar.vue'
 import AssistantSpotlight from '@/Components/Assistant/AssistantSpotlight.vue'
 import AssistantFilterBanner from '@/Components/Assistant/AssistantFilterBanner.vue'
 import PageNotice from '@/Components/UI/PageNotice.vue'
+import GoogleConnectDialog from '@/Components/GoogleConnectDialog.vue'
 import NavigatorSpotlight from '@/Components/Navigator/NavigatorSpotlight.vue'
 import TrayDock from '@/Components/Tray/TrayDock.vue'
 import CollisionConfirmDialog from '@/Components/Planner/CollisionConfirmDialog.vue'
@@ -203,6 +205,7 @@ onMounted(async () => {
 })
 
 const googleBannerDismissed = ref(typeof window !== 'undefined' && window.sessionStorage?.getItem('google_banner_dismissed') === '1')
+const reconnectingGoogle = ref(false)
 const showGoogleReconnectBanner = computed(() => !!authUser.value?.google_integration?.disabled_at && !googleBannerDismissed.value)
 const dismissGoogleBanner = () => {
     googleBannerDismissed.value = true

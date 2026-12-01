@@ -38,8 +38,8 @@ use App\Observers\TicketObserver;
 use App\Observers\UserObserver;
 use App\Policies\AssistantPolicy;
 use App\Policies\CalendarGrantPolicy;
-use App\Policies\LetterheadPolicy;
 use App\Policies\EventPolicy;
+use App\Policies\LetterheadPolicy;
 use App\Policies\StandardAttachmentPolicy;
 use App\Policies\StandardEmailPolicy;
 use App\Policies\UserUnavailabilityPolicy;
@@ -217,6 +217,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn ($user) => $user instanceof User && $user->isSuperAdmin() ? true : null);
 
         Gate::define('technical.management', fn ($user) => $user->hasPermission('technical.management'));
+
+        Gate::define('google_calendar.connect', fn ($user) => $user->hasPermission('google_calendar.connect'));
 
         /**
          * Planning a route is offered on the map of upcoming maintenance and on

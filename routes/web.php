@@ -717,6 +717,8 @@ Route::group(
             ->name('google.oauth.start');
         Route::get('google/oauth/callback', [GoogleOAuthController::class, 'callback'])
             ->name('google.oauth.callback');
+        Route::post('google/oauth/finish', [GoogleOAuthController::class, 'finish'])
+            ->name('google.oauth.finish');
         Route::delete('google/integration', [GoogleOAuthController::class, 'destroy'])
             ->name('google.integration.destroy');
         Route::get('technical-management', [TechnicalManagementController::class, 'index'])

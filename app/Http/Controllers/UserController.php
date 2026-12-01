@@ -180,6 +180,7 @@ class UserController extends Controller
                 ->get(),
             'activities' => $this->timeline($user),
             'historyShown' => self::HISTORY_SHOWN,
+            'returnedFromGoogle' => request()->session()->has(GoogleOAuthController::PENDING_CODE),
         ]);
     }
 

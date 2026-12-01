@@ -122,7 +122,7 @@
                 </div>
             </section>
 
-            <GoogleCalendarSection v-if="isSelfEdit" />
+            <GoogleCalendarSection v-if="isSelfEdit" :returned-from-google="props.returnedFromGoogle" />
 
             <div class="flex items-center gap-3">
                 <button @click="submit" :disabled="form.processing || !canSubmit"
@@ -166,7 +166,7 @@ import GoogleCalendarSection from '@/Components/GoogleCalendarSection.vue'
 import UserRosterWidget from '@/Components/Users/UserRosterWidget.vue'
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
 
-const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 } })
+const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 }, returnedFromGoogle: { type: Boolean, default: false } })
 
 const page = usePage()
 const isAdmin = computed(() => !!page.props.auth?.isAdmin)
