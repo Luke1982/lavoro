@@ -14,7 +14,13 @@
 
     <PanelSection v-for="group in groups" :key="group.resource" :title="group.resource" class="mb-4">
         <div class="overflow-x-auto">
-            <table class="w-full text-left">
+            <table class="w-full min-w-[40rem] table-fixed text-left">
+                <colgroup>
+                    <col class="w-96">
+                    <col>
+                    <col class="w-32">
+                    <col class="w-32">
+                </colgroup>
                 <thead class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <tr>
                         <th class="py-2 pr-3">Recht</th>
@@ -25,7 +31,11 @@
                 </thead>
                 <tbody>
                     <tr v-for="rule in group.rules" :key="rule.id" class="border-t border-slate-200 dark:border-slate-700">
-                        <td class="py-2 pr-3"><code class="text-slate-500 dark:text-slate-400">{{ rule.name }}</code></td>
+                        <td class="py-2 pr-3">
+                            <code class="text-sm text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+                                <template v-for="(part, index) in rule.name.split('.')" :key="index"><template v-if="index">.<wbr></template>{{ part }}</template>
+                            </code>
+                        </td>
                         <td class="py-2 pr-3">
                             {{ rule.label }}
                             <span v-if="errors[rule.id]" class="mt-1 block text-xs font-semibold text-red-700 dark:text-red-300">
