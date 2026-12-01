@@ -41,11 +41,11 @@
                             <div class="flex flex-wrap gap-2">
                                 <TextInput v-model="form.start_date" label="" type="date" class="flex-1 min-w-30" data-tour="planner.appointment.date"
                                     :has-error="Boolean(form.errors.start)" />
-                                <div class="flex gap-2" data-tour="planner.appointment.time">
-                                    <select v-model="startHour" :class="timeSelectClass(Boolean(form.errors.start))">
+                                <div class="flex grow gap-2" data-tour="planner.appointment.time">
+                                    <select v-model="startHour" class="grow" :class="timeSelectClass(Boolean(form.errors.start))">
                                         <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
                                     </select>
-                                    <select v-model="startMinute" :class="timeSelectClass(Boolean(form.errors.start))">
+                                    <select v-model="startMinute" class="grow" :class="timeSelectClass(Boolean(form.errors.start))">
                                         <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
                                     </select>
                                 </div>
@@ -63,11 +63,11 @@
                             <div class="flex flex-wrap gap-2">
                                 <TextInput v-model="form.end_date" label="" type="date" class="flex-1 min-w-30" data-tour="planner.appointment.date"
                                     :has-error="Boolean(form.errors.end)" />
-                                <div class="flex gap-2" data-tour="planner.appointment.time">
-                                    <select v-model="endHour" :class="timeSelectClass(Boolean(form.errors.end))">
+                                <div class="flex grow gap-2" data-tour="planner.appointment.time">
+                                    <select v-model="endHour" class="grow" :class="timeSelectClass(Boolean(form.errors.end))">
                                         <option v-for="h in hours" :key="h" :value="h">{{ h }}</option>
                                     </select>
-                                    <select v-model="endMinute" :class="timeSelectClass(Boolean(form.errors.end))">
+                                    <select v-model="endMinute" class="grow" :class="timeSelectClass(Boolean(form.errors.end))">
                                         <option v-for="m in minutes" :key="m" :value="m">{{ m }}</option>
                                     </select>
                                 </div>
@@ -895,7 +895,7 @@ watch(() => [form.start_date, form.start_time], ([date, time]) => {
     form.end_time = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
 })
 
-const TIME_SELECT_BASE = 'rounded-md border-0 py-1.5 pl-2 pr-6 text-sm text-gray-900 dark:text-white dark:bg-slate-900 ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 cursor-pointer'
+const TIME_SELECT_BASE = 'rounded-md border-0 py-1.5 pl-2 pr-6 text-sm text-gray-900 dark:text-white bg-white dark:bg-slate-900 ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 cursor-pointer'
 function timeSelectClass(hasError) {
     return hasError
         ? `${TIME_SELECT_BASE} ring-red-300`
