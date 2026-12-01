@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Products\SetProductAttributeValuesAction;
+use App\Domain\Pricing\RepricedContracts;
 use App\Domain\Signals\Signals;
 use App\Enums\DefaultMaterialPrompts;
 use App\Exceptions\Refusal;
@@ -332,16 +333,19 @@ class ProductController extends Controller
      */
     public function update(ProductUpdateRequest $request, Product $product)
     {
+        $repriced = RepricedContracts::before([$product->id]);
         $product->update($request->validated());
 
         return redirect()
             ->back()
-            ->with('success', 'Product bijgewerkt.')
+            ->with('success', 'Product bijgewerkt.' . $repriced->feedback($request->user()))
             ->with('extra', $product->load(['brand', 'productType']));
     }
 
     public function bulkUpdate(ProductBulkUpdateRequest $request, SetProductAttributeValuesAction $set_values)
     {
+        $repriced = RepricedContracts::before($request->validated('product_ids'));
+
         Signals::asBatch(fn () => DB::transaction(function () use ($request, $set_values) {
             $products = Product::whereIn('id', $request->validated('product_ids'))->get();
             $changes = array_filter(
@@ -360,7 +364,7 @@ class ProductController extends Controller
             }
         }));
 
-        return redirect()->back()->with('success', 'Producten bijgewerkt.');
+        return redirect()->back()->with('success', 'Producten bijgewerkt.' . $repriced->feedback($request->user()));
     }
 
     /**

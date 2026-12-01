@@ -68,7 +68,7 @@
             <div v-if="drifted" class="flex flex-col gap-3 rounded-lg bg-sky-50 p-3 text-sky-900 sm:flex-row sm:items-center sm:justify-between dark:bg-sky-900/30 dark:text-sky-200">
                 <p>
                     De formule komt nu op {{ nlCurrency(priceFormula.result.periodic ?? 0) }} per periode, maar het contract staat op
-                    {{ nlCurrency(storedPrice) }}. Dat gebeurt als er in de catalogus iets aan een machine is veranderd.
+                    {{ nlCurrency(storedPrice) }}: iets waar de formule mee rekent is veranderd zonder dat het contract is bijgewerkt.
                 </p>
                 <button v-if="canUpdate" type="button" :disabled="form.processing"
                     class="flex-none rounded-md bg-sky-600 px-3 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-60"
