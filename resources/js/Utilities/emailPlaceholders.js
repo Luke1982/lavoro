@@ -1,3 +1,5 @@
+import { escapeHtml } from '@/Utilities/escapeHtml.js'
+
 /**
  * How a placeholder sits in the HTML of a standard e-mail: its token as text,
  * in a span the editor recognises and shows as a grey block. The server fills
@@ -11,9 +13,6 @@ export function placeholderHtml(token) {
 
 const TOKEN = /\{\{([a-z_]+)\}\}/g
 const CHIP = new RegExp(`<span class="${PLACEHOLDER_CLASS}"[^>]*>(.*?)</span>`, 'g')
-
-const escapeHtml = value => String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Stored text keeps its tokens as plain text; the editor shows each as a grey block again. */
 export function chipPlaceholders(html) {

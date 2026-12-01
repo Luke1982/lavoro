@@ -20,9 +20,11 @@ use App\Models\Traits\RemarkableTrait;
 use App\Services\MateriableService;
 use Carbon\Carbon;
 use Database\Factories\ServiceOrderFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -533,6 +535,59 @@ class ServiceOrder extends Model
             ->withPivot(['main', 'internal'])
             ->wherePivot('internal', true)
             ->withTimestamps();
+    }
+
+    /**
+     * What the customer gets to see of the photos: the werkbon's own, and those the
+     * technicians took on its appointments. Closing counts them and the PDF shows
+     * them; a screen lists the two apart (images, appointmentImages), as only its
+     * own can be the main photo or be shared.
+     *
+     * @return Builder<Image>
+     */
+    public function customerImages(): Builder
+    {
+        return Image::query()
+            ->whereExists(fn (QueryBuilder $links) => $links->from('imageables')
+                ->whereColumn('imageables.image_id', 'images.id')
+                ->where('imageables.internal', false)
+                ->where(fn (QueryBuilder $owners) => $owners
+                    ->where(fn (QueryBuilder $own) => $own
+                        ->where('imageables.imageable_type', $this->getMorphClass())
+                        ->where('imageables.imageable_id', $this->getKey()))
+                    ->orWhere(fn (QueryBuilder $appointment) => $appointment
+                        ->where('imageables.imageable_type', (new Event)->getMorphClass())
+                        ->whereIn('imageables.imageable_id', $this->eventIds()))))
+            ->orderBy('images.created_at');
+    }
+
+    /**
+     * The photos the technicians took on this werkbon's appointments, each with the
+     * appointment it was taken on as `event_id` and `event_start`, so a screen can
+     * say where it came from. A query rather than a relation, as they hang off the
+     * appointments and not off the werkbon.
+     *
+     * @return Builder<Image>
+     */
+    public function appointmentImages(): Builder
+    {
+        return Image::query()
+            ->select('images.*', 'events.id as event_id', 'events.start as event_start')
+            ->join('imageables', 'imageables.image_id', '=', 'images.id')
+            ->join('events', 'events.id', '=', 'imageables.imageable_id')
+            ->where('imageables.imageable_type', (new Event)->getMorphClass())
+            ->where('imageables.internal', false)
+            ->whereIn('events.id', $this->eventIds())
+            ->withCasts(['event_id' => 'integer', 'event_start' => 'datetime'])
+            ->orderBy('images.created_at');
+    }
+
+    private function eventIds(): QueryBuilder
+    {
+        return DB::table('eventables')
+            ->where('eventable_type', $this->getMorphClass())
+            ->where('eventable_id', $this->getKey())
+            ->select('event_id');
     }
 
     /**

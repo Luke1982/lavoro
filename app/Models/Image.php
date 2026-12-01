@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\CustomerSide;
 use App\Models\Traits\HangsOffARecord;
 use App\Models\Traits\Shareable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Storage;
 
@@ -18,13 +20,20 @@ use Illuminate\Support\Facades\Storage;
  * still be moved or removed later. Neither travels along with the image: a list of
  * photos has no use for them, and freehand strokes are long.
  *
+ * Who took it is kept as `user_id` and comes along as `uploader`, so the lightbox
+ * can say who it was and when.
+ *
  * @property string $path
  * @property string|null $original_path
  * @property array|null $annotations
+ * @property int|null $user_id
  */
 class Image extends Model
 {
-    use HangsOffARecord, HasFactory, Shareable;
+    use HangsOffARecord {
+        mayPlaceOn as private placesOnRecord;
+    }
+    use HasFactory, Shareable;
 
     /**
      * The records an image can be added to. An upload names its record by class,
@@ -43,14 +52,17 @@ class Image extends Model
         Ticket::class,
     ];
 
-    protected $fillable = ['name', 'path', 'original_path', 'annotations', 'created_at', 'updated_at'];
+    protected $fillable = ['name', 'path', 'original_path', 'annotations', 'user_id', 'created_at', 'updated_at'];
 
     protected $hidden = ['original_path', 'annotations'];
+
+    protected $with = ['uploader:id,name'];
 
     protected function casts(): array
     {
         return [
             'annotations' => 'array',
+            'user_id' => 'integer',
         ];
     }
 
@@ -79,7 +91,8 @@ class Image extends Model
     /**
      * A photo shared from a project shows on every werkbon of that project
      * (ServiceOrder::sharedImages), so whoever may open one of those werkbonnen
-     * may read it, project or not.
+     * may read it, project or not. The same goes for a photo a technician took on
+     * an appointment of a werkbon, which shows among its own (ServiceOrder::customerImages).
      *
      * The catalogue photo of what an offerte line offers shows on that line, so
      * whoever may read offertes sees it, product or material; whoever may put
@@ -114,6 +127,11 @@ class Image extends Model
         if ($user->can('viewAny', Customer::class)) {
             self::orOnRecords($query, Product::class, Asset::query()->whereNotNull('assets.product_id')->select('assets.product_id'));
         }
+
+        self::orOnRecords($query, Event::class, Event::query()
+            ->whereHas('serviceOrders', fn (EloquentBuilder $orders) => $orders
+                ->whereIn('service_orders.id', ServiceOrder::visibleTo($user)->select('service_orders.id')))
+            ->select('events.id'));
     }
 
     /**
@@ -130,13 +148,29 @@ class Image extends Model
 
     /**
      * Whether this person may add photos to this record by hand, as the upload on
-     * its screen decides: on an appointment by its feedback, anywhere else with
-     * the right to upload photos; and in both by mayPlaceOn.
+     * its screen decides: on an appointment by its feedback or by carrying it out,
+     * anywhere else with the right to upload photos; and in both by mayPlaceOn.
      */
     public static function mayUploadOn(User $user, Model $record): bool
     {
         return ($record instanceof Event || $user->can('create', self::class))
             && self::mayPlaceOn($user, $record);
+    }
+
+    /**
+     * As for anything that hangs off a record (HangsOffARecord::mayPlaceOn), and
+     * on an appointment also whoever carries it out, while the administrator has
+     * not switched those photos off: their own photos of the work, counted
+     * towards AppointmentPhotos.
+     */
+    public static function mayPlaceOn(User $user, Model $record): bool
+    {
+        if ($record instanceof Event && AppointmentPhotos::enabled()
+            && $user->can('executeOwn', $record) && $user->can('view', $record)) {
+            return true;
+        }
+
+        return self::placesOnRecord($user, $record);
     }
 
     /** Photos for the customer stop where the customer side is fixed (CustomerSide). */
@@ -157,6 +191,21 @@ class Image extends Model
     public static function placeOf(Model $record, bool $internal): string
     {
         return ($internal ? "de interne foto's van " : "de foto's van ") . self::labelOf($record);
+    }
+
+    /**
+     * Whether this person may rename, draw on or remove this photo on this
+     * appointment. Whoever gives feedback on it may change any of its photos; a
+     * technician on it only the ones they took themselves.
+     */
+    public static function mayChangeOnEvent(User $user, Event $event, self $image): bool
+    {
+        return $user->can('provideFeedback', $event) || $image->user_id === $user->id;
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**

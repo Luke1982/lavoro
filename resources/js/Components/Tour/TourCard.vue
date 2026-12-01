@@ -141,6 +141,7 @@ import {
     tourState, nextStep, previousStep, skipChapter, beginChapter, stopTour,
     togglePause, toggleMute, followCallToAction, closeFinished, openPicker,
 } from '@/Tours/engine'
+import { escapeHtml } from '@/Utilities/escapeHtml.js'
 
 const root = ref(null)
 defineExpose({ root })
@@ -183,10 +184,6 @@ watch(() => tourState.nudge, () => {
     requestAnimationFrame(() => { nudging.value = true })
     setTimeout(() => { nudging.value = false }, 600)
 })
-
-function escapeHtml(text) {
-    return text.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
-}
 
 /** Storyboard text knows **bold** and *italic*, nothing more. */
 function rich(text) {

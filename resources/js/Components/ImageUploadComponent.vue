@@ -77,6 +77,7 @@
                         isSelected(image.id) ? 'border-lavoro-blue bg-lavoro-blue/10' : image.pivot?.main ? 'border-yellow-400' : 'border-gray-200 dark:border-slate-700'
                     ]">
                         <a :href="imageFileUrl(image)" data-type="image" class="glightbox block size-full"
+                            :data-description="imageLightboxDescription(image)"
                             :role="selecting ? 'checkbox' : null" :aria-checked="selecting ? isSelected(image.id) : null"
                             @click.capture="captureScrollBeforeOpen" @dblclick.stop.prevent="!selecting && !received && mayUpdate() && changeTitle(image.name, image.id)">
                             <img :src="imageFileUrl(image)" :alt="image.name" :class="[
@@ -86,6 +87,10 @@
                             <span v-if="received || image.is_shared" :title="received ? 'Gedeeld vanuit het project' : `Gedeeld met ${audience}`"
                                 class="absolute bottom-1 right-1 flex items-center justify-center rounded-full bg-lavoro-blue p-1 shadow-md">
                                 <ShareIconSolid class="size-3 text-white" />
+                            </span>
+                            <span v-if="image.event_id" :title="appointmentPhotoLabel(image)"
+                                class="absolute bottom-1 left-1 flex items-center justify-center rounded-full bg-amber-500 p-1 shadow-md">
+                                <CalendarDaysIcon class="size-3 text-white" />
                             </span>
                         </a>
                         <span v-if="selecting" aria-hidden="true" :class="[
@@ -104,14 +109,14 @@
                                 class="flex items-center justify-center rounded-full bg-white dark:bg-slate-900 shadow-md p-1.5 text-gray-700 dark:text-slate-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800">
                                 <PencilSquareIcon class="size-4" />
                             </button>
-                            <button v-if="mayShare()" @click.stop="toggleShared(image)"
+                            <button v-if="mayShare() && !image.event_id" @click.stop="toggleShared(image)"
                                 class="flex items-center justify-center rounded-full bg-white dark:bg-slate-900 shadow-md p-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                                 :class="image.is_shared ? 'text-lavoro-blue dark:text-blue-400' : 'text-gray-700 dark:text-slate-300'"
                                 :title="shareLabel(image.is_shared, audience)">
                                 <ShareIconSolid v-if="image.is_shared" class="size-4" />
                                 <ShareIcon v-else class="size-4" />
                             </button>
-                            <button v-if="mayUpdate()" @click.stop="setMain(image.id, image.pivot?.main)"
+                            <button v-if="mayUpdate() && !image.event_id" @click.stop="setMain(image.id, image.pivot?.main)"
                                 class="flex items-center justify-center rounded-full bg-white dark:bg-slate-900 shadow-md p-1.5 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                                 :class="image.pivot?.main ? 'text-yellow-500' : 'text-gray-700 dark:text-slate-300'"
                                 :title="image.pivot?.main ? 'Dit is de hoofdafbeelding' : 'Instellen als hoofdafbeelding'">
@@ -124,7 +129,7 @@
                             </button>
                         </div>
                         <ImageThumbnailMenu v-if="!selecting && !received" :image="image"
-                            :can-set-main="mayUpdate()" :share-to="mayShare() ? audience : null" :can-edit="mayEdit()" :can-delete="mayDelete()"
+                            :can-set-main="mayUpdate() && !image.event_id" :share-to="mayShare() && !image.event_id ? audience : null" :can-edit="mayEdit()" :can-delete="mayDelete()"
                             can-select @select="startSelecting(image.id)"
                             @view="openLightboxFor(image)" @favorite="setMain(image.id, image.pivot?.main)" @share="toggleShared(image)"
                             @annotate="openEditor(image)" @delete="confirmDelete([image])" />
@@ -212,7 +217,7 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import { router } from '@inertiajs/vue3';
 import axios from 'axios';
 import { TrashIcon, StarIcon, CameraIcon, PhotoIcon, PencilSquareIcon, CloudArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ExclamationTriangleIcon, ShareIcon, CheckIcon } from '@heroicons/vue/24/outline';
-import { StarIcon as StarIconSolid, ShareIcon as ShareIconSolid } from '@heroicons/vue/24/solid';
+import { StarIcon as StarIconSolid, ShareIcon as ShareIconSolid, CalendarDaysIcon } from '@heroicons/vue/24/solid';
 import GLightbox from 'glightbox';
 import 'glightbox/dist/css/glightbox.min.css';
 import emblaCarouselVue from 'embla-carousel-vue';
@@ -224,6 +229,7 @@ import { useScrollLock } from '@/Composables/useScrollLock.js';
 import { useUploadQueue } from '@/Composables/useUploadQueue.js';
 import { useImageCompression } from '@/Composables/useImageCompression.js';
 import { imageFileUrl } from '@/Utilities/imageFiles.js';
+import { imageLightboxDescription, appointmentPhotoLabel } from '@/Utilities/imageCaptions.js';
 import { vTrayDrop } from '@/Utilities/trayDrop.js';
 import { isTrayDrag } from '@/Composables/useTray.js';
 import { useClickSelection } from '@/Composables/useClickSelection.js';

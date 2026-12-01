@@ -92,6 +92,36 @@
                         </template>
                     </SettingRow>
 
+                    <SettingRow title="Foto's bij het afronden van een afspraak">
+                        <template #description>
+                            Monteurs maken foto's van hun werk in het scherm waarin ze hun tijden en handtekening
+                            invullen. De foto's komen bij de werkbon van de afspraak, tussen de foto's voor de klant.
+                            Kies hoeveel elke monteur er minstens maakt voordat de eigen tijden afgerond kunnen worden;
+                            elke monteur telt voor zich, 0 is geen minimum. Uit: geen foto's in dat scherm en geen
+                            minimum.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="appointmentPhotosForm.enabled" @update="saveAppointmentPhotos" />
+                        </template>
+                        <form v-if="appointmentPhotosForm.enabled" class="space-y-4" @submit.prevent="saveAppointmentPhotos">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <input id="appointment-photo-minimum" v-model.number="appointmentPhotosForm.minimum" type="number"
+                                        aria-label="Foto's per monteur" :class="[INPUT, 'w-24']" />
+                                    <span class="text-sm text-gray-700 dark:text-slate-300">foto's per monteur</span>
+                                </div>
+                                <p v-if="appointmentPhotosForm.errors.minimum" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ appointmentPhotosForm.errors.minimum }}
+                                </p>
+                            </div>
+                            <button type="submit" :disabled="appointmentPhotosForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationAppointmentPhotos :enabled="appointmentPhotosForm.enabled"
+                                :minimum="appointmentPhotosForm.minimum" />
+                        </template>
+                    </SettingRow>
+
                     <SettingRow title="Afspraakherinnering">
                         <template #description>
                             Hoeveel minuten voor het begin van een afspraak de monteurs die erop staan een herinnering
@@ -260,6 +290,7 @@ import IllustrationMinimums from '@/Components/Settings/Illustrations/Illustrati
 import IllustrationClosingText from '@/Components/Settings/Illustrations/IllustrationClosingText.vue'
 import IllustrationOverride from '@/Components/Settings/Illustrations/IllustrationOverride.vue'
 import IllustrationReminder from '@/Components/Settings/Illustrations/IllustrationReminder.vue'
+import IllustrationAppointmentPhotos from '@/Components/Settings/Illustrations/IllustrationAppointmentPhotos.vue'
 import IllustrationContractAssets from '@/Components/Settings/Illustrations/IllustrationContractAssets.vue'
 import IllustrationMapColors from '@/Components/Settings/Illustrations/IllustrationMapColors.vue'
 import IllustrationLocationTracking from '@/Components/Settings/Illustrations/IllustrationLocationTracking.vue'
@@ -279,6 +310,7 @@ const props = defineProps({
     mapDueColors: { type: Object, required: true },
     mapDueColorsDefaults: { type: Object, required: true },
     appointmentReminderMinutes: { type: Number, required: true },
+    appointmentPhotos: { type: Object, required: true },
     upcomingHideContractAssets: { type: Boolean, default: false },
 })
 
@@ -316,6 +348,13 @@ const minimumsForm = useForm({ ...props.serviceOrderMinimums })
 const closingTextForm = useForm({ serviceorder_closing_text: props.serviceOrderClosingText })
 const overrideForm = useForm({ value: props.allowOverrideUnavailability })
 const reminderForm = useForm({ minutes: props.appointmentReminderMinutes })
+const appointmentPhotosForm = useForm({ ...props.appointmentPhotos })
+
+/** Switched off, there is no minimum either: the server stores it as zero, and so does the form. */
+function saveAppointmentPhotos() {
+    if (!appointmentPhotosForm.enabled) appointmentPhotosForm.minimum = 0
+    save(appointmentPhotosForm, 'appointment-photos')
+}
 const contractAssetsForm = useForm({ value: props.upcomingHideContractAssets })
 const locationForm = useForm({
     start: props.locationTracking.start,

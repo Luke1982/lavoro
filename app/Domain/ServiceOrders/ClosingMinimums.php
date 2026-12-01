@@ -21,7 +21,7 @@ final class ClosingMinimums
      * @var array<string, array{relation: string, one: string, many: string}>
      */
     public const COUNTED = [
-        'images' => ['relation' => 'images', 'one' => 'foto voor de klant', 'many' => "foto's voor de klant"],
+        'images' => ['relation' => 'customerImages', 'one' => 'foto voor de klant', 'many' => "foto's voor de klant"],
         'internal_images' => ['relation' => 'internalImages', 'one' => 'interne foto', 'many' => "interne foto's"],
         'remarks' => ['relation' => 'remarks', 'one' => 'opmerking voor de klant', 'many' => 'opmerkingen voor de klant'],
         'internal_remarks' => ['relation' => 'internalRemarks', 'one' => 'interne opmerking', 'many' => 'interne opmerkingen'],

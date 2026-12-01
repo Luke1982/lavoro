@@ -55,6 +55,8 @@ class SettingChanged extends BaseSignal
         'serviceorder_remarks_photos_layout' => "Opmerkingen en foto's op een werkbon",
         'allow_override_unavailability' => 'Inplannen bij afwezigheid toestaan',
         'appointment_reminder_minutes' => 'Herinnering voor een afspraak (minuten vooraf)',
+        'event_photos_enabled' => "Foto's bij het afronden van een afspraak",
+        'event_min_photos_per_user' => "Minimaal aantal foto's per monteur op een afspraak",
         'map_due_colors' => 'Kleuren op de kaart',
         'upcoming_hide_contract_assets' => 'Contractmachines verbergen bij aankomende activiteiten',
         'quote_layout' => 'Opmaak van de offerte',

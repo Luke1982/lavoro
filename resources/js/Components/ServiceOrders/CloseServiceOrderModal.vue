@@ -23,9 +23,10 @@
                 <p v-else class="text-sm text-gray-400 dark:text-slate-500">Geen materialen gebruikt.</p>
             </SignoffSection>
 
-            <SignoffSection title="Foto's" :count="serviceOrder.images.length">
-                <div v-if="serviceOrder.images.length > 0" class="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                    <a v-for="image in serviceOrder.images" :key="image.id" :href="imageFileUrl(image)" data-type="image"
+            <SignoffSection title="Foto's" :count="customerImages.length">
+                <div v-if="customerImages.length > 0" class="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                    <a v-for="image in customerImages" :key="image.id" :href="imageFileUrl(image)" data-type="image"
+                        :data-description="imageLightboxDescription(image)"
                         class="close-modal-lightbox block aspect-square overflow-hidden rounded-md ring-1 ring-gray-200 dark:ring-slate-700">
                         <img :src="imageFileUrl(image)" :alt="image.name" class="h-full w-full object-cover" />
                     </a>
@@ -118,7 +119,8 @@ import SignaturePad from '@/Components/UI/SignaturePad.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
 import { useScrollLock } from '@/Composables/useScrollLock.js';
-import { imageFileUrl } from '@/Utilities/imageFiles.js';
+import { imageFileUrl, customerImagesOf } from '@/Utilities/imageFiles.js';
+import { imageLightboxDescription } from '@/Utilities/imageCaptions.js';
 import { nlQuantity } from '@/Utilities/Utilities.js';
 
 const props = defineProps({
@@ -139,6 +141,8 @@ const isResigning = ref(false);
 const didLock = ref(false);
 const signedByInput = ref(props.serviceOrder.signed_by || '');
 const signaturePadRef = ref(null);
+
+const customerImages = computed(() => customerImagesOf(props.serviceOrder));
 
 const isSigned = computed(() =>
     !!(props.serviceOrder.signed_by ?? '').toString().trim()

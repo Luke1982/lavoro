@@ -6,12 +6,13 @@ use App\Domain\Signals\Attachments\ImageAttached;
 use App\Domain\Signals\Signals;
 use App\Models\Image;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Puts new photos among the photos of a record, on the side it names, and tells
  * the record once, naming how many came in. Shared by the upload, the import from
  * an address and pasting copies off the bakje, so a photo arrives the same way
- * whichever door it came through.
+ * whichever door it came through, with the name of whoever brought it in.
  */
 class AttachImagesAction
 {
@@ -31,7 +32,7 @@ class AttachImagesAction
         Image::refuseUnlessAddableTo($record, $internal);
 
         $attached = array_map(function (array $columns) use ($record, $internal) {
-            $image = Image::create($columns);
+            $image = Image::create([...$columns, 'user_id' => Auth::id()])->load('uploader:id,name');
             $record->images()->attach($image->id, ['internal' => $internal]);
 
             return $image;

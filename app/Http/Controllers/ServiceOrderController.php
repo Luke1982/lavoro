@@ -224,6 +224,8 @@ class ServiceOrderController extends Controller
             'sharedImages',
         ])->findOrFail($id);
 
+        $service_order->setRelation('appointmentImages', $service_order->appointmentImages()->get());
+
         $user = Auth::user();
         $may_read_service_jobs = $user->can('readServiceJobs', $service_order);
 
@@ -598,7 +600,6 @@ class ServiceOrderController extends Controller
             'taskInstances.freeformMaterials',
             'taskInstances.assets',
             'taskInstances.checks.asset',
-            'images',
             'events',
             'project',
             'remarks.user',
@@ -668,8 +669,7 @@ class ServiceOrderController extends Controller
             'taskInstances' => $serviceorder->taskInstances,
             'taskCheckLines' => $serviceorder->taskInstances
                 ->mapWithKeys(fn ($instance) => [$instance->id => $labels->done($instance)]),
-            'imageGroups' => $serviceorder->images
-                ->sortBy('created_at')
+            'imageGroups' => $serviceorder->customerImages()->get()
                 ->map(function ($image) use ($display_timezone) {
                     $path = Storage::disk('public')->path($image->path);
                     if (!file_exists($path)) {

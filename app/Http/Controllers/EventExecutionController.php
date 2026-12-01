@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Appointments\ExecutionTimes;
 use App\Actions\Appointments\RegisterExecutionTimesAction;
+use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\Planning\Clock;
 use App\Domain\Signals\Appointments\ExecutionCancelled;
 use App\Domain\Signals\Appointments\ExecutionStarted;
@@ -32,9 +33,16 @@ class EventExecutionController extends Controller
         'actual_breaktime_minutes',
     ];
 
+    /**
+     * The own times window also shows the photos this technician took here, as
+     * signing off needs as many as the administrator asks (AppointmentPhotos).
+     */
     public function show(Event $event)
     {
-        return response()->json($this->details($event, Auth::id()));
+        return response()->json([
+            ...$this->details($event, Auth::id()),
+            ...AppointmentPhotos::forTimesWindow($event, Auth::user()),
+        ]);
     }
 
     public function transition(EventExecutionTransitionRequest $request, Event $event)
@@ -48,6 +56,7 @@ class EventExecutionController extends Controller
         }
 
         if ($status === EventCompletionStatus::completed->value) {
+            AppointmentPhotos::refuseUnlessEnough($event, $request->user());
             $execution->actual_end = now();
             $execution->signature_base64 = $request->validated('signature_base64');
         }
@@ -66,8 +75,14 @@ class EventExecutionController extends Controller
         return response()->json($this->payload($execution));
     }
 
+    /**
+     * Signing off one's own times takes the photos asked for. Whoever fills them
+     * in for a colleague (updateFor) is not held to the colleague's photos.
+     */
     public function update(EventExecutionUpdateRequest $request, Event $event)
     {
+        AppointmentPhotos::refuseUnlessEnough($event, $request->user());
+
         return response()->json($this->register($request, $event, $request->user()));
     }
 

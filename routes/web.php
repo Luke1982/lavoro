@@ -770,6 +770,10 @@ Route::group(
                 [GeneralSettingsController::class, 'updateAllowOverrideUnavailability'],
             )->name('admin.settings.allow-override-unavailability');
             Route::put(
+                'admin/settings/appointment-photos',
+                [GeneralSettingsController::class, 'updateAppointmentPhotos'],
+            )->name('admin.settings.appointment-photos');
+            Route::put(
                 'admin/settings/appointment-reminder',
                 [GeneralSettingsController::class, 'updateAppointmentReminder'],
             )->name('admin.settings.appointment-reminder');

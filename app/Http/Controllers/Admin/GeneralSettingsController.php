@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\ClosingMinimums;
 use App\Enums\RemarksAndPhotosLayout;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateAppointmentPhotosRequest;
 use App\Http\Requests\Admin\UpdateAppointmentReminderRequest;
 use App\Http\Requests\Admin\UpdateBooleanSettingRequest;
 use App\Http\Requests\Admin\UpdateLocationTrackingSettingsRequest;
@@ -43,7 +45,15 @@ class GeneralSettingsController extends Controller
             'mapDueColorsDefaults' => MapDueColors::defaults(),
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
             'appointmentReminderMinutes' => AppointmentReminders::leadMinutes(),
+            'appointmentPhotos' => AppointmentPhotos::forSettings(),
         ]);
+    }
+
+    public function updateAppointmentPhotos(UpdateAppointmentPhotosRequest $request): RedirectResponse
+    {
+        AppointmentPhotos::save($request->boolean('enabled'), (int) $request->validated('minimum', 0));
+
+        return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
 
     public function updateAppointmentReminder(UpdateAppointmentReminderRequest $request): RedirectResponse

@@ -8,3 +8,11 @@ export function imageFileUrl(image, { original = false } = {}) {
 
     return `/files/images/${image.id}${original ? '/original' : ''}?v=${encodeURIComponent(file_name)}`;
 }
+
+/**
+ * The photos for the customer on a werkbon: its own, then those the technicians took on
+ * its appointments, which carry an `event_id` and are marked as such.
+ */
+export function customerImagesOf(serviceOrder) {
+    return [...serviceOrder.images, ...(serviceOrder.appointment_images ?? [])]
+}
