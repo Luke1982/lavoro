@@ -93,11 +93,20 @@
             </BoxComponent>
         </div>
     </div>
+
+    <BoxComponent class="mt-6">
+        <div class="flex items-center mb-3 pb-3 border-b border-gray-200 dark:border-slate-700">
+            <ClipboardDocumentListIcon class="size-5 text-gray-500 dark:text-slate-400 mr-2" />
+            <span class="text-sm font-medium">Werkbonnen op deze locatie</span>
+        </div>
+        <p v-if="!location.service_orders?.length" class="text-sm text-gray-400 italic">Geen werkbonnen op deze locatie.</p>
+        <ServiceOrderList v-else :serviceorders="location.service_orders" :stages="serviceOrderStages" />
+    </BoxComponent>
 </template>
 
 <script setup>
 import { vTrayDrop } from '@/Utilities/trayDrop.js'
-import { ChevronRightIcon, MapPinIcon, PlusIcon, PuzzlePieceIcon } from '@heroicons/vue/24/outline';
+import { ChevronRightIcon, ClipboardDocumentListIcon, MapPinIcon, PlusIcon, PuzzlePieceIcon } from '@heroicons/vue/24/outline';
 import { TrashIcon } from '@lucide/vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import { ref, watch, computed, onMounted } from 'vue';
@@ -107,6 +116,7 @@ import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import LocationDeleteModal from '@/Components/Locations/LocationDeleteModal.vue';
 import AssetCreateDrawer from '@/Components/Assets/AssetCreateDrawer.vue';
+import ServiceOrderList from '@/Components/ServiceOrderList.vue';
 import { hasPermission } from '@/Utilities/Utilities';
 
 const props = defineProps({
@@ -114,6 +124,7 @@ const props = defineProps({
     allProducts: { type: Array, default: () => [] },
     productsUseAjax: { type: Boolean, default: false },
     bundlePartsByProduct: { type: Object, default: () => ({}) },
+    serviceOrderStages: { type: Array, default: () => [] },
 });
 
 const canDelete = hasPermission('location.delete');

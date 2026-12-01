@@ -18,6 +18,7 @@ use App\Models\DocumentCategory;
 use App\Models\Project;
 use App\Models\ServiceOrderStage;
 use App\Services\ProjectFigures;
+use App\Support\ServiceOrderCards;
 use App\Traits\OffersCustomerPicker;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -63,11 +64,7 @@ class ProjectController extends Controller
             'contact',
             'linkedLocation',
             'milestones.assignedUser',
-            'serviceOrders.customer:id,name,city',
-            ...Project::relationsForAddress('serviceOrders.project'),
-            'serviceOrders.executingUsers:id,name',
-            'serviceOrders.taskInstances:id,service_order_id,is_complete,is_cancelled',
-            'serviceOrders.events.executingUsers:id,name',
+            ...ServiceOrderCards::relations('serviceOrders', $request->user()),
             'documents.category',
             'documents.user:id,name',
             'images' => fn ($query) => $query->withExists('shares as is_shared'),

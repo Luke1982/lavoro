@@ -12,7 +12,9 @@ use App\Http\Requests\LocationUpdateCoordsRequest;
 use App\Http\Requests\LocationUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Location;
+use App\Models\ServiceOrderStage;
 use App\Support\NewMachineForm;
+use App\Support\ServiceOrderCards;
 
 class LocationController extends Controller
 {
@@ -42,15 +44,20 @@ class LocationController extends Controller
 
     public function show(LocationReadRequest $request, Location $location)
     {
+        $user = $request->user();
+
         $location->load([
             'customer:id,name',
             'assets.product.brand',
             'assets.product.productType',
+            'serviceOrders' => fn ($query) => $query->visibleTo($user),
+            ...ServiceOrderCards::relations('serviceOrders', $user),
         ])->loadCount(['serviceOrders', 'events']);
 
         return inertia('Locations/ShowPage', [
             'location' => $location,
-            ...NewMachineForm::propsFor($request->user()),
+            'serviceOrderStages' => ServiceOrderStage::orderBy('order')->get(),
+            ...NewMachineForm::propsFor($user),
         ]);
     }
 

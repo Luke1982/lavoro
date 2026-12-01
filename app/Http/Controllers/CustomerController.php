@@ -13,10 +13,10 @@ use App\Http\Requests\CustomerUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Customer;
 use App\Models\IntegrationConnection;
-use App\Models\Project;
 use App\Models\ServiceOrderStage;
 use App\Models\User;
 use App\Support\NewMachineForm;
+use App\Support\ServiceOrderCards;
 use App\Traits\OffersContractTemplates;
 use Illuminate\Support\Facades\DB;
 
@@ -107,21 +107,10 @@ class CustomerController extends Controller
             'openTickets',
             'pendingTickets',
             'closedTickets',
-            'serviceOrders.customer:id,name,city',
-            'serviceOrders.executingUsers:id,name',
-            'serviceOrders.taskInstances:id,service_order_id,is_complete,is_cancelled',
-            'serviceOrders.events' => fn ($q) => $q->visibleTo($request->user()),
+            ...ServiceOrderCards::relations('serviceOrders', $request->user()),
             'serviceOrders.events.eventType',
-            'serviceOrders.events.executingUsers:id,name',
-            'serviceOrders.events.owners:id,name',
             'projects.projectManager',
-            'projects.serviceOrders.customer:id,name,city',
-            ...Project::relationsForAddress('projects.serviceOrders.project'),
-            'projects.serviceOrders.executingUsers:id,name',
-            'projects.serviceOrders.taskInstances:id,service_order_id,is_complete,is_cancelled',
-            'projects.serviceOrders.events' => fn ($q) => $q->visibleTo($request->user()),
-            'projects.serviceOrders.events.executingUsers:id,name',
-            'projects.serviceOrders.events.owners:id,name',
+            ...ServiceOrderCards::relations('projects.serviceOrders', $request->user()),
             'customFields',
             'contacts',
             'maintenanceContracts',
