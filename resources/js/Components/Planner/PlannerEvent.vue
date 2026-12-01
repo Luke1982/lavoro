@@ -1,5 +1,5 @@
 <template>
-    <div data-planner-event :data-event-id="event.id" :data-tour="isLocked ? 'planner.event.shared' : 'planner.event'"
+    <div ref="card" data-planner-event :data-event-id="event.id" :data-tour="isLocked ? 'planner.event.shared' : 'planner.event'"
         class="absolute rounded-md shadow-sm cursor-grab select-none border-l-4 text-gray-900 dark:text-slate-100"
         :class="[
             isBeingDragged ? 'opacity-30' : '',
@@ -7,43 +7,43 @@
             isHighlighted ? 'ring-2 ring-offset-2 ring-lavoro-blue animate-pulse' : '',
         ]" :style="style" @pointerdown.stop="onPointerDown" @click.stop="$emit('click')"
         @contextmenu.prevent.stop="$emit('contextmenu', $event, executionControls.menuItems)">
-        <VDropdown :triggers="popoverTriggers" :disabled="!isShort || isBeingDragged" :delay="{ show: 200, hide: 80 }"
-            placement="top">
+        <VMenu class="h-full" placement="top" :distance="2" :delay="{ show: 200, hide: 300 }"
+            :disabled="!hasPopover || isBeingDragged">
             <!-- Content sticks to the left visible grid edge (past the frozen sidebar) so it stays readable while scrolling horizontally. -->
-            <div class="px-3 py-2 flex flex-col h-full w-fit max-w-full justify-between overflow-hidden sticky left-64"
-                :class="isCompact ? 'justify-start py-1' : ''">
+            <div class="flex flex-col h-full w-fit max-w-full overflow-hidden sticky left-64"
+                :class="[isCompact ? 'py-1' : 'py-2', isNarrow ? 'px-2' : 'px-3']">
                 <div class="text-xs font-semibold leading-tight truncate flex items-center gap-1"
                     :class="isCancelled ? 'line-through text-gray-500 dark:text-slate-400' : ''">
                     <ExclamationTriangleIcon v-if="event.is_preliminary" class="size-3 shrink-0 text-amber-500" />
                     <ArrowsRightLeftIcon v-if="isSourceWithDivergingCompanions" class="size-3 shrink-0 text-lavoro-blue dark:text-blue-400"
                         v-tooltip="'Uitvoerende met afwijkende tijden'" />
-                    #{{ event.id }} {{ event.name || event.title }}
+                    <span class="truncate">#{{ event.id }} {{ event.name || event.title }}</span>
                 </div>
-                <div v-if="event.customer_name && !isCompact" class="text-[11px] text-gray-600 dark:text-slate-400 truncate">
+                <div v-if="showsDetails && event.customer_name" class="text-[11px] text-gray-600 dark:text-slate-400 truncate">
                     {{ event.customer_name }}
                 </div>
                 <div v-if="!isCompact" class="text-[11px] text-gray-600 dark:text-slate-400 flex items-center gap-1">
-                    <ClockIcon class="size-3 shrink-0" />
+                    <ClockIcon v-if="!isNarrow" class="size-3 shrink-0" />
                     <span class="truncate">{{ effectiveStartLabel }} – {{ effectiveEndLabel }}</span>
-                    <template v-if="userBreaktime">
+                    <template v-if="userBreaktime && !isNarrow">
                         <ClockFading class="size-3 shrink-0 ml-0.5 text-gray-400" />
                         <span class="text-gray-400">{{ userBreaktime }}m</span>
                     </template>
                     <span v-if="isLocked" data-tour="planner.event.lock" class="ml-1" v-tooltip="'Vergrendeld – meerdere monteurs delen dit'">🔒</span>
                 </div>
-                <div v-if="!isCompact && event.location" class="text-[11px] text-gray-500 dark:text-slate-400 flex items-center gap-1">
+                <div v-if="showsDetails && event.location" class="text-[11px] text-gray-500 dark:text-slate-400 flex items-center gap-1">
                     <MapPinIcon class="size-3 shrink-0" />
                     <span class="truncate">{{ event.location }}</span>
                 </div>
-                <div v-if="!isCompact && !event.eventable_id && event.description"
+                <div v-if="showsDetails && !event.eventable_id && event.description"
                     class="text-[11px] text-gray-600 dark:text-slate-400 mt-0.5 line-clamp-2 whitespace-pre-line">
                     {{ event.description }}
                 </div>
-                <button v-if="!isCompact && event.eventable_id"
+                <button v-if="showsDetails && event.eventable_id"
                     class="mt-1 inline-flex items-center gap-1 text-[10px] text-gray-600 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 border border-gray-200 dark:border-slate-700 rounded px-1.5 py-1.5 hover:border-gray-300 dark:hover:border-slate-600 transition leading-none"
-                    @pointerdown.stop @click.stop="router.visit(`/serviceorders/${event.eventable_id}`)">
+                    @pointerdown.stop @click.stop="router.visit(serviceOrderUrl)">
                     <BuildingOfficeIcon class="size-3 shrink-0" />
-                    <span class="truncate">WB-{{ String(event.eventable_id).padStart(4, '0') }}</span>
+                    <span class="truncate">{{ formatWbNumber(event.eventable_id) }}</span>
                     <template v-if="event.project_name">
                         <ClipboardDocumentListIcon class="size-3 shrink-0 text-lavoro-blue dark:text-blue-400"
                             v-tooltip="event.project_name" />
@@ -66,7 +66,15 @@
                         <span class="text-gray-500 dark:text-slate-400">Klant:</span> {{ event.customer_name }}
                     </div>
                     <div v-if="event.eventable_id" class="text-xs mt-0.5 text-gray-700 dark:text-slate-200">
-                        <span class="text-gray-500 dark:text-slate-400">Werkbon:</span> #{{ event.eventable_id }}
+                        <span class="text-gray-500 dark:text-slate-400">Werkbon:</span>
+                        <Link :href="serviceOrderUrl"
+                            class="ml-1 inline-flex items-center gap-1 font-medium text-lavoro-blue dark:text-blue-400 hover:underline">
+                            {{ formatWbNumber(event.eventable_id) }}
+                            <ArrowTopRightOnSquareIcon class="size-3 shrink-0" />
+                        </Link>
+                    </div>
+                    <div v-if="event.project_name" class="text-xs mt-0.5 text-gray-700 dark:text-slate-200">
+                        <span class="text-gray-500 dark:text-slate-400">Project:</span> {{ event.project_name }}
                     </div>
                     <div class="text-xs mt-1 flex items-center gap-1 text-gray-600 dark:text-slate-300">
                         <ClockIcon class="size-3" />
@@ -82,8 +90,9 @@
                     </div>
                 </div>
             </template>
-        </VDropdown>
-        <div class="absolute top-1 right-2 flex items-center gap-1 pointer-events-none">
+        </VMenu>
+        <div class="absolute right-1 flex items-center gap-1 pointer-events-none rounded bg-white dark:bg-slate-800 px-1 py-0.5 shadow-sm empty:hidden"
+            :class="isNarrow && !isCompact ? 'bottom-1' : 'top-1'">
             <button v-if="hasPermission('event.provide_feedback') && !event.eventable_id" class="pointer-events-auto relative"
                 @click.stop="$emit('open-feedback', event)" v-tooltip="'Terugkoppeling'">
                 <MessageCircleReply class="size-3 text-gray-500 dark:text-slate-400 hover:text-lavoro-blue dark:hover:text-blue-400" />
@@ -131,11 +140,12 @@
 
 <script setup>
 import { computed, useTemplateRef } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { ClockIcon, ExclamationTriangleIcon, BuildingOfficeIcon, ArrowTopRightOnSquareIcon, MapPinIcon, ClipboardDocumentListIcon, ArrowsRightLeftIcon } from '@heroicons/vue/24/outline'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'
 import { ClockFading, TriangleAlert, CircleCheck, Banknote, MessageCircleReply, Car } from '@lucide/vue'
-import { router } from '@inertiajs/vue3'
-import { nlTime, hasPermission, roleInitials } from '@/Utilities/Utilities'
+import { router, Link } from '@inertiajs/vue3'
+import { nlTime, hasPermission, roleInitials, formatWbNumber } from '@/Utilities/Utilities'
 import { useEventLeadingColor, COMPLETED_PATTERN } from '@/Composables/useEventLeadingColor'
 import { effectiveMinutesFor, isCancelledForUser } from '@/Utilities/plannerOverlaps'
 
@@ -163,11 +173,12 @@ const props = defineProps({
 
 const emit = defineEmits(['click', 'contextmenu', 'pointerdown-on-event', 'pointerdown-on-resize', 'changed', 'open-feedback'])
 
+const card = useTemplateRef('card')
 const executionControls = useTemplateRef('executionControls')
 
 const totalMin = computed(() => (props.dayEndHour - props.dayStartHour) * 60)
 const feedbackCount = computed(() => (props.event.remarks_count || 0) + (props.event.images_count || 0))
-const popoverTriggers = ['hover', 'focus']
+const serviceOrderUrl = computed(() => '/serviceorders/' + props.event.eventable_id)
 
 const currentUserRoles = computed(() => rolesForUser(
     props.event.executing_users?.find(u => u.id === props.userId)?.user_role_ids,
@@ -187,9 +198,7 @@ const isClosedForUser = computed(() =>
 
 const isCancelled = computed(() => isCancelledForUser(props.event, props.userId))
 
-const durationMinutes = computed(() => (props.event.end - props.event.start) / 60000)
 const isClipped = computed(() => props.renderStartMin !== null || props.renderEndMin !== null)
-const isShort = computed(() => durationMinutes.value < 60 || isClipped.value)
 const userBreaktime = computed(() =>
     props.event.executing_users?.find(u => u.id === props.userId)?.breaktime ?? 0
 )
@@ -224,6 +233,12 @@ const isStacked = computed(() => props.stackTotal > 1)
 // Lane is collapsed/compact — show only the title so nothing overflows the short
 // card. A stacked card only gets its share of the lane.
 const isCompact = computed(() => props.rowHeight / props.stackTotal < 70)
+
+const NARROW_WIDTH = 160
+const { width: cardWidth } = useElementSize(card)
+const isNarrow = computed(() => cardWidth.value < NARROW_WIDTH)
+const showsDetails = computed(() => !isCompact.value && !isNarrow.value)
+const hasPopover = computed(() => !showsDetails.value || isClipped.value)
 
 // Identical cards split the lane into slots so none of them is unreachable.
 const STACK_GAP = 3
