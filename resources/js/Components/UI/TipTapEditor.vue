@@ -1,25 +1,29 @@
 <template>
-    <div class="rounded-lg border overflow-hidden dark:border-slate-600" :class="hasError ? 'ring-1 ring-red-400' : ''">
-        <div data-editor-toolbar class="flex items-center gap-1 border-b border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 px-2 py-1.5">
-            <button type="button" @mousedown.prevent="editor?.chain().focus().toggleBold().run()"
+    <div class="overflow-hidden rounded-md bg-white dark:bg-slate-900 ring-1 ring-inset transition-shadow duration-200 focus-within:ring-2"
+        :class="hasError
+            ? 'ring-red-300 dark:ring-red-700 focus-within:ring-red-500'
+            : 'ring-gray-300 dark:ring-slate-500 focus-within:ring-indigo-600'">
+        <div data-editor-toolbar class="flex items-center gap-0.5 border-b border-gray-100 dark:border-slate-700 px-1.5 py-1">
+            <button type="button" title="Vet" aria-label="Vet" @mousedown.prevent="editor?.chain().focus().toggleBold().run()"
                 :class="toolbarBtnClass(editor?.isActive('bold'))">
                 <BoldIcon class="h-4 w-4" />
             </button>
-            <button type="button" @mousedown.prevent="editor?.chain().focus().toggleItalic().run()"
+            <button type="button" title="Cursief" aria-label="Cursief" @mousedown.prevent="editor?.chain().focus().toggleItalic().run()"
                 :class="toolbarBtnClass(editor?.isActive('italic'))">
                 <ItalicIcon class="h-4 w-4" />
             </button>
-            <button type="button" @mousedown.prevent="editor?.chain().focus().toggleBulletList().run()"
+            <span class="mx-1 h-4 w-px bg-gray-200 dark:bg-slate-700" aria-hidden="true" />
+            <button type="button" title="Opsomming" aria-label="Opsomming" @mousedown.prevent="editor?.chain().focus().toggleBulletList().run()"
                 :class="toolbarBtnClass(editor?.isActive('bulletList'))">
                 <ListBulletIcon class="h-4 w-4" />
             </button>
             <button v-if="placeholders?.length" type="button" data-editor-placeholders @mousedown.prevent="insertPlaceholderTrigger"
-                class="ml-auto px-2 py-1 rounded text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700">
+                class="ml-auto rounded-md px-2 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-slate-800 dark:hover:text-white">
                 Plaatshouder invoegen...
             </button>
         </div>
         <EditorContent :editor="editor" :class="compact ? 'min-h-[3.5rem]' : 'min-h-[10rem]'"
-            class="rich-text px-3 py-2 text-sm focus:outline-none [&_.ProseMirror]:focus:outline-none" />
+            class="rich-text px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none [&_.ProseMirror]:focus:outline-none" />
     </div>
 </template>
 
@@ -197,8 +201,10 @@ defineExpose({ openPlaceholders })
 
 function toolbarBtnClass(active) {
     return [
-        'p-1.5 rounded text-sm',
-        active ? 'bg-lavoro-blue text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700',
+        'rounded-md p-1.5 transition-colors',
+        active
+            ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300'
+            : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-slate-800 dark:hover:text-white',
     ]
 }
 
