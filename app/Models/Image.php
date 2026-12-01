@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Exceptions\Refusal;
+use App\Domain\ServiceOrders\CustomerSide;
 use App\Models\Traits\HangsOffARecord;
 use App\Models\Traits\Shareable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -139,21 +139,10 @@ class Image extends Model
             && self::mayPlaceOn($user, $record);
     }
 
-    /**
-     * Whether photos for the customer can still be added to this record: not to a
-     * werkbon that is closed, as the customer signed for what it showed then.
-     * Internal photos can always be added.
-     */
-    public static function takesCustomerPhotos(Model $record): bool
-    {
-        return !($record instanceof ServiceOrder && $record->is_closed);
-    }
-
+    /** Photos for the customer stop where the customer side is fixed (CustomerSide). */
     public static function refuseUnlessAddableTo(Model $record, bool $internal): void
     {
-        if (!$internal && !self::takesCustomerPhotos($record)) {
-            throw new Refusal(self::labelOf($record) . " is gesloten: foto's voor de klant kun je niet meer toevoegen. Een interne foto kan nog wel.");
-        }
+        CustomerSide::refuseUnlessOpen($record, $internal, "foto's", 'foto');
     }
 
     /** How a record photos hang off is named in a sentence: "Werkbon WB-0012", 'Keurpunt "Lekdicht"'. */

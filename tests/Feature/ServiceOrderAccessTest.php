@@ -4,13 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\ServiceOrder;
+use App\Models\ServiceOrderStage;
 use App\Models\User;
 use Tests\Concerns\CreatesAuthenticatedUsers;
 use Tests\TestCase;
 
 /**
  * One werkbon opens for the people the list shows it to, and for nobody else:
- * typing its address in is not a way around the list.
+ * typing its address in is not a way around the list, and neither is changing
+ * it, alone or picked among others for a bulk change.
  */
 class ServiceOrderAccessTest extends TestCase
 {
@@ -97,6 +99,70 @@ class ServiceOrderAccessTest extends TestCase
             ->postJson('/serviceorders/' . $order->id . '/send-to-administration');
 
         $this->assertNotSame(403, $response->status());
+    }
+
+    public function test_someone_who_reads_only_their_own_cannot_change_another_werkbon(): void
+    {
+        $order = $this->order();
+
+        $this->actingAs($this->userWithPermissions('serviceorder.read_own', 'serviceorder.update'))
+            ->patchJson('/serviceorders/' . $order->id, ['customer_id' => $order->customer_id, 'external_purchaseorder_no' => 'PO-NIEUW'])
+            ->assertForbidden();
+
+        $this->assertNotSame('PO-NIEUW', $order->fresh()->external_purchaseorder_no);
+    }
+
+    public function test_someone_who_reads_only_their_own_changes_the_werkbon_they_execute(): void
+    {
+        $order = $this->order();
+        $user = $this->userWithPermissions('serviceorder.read_own', 'serviceorder.update');
+        $this->executing($order, $user);
+
+        $this->actingAs($user)
+            ->patch('/serviceorders/' . $order->id, ['customer_id' => $order->customer_id, 'external_purchaseorder_no' => 'PO-NIEUW'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('PO-NIEUW', $order->fresh()->external_purchaseorder_no);
+    }
+
+    public function test_a_bulk_selection_holding_another_werkbon_changes_none_of_them(): void
+    {
+        $own = $this->order();
+        $other = $this->order();
+        $user = $this->userWithPermissions('serviceorder.read_own', 'serviceorder.update');
+        $this->executing($own, $user);
+
+        $this->actingAs($user)
+            ->postJson(route('serviceorders.bulk-update'), ['service_order_ids' => [$own->id, $other->id], 'external_purchaseorder_no' => 'PO-NIEUW'])
+            ->assertForbidden();
+
+        $this->assertNotSame('PO-NIEUW', $own->fresh()->external_purchaseorder_no);
+        $this->assertNotSame('PO-NIEUW', $other->fresh()->external_purchaseorder_no);
+    }
+
+    public function test_a_bulk_fase_move_of_another_werkbon_is_refused(): void
+    {
+        $order = $this->order();
+        $stage = ServiceOrderStage::create(['name' => 'Elders', 'order' => 99]);
+
+        $this->actingAs($this->userWithPermissions('serviceorder.read_own', 'serviceorder.update'))
+            ->postJson(route('serviceorders.bulk-update'), ['service_order_ids' => [$order->id], 'service_order_stage_id' => $stage->id])
+            ->assertForbidden();
+
+        $this->assertNotSame($stage->id, $order->fresh()->service_order_stage_id);
+    }
+
+    public function test_a_bulk_selection_of_their_own_werkbonnen_is_changed(): void
+    {
+        $order = $this->order();
+        $user = $this->userWithPermissions('serviceorder.read_own', 'serviceorder.update');
+        $this->executing($order, $user);
+
+        $this->actingAs($user)
+            ->post(route('serviceorders.bulk-update'), ['service_order_ids' => [$order->id], 'external_purchaseorder_no' => 'PO-NIEUW'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('PO-NIEUW', $order->fresh()->external_purchaseorder_no);
     }
 
     /** The policy asks for the permission the roles are given, not a name no role has. */

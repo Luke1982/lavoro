@@ -7,10 +7,13 @@ use App\Models\ServiceJob;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
 use App\Models\User;
+use App\Policies\Concerns\RefusesWhatIsOutOfSight;
 use Illuminate\Auth\Access\Response;
 
 class ServiceOrderPolicy
 {
+    use RefusesWhatIsOutOfSight;
+
     /**
      * Whether the user may see werkbonnen at all, including the narrower case of
      * only their own. Which ones those are is decided by ServiceOrder::scopeVisibleTo.
@@ -38,16 +41,16 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceorder.create');
     }
 
-    /** A new werkbon from this one: whoever may make werkbonnen and can see this one. */
+    /** A new werkbon from this one: whoever may make werkbonnen. */
     public function copy(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $this->create($user) && $this->view($user, $serviceOrder);
+        return $this->create($user);
     }
 
     /** Putting this werkbon on the planner. */
     public function plan(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->hasPermission('serviceorder.plan') && $this->view($user, $serviceOrder);
+        return $user->hasPermission('serviceorder.plan');
     }
 
     /**
@@ -56,8 +59,8 @@ class ServiceOrderPolicy
      */
     public function readServiceJobs(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->can('view', $serviceOrder)
-            && ($user->can('viewAny', ServiceJob::class) || ServiceOrder::assignedTo($user)->whereKey($serviceOrder->id)->exists());
+        return $user->can('viewAny', ServiceJob::class)
+            || ServiceOrder::assignedTo($user)->whereKey($serviceOrder->id)->exists();
     }
 
     /**
@@ -68,8 +71,7 @@ class ServiceOrderPolicy
     public function addServiceJobs(User $user, ServiceOrder $serviceOrder): bool
     {
         return $user->can('create', ServiceJob::class)
-            && $user->can('viewAny', Asset::class)
-            && $user->can('view', $serviceOrder);
+            && $user->can('viewAny', Asset::class);
     }
 
     /**
@@ -85,10 +87,10 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceordertaskinstance.create');
     }
 
-    /** Putting a task on this werkbon: one the person may see, and that is still open. */
+    /** Putting a task on this werkbon: one that is still open. */
     public function addTaskTo(User $user, ServiceOrder $serviceOrder): Response
     {
-        if (!$this->addTask($user) || !$this->view($user, $serviceOrder)) {
+        if (!$this->addTask($user)) {
             return Response::deny();
         }
 
@@ -151,22 +153,22 @@ class ServiceOrderPolicy
 
     public function exportPdf(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->hasPermission('serviceorder.export_pdf') && $this->view($user, $serviceOrder);
+        return $user->hasPermission('serviceorder.export_pdf');
     }
 
     public function emailPdf(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->hasPermission('serviceorder.email_pdf') && $this->view($user, $serviceOrder);
+        return $user->hasPermission('serviceorder.email_pdf');
     }
 
     public function emailPdfWithChecks(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->hasPermission('serviceorder.email_pdf_with_jobs') && $this->view($user, $serviceOrder);
+        return $user->hasPermission('serviceorder.email_pdf_with_jobs');
     }
 
     public function sendToAdministration(User $user, ServiceOrder $serviceOrder): bool
     {
-        return $user->hasPermission('integration.send_serviceorder') && $this->view($user, $serviceOrder);
+        return $user->hasPermission('integration.send_serviceorder');
     }
 
     public function seeFinancials(User $user, ?ServiceOrder $serviceOrder = null): bool

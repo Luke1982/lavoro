@@ -62,7 +62,7 @@ class RunMacroTest extends TestCase
     private function runMacro(ServiceOrderMacro $macro, array $answers = [], ?array $permissions = null)
     {
         $user = $this->userWithPermissions(...($permissions ?? [
-            'serviceorder.update', 'serviceordertaskinstance.create', 'servicejob.create', 'document.upload',
+            'serviceorder.read', 'serviceorder.update', 'serviceordertaskinstance.create', 'servicejob.create', 'document.upload',
         ]));
 
         return $this->actingAs($user)->post(
@@ -248,7 +248,7 @@ class RunMacroTest extends TestCase
     {
         $macro = $this->macro([['id' => 'keuringen', 'type' => 'add_service_jobs', 'location' => 'all']]);
 
-        $this->runMacro($macro, [], ['serviceorder.update'])->assertSessionHas('error');
+        $this->runMacro($macro, [], ['serviceorder.read', 'serviceorder.update'])->assertSessionHas('error');
 
         $this->assertSame(0, ServiceJob::count());
     }

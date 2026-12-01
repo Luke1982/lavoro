@@ -16,7 +16,6 @@ use Tests\TestCase;
 
 class AssetTransferPreviewTest extends TestCase
 {
-
     private Customer $old_customer;
 
     private Customer $new_customer;
@@ -98,7 +97,7 @@ class AssetTransferPreviewTest extends TestCase
         $order = ServiceOrder::factory()->create(['customer_id' => $this->old_customer->id]);
         ServiceJob::factory()->create(['asset_id' => $asset->id, 'service_order_id' => $order->id]);
 
-        $response = $this->actingAs($this->userWith('serviceorder.update'))
+        $response = $this->actingAs($this->userWith('serviceorder.read', 'serviceorder.update'))
             ->postJson(route('assets.transferPreview'), [
                 'context' => 'serviceorder',
                 'id' => $order->id,

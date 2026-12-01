@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Ticket;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -12,7 +11,7 @@ class TicketDestroyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('delete', Ticket::class);
+        return $this->user()->can('delete', $this->route('ticket'));
     }
 
     public function rules(): array

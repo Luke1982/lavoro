@@ -7,9 +7,12 @@ use App\Models\Asset;
 use App\Models\ServiceOrder;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Policies\Concerns\RefusesWhatIsOutOfSight;
 
 class TicketPolicy
 {
+    use RefusesWhatIsOutOfSight;
+
     /**
      * Whether storingen can be in sight at all: every one with the right to read
      * storingen or to see them all on the overview, otherwise those on a werkbon
@@ -90,7 +93,7 @@ class TicketPolicy
         return $user->hasPermission('ticket.change_status');
     }
 
-    public function delete(User $user): bool
+    public function delete(User $user, Ticket $ticket): bool
     {
         return $user->hasPermission('ticket.delete');
     }
@@ -108,17 +111,17 @@ class TicketPolicy
     }
 
     /**
-     * Hanging a storing this person has in sight on a werkbon; which werkbon is
-     * the caller's to check (ServiceOrderPolicy::view).
+     * Hanging a storing on a werkbon; which werkbon is the caller's to check
+     * (ServiceOrderPolicy::view).
      */
     public function attachToServiceOrder(User $user, Ticket $ticket): bool
     {
-        return $user->hasPermission('ticket.add_to_serviceorder') && $this->view($user, $ticket);
+        return $user->hasPermission('ticket.add_to_serviceorder');
     }
 
     public function detachFromServiceOrder(User $user, Ticket $ticket): bool
     {
-        return $user->hasPermission('ticket.detach_from_serviceorder') && $this->view($user, $ticket);
+        return $user->hasPermission('ticket.detach_from_serviceorder');
     }
 
     /**

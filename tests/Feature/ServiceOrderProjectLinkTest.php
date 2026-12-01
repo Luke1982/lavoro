@@ -25,11 +25,9 @@ class ServiceOrderProjectLinkTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create();
         $role = Role::create(['name' => 'werkbon-manager']);
-        $permission = Permission::firstOrCreate(
-            ['name' => 'serviceorder.update'],
-            ['label' => 'serviceorder.update']
-        );
-        $role->permissions()->attach($permission->id);
+        foreach (['serviceorder.read', 'serviceorder.update'] as $name) {
+            $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['label' => $name])->id);
+        }
         $user->roles()->attach($role->id);
         $this->user = $user;
     }

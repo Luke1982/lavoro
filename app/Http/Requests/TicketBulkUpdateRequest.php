@@ -13,7 +13,8 @@ class TicketBulkUpdateRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('changeStatus', Ticket::class);
+        return $this->user()->can('changeStatus', Ticket::class)
+            && $this->seesEverySelected(Ticket::class, 'ticket_ids');
     }
 
     public function rules(): array

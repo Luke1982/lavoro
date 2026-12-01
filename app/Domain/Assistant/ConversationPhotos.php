@@ -4,6 +4,7 @@ namespace App\Domain\Assistant;
 
 use App\Actions\Images\AttachImagesAction;
 use App\Domain\Assistant\Contracts\Attachment;
+use App\Domain\ServiceOrders\CustomerSide;
 use App\Models\Asset;
 use App\Models\Event;
 use App\Models\Image;
@@ -101,7 +102,7 @@ class ConversationPhotos
             $images[] = ['name' => $name, 'path' => $destination . $name];
         }
 
-        $internal = !Image::takesCustomerPhotos($record);
+        $internal = !CustomerSide::isOpen($record);
         $kept = app(AttachImagesAction::class)->execute($record, $images, $internal);
 
         Storage::disk('local')->deleteDirectory($this->folder($conversation));

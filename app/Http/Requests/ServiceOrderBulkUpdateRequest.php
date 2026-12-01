@@ -21,7 +21,8 @@ class ServiceOrderBulkUpdateRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('update', ServiceOrder::class);
+        return $this->user()->can('update', ServiceOrder::class)
+            && $this->seesEverySelected(ServiceOrder::class, 'service_order_ids');
     }
 
     public function rules(): array
