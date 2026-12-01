@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import SelectMenuComponent from '@/Components/UI/SelectMenuComponent.vue';
+import { initials } from '@/Utilities/Utilities';
 
 const props = defineProps({
     users: { type: Array, required: true },
@@ -15,7 +16,7 @@ const selected_user = computed(() => props.users.find((u) => u.id === selected_u
 
 const viewers_for_selected = computed(() =>
     props.grants
-        .filter((g) => g.owner_user_id === selected_user_id.value)
+        .filter((g) => g.owner_user_id === selected_user_id.value && g.viewer_user)
         .map((g) => ({ grant_id: g.id, user: g.viewer_user }))
 );
 
@@ -54,65 +55,92 @@ watch(add_viewer_id, (new_value) => {
     );
 });
 
-function removeViewer(grant_id) {
-    if (!confirm('Toegang intrekken?')) return;
-    router.delete(`/admin/calendar-grants/${grant_id}`, { preserveScroll: true, preserveState: true });
+function removeViewer(viewer) {
+    if (!confirm(viewer.user.name + ' ziet de agenda van ' + selected_user.value?.name + ' dan niet meer. Doorgaan?')) return;
+    router.delete(`/admin/calendar-grants/${viewer.grant_id}`, { preserveScroll: true, preserveState: true });
 }
 </script>
 
 <template>
-    <div class="flex flex-col gap-6 p-6 lg:flex-row">
-        <div class="lg:w-1/3">
-            <h2 class="mb-2 text-lg font-medium dark:text-white">Gebruikers</h2>
-            <ul class="rounded border bg-white dark:bg-lavoro-dark dark:border-gray-700">
-                <li
-                    v-for="user in users"
-                    :key="user.id"
-                    class="flex cursor-pointer items-center justify-between border-b px-3 py-2 last:border-b-0 dark:border-gray-700 dark:text-white"
-                    :class="{ 'bg-blue-50 dark:bg-gray-800': user.id === selected_user_id }"
-                    @click="selected_user_id = user.id"
-                >
-                    <span>{{ user.name }}</span>
-                    <span
-                        v-if="grant_count_by_user[user.id]"
-                        class="rounded bg-gray-200 px-2 text-xs dark:bg-gray-700 dark:text-gray-200"
-                    >
-                        {{ grant_count_by_user[user.id] }}
-                    </span>
-                </li>
-            </ul>
+    <div class="p-6 max-w-5xl">
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Agenda-toegang</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Kies een medewerker en bepaal welke collega's diens afspraken in hun eigen Google Agenda zien.
+            </p>
         </div>
 
-        <div class="flex-1">
-            <h2 class="mb-2 text-lg font-medium dark:text-white">
-                Wie kan de agenda van {{ selected_user?.name }} zien?
-            </h2>
-
-            <ul class="mb-4 rounded border bg-white dark:bg-lavoro-dark dark:border-gray-700">
-                <li
-                    v-if="viewers_for_selected.length === 0"
-                    class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400"
-                >
-                    Niemand
-                </li>
-                <li
-                    v-for="viewer in viewers_for_selected"
-                    :key="viewer.grant_id"
-                    class="cursor-pointer border-b px-3 py-2 last:border-b-0 hover:bg-red-50 dark:border-gray-700 dark:text-white dark:hover:bg-red-900/30"
-                    title="Klik om toegang in te trekken"
-                    @click="removeViewer(viewer.grant_id)"
-                >
-                    {{ viewer.user.name }}
-                </li>
-            </ul>
-
+        <div class="grid gap-6 lg:grid-cols-[18rem_1fr]">
             <div>
-                <h3 class="mb-1 text-sm font-medium dark:text-white">Voeg gebruiker toe</h3>
-                <SelectMenuComponent
-                    v-model="add_viewer_id"
-                    :options="add_viewer_options"
-                    label="Kies gebruiker"
-                />
+                <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    Medewerkers
+                </h2>
+                <ul
+                    class="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <li v-for="user in users" :key="user.id">
+                        <button type="button" @click="selected_user_id = user.id"
+                            class="w-full px-4 py-2.5 flex items-center gap-3 text-left transition-colors"
+                            :class="user.id === selected_user_id
+                                ? 'bg-lavoro-blue/10 dark:bg-lavoro-blue/20'
+                                : 'hover:bg-gray-50 dark:hover:bg-slate-800'">
+                            <span
+                                class="flex-none flex items-center justify-center size-8 rounded-full text-xs font-semibold"
+                                :class="user.id === selected_user_id
+                                    ? 'bg-lavoro-blue text-white'
+                                    : 'bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-200'">
+                                {{ initials(user.name) }}
+                            </span>
+                            <span class="flex-1 min-w-0 text-sm truncate"
+                                :class="user.id === selected_user_id
+                                    ? 'font-semibold text-gray-900 dark:text-white'
+                                    : 'font-medium text-gray-800 dark:text-gray-200'">
+                                {{ user.name }}
+                            </span>
+                            <span v-if="grant_count_by_user[user.id]"
+                                class="flex-none inline-flex items-center rounded-full bg-lavoro-green/20 text-gray-800 dark:text-gray-100 px-2 py-0.5 text-[0.65rem] font-medium">
+                                {{ grant_count_by_user[user.id] }}
+                            </span>
+                        </button>
+                    </li>
+                    <li v-if="users.length === 0" class="px-4 py-3 text-sm text-gray-400">
+                        Nog geen medewerkers.
+                    </li>
+                </ul>
+            </div>
+
+            <div v-if="selected_user">
+                <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    Wie ziet de agenda van {{ selected_user.name }}?
+                </h2>
+
+                <ul
+                    class="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
+                    <li v-for="viewer in viewers_for_selected" :key="viewer.grant_id"
+                        class="px-4 py-2.5 flex items-center gap-3">
+                        <span
+                            class="flex-none flex items-center justify-center size-8 rounded-full bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-200 text-xs font-semibold">
+                            {{ initials(viewer.user.name) }}
+                        </span>
+                        <span class="flex-1 min-w-0 text-sm font-medium text-gray-800 dark:text-gray-200 truncate">
+                            {{ viewer.user.name }}
+                        </span>
+                        <button type="button" @click="removeViewer(viewer)"
+                            class="flex-none text-sm text-red-600 dark:text-red-400 hover:underline">
+                            Intrekken
+                        </button>
+                    </li>
+                    <li v-if="viewers_for_selected.length === 0" class="px-4 py-3 text-sm text-gray-400">
+                        Nog niemand. Alleen {{ selected_user.name }} ziet deze agenda.
+                    </li>
+                </ul>
+
+                <div class="mt-4 max-w-sm">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Collega toegang geven
+                    </label>
+                    <SelectMenuComponent v-model="add_viewer_id" :options="add_viewer_options"
+                        label="Kies een collega" />
+                </div>
             </div>
         </div>
     </div>

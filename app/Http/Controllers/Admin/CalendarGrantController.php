@@ -16,10 +16,14 @@ use Inertia\Response;
 
 class CalendarGrantController extends Controller
 {
+    /** A grant to or from a removed or hidden user is left out: there is nobody to show. */
     public function index(): Response
     {
         $users = User::orderBy('name')->get(['id', 'name']);
-        $grants = CalendarGrant::with(['ownerUser:id,name', 'viewerUser:id,name'])->get();
+        $grants = CalendarGrant::with(['ownerUser:id,name', 'viewerUser:id,name'])
+            ->whereHas('ownerUser')
+            ->whereHas('viewerUser')
+            ->get();
 
         return Inertia::render('Admin/CalendarGrants/IndexPage', [
             'users' => $users,
