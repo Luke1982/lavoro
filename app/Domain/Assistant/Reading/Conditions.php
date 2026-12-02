@@ -19,7 +19,15 @@ use Illuminate\Support\Collection;
  *
  *   [{"field": "order_date", "op": "<", "value": "2026-10-25"},
  *    {"has": "events", "not": true},
- *    {"field": "customer.city", "op": "=", "value": "Tiel"}]
+ *    {"field": "customer.city", "op": "=", "value": "Tiel"},
+ *    {"or": [{"field": "serial_number", "op": "empty"}, {"field": "serial_number", "op": "like", "value": "onbekend"}]},
+ *    {"field": "serial_number", "op": "like", "value": "volgt", "not": true}]
+ *
+ * Every condition in the list holds; one under "or" is enough. "not" turns a
+ * field or an "or" around, and it turns it around exactly: no comparison ever
+ * comes out unknown (a NULL), so a condition and the same condition with "not"
+ * together hold every record once. Two worksheets "in orde" and "onbekend" built
+ * that way never lose a machine between them.
  *
  * Every field is checked against the table and against what this person may
  * read (Fields), every relation against the model's real relation methods and
@@ -78,13 +86,7 @@ final class Conditions
      */
     public function apply(Builder $query, array $conditions): Builder
     {
-        if (!array_is_list($conditions)) {
-            throw new Refusal('Geef de voorwaarden als een lijst: [{"field": ..., "op": ..., "value": ...}].');
-        }
-
-        if (count($conditions) > self::MAX_CONDITIONS) {
-            throw new Refusal('Hoogstens ' . self::MAX_CONDITIONS . ' voorwaarden tegelijk.');
-        }
+        self::checkList($conditions);
 
         /**
          * A measure is worked out per record by the application's own code, so it
@@ -481,17 +483,29 @@ final class Conditions
         return $parts === [] ? $last : implode(', ', $parts) . ' en ' . $last;
     }
 
+    private static function checkList(mixed $conditions): void
+    {
+        if (!is_array($conditions) || !array_is_list($conditions)) {
+            throw new Refusal('Geef de voorwaarden als een lijst: [{"field": ..., "op": ..., "value": ...}].');
+        }
+
+        if (count($conditions) > self::MAX_CONDITIONS) {
+            throw new Refusal('Hoogstens ' . self::MAX_CONDITIONS . ' voorwaarden tegelijk. Een lijst van nummers past in één '
+                . 'voorwaarde met "in", eventueel met "not": true.');
+        }
+    }
+
     private function applyOne(Builder $query, mixed $condition): void
     {
         if (!is_array($condition) || array_is_list($condition)) {
             throw new Refusal('Elke voorwaarde is een object, bijvoorbeeld {"field": "city", "op": "=", "value": "Tiel"} of {"has": "events", "not": true}.');
         }
 
-        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not', 'count', 'where']);
+        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not', 'count', 'where', 'or']);
 
         if ($unknown !== []) {
             throw new Refusal('Onbekend in een voorwaarde: ' . implode(', ', $unknown) . '. Gebruik field, op en value, has en not, '
-                . 'of count met where, op en value.');
+                . 'count met where, op en value, of or met een lijst voorwaarden.');
         }
 
         if (isset($condition['count'])) {
@@ -510,12 +524,32 @@ final class Conditions
             throw new Refusal('"where" binnen een voorwaarde hoort bij "has" of "count": {"has": "customer", "where": [...]}.');
         }
 
-        if (array_key_exists('not', $condition)) {
-            throw new Refusal('"not" hoort alleen bij "has". Gebruik voor een veld "!=" of "empty".');
+        $not = self::yesOrNo($condition['not'] ?? false);
+
+        if ($not === null) {
+            throw new Refusal('"not" is ja of nee; geef true of false.');
+        }
+
+        if ($not) {
+            $query->whereNot(fn (Builder $turned) => $this->applyAsGiven($turned, $condition));
+
+            return;
+        }
+
+        $this->applyAsGiven($query, $condition);
+    }
+
+    /** A field or an "or", before any "not" turns it around. */
+    private function applyAsGiven(Builder $query, array $condition): void
+    {
+        if (array_key_exists('or', $condition)) {
+            $this->applyOr($query, $condition);
+
+            return;
         }
 
         if (!isset($condition['field']) || !is_string($condition['field'])) {
-            throw new Refusal('Een voorwaarde heeft een "field" of een "has" nodig.');
+            throw new Refusal('Een voorwaarde heeft een "field", een "has", een "count" of een "or" nodig.');
         }
 
         $op = $this->op($condition);
@@ -649,8 +683,12 @@ final class Conditions
      */
     private function applyCount(Builder $query, array $condition): void
     {
-        if (!is_string($condition['count']) || isset($condition['field']) || isset($condition['has'])) {
+        if (!is_string($condition['count']) || isset($condition['field']) || isset($condition['has']) || isset($condition['or'])) {
             throw new Refusal('Gebruik {"count": "<relatie>", "where": [...], "op": ">", "value": 3} los.');
+        }
+
+        if (array_key_exists('not', $condition)) {
+            throw new Refusal('"not" past niet bij "count"; draai de vergelijking om ("<" in plaats van ">=").');
         }
 
         $relation = $this->fields->relation($condition['count']);
@@ -685,7 +723,7 @@ final class Conditions
      */
     private function applyHas(Builder $query, array $condition): void
     {
-        if (!is_string($condition['has']) || isset($condition['field']) || isset($condition['op'])) {
+        if (!is_string($condition['has']) || isset($condition['field']) || isset($condition['op']) || isset($condition['or'])) {
             throw new Refusal('Gebruik {"has": "<relatie>"} los, met "where" voor voorwaarden op die records en "not": true voor "heeft er geen".');
         }
 
@@ -711,6 +749,47 @@ final class Conditions
         $not ? $query->whereDoesntHave($condition['has'], $meets) : $query->whereHas($condition['has'], $meets);
     }
 
+    /**
+     * At least one of these holds. An entry may itself be a list, whose
+     * conditions then all hold: [{"or": [[a, b], c]}] is (a and b) or c.
+     */
+    private function applyOr(Builder $query, array $condition): void
+    {
+        $entries = $condition['or'];
+
+        if (isset($condition['field']) || isset($condition['op']) || array_key_exists('value', $condition)) {
+            throw new Refusal('Gebruik {"or": [...]} los, met de voorwaarden in de lijst, en eventueel "not": true.');
+        }
+
+        if (!is_array($entries) || !array_is_list($entries) || count($entries) < 2 || count($entries) > self::MAX_CONDITIONS) {
+            throw new Refusal('Bij "or" hoort een lijst van 2 tot ' . self::MAX_CONDITIONS . ' voorwaarden, waarvan er één moet gelden.');
+        }
+
+        foreach ($entries as $entry) {
+            if (is_array($entry) && array_is_list($entry)) {
+                self::checkList($entry);
+
+                if ($entry === []) {
+                    throw new Refusal('Een lege lijst binnen "or" zegt niets; laat hem weg.');
+                }
+            }
+
+            if ($this->measuresAny(is_array($entry) && array_is_list($entry) ? $entry : [$entry])) {
+                throw new Refusal('Een berekend veld kan niet binnen "or"; zet het als losse voorwaarde ernaast.');
+            }
+        }
+
+        $query->where(function (Builder $any) use ($entries) {
+            foreach ($entries as $entry) {
+                $any->orWhere(function (Builder $one) use ($entry) {
+                    foreach (is_array($entry) && array_is_list($entry) ? $entry : [$entry] as $part) {
+                        $this->applyOne($one, $part);
+                    }
+                });
+            }
+        });
+    }
+
     /** @param  class-string<Model>  $class */
     private function deeper(string $class): self
     {
@@ -726,7 +805,8 @@ final class Conditions
         $op = $condition['op'] ?? '=';
 
         if (!is_string($op) || !in_array(strtolower(trim($op)), self::OPS, true)) {
-            throw new Refusal('Onbekende vergelijking "' . (is_scalar($op) ? $op : '?') . '". Kies uit: ' . implode(' ', self::OPS) . '.');
+            throw new Refusal('Onbekende vergelijking "' . (is_scalar($op) ? $op : '?') . '". Kies uit: ' . implode(' ', self::OPS) . '. '
+                . 'Omkeren ("bevat niet", "niet in") doe je met "not": true bij de voorwaarde.');
         }
 
         return strtolower(trim($op));
@@ -777,6 +857,10 @@ final class Conditions
             throw new Refusal('"like" is voor tekst; "' . $column . '" is geen tekstveld.');
         }
 
+        if ($op === 'like' && self::likeTerm($value) === '') {
+            throw new Refusal('Geef bij "like" het stukje tekst dat erin moet staan.');
+        }
+
         if (in_array($type, ['date', 'moment'], true) && ToolCall::parseDate((string) $value) === null) {
             throw new Refusal('Geef "' . $column . '" als een echte datum in de vorm JJJJ-MM-DD.');
         }
@@ -811,6 +895,17 @@ final class Conditions
             return;
         }
 
+        /**
+         * An empty column fails every comparison outright instead of making it
+         * unknown. In SQL "NULL LIKE '%x%'" is neither true nor false, and "not"
+         * of it is not true either, so a machine without a serial fell out of
+         * "bevat onbekend" and out of "bevat niet onbekend" alike. "!=" already
+         * counts an empty column as different.
+         */
+        if ($op !== '!=') {
+            $query->whereNotNull($qualified);
+        }
+
         if ($type === 'moment') {
             $this->compareMoment($query, $qualified, $op, ToolCall::parseDate((string) $value));
 
@@ -829,7 +924,7 @@ final class Conditions
 
         match ($op) {
             'in' => $query->whereIn($qualified, array_map($cast, $value)),
-            'like' => $query->where($qualified, 'like', SearchTerm::like((string) $value)),
+            'like' => $query->where($qualified, 'like', SearchTerm::like(self::likeTerm($value))),
             '!=' => $query->where(fn (Builder $q) => $q->where($qualified, '!=', $cast($value))->orWhereNull($qualified)),
             default => $query->where($qualified, $op, $cast($value)),
         };
@@ -872,6 +967,16 @@ final class Conditions
         return !isset($fields->columns()[$display]) || $fields->refusal($display) === null;
     }
 
+    /**
+     * What "like" looks for. It already means "contains", so the wildcards a
+     * model adds out of habit are dropped: "%onbekend%" was searched for with
+     * its percent signs as letters, and counted nothing where 142 machines were.
+     */
+    private static function likeTerm(mixed $value): string
+    {
+        return trim((string) $value, " \t%*");
+    }
+
     /** True for a yes, false for a no, null for anything that is neither. */
     private static function yesOrNo(mixed $value): ?bool
     {
@@ -895,6 +1000,17 @@ final class Conditions
 
     private function describeOne(array $condition): string
     {
+        $not = self::yesOrNo($condition['not'] ?? false) === true;
+
+        if (isset($condition['or']) && is_array($condition['or'])) {
+            $either = '(' . implode(' of ', array_map(
+                fn ($entry) => is_array($entry) && array_is_list($entry) ? $this->describeParts($entry) : $this->describeOne((array) $entry),
+                $condition['or'],
+            )) . ')';
+
+            return $not ? 'behalve ' . $either : $either;
+        }
+
         if (isset($condition['count'])) {
             $relation = Fields::relationOf($this->class, $condition['count']);
             $related = $relation?->getRelated()::class;
@@ -937,11 +1053,19 @@ final class Conditions
             }
         }
 
-        $op = strtolower(trim($condition['op'] ?? '='));
+        $asked = strtolower(trim($condition['op'] ?? '='));
+        $op = $not ? match ($asked) {
+            '=' => '!=',
+            '!=' => '=',
+            'empty' => 'filled',
+            'filled' => 'empty',
+            default => $asked,
+        } : $asked;
         $type = $fields->type($field);
         $label = $prefix . mb_strtolower($fields->label($field));
 
         $value = $condition['value'] ?? null;
+        $value = $op === 'like' ? self::likeTerm($value) : $value;
         $values = is_array($value) ? $value : [$value];
         $names = $naming->namesFor($field, array_values(array_filter($values, fn ($entry) => is_int($entry) || (is_string($entry) && ctype_digit($entry)))));
         $shown = implode(', ', array_map(
@@ -964,6 +1088,14 @@ final class Conditions
             'filled' => 'is ingevuld',
             default => $op,
         };
+
+        if ($not && $op === $asked) {
+            $words = match ($op) {
+                'like' => 'bevat niet',
+                'in' => 'is geen van',
+                default => 'niet ' . $words,
+            };
+        }
 
         return 'waarbij ' . $label . ' ' . $words . (in_array($op, ['empty', 'filled'], true) ? '' : ' ' . $shown);
     }

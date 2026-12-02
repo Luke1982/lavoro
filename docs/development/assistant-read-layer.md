@@ -119,7 +119,10 @@ reads every storing too.
 - `where` — conditions (below), answered as a count, optionally `sum` of one
   numeric field, optionally grouped by one field, computed in the database over
   every visible matching record. Never a list of rows in the chat; ten matches or
-  fewer come back as `records` with their number and name, for the next step.
+  fewer come back as `records` with their number, their name as the timeline
+  gives it (`historyLabel`: a machine is its product and serial) and the
+  customer they belong to, so the answer can say which machine rather than
+  which number.
 - `link: true` with `where` — a link to the kind's overview page showing exactly
   those records (below), plus the count.
 
@@ -135,7 +138,9 @@ person may read.
 `make_spreadsheet` takes a `title` and `sheets`, up to ten. A sheet has the same
 `kind` and `where` as `read_records`, plus `columns` (a list of fields), optional
 `labels` (field => header), `offer` (fields to offer unticked), `sort` (a field
-of the kind), `descending`, `split_by` (a field: one worksheet per value, at most
+of the kind, or `relation.field` through a belongs-to such as `customer.name`,
+read through that kind's visibility: a customer the person may not see sorts as
+having no name), `descending`, `split_by` (a field: one worksheet per value, at most
 30, named after the value, a foreign key by its name), `title` and `details`
 (records under each row, below). A column is:
 
@@ -291,8 +296,23 @@ A fixed shape, never method names:
 ```json
 [{"field": "order_date", "op": "<", "value": "2026-10-25"},
  {"has": "events", "not": true},
- {"field": "customer.city", "op": "=", "value": "Tiel"}]
+ {"field": "customer.city", "op": "=", "value": "Tiel"},
+ {"or": [{"field": "serial_number", "op": "empty"},
+         {"field": "serial_number", "op": "like", "value": "onbekend"}]},
+ {"field": "serial_number", "op": "like", "value": "volgt", "not": true}]
 ```
+
+- Every condition in the list holds. `or` takes 2 to 10 conditions of which one
+  must hold; an entry that is itself a list holds when all of it does
+  (`{"or": [[a, b], c]}`). A measure cannot go inside `or`.
+- `not: true` turns a field condition or an `or` around (on `has` it is "has
+  none", as before; on `count` it is refused, turn the operator around). It is
+  an exact complement: every comparison but `!=` first requires the column to be
+  filled, so none comes out NULL, and a condition and the same one with `not`
+  together hold every record exactly once. Without that, a machine without a
+  serial was in neither "bevat onbekend" nor "bevat niet onbekend". Two
+  worksheets that must cover everything are the same conditions with and
+  without `not`.
 
 - `field` is a column of the model, or `relation.column` one level deep.
   Columns are checked against the table; a hidden or permission-gated column is
@@ -308,7 +328,9 @@ A fixed shape, never method names:
 - A relation method may build its relation first and narrow it before returning
   it (`$relation = $this->hasManyThrough(...)`, a customer's `openTickets`).
 - Dates are `JJJJ-MM-DD`, read on the local clock.
-- `like` means "contains" (`%value%`, wildcards escaped). `!=` also matches an
+- `like` means "contains" (`%value%`, wildcards escaped). A `%` or `*` the model
+  puts around the value is dropped first: it was searched for as a letter and
+  counted nothing where 142 machines matched. `!=` also matches an
   empty column, `empty` is null (or `''` for text).
 - A relation is a public method of the model returning one of Eloquent's
   relation builders (checked in its source or return type before it is ever

@@ -41,8 +41,10 @@ use Throwable;
 class AssistantLoop
 {
     /** What the calls of the round past the limit get back instead of a result. */
-    private const OUT_OF_ROUNDS = 'Niet uitgevoerd: je stappen zijn op. Antwoord nu met wat je al gevonden hebt, '
-        . 'en zeg erbij wat je niet meer hebt kunnen nagaan.';
+    private const OUT_OF_ROUNDS = 'Niet uitgevoerd: verder opzoeken kan in deze beurt niet meer. Antwoord nu, kort, met '
+        . 'wat je al gevonden hebt, en zeg in één zin wat nog ontbreekt. Praat niet over stappen, rondes, tools of '
+        . 'filters: de gebruiker weet niet wat dat zijn. Zeg bijvoorbeeld "het bestand is nog niet gemaakt; zeg '
+        . '\'ga door\' en ik maak het af".';
 
     public function __construct(
         private readonly ModelPicker $models,
@@ -198,9 +200,8 @@ class AssistantLoop
                  * flag somebody downstream has to remember to render.
                  */
                 if ($spoken !== []) {
-                    $spoken[] = 'Ik ben hier gestopt: dit kostte te veel stappen. '
-                        . 'Wat hierboven staat klopt, maar het is nog geen antwoord op de hele vraag. '
-                        . 'Stel hem eventueel smaller.';
+                    $spoken[] = 'Ik ben hier gestopt. Wat hierboven staat klopt, maar het is nog geen '
+                        . 'antwoord op de hele vraag. Stel hem eventueel smaller.';
 
                     return new AssistantAnswer(implode("\n\n", $spoken), $rounds, $reply, $spent, $searched, $wanted);
                 }

@@ -90,7 +90,14 @@ class FindPlaceholderRecordsTool implements Tool
             ->with(['product:id,brand_id,model', 'product.brand:id,name', 'customer:id,name'])
             ->where(fn ($outer) => $outer
                 ->where(fn ($q) => $this->markedIn($q, 'assets.serial_number'))
-                ->orWhereHas('product', fn ($q) => $this->markedIn($q, 'products.model')))
+                ->orWhereHas('product', fn ($q) => $this->markedIn($q, 'products.model'))
+                /**
+                 * The placeholder product people actually book against is called
+                 * by its brand: "Onbekend" with a model like "Ontbreekt volgt
+                 * nog" or "5 groeps". Only the model was looked at, so 187
+                 * machines on such products came back as having a real one.
+                 */
+                ->orWhereHas('product.brand', fn ($q) => $this->markedIn($q, 'brands.name')))
             ->when(
                 $call->integerArgument('customer_id') !== null,
                 fn ($q) => $q->where('customer_id', $call->integerArgument('customer_id'))
@@ -118,7 +125,8 @@ class FindPlaceholderRecordsTool implements Tool
             'serial_is_placeholder' => Placeholder::looksLikeOne($asset->serial_number),
             'product_id' => $asset->product_id,
             'product' => $asset->product?->display_name,
-            'product_is_placeholder' => Placeholder::looksLikeOne($asset->product?->model),
+            'product_is_placeholder' => Placeholder::looksLikeOne($asset->product?->model)
+                || (filled($asset->product?->brand?->name) && Placeholder::looksLikeOne($asset->product->brand->name)),
             'customer_id' => $asset->customer_id,
             'customer' => $asset->customer?->name,
             'link' => '/assets/' . $asset->id,

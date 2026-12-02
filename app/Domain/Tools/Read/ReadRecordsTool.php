@@ -68,8 +68,9 @@ class ReadRecordsTool implements Tool
                 'where' => [
                     'type' => 'array',
                     'items' => ['type' => 'object'],
-                    'description' => 'En: {"field":"order_date","op":"<","value":"2026-10-25"}, {"has":"events",'
-                        . '"not":true}, {"has":"customer","where":[...]}, {"field":"customer.city","op":"=","value":"Tiel"}, {"count":"tickets","where":[...],"op":">","value":3}. op: = != < > <= >= in like '
+                    'description' => 'Allemaal: {"field":"order_date","op":"<","value":"2026-10-25"}, {"has":"events",'
+                        . '"not":true}, {"has":"customer","where":[...]}, field customer.city, {"count":"tickets","where":[...],"op":">","value":3}. '
+                        . 'Een van: {"or":[...]}. not:true keert om. op: = != < > <= >= in like '
                         . 'empty filled. Datum JJJJ-MM-DD.',
                 ],
                 'sum' => [
@@ -196,6 +197,10 @@ class ReadRecordsTool implements Tool
     }
 
     /**
+     * The matching records by name, with the customer they belong to: "#383"
+     * says nothing to somebody who knows the machine as the Daikin at De
+     * Gooijer, and a model handed only numbers passes only numbers on.
+     *
      * @param  class-string<Model>  $class
      * @return array<int, array<string, mixed>>
      */
@@ -205,12 +210,34 @@ class ReadRecordsTool implements Tool
         $key = (new $class)->getKeyName();
         $name = collect(Fields::NAME_COLUMNS)->first(fn (string $column) => isset($fields->columns()[$column]) && $fields->refusal($column) === null);
 
-        return (clone $query)
+        $records = (clone $query)
             ->reorder()
             ->orderBy($query->qualifyColumn($key))
             ->limit(self::NAMED_UP_TO)
-            ->get()
-            ->map(fn ($record) => array_filter(['id' => $record->getKey(), 'naam' => $name === null ? null : $record->getAttribute($name)], fn ($value) => $value !== null))
+            ->get();
+
+        $customers = isset($fields->columns()['customer_id']) && $fields->refusal('customer_id') === null
+            ? (new Conditions($class, $user))->namesFor('customer_id', $records->pluck('customer_id')->filter()->unique()->values()->all())
+            : [];
+
+        return $records
+            ->map(fn (Model $record) => array_filter([
+                'id' => $record->getKey(),
+                'naam' => $this->nameOf($record, $name),
+                'klant' => $customers[$record->getAttribute('customer_id')] ?? null,
+            ], fn ($value) => $value !== null))
             ->all();
+    }
+
+    /** How the timeline names the record, or its name column when the timeline has nothing better. */
+    private function nameOf(Model $record, ?string $name): ?string
+    {
+        $label = method_exists($record, 'historyLabel') ? $record->historyLabel() : null;
+
+        if (is_string($label) && trim($label) !== '') {
+            return $label;
+        }
+
+        return $name === null ? null : $record->getAttribute($name);
     }
 }

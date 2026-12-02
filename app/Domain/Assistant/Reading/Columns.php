@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use UnitEnum;
 
@@ -172,15 +173,18 @@ final class Columns
     }
 
     /**
-     * Orders by one field of the kind, then by the key, so the same question gives
-     * the same file. Without a field: by the key.
+     * Orders by one field of the kind, or of the one record it belongs to
+     * (customer.name: by customer, alphabetically), then by the key, so the same
+     * question gives the same file. Without a field: by the key.
      */
     public function sort(Builder $query, ?string $field, bool $descending): Builder
     {
         $key = $query->getModel()->getKeyName();
         $query->reorder();
 
-        if (filled($field) && $field !== $key) {
+        if (filled($field) && str_contains($field, '.')) {
+            $this->sortThrough($query, $field, $descending);
+        } elseif (filled($field) && $field !== $key) {
             if ($this->fields->isMeasure($field)) {
                 throw new Refusal('Sorteren op een berekend veld ("' . $field . '") kan niet; dat kan in Excel zelf.');
             }
@@ -195,6 +199,40 @@ final class Columns
         }
 
         return $query->orderBy($query->qualifyColumn($key), $descending ? 'desc' : 'asc');
+    }
+
+    /**
+     * By a field of the record each row belongs to, read through that kind's own
+     * visibility: a customer this person may not see sorts as having no name,
+     * rather than putting its machines in the order of a name they cannot read.
+     */
+    private function sortThrough(Builder $query, string $field, bool $descending): void
+    {
+        [$relation_name, $column] = array_pad(explode('.', $field, 2), 2, '');
+        $relation = $this->fields->relation($relation_name);
+
+        if (!$relation instanceof BelongsTo || $column === '' || str_contains($column, '.')) {
+            throw new Refusal('Sorteren via een relatie kan alleen op het ene record waar een ' . RecordKinds::noun($this->class)
+                . ' bij hoort, één niveau diep, zoals customer.name.');
+        }
+
+        $related = new Fields($relation->getRelated()::class, $this->user);
+
+        if ($related->isMeasure($column) || !isset($related->columns()[$column])) {
+            throw new Refusal('Sorteren kan op een gewoon veld van ' . RecordKinds::noun($relation->getRelated()::class) . '. '
+                . ($related->refusal($column) ?? ''));
+        }
+
+        $related->check($column);
+        $owner = $relation->getRelated();
+
+        $query->orderBy(
+            RecordKinds::constrain($owner->newQuery(), $this->user)
+                ->select($owner->qualifyColumn($column))
+                ->whereColumn($owner->qualifyColumn($relation->getOwnerKeyName()), $query->qualifyColumn($relation->getForeignKeyName()))
+                ->limit(1),
+            $descending ? 'desc' : 'asc',
+        );
     }
 
     /**
