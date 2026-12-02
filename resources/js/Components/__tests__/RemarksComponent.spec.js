@@ -6,12 +6,18 @@ const deleteMock = vi.fn()
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({ props: { auth: { user: { id: 1, name: 'Tester' } } } }),
-    useForm: (data) => ({
-        ...data,
-        post: postMock,
-        delete: deleteMock,
-        reset: vi.fn(),
-    }),
+    useForm: (data) => {
+        const form = {
+            ...data,
+            data: () => ({ ...data, content: form.content }),
+            transform: () => form,
+            post: postMock,
+            delete: deleteMock,
+            reset: vi.fn(),
+        }
+
+        return form
+    },
 }))
 
 vi.mock('axios', () => ({

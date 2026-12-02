@@ -125,6 +125,15 @@ function useTourCalls(source) {
     return calls
 }
 
+/**
+ * Components that give their internal box the spot they were handed plus
+ * `.internal` (useAudienceLayout's internalTour): a spot put on one of them
+ * declares that one too.
+ */
+const handsOnInternal = sourceFiles(sourceRoot)
+    .filter((path) => path.endsWith('.vue') && /\binternalTour\b/.test(readFileSync(path, 'utf8')))
+    .map((path) => path.split('/').pop().replace(/\.vue$/, ''))
+
 function declarations() {
     const spots = new Map()
     const actions = new Map()
@@ -132,6 +141,10 @@ function declarations() {
         const source = readFileSync(path, 'utf8')
         const file = relative(root, path)
         for (const found of source.matchAll(/(?<![:\w-])(?:data-tour|assistant-spot)="([^"]+)"/g)) spots.set(found[1], file)
+        for (const component of handsOnInternal) {
+            const tag = new RegExp('<' + component + '\\b[^>]*?(?<![:\\w-])data-tour="([^"]+)"', 'g')
+            for (const found of source.matchAll(tag)) spots.set(found[1] + '.internal', file)
+        }
         for (const found of source.matchAll(/:data-tour="([^"]+)"/g)) {
             for (const name of found[1].matchAll(/'([a-z][\w.-]*)'/g)) spots.set(name[1], file)
         }

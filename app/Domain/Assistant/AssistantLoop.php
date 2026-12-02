@@ -40,6 +40,10 @@ use Throwable;
  */
 class AssistantLoop
 {
+    /** What the calls of the round past the limit get back instead of a result. */
+    private const OUT_OF_ROUNDS = 'Niet uitgevoerd: je stappen zijn op. Antwoord nu met wat je al gevonden hebt, '
+        . 'en zeg erbij wat je niet meer hebt kunnen nagaan.';
+
     public function __construct(
         private readonly ModelPicker $models,
         private readonly ToolRegistry $registry,
@@ -165,7 +169,24 @@ class AssistantLoop
                 return new AssistantAnswer(implode("\n\n", $spoken), $rounds, $reply, $spent, $searched, $wanted);
             }
 
-            if (++$rounds > $max_rounds) {
+            /**
+             * Out of rounds, the model gets one more turn to answer with what it
+             * found, its last calls handed back unrun. The materials question had
+             * its answer ("nothing booked on those werkbonnen") in round two and
+             * spent the rest double-checking it, to end with no answer at all.
+             */
+            if (++$rounds === $max_rounds + 1) {
+                $turns[] = new AssistantTurn($reply->raw);
+                $turns[] = new ToolResultsTurn(array_map(fn (ModelToolCall $call) => new ModelToolResult(
+                    call_id: $call->id,
+                    content: self::OUT_OF_ROUNDS,
+                    is_error: true,
+                ), $reply->tool_calls));
+
+                continue;
+            }
+
+            if ($rounds > $max_rounds) {
                 /**
                  * What it already said is kept. Six rounds in, the model has often
                  * named the customer and found the werkbon and is off looking up a
