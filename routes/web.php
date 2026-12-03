@@ -13,6 +13,8 @@ use App\Http\Controllers\AssistantTranscriptionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CatalogImportController;
+use App\Http\Controllers\CertificationController;
+use App\Http\Controllers\CertificationRequirementController;
 use App\Http\Controllers\ComboSearchController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactController;
@@ -104,6 +106,7 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierImportController;
 use App\Http\Controllers\TechnicalManagementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\UserCertificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserNotificationController;
 use App\Http\Controllers\UserRoleController;
@@ -726,6 +729,17 @@ Route::group(
         Route::resource('userroles', UserRoleController::class)
             ->only(['index', 'store', 'update', 'destroy']);
 
+        Route::resource('certifications', CertificationController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::put('certifications/{certification}/requirements', [CertificationRequirementController::class, 'update'])
+            ->name('certifications.requirements.update');
+        Route::post('users/{user}/certifications', [UserCertificationController::class, 'store'])
+            ->name('users.certifications.store');
+        Route::put('users/{user}/certifications/{certification}', [UserCertificationController::class, 'update'])
+            ->name('users.certifications.update');
+        Route::delete('users/{user}/certifications/{certification}', [UserCertificationController::class, 'destroy'])
+            ->name('users.certifications.destroy');
+
         Route::post('users/{user}/unavailabilities', [UserUnavailabilityController::class, 'store'])
             ->name('users.unavailabilities.store');
         Route::delete(
@@ -817,6 +831,10 @@ Route::group(
                 'admin/settings/upcoming-contract-assets',
                 [GeneralSettingsController::class, 'updateUpcomingContractAssets'],
             )->name('admin.settings.upcoming-contract-assets');
+            Route::put(
+                'admin/settings/certifications-restrict',
+                [GeneralSettingsController::class, 'updateCertificationRestriction'],
+            )->name('admin.settings.certifications-restrict');
         });
     }
 );

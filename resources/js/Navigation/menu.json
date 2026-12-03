@@ -167,7 +167,8 @@
                     "href": "/users",
                     "permission": "user.read",
                     "children": [
-                        { "id": "rollen", "label": "Rollen", "href": "/roles", "adminOnly": true }
+                        { "id": "rollen", "label": "Rollen", "href": "/roles", "adminOnly": true },
+                        { "id": "certificeringen", "label": "Certificeringen", "href": "/certifications", "permission": "certification.read" }
                     ]
                 }
             ]

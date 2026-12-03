@@ -92,8 +92,12 @@ class ToolSchemaBudgetTest extends TestCase
      * 54100 on 2026-12-03 for maximum_faults (723 bytes): which readings of a
      * keuring are outside their fault and what that holds back, so "why can't I
      * approve this" gets the answer the keuring page shows instead of a guess.
+     *
+     * 54200 on 2026-12-03 for certifications: search_activity names them (16
+     * bytes), so "who gave Jan his NEN 3140" and "since when does the hefbrug
+     * ask for it" have an answer.
      */
-    private const ROOM_FOR = 54100;
+    private const ROOM_FOR = 54200;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

@@ -17,6 +17,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -198,6 +199,17 @@ class User extends Authenticatable
     public function roles()
     {
         return $this->morphToMany(Role::class, 'roleable', 'roleables')->withTimestamps();
+    }
+
+    /**
+     * What this person is certified for, with the date each runs out.
+     */
+    public function certifications(): MorphToMany
+    {
+        return $this->morphedByMany(Certification::class, 'userable', 'userables')
+            ->withPivotValue('type', Certification::PIVOT_TYPE)
+            ->withPivot('valid_until')
+            ->withTimestamps();
     }
 
     /**

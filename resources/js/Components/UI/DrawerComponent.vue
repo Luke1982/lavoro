@@ -1,5 +1,5 @@
 <template>
-    <TransitionRoot as="template" :show="open" appear>
+    <TransitionRoot as="template" :show="open" appear @after-leave="emit('closed')">
         <Dialog class="relative z-50" @close="open = false">
             <TransitionChild as="template" enter="ease-in-out duration-500" :enter-from="backdropHidden" enter-to=""
                 leave="ease-in-out duration-500" leave-from="" :leave-to="backdropHidden">
@@ -67,6 +67,12 @@ import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const open = defineModel({ type: Boolean, default: false })
+
+/**
+ * Once the panel is fully off screen. A form that empties itself while the panel
+ * still slides away makes its content jump; reset it here instead.
+ */
+const emit = defineEmits(['closed'])
 
 defineProps({
     title: { type: String, default: '' },

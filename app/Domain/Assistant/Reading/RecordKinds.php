@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\Brand;
 use App\Models\CalendarGrant;
 use App\Models\CatalogImport;
+use App\Models\Certification;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Customer;
@@ -125,6 +126,7 @@ final class RecordKinds
         StandardAttachment::class => 'standaardbijlage',
         UserPlanGroup::class => 'plangroep',
         UserRole::class => 'planrol',
+        Certification::class => 'certificering',
         EventType::class => 'afspraaktype',
         Company::class => 'bedrijf',
         GeneralSetting::class => 'instelling',
@@ -199,6 +201,7 @@ final class RecordKinds
         QuoteLine::class => 'offerteregels',
         QuoteVersion::class => 'offerteversies',
         Role::class => 'rollen',
+        Certification::class => 'certificeringen',
         EventUserExecution::class => 'urenregistraties',
         EventAssignment::class => 'inzetten',
         FaultSet::class => 'afwijkingensets',
@@ -280,6 +283,7 @@ final class RecordKinds
         'locations' => ['kind' => Location::class, 'filter' => true],
         'materials' => ['kind' => Material::class, 'filter' => true],
         'suppliers' => ['kind' => Supplier::class, 'filter' => true],
+        'certifications' => ['kind' => Certification::class, 'screen' => 'de lijst met certificeringen'],
         'users' => ['kind' => User::class, 'filter' => true],
         'servicejobs' => ['kind' => ServiceJob::class, 'screen' => 'het overzicht van periodieke controles', 'record' => true],
         'faultsets' => ['kind' => FaultSet::class, 'screen' => 'het overzicht van maximale afwijkingen', 'record' => true],

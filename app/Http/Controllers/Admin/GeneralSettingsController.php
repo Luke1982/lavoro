@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Certifications\CertifiedWork;
 use App\Domain\Faults\FaultBlocking;
 use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\ClosingMinimums;
@@ -48,6 +49,7 @@ class GeneralSettingsController extends Controller
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
             'appointmentReminderMinutes' => AppointmentReminders::leadMinutes(),
             'appointmentPhotos' => AppointmentPhotos::forSettings(),
+            'certificationsRestrict' => CertifiedWork::restricts(),
             'faultBlocking' => FaultBlocking::forSettings(),
         ]);
     }
@@ -115,6 +117,13 @@ class GeneralSettingsController extends Controller
     public function updateUpcomingContractAssets(UpdateBooleanSettingRequest $request): RedirectResponse
     {
         UpcomingContractAssets::hideForEveryone($request->validated('value'));
+
+        return redirect()->back()->with('success', 'Instellingen opgeslagen.');
+    }
+
+    public function updateCertificationRestriction(UpdateBooleanSettingRequest $request): RedirectResponse
+    {
+        CertifiedWork::restrict($request->validated('value'));
 
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }

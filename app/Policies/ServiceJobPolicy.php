@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Domain\Certifications\CertifiedWork;
 use App\Models\ServiceJob;
 use App\Models\User;
 
@@ -24,10 +25,15 @@ class ServiceJobPolicy
         return $user->hasPermission('servicejob.create');
     }
 
-    /** Filling in, finishing and reopening a keuring: with the right to, on one this person may open. */
+    /**
+     * Filling in, finishing and reopening a keuring: with the right to, on one this
+     * person may open, and with what it asks for when certifications restrict that.
+     */
     public function update(User $user, ServiceJob $service_job): bool
     {
-        return $user->hasPermission('servicejob.update') && $this->view($user, $service_job);
+        return $user->hasPermission('servicejob.update')
+            && $this->view($user, $service_job)
+            && CertifiedWork::allows($user, $service_job);
     }
 
     /** The keuring as a PDF: for whoever may export or mail it, as the buttons on both screens show. */

@@ -10,6 +10,7 @@ use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Central\Package;
+use App\Models\Certification;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\UserAvatarService;
@@ -73,6 +74,7 @@ class UserController extends Controller
                 ->get(),
             'activities' => $this->timeline($user),
             'historyShown' => self::HISTORY_SHOWN,
+            ...$this->certifications($user),
         ]);
     }
 
@@ -141,6 +143,27 @@ class UserController extends Controller
     }
 
     /**
+     * What the person is certified for, for whoever may see that, and the list to
+     * pick from for whoever may hand them out.
+     */
+    private function certifications(User $user): array
+    {
+        $viewer = auth()->user();
+
+        if (!$viewer->can('viewHeldBy', [Certification::class, $user])) {
+            return [];
+        }
+
+        $may_assign = $viewer->can('assignTo', [Certification::class, $user]);
+
+        return [
+            'certifications' => $user->certifications()->orderBy('certifications.name')->get(['certifications.id', 'certifications.name']),
+            'allCertifications' => $may_assign ? Certification::orderBy('name')->get(['id', 'name']) : [],
+            'canAssignCertifications' => $may_assign,
+        ];
+    }
+
+    /**
      * Roles the current user may hand out; empty when they may not.
      */
     private function assignableRoles()
@@ -180,6 +203,7 @@ class UserController extends Controller
                 ->get(),
             'activities' => $this->timeline($user),
             'historyShown' => self::HISTORY_SHOWN,
+            ...$this->certifications($user),
             'returnedFromGoogle' => request()->session()->has(GoogleOAuthController::PENDING_CODE),
         ]);
     }

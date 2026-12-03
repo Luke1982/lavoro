@@ -12,6 +12,7 @@ use App\Domain\Tools\ToolResult;
 use App\Models\Activity;
 use App\Models\ActivityChange;
 use App\Models\Asset;
+use App\Models\Certification;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Event;
@@ -94,6 +95,7 @@ class SearchActivityTool implements Tool
         StandardAttachment::class,
         UserPlanGroup::class,
         UserRole::class,
+        Certification::class,
         EventType::class,
         Company::class,
         GeneralSetting::class,

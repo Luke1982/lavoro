@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ServiceOrders\AddServiceJobsAction;
+use App\Domain\Certifications\CertifiedWork;
 use App\Domain\Faults\FaultBlocking;
 use App\Domain\Faults\ServiceJobFaults;
 use App\Domain\Letterhead\Documents\ServiceJobSheet;
@@ -217,6 +218,10 @@ class ServiceJobController extends Controller
         return inertia('ServiceJob/ShowPage', [
             'servicejob' => $servicejob,
             'can_update' => Auth::user()->can('update', $servicejob),
+            'certifications' => [
+                'missing' => CertifiedWork::missing(Auth::user(), $servicejob)->pluck('name'),
+                'restricts' => CertifiedWork::restricts(),
+            ],
             'can_set_serial' => $servicejob->asset !== null
                 && Auth::user()->can('setSerial', $servicejob->asset),
             'checkTypesWithOptions' => array_keys(ServiceCheckTypes::getTypesWithOptions()),

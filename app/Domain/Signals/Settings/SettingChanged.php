@@ -60,6 +60,7 @@ class SettingChanged extends BaseSignal
         'event_min_photos_per_user' => "Minimaal aantal foto's per monteur op een afspraak",
         'map_due_colors' => 'Kleuren op de kaart',
         'upcoming_hide_contract_assets' => 'Contractmachines verbergen bij aankomende activiteiten',
+        'certifications_restrict_servicejobs' => 'Alleen wie gecertificeerd is vult een keuring in',
         'fault_blocking_enabled' => 'Meting buiten de maximale afwijking houdt uitkomsten tegen',
         'fault_blocked_outcomes' => 'Uitkomsten die een afwijking tegenhoudt',
         'quote_layout' => 'Opmaak van de offerte',
@@ -108,7 +109,7 @@ class SettingChanged extends BaseSignal
     ];
 
     private const YES_NO = [
-        'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy', 'fault_blocking_enabled',
+        'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy', 'certifications_restrict_servicejobs', 'fault_blocking_enabled',
     ];
 
     private const RICH_TEXT = ['serviceorder_closing_text', 'quote_terms_text'];

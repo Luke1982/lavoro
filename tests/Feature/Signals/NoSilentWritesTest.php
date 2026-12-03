@@ -78,6 +78,7 @@ class NoSilentWritesTest extends TestCase
         'app/Listeners/Auth/ForgetDeviceToken.php::handle' => 'device token of a device that logged out: technical table',
         'app/Listeners/Integrations/ForgetLinksOfDeletedRecords.php::handle' => 'integration links of a record just deleted; the deletion is the ModelChanged it listens to',
         'app/Listeners/NotifySubscribers.php::dropSuperseded' => 'reminder bookkeeping: unread reminders a newer notification replaces',
+        'app/Models/Certification.php::booted' => 'holders of a certification being deleted; its "deleted" entry goes on each of their timelines (historyTimelines)',
         'app/Models/Contact.php::createFor' => 'the link is part of creating the contact, whose "created" entry already lands on this customer',
         'app/Models/IntegrationConnection.php::noteFailure' => 'last_error bookkeeping of a connection',
         'app/Models/IntegrationConnection.php::noteSuccess' => 'last_synced_at bookkeeping of a connection',

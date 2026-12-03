@@ -260,6 +260,21 @@
                             <IllustrationFaultBlocking :enabled="faultBlockingForm.enabled" :outcomes="faultBlockingForm.outcomes" />
                         </template>
                     </SettingRow>
+
+                    <SettingRow title="Alleen wie gecertificeerd is vult een keuring in">
+                        <template #description>
+                            Een keuring vraagt de certificeringen van zijn product en producttype (Gebruikers →
+                            Certificeringen, Vereist voor). Staat dit aan, dan kan wie er een mist of een verlopen heeft
+                            de keuring alleen bekijken. Staat het uit, dan krijgt hij een waarschuwing en vult hij hem
+                            gewoon in.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="certificationsForm.value" @update="save(certificationsForm, 'certifications-restrict')" />
+                        </template>
+                        <template #illustration>
+                            <IllustrationCertifications :restricts="certificationsForm.value" />
+                        </template>
+                    </SettingRow>
                 </div>
             </template>
 
@@ -332,6 +347,7 @@ import IllustrationOverride from '@/Components/Settings/Illustrations/Illustrati
 import IllustrationReminder from '@/Components/Settings/Illustrations/IllustrationReminder.vue'
 import IllustrationAppointmentPhotos from '@/Components/Settings/Illustrations/IllustrationAppointmentPhotos.vue'
 import IllustrationContractAssets from '@/Components/Settings/Illustrations/IllustrationContractAssets.vue'
+import IllustrationCertifications from '@/Components/Settings/Illustrations/IllustrationCertifications.vue'
 import IllustrationMapColors from '@/Components/Settings/Illustrations/IllustrationMapColors.vue'
 import IllustrationLocationTracking from '@/Components/Settings/Illustrations/IllustrationLocationTracking.vue'
 import IllustrationFaultBlocking from '@/Components/Settings/Illustrations/IllustrationFaultBlocking.vue'
@@ -353,6 +369,7 @@ const props = defineProps({
     appointmentReminderMinutes: { type: Number, required: true },
     appointmentPhotos: { type: Object, required: true },
     upcomingHideContractAssets: { type: Boolean, default: false },
+    certificationsRestrict: { type: Boolean, default: false },
     faultBlocking: { type: Object, required: true },
 })
 
@@ -412,6 +429,7 @@ function saveAppointmentPhotos() {
     save(appointmentPhotosForm, 'appointment-photos')
 }
 const contractAssetsForm = useForm({ value: props.upcomingHideContractAssets })
+const certificationsForm = useForm({ value: props.certificationsRestrict })
 const locationForm = useForm({
     start: props.locationTracking.start,
     end: props.locationTracking.end,

@@ -25,6 +25,9 @@
         </div>
     </div>
 
+    <MissingCertificationsNotice v-if="servicejob.completed_on === null && hasPermission('servicejob.update')"
+        :missing="certifications.missing" :restricts="certifications.restricts" />
+
     <!-- ── HEADER CARD: title + meta info ── -->
     <BoxComponent class="mb-4">
         <div class="flex items-start gap-3 mb-4">
@@ -318,6 +321,7 @@ import TextInput from '@/Components/UI/TextInput.vue';
 import { nlDate, hasPermission, formatLocalDateAsISO } from '@/Utilities/Utilities';
 import { openInNewTab } from '@/Utilities/download.js';
 import { Link, useForm, usePage, router } from '@inertiajs/vue3';
+import MissingCertificationsNotice from '@/Components/Certifications/MissingCertificationsNotice.vue';
 import { watch, ref, computed, reactive } from 'vue';
 import { debounce } from 'lodash';
 import {
@@ -327,7 +331,7 @@ import {
 } from '@heroicons/vue/24/outline';
 
 const {
-    servicejob, possibleOutcomes, missing_checks_count, missing_checks, parent_job, child_jobs, can_set_serial, can_update,
+    servicejob, possibleOutcomes, missing_checks_count, missing_checks, parent_job, child_jobs, can_set_serial, can_update, certifications,
     faults, blocked_outcomes,
 } = defineProps({
     servicejob: {
@@ -365,6 +369,11 @@ const {
     can_update: {
         type: Boolean,
         default: false
+    },
+    /** What this keuring asks for that the person does not hold, and whether that keeps them out. */
+    certifications: {
+        type: Object,
+        default: () => ({ missing: [], restricts: false })
     },
     /** The judged readings of this keuring (ServiceJobFaults). */
     faults: {
