@@ -9,6 +9,7 @@ use App\Actions\Appointments\CreateAppointmentAction;
 use App\Actions\Appointments\MoveAppointmentAction;
 use App\Actions\Appointments\NewAppointment;
 use App\Actions\Appointments\UpdateAppointmentAction;
+use App\Domain\ServiceOrders\Crew;
 use App\Enums\EventTrigger;
 use App\Enums\StandardEmailTriggerType;
 use App\Http\Requests\EventCopyRequest;
@@ -20,6 +21,8 @@ use App\Http\Requests\EventStoreRequest;
 use App\Http\Requests\EventUpdateRequest;
 use App\Models\Event;
 use App\Models\Project;
+use App\Models\ServiceOrder;
+use App\Models\User;
 use App\Services\EventLocationResolver;
 use App\Services\StandardEmailTriggerResolver;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -260,7 +263,9 @@ class EventApiController extends Controller
             ->groupBy('userable_id')
             ->map(fn ($rows) => $rows->pluck('user_role_id')->map(fn ($id) => (int) $id)->all());
 
-        return $events->map(function (Event $event) use ($viewer, $roles_by_userable) {
+        $leads = $this->leadsFor($events, $viewer);
+
+        return $events->map(function (Event $event) use ($viewer, $roles_by_userable, $leads) {
             $executions_by_user = $event->executions->keyBy('user_id');
 
             foreach ($event->executingUsers as $crew_member) {
@@ -284,8 +289,25 @@ class EventApiController extends Controller
                 'can_update' => (bool) $viewer?->can('update', $event),
                 'can_delete' => (bool) $viewer?->can('delete', $event),
                 'can_send_standard_email' => (bool) $viewer?->can('sendStandardEmail', $event),
+                'lead' => $leads[$event->serviceOrders->first()?->id] ?? null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Who carries the werkbon of each appointment, for whoever may see that.
+     *
+     * @return array<int, array{id: int, name: string}> by werkbon id
+     */
+    private function leadsFor(Collection $events, ?User $viewer): array
+    {
+        if (!$viewer?->can('chooseLead', ServiceOrder::class)) {
+            return [];
+        }
+
+        return app(Crew::class)->leadsFor(
+            $events->flatMap(fn (Event $event) => $event->serviceOrders->modelKeys())->unique()->values()->all()
+        );
     }
 
     /** @return array<string, mixed> */

@@ -21,7 +21,8 @@
                     </span>
                     <div v-else class="flex items-center">
                         <template v-for="(u, i) in executingUsers.slice(0, MAX_AVATARS)" :key="u.id">
-                            <div class="size-6 rounded-full ring-2 ring-white dark:ring-slate-800 bg-gray-300 dark:bg-slate-600 flex items-center justify-center text-[10px] font-semibold overflow-hidden"
+                            <div class="size-6 rounded-full ring-2 bg-gray-300 dark:bg-slate-600 flex items-center justify-center text-[10px] font-semibold overflow-hidden"
+                                :class="event.lead?.id === u.id ? 'ring-amber-400 dark:ring-amber-500 relative z-10' : 'ring-white dark:ring-slate-800'"
                                 :style="{ marginLeft: i > 0 ? '-0.375rem' : '0' }">
                                 <img v-if="u.avatar" :src="u.avatar" class="w-full h-full object-cover" :alt="u.name" />
                                 <span v-else>{{ initials(u.name) }}</span>
@@ -54,6 +55,10 @@
                 </span>
             </div>
 
+            <div v-if="event.lead" class="mt-1 flex items-center gap-1 text-xs text-gray-600 dark:text-slate-400">
+                <Crown class="size-3 shrink-0 text-amber-500" />
+                <span class="truncate">{{ event.lead.name }} is hoofdverantwoordelijke</span>
+            </div>
             <div v-if="event.customer_name" class="text-xs text-gray-600 dark:text-slate-400 mt-1 leading-snug">
                 {{ event.customer_name }}
             </div>
@@ -135,7 +140,7 @@
 import { computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { BuildingOfficeIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline'
-import { TriangleAlert, CircleCheck, MessageCircleReply, Car } from '@lucide/vue'
+import { TriangleAlert, CircleCheck, MessageCircleReply, Car, Crown } from '@lucide/vue'
 import { hasPermission, initials, formatWbNumber } from '@/Utilities/Utilities'
 import { isClosedForUser, isCancelledForUser } from '@/Utilities/plannerOverlaps'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'

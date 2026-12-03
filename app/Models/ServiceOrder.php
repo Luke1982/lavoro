@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,9 @@ class ServiceOrder extends Model
     use HasOwner;
     use RecordsHistory;
     use RemarkableTrait;
+
+    /** The userables type of the monteur who carries the werkbon. */
+    public const LEAD = 'lead';
 
     public const FINANCIAL_ATTRIBUTES = [
         'financial_comments',
@@ -791,6 +795,20 @@ class ServiceOrder extends Model
     public function events()
     {
         return $this->morphToMany(Event::class, 'eventable');
+    }
+
+    /** The monteur who carries this werkbon, chosen from its crew (Crew). At most one: read it through lead(). */
+    public function leads(): MorphToMany
+    {
+        return $this->morphToMany(User::class, 'userable')
+            ->withPivotValue('type', self::LEAD)
+            ->withTimestamps()
+            ->withTrashed();
+    }
+
+    public function lead(): ?User
+    {
+        return $this->leads()->first();
     }
 
     /** The monteurs planned on this werkbon's appointments, one per monteur per appointment, with their hours. */

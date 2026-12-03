@@ -84,6 +84,7 @@ use App\Http\Controllers\ServiceCheckValueController;
 use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\ServiceOrderController;
 use App\Http\Controllers\ServiceOrderCopyController;
+use App\Http\Controllers\ServiceOrderLeadController;
 use App\Http\Controllers\ServiceOrderMacroController;
 use App\Http\Controllers\ServiceOrderMacroRunController;
 use App\Http\Controllers\ServiceOrderServiceJobController;
@@ -549,6 +550,8 @@ Route::group(
             ->name('serviceorders.exportPdf');
         Route::delete('serviceorders/{serviceorder}/signature', [ServiceOrderSignatureController::class, 'destroy'])
             ->name('serviceorders.signature.destroy');
+        Route::put('serviceorders/{serviceorder}/lead', [ServiceOrderLeadController::class, 'update'])
+            ->name('serviceorders.lead.update');
         Route::post('serviceorders/{serviceorder}/email-pdf', [ServiceOrderController::class, 'emailPdf'])
             ->name('serviceorders.emailPdf');
         Route::post(

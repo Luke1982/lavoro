@@ -12,6 +12,7 @@ use App\Domain\Integrations\Sync\ServiceOrderSender;
 use App\Domain\Letterhead\Documents\ServiceOrderSheet;
 use App\Domain\ServiceOrders\BulkFieldUpdate;
 use App\Domain\ServiceOrders\BulkStageMove;
+use App\Domain\ServiceOrders\Crew;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderEmailed;
 use App\Domain\Signals\Signals;
@@ -182,7 +183,7 @@ class ServiceOrderController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(ServiceOrderShowRequest $request, ServiceOrderEventWidget $event_widget, string $id)
+    public function show(ServiceOrderShowRequest $request, ServiceOrderEventWidget $event_widget, Crew $crew, string $id)
     {
         $service_order = ServiceOrder::with([
             'serviceOrderStage',
@@ -330,6 +331,7 @@ class ServiceOrderController extends Controller
             'viewerExecutes' => ServiceOrder::assignedTo($user)->whereKey($service_order->id)->exists(),
             'mayReadServiceJobs' => $may_read_service_jobs,
             'mayAddServiceJobs' => $user->can('addServiceJobs', $service_order),
+            'crew' => $user->can('chooseLead', $service_order) ? $crew->forWidget($service_order) : null,
             'customerAssets' => $customer_assets,
             'customerTickets' => $customer_tickets,
             'allTaskInstances' => $all_task_instances,

@@ -2,10 +2,9 @@
 
 namespace App\Domain\Planning;
 
-use App\Enums\EventStatusses;
+use App\Domain\ServiceOrders\Crew;
 use App\Enums\ServiceOrderTypes;
 use App\Models\Asset;
-use App\Models\Event;
 use App\Models\Product;
 use App\Models\ServiceJob;
 use App\Models\ServiceOrder;
@@ -13,7 +12,6 @@ use App\Models\ServiceOrderTaskInstance;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What each mechanic has done before with this kind of machine.
@@ -41,6 +39,8 @@ final class TechnicianExperience
         'service' => ['installed' => 1, 'service' => 3, 'finished_orders' => 2],
         'mixed' => ['installed' => 1, 'service' => 1, 'finished_orders' => 1],
     ];
+
+    public function __construct(private readonly Crew $crew) {}
 
     /**
      * Per mechanic: how many installations, how much service and how many
@@ -161,7 +161,7 @@ final class TechnicianExperience
 
         $tallies = [];
 
-        foreach ($this->workersOn($any) as $pair) {
+        foreach ($this->crew->workersOn($any)->get() as $pair) {
             $tallies[$pair->user_id] ??= ['total' => 0, 'same_brand' => 0];
             $tallies[$pair->user_id]['total']++;
 
@@ -184,41 +184,6 @@ final class TechnicianExperience
                 ->whereHas('taskInstances.product', $of_this_kind)
                 ->orWhereHas('serviceJobs.asset.product', $of_this_kind))
             ->pluck('service_orders.id');
-    }
-
-    /**
-     * Who worked which of these werkbonnen, each pair once.
-     *
-     * @param  Collection<int, int>  $order_ids
-     * @return Collection<int, object{user_id: int, order_id: int}>
-     */
-    private function workersOn(Collection $order_ids): Collection
-    {
-        if ($order_ids->isEmpty()) {
-            return collect();
-        }
-
-        $order_type = (new ServiceOrder)->getMorphClass();
-
-        $direct = DB::table('userables')
-            ->where('userable_type', $order_type)
-            ->where('type', 'executing')
-            ->whereIn('userable_id', $order_ids)
-            ->select('user_id', 'userable_id as order_id');
-
-        $through_appointments = DB::table('eventables')
-            ->join('events', 'events.id', '=', 'eventables.event_id')
-            ->join('userables', fn ($join) => $join
-                ->on('userables.userable_id', '=', 'events.id')
-                ->where('userables.userable_type', (new Event)->getMorphClass())
-                ->where('userables.type', 'executing'))
-            ->where('eventables.eventable_type', $order_type)
-            ->whereIn('eventables.eventable_id', $order_ids)
-            ->where('events.status', '!=', EventStatusses::cancelled->value)
-            ->whereNull('events.deleted_at')
-            ->select('userables.user_id', 'eventables.eventable_id as order_id');
-
-        return $direct->union($through_appointments)->get();
     }
 
     /**

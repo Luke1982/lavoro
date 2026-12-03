@@ -17,6 +17,7 @@ export const CHAPTER_COLORS = {
     attributes: 'amber',
     timeline: 'gray',
     events: 'orange',
+    crew: 'sky',
     milestones: 'orange',
     frequency: 'orange',
     audience: 'violet',

@@ -73,6 +73,10 @@
                             <ArrowTopRightOnSquareIcon class="size-3 shrink-0" />
                         </Link>
                     </div>
+                    <div v-if="event.lead" class="text-xs mt-0.5 flex items-center gap-1 text-gray-700 dark:text-slate-200">
+                        <Crown class="size-3 shrink-0 text-amber-500" />
+                        <span class="text-gray-500 dark:text-slate-400">Hoofdverantwoordelijke:</span> {{ event.lead.name }}
+                    </div>
                     <div v-if="event.project_name" class="text-xs mt-0.5 text-gray-700 dark:text-slate-200">
                         <span class="text-gray-500 dark:text-slate-400">Project:</span> {{ event.project_name }}
                     </div>
@@ -103,6 +107,10 @@
             </button>
             <EventExecutionControls ref="executionControls" :event="event" :user-id="userId" class="pointer-events-auto"
                 @changed="$emit('changed')" />
+            <span v-if="isLead" v-tooltip="'Hoofdverantwoordelijke van deze werkbon'"
+                class="pointer-events-auto inline-flex items-center rounded bg-amber-100 dark:bg-amber-900/40 px-1 py-px text-amber-600 dark:text-amber-300">
+                <Crown class="size-2.5" />
+            </span>
             <span v-if="userTravelTime > 0" v-tooltip="`Reistijd: ${userTravelTime} min`"
                 class="pointer-events-auto inline-flex items-center gap-0.5 rounded bg-gray-100 dark:bg-slate-700 px-1 py-px text-[9px] font-semibold leading-none text-gray-600 dark:text-slate-300">
                 <Car class="size-2.5" />
@@ -143,7 +151,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { ClockIcon, ExclamationTriangleIcon, BuildingOfficeIcon, ArrowTopRightOnSquareIcon, MapPinIcon, ClipboardDocumentListIcon, ArrowsRightLeftIcon } from '@heroicons/vue/24/outline'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'
-import { ClockFading, TriangleAlert, CircleCheck, Banknote, MessageCircleReply, Car } from '@lucide/vue'
+import { ClockFading, TriangleAlert, CircleCheck, Banknote, MessageCircleReply, Car, Crown } from '@lucide/vue'
 import { router, Link } from '@inertiajs/vue3'
 import { nlTime, hasPermission, roleInitials, formatWbNumber } from '@/Utilities/Utilities'
 import { useEventLeadingColor, COMPLETED_PATTERN } from '@/Composables/useEventLeadingColor'
@@ -177,6 +185,7 @@ const card = useTemplateRef('card')
 const executionControls = useTemplateRef('executionControls')
 
 const totalMin = computed(() => (props.dayEndHour - props.dayStartHour) * 60)
+const isLead = computed(() => props.event.lead?.id === props.userId)
 const feedbackCount = computed(() => (props.event.remarks_count || 0) + (props.event.images_count || 0))
 const serviceOrderUrl = computed(() => '/serviceorders/' + props.event.eventable_id)
 

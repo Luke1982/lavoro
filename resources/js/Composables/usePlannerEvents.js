@@ -40,6 +40,7 @@ function mapEvent(ev) {
         can_update: ev.can_update === true,
         can_delete: ev.can_delete === true,
         can_send_standard_email: ev.can_send_standard_email === true,
+        lead: ev.lead ?? null,
         no_service_order: ev.no_service_order ?? false,
         remarks_count: ev.remarks_count ?? 0,
         images_count: ev.images_count ?? 0,

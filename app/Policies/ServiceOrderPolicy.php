@@ -171,6 +171,12 @@ class ServiceOrderPolicy
         return $user->hasPermission('integration.send_serviceorder');
     }
 
+    /** Seeing who carries a werkbon and choosing them are one right: the widget and the mark in the planner. */
+    public function chooseLead(User $user, ?ServiceOrder $serviceOrder = null): bool
+    {
+        return $user->hasPermission('serviceorder.choose_lead');
+    }
+
     public function seeFinancials(User $user, ?ServiceOrder $serviceOrder = null): bool
     {
         return $user->hasPermission('serviceorder.see_financials');

@@ -334,6 +334,7 @@
                                 :user-roles="userRoles" :leading-color="defaultLeadingColor"
                                 @times-updated="missingTimes = $event" />
                         </BoxComponent>
+                        <CrewWidget v-if="crew" class="mt-6" :service-order-id="serviceOrder.id" :crew="crew" />
                         <ServiceOrderRemarksBox class="mt-6" data-tour="werkbon.remarks" :service-order="serviceOrder" />
                         <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
                             documentable-type="\App\Models\ServiceOrder" class="mt-6" data-tour="werkbon.documents" />
@@ -692,6 +693,7 @@ import AddServiceJobsMenu from '@/Components/ServiceOrders/AddServiceJobsMenu.vu
 import RunMacroMenu from '@/Components/Macros/RunMacroMenu.vue';
 import CopyServiceOrderDialog from '@/Components/ServiceOrders/CopyServiceOrderDialog.vue';
 import EventsWidget from '@/Components/ServiceOrders/EventsWidget.vue';
+import CrewWidget from '@/Components/ServiceOrders/CrewWidget.vue';
 import CloseServiceOrderModal from '@/Components/ServiceOrders/CloseServiceOrderModal.vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
 import AssetSelectMenu from '@/Components/UI/AssetSelectMenu.vue';
@@ -719,6 +721,7 @@ import { useTour, announceTourPage, leaveTourPage, onceIntoChapter } from '@/Com
 import { exampleTaskInstance, exampleTaskCompleted, exampleTaskSigned, exampleMacro } from '@/Tours/examples';
 
 const props = defineProps({
+    crew: { type: Object, default: null },
     customerAssets: { type: Array, default: () => [] },
     customerTickets: { type: Array, default: () => [] },
     serviceOrder: {
