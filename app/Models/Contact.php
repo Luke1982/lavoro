@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\RecordsHistory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
+#[Concept(
+    what: 'Een persoon bij een klant. Werkbonnen, offertes en projecten hebben elk hun eigen contactpersoon.',
+    recognised_by: 'De naam, met de klant.',
+)]
 class Contact extends Model
 {
     use RecordsHistory;

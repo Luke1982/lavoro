@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Casts\CleanHtml;
+use App\Domain\Assistant\Reading\Concept;
+use App\Domain\Assistant\Reading\State;
 use App\Domain\Quotes\PaymentSchedule;
 use App\Domain\Quotes\QuoteForCustomer;
 use App\Domain\Quotes\QuoteLayout;
@@ -31,6 +33,10 @@ use Illuminate\Support\Facades\DB;
  * An offerte: what was offered to a customer, line by line, at the prices of the
  * day it was made. Part of the paid module 'quotes'.
  */
+#[Concept(
+    what: 'Een prijsvoorstel aan een klant, met regels en versies. Geaccepteerd wordt het een werkbon of project.',
+    recognised_by: 'Het offertenummer en de titel, met de klant.',
+)]
 class Quote extends Model
 {
     use HasActivities;
@@ -243,6 +249,22 @@ class Quote extends Model
             ->where('number', 'like', $like)
             ->orWhere('title', 'like', $like)
             ->orWhereHas('customer', fn (Builder $customer) => $customer->where('name', 'like', $like)));
+    }
+
+    /**
+     * States the assistant can filter, group and list offertes on (State).
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'open' => State::yesNo(
+                label: 'Open',
+                explanation: 'wacht nog op een antwoord van de klant: ' . implode(', ', QuoteStatuses::openValues()),
+                yes: fn (Builder $query) => $query->inListStatus(self::LIST_OPEN),
+            ),
+        ];
     }
 
     /**

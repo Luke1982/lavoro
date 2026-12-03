@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
+use App\Domain\Assistant\Reading\State;
 use App\Enums\ProjectStatuses;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
@@ -14,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
+#[Concept(
+    what: 'Een groter werk met een looptijd, mijlpalen en meerdere werkbonnen.',
+    recognised_by: 'Het projectnummer en de titel, met de klant.',
+)]
 class Project extends Model
 {
     use HasActivities;
@@ -279,6 +285,22 @@ class Project extends Model
     public function milestones()
     {
         return $this->hasMany(ProjectMilestone::class)->orderBy('projected_date');
+    }
+
+    /**
+     * States the assistant can filter, group and list projects on (State).
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'lopend' => State::yesNo(
+                label: 'Lopend',
+                explanation: 'niet afgerond en niet geannuleerd',
+                yes: fn (Builder $query) => $query->active(),
+            ),
+        ];
     }
 
     /**

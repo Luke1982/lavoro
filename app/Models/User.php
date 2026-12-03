@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\NameListChange;
 use App\Domain\Signals\Users\UserPlanGroupsChanged;
@@ -21,6 +22,10 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
+#[Concept(
+    what: 'Iemand van het bedrijf zelf: monteur, planner of beheerder.',
+    recognised_by: 'De naam.',
+)]
 class User extends Authenticatable
 {
     use HasActivities;

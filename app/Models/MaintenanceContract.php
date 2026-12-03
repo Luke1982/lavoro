@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
+use App\Domain\Assistant\Reading\State;
 use App\Domain\Signals\Contracts\ContractAssetDetached;
 use App\Domain\Signals\ServiceOrders\ServiceOrderUnlinkedFromContract;
 use App\Domain\Signals\Signals;
@@ -19,6 +21,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
+#[Concept(
+    what: 'De afspraak met een klant om bepaalde machines periodiek te onderhouden tegen een prijs per termijn; het contract maakt de onderhoudswerkbonnen aan. Hoe vaak er onderhoud is, over welke termijn de prijs gaat en hoe vaak werkbonnen klaargezet worden staat los van elkaar. De volgende beurt staat per machine, niet op het contract.',
+    recognised_by: 'Het nummer, met titel en klant.',
+)]
 class MaintenanceContract extends Model
 {
     use HasActivities;
@@ -289,6 +295,29 @@ class MaintenanceContract extends Model
             'geannuleerd' => $query->cancelled(),
             default => throw new InvalidArgumentException('Onbekende contractstatus "' . $status . '": kies actief, toekomstig, verlopen of geannuleerd.'),
         };
+    }
+
+    /**
+     * The status as a state the assistant can filter, group and list on (State):
+     * the same four branches as the status attribute, each by its own scope.
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'status' => new State(
+                label: 'Status',
+                explanation: 'actief loopt nu, toekomstig begint nog, verlopen is voorbij de einddatum, geannuleerd is opgezegd',
+                values: [
+                    'actief' => fn (Builder $query) => $query->active(),
+                    'toekomstig' => fn (Builder $query) => $query->upcoming(),
+                    'verlopen' => fn (Builder $query) => $query->expired(),
+                    'geannuleerd' => fn (Builder $query) => $query->cancelled(),
+                ],
+                aliases: ['lopend' => 'actief', 'loopt' => 'actief', 'afgelopen' => 'verlopen', 'opgezegd' => 'geannuleerd'],
+            ),
+        ];
     }
 
     /**

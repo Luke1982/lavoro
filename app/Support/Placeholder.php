@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Domain\Search\SearchTerm;
 use App\Models\Asset;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The words people put in to get on with the job, and what counts as one.
@@ -37,6 +39,21 @@ final class Placeholder
         }
 
         return false;
+    }
+
+    /**
+     * looksLikeOne() in a query: the column is empty, or holds one of the
+     * markers somewhere.
+     */
+    public static function whereLooksLikeOne(Builder $query, string $qualified): Builder
+    {
+        return $query->where(function (Builder $unknown) use ($qualified) {
+            $unknown->whereNull($qualified)->orWhere($qualified, '');
+
+            foreach (self::MARKERS as $marker) {
+                $unknown->orWhere($qualified, 'like', SearchTerm::like($marker));
+            }
+        });
     }
 
     /**

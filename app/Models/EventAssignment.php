@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
 use App\Domain\Planning\Clock;
 use App\Models\Traits\SeenThroughItsAppointment;
@@ -23,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * count it and add it up. Read-only: who is planned is changed on the
  * appointment.
  */
+#[Concept(
+    what: 'Eén monteur op één afspraak, met de geplande uren vanaf het inplannen en de gewerkte uren zodra hij ze registreert. De uren van een werkbon zijn die van al zijn inzetten samen; de uren van een monteur in een periode zijn die van zijn inzetten op afspraken in die periode.',
+    recognised_by: 'De monteur en de afspraak.',
+)]
 class EventAssignment extends Model
 {
     use SeenThroughItsAppointment;

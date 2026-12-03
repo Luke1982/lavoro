@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\RecordsHistory;
 use App\Support\AddressFormatter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[Concept(
+    what: 'Een adres van een klant waar gewerkt wordt, naast of in plaats van het hoofdadres.',
+    recognised_by: 'De naam en het adres, met de klant.',
+)]
 class Location extends Model
 {
     use HasFactory;

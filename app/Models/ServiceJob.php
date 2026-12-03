@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Enums\ServiceJobOutcomes;
 use App\Models\Traits\HasExecutingUsers;
 use App\Models\Traits\HasOwner;
@@ -11,6 +12,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+#[Concept(
+    what: 'Het onderhoud of de inspectie van één machine op een werkbon, met een checklist en een uitkomst.',
+    recognised_by: 'De machine en de werkbon.',
+)]
 class ServiceJob extends Model
 {
     use HasExecutingUsers;

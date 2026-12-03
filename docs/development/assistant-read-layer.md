@@ -150,6 +150,12 @@ having no name), `descending`, `split_by` (a field: one worksheet per value, at 
 - `relation.field`, one level deep; a relation to many gives every value in one
   cell (`executingUsers.name`); a record's `name` or `title` is headed after the
   record ("Fase", "Medewerkers");
+- a state (below), as its value per record;
+- `relation.relation.name`, two levels deep, only where the first related kind
+  has a foreign key named by exactly that: `product.brand.name` is read as
+  `product.brand_id`, which already comes back as the brand's name. Anything
+  further away is refused with the way round it: a sheet of a nearer kind, or
+  `details`;
 - a relation to many on its own (`events`): how many there are;
 - a measure (below).
 
@@ -191,7 +197,11 @@ lead to a kind this person may read (`Fields::relation`), and the details are
 loaded through a subquery of that kind's own `Conditions::query`, so the
 relation cannot reach past its visibility or past `where`. That subquery runs
 over every record of the kind, so its `where` takes no measure, as under `has`
-and `count` (`Conditions::measuresAny`). At most `SheetDetails::MAX_PER_RECORD`
+and `count` (`Conditions::measuresAny`). A `where` in `details` also narrows the
+rows to those that have such details (`{"has": <relation>, "where": ...}` added to
+the sheet's own `where`): "per klant de machines zonder serienummer eronder" is
+not 600 klanten of which 590 say "geen machines". `keep_empty: true` keeps every
+row. At most `SheetDetails::MAX_PER_RECORD`
 (200) per row; a row with more says so, and so does a row with none.
 
 `SheetWriter::grouped` writes it: every record on a coloured band, under it the
@@ -240,6 +250,47 @@ Not as the field to group by, not `sort`, not through a relation. The first rela
 is loaded through its kind's visibility, so a measure counts only what this
 person may see. A measure with a `permission` is closed like a gated column.
 
+## States
+
+A state is what a record is in that no column holds, but the model already has a
+scope for: a contract is `actief` when `active()` says so. People ask by the
+state ("klanten zonder lopend contract"), and given only columns the model
+rebuilt it from end dates and counted 155 klanten where there were 61. A model
+declares its states in `assistantStates()` (name => `State`, each value with the
+scope that selects it and the other words people use for it; `State::yesNo` for
+one that is or is not, its "nee" being every record "ja" does not select). From
+then on a state is a field everywhere: `where`, `group` (each value counted by
+its own scope), a spreadsheet column, the record read by id, the catalogue.
+
+Applied as `whereIn(key, <the scope>)` or `whereNotIn`, never by turning the
+scope around, so `not` and `!=` are its exact opposite whatever NULLs the scope
+meets. `ReadLayerUnderstandingTest` checks that every state declared puts every
+record in exactly one value.
+
+Declared today: werkbon `afgesloten`, `ongepland`, `af_te_sluiten`; machine
+`aan_te_vullen`, `onder_contract`, `onderhoud_verlopen`; onderhoudscontract
+`status`; project `lopend`; offerte `open`. A new state is a scope the screens
+already use; one written only for the assistant is a second copy of a rule.
+
+## When a result looks wrong
+
+`Diagnosis` puts `let_op` next to a result of `read_records` and of every sheet of
+`make_spreadsheet`, from the numbers only:
+
+- nothing found under more than one condition: how many there are with each
+  condition left out, so the one that let nothing through shows;
+- nothing found on a text field: the values it does hold, most used first (or
+  that nothing is like it, where every value is unique); on a date or number:
+  from where to where it runs;
+- everything found: that the conditions leave nothing out;
+- a comparison on a column of the kind that some of the records leave empty:
+  how many, and whether they fall out (`<`, `>`) or count in (`!=`, `not`).
+
+A 0 for "machines van merk Mitsubishi" is a right answer to a wrong question; the
+model passed it on as "er zijn er geen". It cannot tell a real nothing from a
+mistake unless it is told, and the prompt tells it to read `let_op` before it
+answers.
+
 ## Doing what the screens do
 
 `perform_action` runs any action a person can take on a screen: every route of
@@ -274,13 +325,31 @@ action at all.
 
 ## What the assistant is told up front
 
-`Catalogue::text()` describes every kind with a plural, from the models: the
-fields the timeline names (with the values of an enum field), the relations to
-readable kinds, and the measures. It is appended to the system prompt, so it is
-the same for everybody and sits in the cached prefix (about 3,300 tokens).
+`Catalogue::text()` explains each kind people ask about the way a new planner
+would have it explained, in a block per kind with a `#[Concept]` on its model:
+
+- what it is, and how you recognise one: the two sentences written by hand, on
+  the model. Each has to belong in the manual for a new planner, true whether or
+  not there is an assistant: no tool names, no instructions, no fix for one
+  question somebody asked;
+- its states, its fields (all the timeline names but long texts, with the
+  values of an enum) and its measures, from the code;
+- what it belongs to and what it has, with the relation's name, the plainest
+  relation per kind only (`Paths::plain`).
+
+The other kinds are one line of names. It is the same for everybody and sits in
+the cached prefix. It is not everything: `read_records` with `describe: true`
+gives every field, state, measure and relation of a kind for this person.
 `Catalogue::forCompany()` adds the company's werkbon phases and what each means
-to the per-question context. A field or relation in the catalogue is one the
-system keeps; the model is told never to say otherwise.
+to the per-question context. What differs per company or per day (counts,
+brands, names) never goes in the prompt: the tools find it when it is asked.
+
+A rule that seems to belong in the prompt usually belongs a layer down: a word
+for a state is a `State`, a road between kinds is `Paths`, a guessed value is
+`resolve()`, an odd result is `Diagnosis`. The prompt keeps the principles: the
+answer has the shape of the question, look instead of guessing, distrust an odd
+result, decide where it can and ask where it matters, deliver what was asked,
+and only the outcome.
 
 ## Search results carry everything
 
@@ -314,10 +383,43 @@ A fixed shape, never method names:
   worksheets that must cover everything are the same conditions with and
   without `not`.
 
-- `field` is a column of the model, or `relation.column` one level deep.
+- `field` is a column of the model, or `relation.column` one level deep. A
+  field further away (`product.brand.name`, `asset.product.brand.name`) is read
+  as the `has` it means, `{"has": "product", "where": [{"field": "brand.name",
+  ...}]}`, its `not` on the `has`: the same exact complement, without the round
+  a refusal cost every time the model wanted a machine's brand.
+- Before anything is applied, `Conditions::resolve()` reads the conditions as
+  they are meant, and what it read differently comes back under `gelezen_als`
+  (the result is what is stored for an overview link, so the page shows what was
+  counted):
+  - `=`, `!=` and `in` on a short text column (varchar, enum) with a value no
+    visible record has, but that one record's value contains or sounds like
+    (`SOUNDEX`), is read as that value: "Mitsubishi" as "Mitsubishi Electric",
+    "Daiken" as "Daikin". Several such values are a refusal that names them; none
+    leaves the value as written, and `let_op` says what the field does hold.
+  - `has` or `count` naming a kind instead of a relation (`{"has":"werkbon"}` on a
+    machine) follows `Paths::between()`: the shortest roads, at most three steps,
+    through `RecordKinds::CONNECTING` kinds only; a road that reaches one of the
+    `HOLDERS` (a klant, a contract) only goes on to one record from there, and of
+    two relations to the same kind over the same key the one with the fewest
+    conditions counts (`tickets`, not `openTickets`). Every road found is an
+    entry of an `or`, so a machine reaches its werkbonnen through its storingen,
+    keuringen and the taak that placed it. `count` takes a kind only where that
+    is one relation of one step. `group` takes a kind too, along its first road.
+  - Keys are trimmed and lowercased (`" not"` cost a round), and a `group` path
+    written from another kind (`serviceOrders.customer` while counting
+    werkbonnen) is read from here (`customer`).
+- `placeholder` holds for text that was filled in to get on with the job: empty,
+  or containing one of `Placeholder::MARKERS` (onbekend, nnb, tbd, ...), the
+  words `find_placeholder_records` searches with. With `not` it is "really
+  filled in", the exact complement. The model used to guess the spellings
+  itself, ten at a time, and ran out of steps before making the file.
   Columns are checked against the table; a hidden or permission-gated column is
   refused for a person who may not read it.
-- `op` is one of `= != < > <= >= in like empty filled`.
+- `op` is one of `= != < > <= >= in like empty filled placeholder`.
+- A state (below) takes `=`, `!=` and `in` with one of its values or their
+  other words (`{"field":"status","value":"lopend"}` on a contract), also as
+  `relation.state`; anything else is refused with what it can be.
 - `has` names a relation method of the model; `not: true` makes it "has none",
   and its own `where` narrows the related records first (`{"has":"customer",
   "where":[{"has":"maintenanceContracts","not":true}]}`: a werkbon of a customer

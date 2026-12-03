@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Actions\Contracts\DetachContractAssetAction;
+use App\Domain\Assistant\Reading\Concept;
+use App\Domain\Assistant\Reading\State;
 use App\Enums\AssetStatusses;
 use App\Enums\ContractAssetFilter;
 use App\Enums\EventStatusses;
@@ -11,6 +13,7 @@ use App\Enums\TicketStatusses;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\RecordsHistory;
+use App\Support\Placeholder;
 use Database\Factories\AssetsFactory;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +22,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+#[Concept(
+    what: 'Eén apparaat dat bij een klant staat: een exemplaar van een product uit de catalogus, met een eigen serienummer en plek. Een buitenunit kan binnenunits onder zich hebben.',
+    recognised_by: 'Merk en model van het product, het serienummer en de klant.',
+)]
 class Asset extends Model
 {
     use HasActivities;
@@ -382,6 +389,48 @@ class Asset extends Model
         }
 
         return self::treeIds(self::contractRoots(), array_values(array_unique($asset_ids)));
+    }
+
+    /**
+     * Machines still to be filled in: a serial, a product type or a brand that is
+     * empty or says "onbekend" (Placeholder), the way a machine is booked to get on
+     * with the job and completed later.
+     */
+    public function scopeAwaitingDetails(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $any) => $any
+            ->where(fn (Builder $serial) => Placeholder::whereLooksLikeOne($serial, $any->qualifyColumn('serial_number')))
+            ->orWhereNull($any->qualifyColumn('product_id'))
+            ->orWhereHas('product', fn (Builder $product) => $product->where(fn (Builder $unknown) => Placeholder::whereLooksLikeOne($unknown, $product->qualifyColumn('model'))
+                ->orWhereHas('brand', fn (Builder $brand) => Placeholder::whereLooksLikeOne($brand, $brand->qualifyColumn('name'))))));
+    }
+
+    /**
+     * What the assistant can filter, group and list machines on besides the
+     * columns (State).
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'aan_te_vullen' => State::yesNo(
+                label: 'Aan te vullen',
+                explanation: 'serienummer, type of merk is leeg of "onbekend", "nnb" en dergelijke',
+                yes: fn (Builder $query) => $query->awaitingDetails(),
+                aliases: ['onbekend' => 'ja', 'compleet' => 'nee', 'in orde' => 'nee'],
+            ),
+            'onder_contract' => State::yesNo(
+                label: 'Onder contract',
+                explanation: 'staat op een onderhoudscontract dat nu loopt',
+                yes: fn (Builder $query) => $query->underActiveContract(),
+            ),
+            'onderhoud_verlopen' => State::yesNo(
+                label: 'Onderhoud verlopen',
+                explanation: 'in gebruik en de volgende onderhoudsbeurt is voorbij',
+                yes: fn (Builder $query) => $query->expired(),
+            ),
+        ];
     }
 
     /**

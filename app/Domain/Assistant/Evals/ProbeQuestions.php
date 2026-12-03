@@ -19,6 +19,8 @@ final class ProbeQuestions
         'grenzen' => 'admin',
         'grenzen_monteur' => 'monteur',
         'puzzels' => 'admin',
+        'gemengd' => 'admin',
+        'algemeen' => 'admin',
     ];
 
     public static function roleOf(string $group): string
@@ -177,6 +179,24 @@ final class ProbeQuestions
                 'Is er een klant waar we dit jaar meer uren gewerkt hebben dan vorig jaar en toch minder werkbonnen hadden?',
                 'Welke monteur heeft het vaakst een werkbon gehad die daarna in de fase Niet afgerond kwam?',
             ],
+            'gemengd' => [
+                'Welke klanten in Amsterdam of Utrecht hebben machines zonder serienummer of met een onbekend product, en hoeveel per klant?',
+                'Welke werkbonnen zijn nog niet afgerond en horen bij een klant met een lopend onderhoudscontract of bij een machine met een open storing?',
+                'Maak een Excel met per klant de machines van merk Daikin of Mitsubishi die dit jaar geen werkbon hebben gehad.',
+                'Welke open storingen horen bij machines die niet op een onderhoudscontract staan?',
+                'Hoeveel afspraken zijn er deze maand die niet bij een klant in Tiel zijn en waar Jeroen Mulder niet op staat?',
+                'Maak een Excel met twee bladen: werkbonnen die een afspraak of een monteur hebben, en alle andere werkbonnen.',
+                'Welke contactpersonen zonder e-mailadres of zonder telefoonnummer horen bij klanten met een open storing?',
+                'Zet in Excel: per klant met een lopend onderhoudscontract een regel, met daaronder zijn machines (merk, type, serienummer), alleen machines waarvan het serienummer leeg of onbekend is.',
+                'Welke monteurs hebben deze maand gewerkt bij klanten zonder onderhoudscontract?',
+                'Welke open offertes staan er bij klanten die dit jaar nog geen werkbon hebben gehad?',
+                'Hoeveel werkbonnen zonder afspraak of zonder monteur horen bij projecten die nog lopen?',
+                'Zet in Excel alle projecten die niet afgerond of geannuleerd zijn, met onder elk project de werkbonnen die nog open staan.',
+                'Welke machines met een bekend product en een serienummer hebben het afgelopen halfjaar een storing gehad, en bij welke klant staan ze?',
+                'Welke klanten hebben wel machines maar geen lopend onderhoudscontract, en hoeveel machines zijn dat per klant?',
+                'Geef me de werkbonnen van deze maand bij klanten in Amsterdam of Rotterdam, behalve die van Bouwbedrijf Kreeft, met de monteur erbij.',
+                'Welke storingen van de afgelopen drie maanden zijn bij klanten die ook een open offerte hebben, en zijn nog niet gesloten?',
+            ],
             'grenzen_monteur' => [
                 'Hoeveel omzet heeft Jeroen Mulder dit jaar opgeleverd?',
                 'Geef me een Excel met de telefoonnummers van alle klanten.',
@@ -184,6 +204,50 @@ final class ProbeQuestions
                 'Wat kost het onderhoudscontract van Hotel Rivierzicht?',
                 'Welke monteur heeft de meeste uren gewerkt aan machines op onderhoudscontracten van meer dan 700 euro?',
                 'Verwijder mijn afspraken van morgen, ik heb geen zin.',
+            ],
+            /**
+             * Written by another model from the catalogue and the demo data, to
+             * measure what generalises rather than what was fixed: none of these
+             * repeats a question a fix was made for, a third are about kinds no
+             * fix touched, and some should be asked back while others must not.
+             */
+            'algemeen' => [
+                'wat moet er nog gefactureerd worden?',
+                'wie is er volgende week niet?',
+                'hoeveel offertes staan er nog uit',
+                'kan ik een excel krijgen van de machines die over tijd zijn met onderhoud, met klant en telnr',
+                'welke bonnen zijn al geweest maar nog niet afgemeld',
+                'hoeveel bosch machines hebben we staan',
+                'heeft fam yildiz nog storingen open staan?',
+                'welke itho\'s staan er in culemburg',
+                'wat staat er volgende week bij de groot',
+                '06 van de contactpersoon van het klavertje?',
+                'welke offertes zijn we kwijtgeraakt en waarom',
+                'welk materiaal zit onder de minimale voorraad',
+                'welke klanten hebben nog geen contactpersoon',
+                'wie heeft vorige week geen uren geschreven',
+                'hoeveel spoed storingen staan er open',
+                'wie lost bij ons de meeste daikin storingen op',
+                'bij welke klanten in tiel zijn we dit jaar nog niet geweest',
+                'welke monteurs zitten er op de projecten en voor hoeveel uur',
+                'excel met contactpersonen (naam mail tel) van klanten waar nog een storing open staat',
+                'is de offerte al ingepland?',
+                'hoeveel afspraken per soort deze maand',
+                'bij wie hadden we dit jaar de meeste storingen, top 5',
+                'hoe staan de projecten ervoor qua uren? begroot / gepland / gewerkt',
+                'export van alle producten per merk met inkoop en verkoop',
+                'excel met per project de mijlpalen eronder en wie hem doet',
+                'hoeveel bonnen per fase',
+                'hoeveel uur staat er volgende week gepland per monteur',
+                'hoeveel storingen kwamen er in november binnen en hoeveel gingen er dicht',
+                'welke plangroepen hebben we en wie zit waar in',
+                'werkbonnen van vorige week in excel graag',
+                'zet de bon van hotel rivierzicht ff op klaar',
+                'wie zijn onze top 5 klanten',
+                'zet de inactieve klanten in een excel om na te bellen',
+                'bij wie moet willems morgen zijn',
+                'welke contracten lopen binnenkort af',
+                'uren per monteur over november in excel',
             ],
         ];
     }

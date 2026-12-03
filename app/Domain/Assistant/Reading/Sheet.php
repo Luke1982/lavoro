@@ -45,6 +45,9 @@ final class Sheet
 
     private ?int $count = null;
 
+    /** @var array<int, string> what Conditions::resolve() read differently in where */
+    public array $read_as = [];
+
     /**
      * @param  class-string<Model>  $class
      * @param  array<int, mixed>  $where
@@ -103,19 +106,36 @@ final class Sheet
 
         $text = fn (string $key) => is_string($input[$key] ?? null) && trim($input[$key]) !== '' ? trim($input[$key]) : null;
         $class = RecordKinds::resolve($text('kind'), $user);
+        $details = ($input['details'] ?? null) === null ? null : SheetDetails::fromInput($class, $user, $input['details']);
+        $resolver = new Conditions($class, $user);
+        $where = $resolver->resolve($input['where'] ?? []);
 
-        return new self(
+        /**
+         * Only some records under each row ("met daaronder de open storingen")
+         * means the rows that have some: a file of 600 machines of which 590 say
+         * "geen storingen" is not what was asked. keep_empty keeps them all.
+         */
+        $described = is_array($input['details'] ?? null) && array_is_list($input['details']) ? ($input['details'][0] ?? null) : ($input['details'] ?? null);
+
+        if ($details !== null && $details->where !== [] && !filter_var($described['keep_empty'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $where[] = ['has' => $details->relation, 'where' => $details->where];
+        }
+
+        $sheet = new self(
             $class,
             $user,
-            $input['where'] ?? [],
+            $where,
             $input['columns'] ?? [],
             $input['labels'] ?? [],
             $text('sort'),
             filter_var($input['descending'] ?? false, FILTER_VALIDATE_BOOLEAN),
             $text('split_by'),
             $text('title'),
-            ($input['details'] ?? null) === null ? null : SheetDetails::fromInput($class, $user, $input['details']),
+            $details,
         );
+        $sheet->read_as = array_values(array_unique([...$resolver->readAs(), ...($details->read_as ?? [])]));
+
+        return $sheet;
     }
 
     /**

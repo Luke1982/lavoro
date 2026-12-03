@@ -100,7 +100,7 @@ class FindMaterialTool implements Tool
         if ($materials->isEmpty()) {
             return ToolResult::ok(
                 ['materials' => [], 'note' => $reorder
-                    ? 'Niets staat onder de minimumvoorraad (alleen materialen met een minimum tellen mee).'
+                    ? $this->nothingToReorder()
                     : 'Geen materiaal gevonden. Staat het niet in de catalogus, dan kan het als vrije regel.'],
                 $reorder ? 'Niets bij te bestellen.' : 'Geen materialen gevonden.',
             );
@@ -146,5 +146,19 @@ class FindMaterialTool implements Tool
             'max_stock' => $maximum ?: null,
             'to_order' => $below_minimum ? max($maximum, $minimum) - $stock : null,
         ], fn ($value) => $value !== null && $value !== '');
+    }
+
+    /**
+     * Nothing below its minimum, with what was looked at: told only that, the
+     * model hedged about minimums that might not be filled in, where one count
+     * says whether they are.
+     */
+    private function nothingToReorder(): string
+    {
+        $stocked = Material::query()->where('is_active', true)->where('is_service', false);
+        $with_minimum = (clone $stocked)->where('min_stock', '>', 0)->count();
+
+        return 'Niets staat onder de minimumvoorraad. Van de ' . $stocked->count() . ' actieve materialen op voorraad '
+            . ($with_minimum === 1 ? 'heeft er 1' : 'hebben er ' . $with_minimum) . ' een minimum; alleen die tellen mee.';
     }
 }

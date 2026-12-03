@@ -23,6 +23,10 @@ class FindCustomerTool implements Tool
 
     private const MAX_CONTACTS = 10;
 
+    private const STAFF_NOTE = 'Onder medewerkers staan collega\'s met deze naam. Haal uit de vraag wie bedoeld is: wie '
+        . 'ergens moet zijn, gepland staat of iets doet is meestal een medewerker. Kun je het niet beslissen, vraag het '
+        . 'dan met ask_which_one met de klanten en medewerkers samen.';
+
     /** Little words in "Ab van Kreeft" that join a name to its company; a surname keeps matching without them. */
     private const JOINING_WORDS = ['van', 'de', 'der', 'den', 'het', 'bij', 'te', 'ter', 'ten', 'voor', 'aan', 'op', 'in'];
 
@@ -45,7 +49,7 @@ class FindCustomerTool implements Tool
     public function description(): string
     {
         return 'Zoekt klanten op naam, plaats, e-mailadres of telefoonnummer, en contactpersonen op naam, e-mail of '
-            . 'telefoon, met de klant waar ze bij horen; "Ab van Kreeft" vindt Ab bij Bouwbedrijf Kreeft. Gebruik dit '
+            . 'telefoon, met de klant waar ze bij horen, en medewerkers op naam; "Ab van Kreeft" vindt Ab bij Bouwbedrijf Kreeft. Gebruik dit '
             . 'zodra een vraag een klant of contactpersoon bij naam noemt en je het nummer nog niet hebt, want alle '
             . 'andere tools werken op id.';
     }
@@ -161,12 +165,12 @@ class FindCustomerTool implements Tool
             ->get(['id', 'name', 'address', 'postal_code', 'city', 'email', 'phone']);
 
         $described = $by_place_alone ? 'plaats "' . $city . '"' : '"' . $query . '"';
-        $contacts = $by_place_alone ? [[], false] : $this->contactsMatching($call);
+        $contacts = $by_place_alone ? [[], false, []] : [...$this->contactsMatching($call), $this->staffMatching($call)];
 
         if ($customers->isEmpty()) {
             return ToolResult::ok(
                 $this->withContacts(['customers' => [], 'note' => 'Geen klanten gevonden voor ' . $described . '.'], $contacts),
-                'Geen klanten gevonden voor ' . $described . ($contacts[0] === [] ? '.' : ', wel contactpersonen.'),
+                'Geen klanten gevonden voor ' . $described . ($contacts[0] === [] && $contacts[2] === [] ? '.' : ', wel personen met die naam.'),
             );
         }
 
@@ -232,7 +236,8 @@ class FindCustomerTool implements Tool
             'contact_id' => $contact->id,
             'name' => $contact->full_name,
             'email' => $contact->email,
-            'phone' => $contact->phone ?: $contact->mobile,
+            'phone' => $contact->phone,
+            'mobile' => $contact->mobile,
             'customers' => $contact->customers->map(fn (Customer $customer) => [
                 'customer_id' => $customer->id,
                 'name' => $customer->name,
@@ -244,21 +249,52 @@ class FindCustomerTool implements Tool
     }
 
     /**
+     * The colleagues whose name matches, for somebody who may read users.
+     *
+     * "Bij wie moet Willems morgen zijn" names a monteur, but a search on
+     * customers alone found two customers called Willems, and their buttons
+     * became the question: the monteur was never on offer.
+     *
+     * @return array<int, array{user_id: int, name: string}>
+     */
+    private function staffMatching(ToolCall $call): array
+    {
+        return User::query()
+            ->visibleTo($call->user)
+            ->where('name', 'like', $call->likeArgument('query'))
+            ->orderBy('name')
+            ->limit(self::MAX_CONTACTS)
+            ->get(['id', 'name'])
+            ->map(fn (User $user) => ['user_id' => $user->id, 'name' => $user->name])
+            ->all();
+    }
+
+    /**
      * @param  array<string, mixed>  $content
-     * @param  array{0: array<int, array<string, mixed>>, 1: bool}  $contacts
+     * @param  array{0: array<int, array<string, mixed>>, 1: bool, 2?: array<int, array<string, mixed>>}  $contacts
      * @return array<string, mixed>
      */
     private function withContacts(array $content, array $contacts): array
     {
         [$found, $more] = $contacts;
+        $staff = $contacts[2] ?? [];
 
-        if ($found === []) {
-            return $content;
+        if ($found !== []) {
+            $content['contacts'] = $found;
+            $content['note'] = trim(($content['note'] ?? '') . ' ' . self::CONTACTS_NOTE
+                . ($more ? ' Er zijn meer dan ' . self::MAX_CONTACTS . ' contactpersonen; zoek preciezer.' : ''));
         }
 
-        $content['contacts'] = $found;
-        $content['note'] = trim(($content['note'] ?? '') . ' ' . self::CONTACTS_NOTE
-            . ($more ? ' Er zijn meer dan ' . self::MAX_CONTACTS . ' contactpersonen; zoek preciezer.' : ''));
+        /**
+         * A colleague of the same name makes the customers' buttons the wrong
+         * question, so they are not offered: the model decides from the question
+         * who is meant, and asks across both only when it cannot.
+         */
+        if ($staff !== []) {
+            unset($content['choice']);
+            $content['medewerkers'] = $staff;
+            $content['note'] = trim(($content['note'] ?? '') . ' ' . self::STAFF_NOTE);
+        }
 
         return $content;
     }

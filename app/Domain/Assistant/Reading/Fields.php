@@ -42,6 +42,9 @@ final class Fields
     /** @var array<string, Measure>|null */
     private ?array $measures = null;
 
+    /** @var array<string, State>|null */
+    private ?array $states = null;
+
     private Model $model;
 
     /** @param  class-string<Model>  $class */
@@ -68,14 +71,14 @@ final class Fields
 
     /**
      * The columns this person may read, and the measures (worked-out fields such
-     * as a werkbon's planned hours) after them.
+     * as a werkbon's planned hours) and states (a contract's status) after them.
      *
      * @return array<int, string>
      */
     public function readable(): array
     {
         return array_values(array_filter(
-            [...array_keys($this->columns()), ...array_keys($this->measures())],
+            [...array_keys($this->columns()), ...array_keys($this->measures()), ...array_keys($this->states())],
             fn (string $column) => $this->refusal($column) === null,
         ));
     }
@@ -100,10 +103,34 @@ final class Fields
         return $this->measures()[$name];
     }
 
+    /**
+     * The states the kind declares (State), by name.
+     *
+     * @return array<string, State>
+     */
+    public function states(): array
+    {
+        return $this->states ??= State::forKind($this->class);
+    }
+
+    public function isState(string $name): bool
+    {
+        return !isset($this->columns()[$name]) && isset($this->states()[$name]);
+    }
+
+    public function state(string $name): State
+    {
+        return $this->states()[$name];
+    }
+
     /** Null when the column may be read, otherwise why not, in words the model can act on. */
     public function refusal(string $column): ?string
     {
         $noun = RecordKinds::noun($this->class);
+
+        if ($this->isState($column)) {
+            return null;
+        }
 
         if ($this->isMeasure($column)) {
             $permission = $this->measure($column)->permission;
@@ -162,6 +189,10 @@ final class Fields
 
     public function type(string $column): string
     {
+        if ($this->isState($column)) {
+            return 'text';
+        }
+
         if ($this->isMeasure($column)) {
             return 'number';
         }
@@ -185,6 +216,10 @@ final class Fields
     /** The readable name of a column, as the timeline labels it. */
     public function label(string $column): string
     {
+        if ($this->isState($column)) {
+            return $this->state($column)->label;
+        }
+
         if ($this->isMeasure($column)) {
             return $this->measure($column)->label;
         }
@@ -201,8 +236,8 @@ final class Fields
     public function labelled(): array
     {
         return array_values(array_filter(
-            [...array_keys($this->map('activity_labels')), ...array_keys($this->measures())],
-            fn (string $column) => (isset($this->columns()[$column]) || $this->isMeasure($column)) && $this->refusal($column) === null,
+            [...array_keys($this->map('activity_labels')), ...array_keys($this->measures()), ...array_keys($this->states())],
+            fn (string $column) => (isset($this->columns()[$column]) || $this->isMeasure($column) || $this->isState($column)) && $this->refusal($column) === null,
         ));
     }
 

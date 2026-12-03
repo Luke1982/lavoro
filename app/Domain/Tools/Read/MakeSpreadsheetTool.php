@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\Diagnosis;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Assistant\Reading\Sheet;
 use App\Domain\Tools\Tool;
@@ -154,6 +155,8 @@ class MakeSpreadsheetTool implements Tool
                 ],
                 'voorbeeld' => $preview,
                 'samenvatting' => $sheet->conditions->describe($sheet->where),
+                'gelezen_als' => $sheet->read_as ?: null,
+                'let_op' => (new Diagnosis($sheet->class, $call->user))->of($sheet->where, $count) ?: null,
             ], fn ($value) => $value !== null);
             $cards[] = [
                 'name' => $sheet->name(),

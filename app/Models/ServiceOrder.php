@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
+use App\Domain\Assistant\Reading\State;
 use App\Domain\Search\SearchTerm;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderStageChanged;
@@ -30,6 +32,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+#[Concept(
+    what: 'De opdracht waar een monteur mee op pad gaat: wat er bij welke klant moet gebeuren, en na afloop wat er gedaan, verbruikt en getekend is. Type installation is plaatsen of leveren, service is onderhoud of een storing, mixed is allebei.',
+    recognised_by: 'Het nummer, met klant en omschrijving. Wat mensen de status noemen is de fase. De dag waarop het werk gebeurt is die van de afspraak; de datum van de opdracht is wanneer hij binnenkwam.',
+)]
 class ServiceOrder extends Model
 {
     use HasActivities;
@@ -792,6 +798,34 @@ class ServiceOrder extends Model
     {
         return $this->belongsToMany(EventAssignment::class, 'eventables', 'eventable_id', 'event_id', 'id', 'userable_id')
             ->wherePivot('eventable_type', self::class);
+    }
+
+    /**
+     * States the assistant can filter, group and list werkbonnen on (State),
+     * each the scope the screens use.
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'afgesloten' => State::yesNo(
+                label: 'Afgesloten',
+                explanation: 'in een fase die de werkbon sluit (afgesloten of gefactureerd)',
+                yes: fn (Builder $query) => $query->whereHas('serviceOrderStage', fn (Builder $stage) => $stage->closesOrder()),
+                aliases: ['klaar' => 'ja', 'open' => 'nee'],
+            ),
+            'ongepland' => State::yesNo(
+                label: 'Ongepland',
+                explanation: 'wacht op inplannen, zoals de planning hem toont',
+                yes: fn (Builder $query) => $query->awaitingPlanning(),
+            ),
+            'af_te_sluiten' => State::yesNo(
+                label: 'Af te sluiten',
+                explanation: 'de afspraken zijn geweest, er komt er geen meer en de werkbon is nog niet gesloten',
+                yes: fn (Builder $query) => $query->needsClosing(),
+            ),
+        ];
     }
 
     /**

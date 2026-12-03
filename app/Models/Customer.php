@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\HasIntegrations;
@@ -13,6 +14,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
+#[Concept(
+    what: 'Een bedrijf of particulier waarvoor gewerkt wordt. Machines, werkbonnen, storingen, contracten, offertes en projecten horen bij een klant.',
+    recognised_by: 'De naam en de plaats.',
+)]
 class Customer extends Model
 {
     use HasActivities;

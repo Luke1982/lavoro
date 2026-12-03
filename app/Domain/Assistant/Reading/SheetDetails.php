@@ -25,7 +25,7 @@ final class SheetDetails
     /** The most details under one row; a row with more lists these and says so. */
     public const MAX_PER_RECORD = 200;
 
-    private const KEYS = ['relation', 'where', 'columns', 'labels', 'offer', 'sort', 'descending'];
+    private const KEYS = ['relation', 'where', 'columns', 'labels', 'offer', 'sort', 'descending', 'keep_empty'];
 
     /** @var class-string<Model> */
     public readonly string $class;
@@ -33,6 +33,9 @@ final class SheetDetails
     public readonly Conditions $conditions;
 
     public readonly Columns $columns;
+
+    /** @var array<int, string> what Conditions::resolve() read differently in where */
+    public array $read_as = [];
 
     /**
      * @param  class-string<Model>  $parent
@@ -100,16 +103,27 @@ final class SheetDetails
                 . 'Relaties: ' . implode(', ', (new Fields($parent, $user))->relationNames()) . '.');
         }
 
-        return new self(
+        $where = $input['where'] ?? [];
+        $resolver = null;
+
+        if ($where !== []) {
+            $resolver = new Conditions((new Fields($parent, $user))->relation($text('relation'))->getRelated()::class, $user);
+            $where = $resolver->resolve($where);
+        }
+
+        $details = new self(
             $parent,
             $user,
             $text('relation'),
-            $input['where'] ?? [],
+            $where,
             $input['columns'] ?? [],
             $input['labels'] ?? [],
             $text('sort'),
             filter_var($input['descending'] ?? false, FILTER_VALIDATE_BOOLEAN),
         );
+        $details->read_as = $resolver?->readAs() ?? [];
+
+        return $details;
     }
 
     /**

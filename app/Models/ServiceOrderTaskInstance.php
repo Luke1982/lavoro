@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\HasMaterials;
 use App\Models\Traits\RecordsHistory;
 use App\Services\MateriableService;
@@ -12,6 +13,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+#[Concept(
+    what: 'Wat er op een werkbon gedaan moet worden, zoals een product leveren en monteren. Machines die zo geplaatst worden horen bij de taak.',
+    recognised_by: 'De omschrijving en de werkbon.',
+)]
 class ServiceOrderTaskInstance extends Model
 {
     use HasFactory;

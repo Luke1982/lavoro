@@ -200,6 +200,53 @@ final class RecordKinds
     ];
 
     /**
+     * The kinds whose records connect others because something happened between
+     * them: a storing on a machine, an afspraak of a werkbon, a contract on a
+     * customer. A path between two kinds ("machines met een werkbon") runs only
+     * through these. A photo, a remark, a colleague or a catalogue entry is shared
+     * by records that have nothing else to do with each other: machines and
+     * werkbonnen sharing a photo, or a product, are not each other's.
+     *
+     * @var array<int, class-string<Model>>
+     */
+    public const CONNECTING = [
+        ServiceOrder::class,
+        Ticket::class,
+        Asset::class,
+        Event::class,
+        Customer::class,
+        MaintenanceContract::class,
+        Project::class,
+        Quote::class,
+        Contact::class,
+        Location::class,
+        ServiceJob::class,
+        ServiceOrderTaskInstance::class,
+        EventAssignment::class,
+        EventUserExecution::class,
+        ProjectMilestone::class,
+        QuoteVersion::class,
+        QuoteLine::class,
+        FreeformMaterial::class,
+    ];
+
+    /**
+     * The connecting kinds that hold records over time rather than being one
+     * occasion: a road through a klant or a contract reaches everything the klant
+     * or the contract has, so it only goes on to one record from there (Paths).
+     *
+     * @var array<int, class-string<Model>>
+     */
+    public const HOLDERS = [
+        Asset::class,
+        Customer::class,
+        Location::class,
+        Project::class,
+        MaintenanceContract::class,
+        Contact::class,
+    ];
+
+    /**
      * The pages the assistant knows, by the path they live at; the one list that
      * says which kind a page shows and what it does with it:
      *
@@ -337,7 +384,12 @@ final class RecordKinds
             return null;
         }
 
-        $class = array_search(mb_strtolower(trim($noun)), self::NOUNS, true);
+        $noun = mb_strtolower(trim($noun));
+        $class = array_search($noun, self::NOUNS, true);
+
+        if ($class === false) {
+            $class = array_search($noun, self::PLURALS, true);
+        }
 
         return $class === false ? null : $class;
     }

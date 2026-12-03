@@ -36,13 +36,23 @@ final class Catalogue
             return self::$text;
         }
 
-        $lines = [];
+        $blocks = [];
+        $others = [];
 
         foreach (RecordKinds::readable() as $class => $noun) {
-            $lines[] = self::describe($class, $noun);
+            $concept = Concept::of($class);
+
+            if ($concept === null) {
+                $others[] = $noun;
+
+                continue;
+            }
+
+            $blocks[] = self::block($class, $noun, $concept);
         }
 
-        return self::$text = implode("\n", $lines)
+        return self::$text = implode("\n\n", $blocks)
+            . "\n\nVerder: " . implode(', ', $others) . '.'
             . "\n\nActies (perform_action), per scherm, met de parameters van de route tussen {}:\n" . Action::overview();
     }
 
@@ -76,35 +86,101 @@ final class Catalogue
         return 'De fases van werkbonnen bij dit bedrijf: ' . $described->implode('; ') . '.';
     }
 
-    /** @param  class-string<Model>  $class */
-    private static function describe(string $class, string $noun): string
+    /**
+     * One kind as a new planner would have it explained: what it is, how you
+     * recognise one, the states it can be in, the fields that say when, how
+     * much and in what state, and what it belongs to and has. Long texts are
+     * left out (they are there; describe names them), and of two
+     * relations to the same kind only the plainest is named: openTickets beside
+     * tickets is the same road with a filter, and the filter is a where.
+     *
+     * @param  class-string<Model>  $class
+     */
+    private static function block(string $class, string $noun, Concept $concept): string
     {
-        $casts = (new $class)->getCasts();
+        $model = new $class;
+        $casts = $model->getCasts();
+        $columns = app(TableColumns::class)->of($model->getConnectionName(), $model->getTable());
         $fields = [];
 
-        foreach (Fields::mapOf(new $class, 'activity_labels') as $column => $label) {
+        foreach (Fields::mapOf($model, 'activity_labels') as $column => $label) {
             $options = self::options($casts[$column] ?? null);
-            $fields[] = $column . ' (' . $label . ($options === null ? '' : ': ' . $options) . ')';
+            $type = $columns[$column] ?? null;
+            if ($type === null || !in_array($type, ['text', 'mediumtext', 'longtext', 'json'], true)) {
+                $fields[] = $column . ' (' . $label . ($options === null ? '' : ': ' . $options) . ')';
+            }
+        }
+
+        foreach (Measure::forKind($class) as $name => $measure) {
+            $fields[] = $name . ' (berekend: ' . $measure->explanation . ')';
+        }
+
+        $states = array_map(
+            fn (string $name, State $state) => $name . ' (' . $state->explanation . ': ' . $state->choices() . ')',
+            array_keys(State::forKind($class)),
+            State::forKind($class),
+        );
+
+        $belongs = [];
+        $has = [];
+
+        foreach (Paths::plain($class) as $name => [$related, $to_one]) {
+            $to_one
+                ? $belongs[] = $name . ' (' . RecordKinds::noun($related) . ')'
+                : $has[] = $name . ' (' . RecordKinds::plural($related) . ')';
+        }
+
+        return implode("\n  ", array_filter([
+            $noun . ' — ' . $concept->what,
+            'Herkennen: ' . $concept->recognised_by,
+            $states === [] ? null : 'Toestanden: ' . implode('; ', $states),
+            $fields === [] ? null : 'Velden: ' . implode(', ', $fields),
+            $belongs === [] ? null : 'Hoort bij: ' . implode(', ', $belongs),
+            $has === [] ? null : 'Heeft: ' . implode(', ', $has),
+        ]));
+    }
+
+    /**
+     * Everything one person may read of a kind, for read_records with describe:
+     * every field with its label and type (and its values where they are fixed),
+     * the states, the measures and every relation.
+     *
+     * @param  class-string<Model>  $class
+     * @return array<string, mixed>
+     */
+    public static function describeFor(string $class, User $user): array
+    {
+        $fields = new Fields($class, $user);
+        $casts = (new $class)->getCasts();
+        $velden = [];
+
+        foreach ($fields->readable() as $column) {
+            if ($fields->isMeasure($column) || $fields->isState($column)) {
+                continue;
+            }
+
+            $options = self::options($casts[$column] ?? null);
+            $velden[$column] = $fields->label($column) . ' (' . $fields->type($column) . ($options === null ? '' : ': ' . $options) . ')';
         }
 
         $relations = [];
 
-        foreach (Fields::relationsOf($class) as $name => $relation) {
-            if (RecordKinds::isReadable($relation->getRelated()::class)) {
-                $relations[] = $name . ' → ' . RecordKinds::noun($relation->getRelated()::class) . (Fields::isToOne($relation) ? '' : ' (meer)');
-            }
+        foreach ($fields->relationNames() as $name) {
+            $relation = Fields::relationOf($class, $name);
+            $relations[$name] = RecordKinds::noun($relation->getRelated()::class) . (Fields::isToOne($relation) ? '' : ' (meer)');
         }
 
-        $measures = array_map(
-            fn (string $name, Measure $measure) => $name . ' (' . $measure->explanation . ')',
-            array_keys(Measure::forKind($class)),
-            Measure::forKind($class),
-        );
-
-        return '- ' . $noun . ': ' . ($fields === [] ? 'velden zoals in de tabel' : implode(', ', $fields))
-            . ($relations === [] ? '' : '. Relaties: ' . implode(', ', $relations))
-            . ($measures === [] ? '' : '. Berekend: ' . implode(', ', $measures))
-            . '.';
+        return array_filter([
+            'soort' => RecordKinds::noun($class),
+            'wat' => Concept::of($class)?->what,
+            'velden' => $velden,
+            'toestanden' => array_map(fn (State $state) => $state->explanation . ': ' . $state->choices(), $fields->states()),
+            'berekend' => array_map(
+                fn (Measure $measure) => $measure->explanation,
+                array_filter($fields->measures(), fn (Measure $measure, string $name) => $fields->refusal($name) === null, ARRAY_FILTER_USE_BOTH),
+            ),
+            'relaties' => $relations,
+        ]);
     }
 
     /** The values of a field cast to an enum, as people see them. */

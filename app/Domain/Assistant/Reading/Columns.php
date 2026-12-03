@@ -288,7 +288,9 @@ final class Columns
 
         foreach ($this->columns as $index => $column) {
             if ($column['measure']) {
-                $measured[$index] = $this->fields->measure($column['field'])->of($records, $this->user);
+                $measured[$index] = $this->fields->isState($column['field'])
+                    ? $this->fields->state($column['field'])->of($records)
+                    : $this->fields->measure($column['field'])->of($records, $this->user);
             }
         }
 
@@ -335,7 +337,7 @@ final class Columns
             return $this->related($field, $label);
         }
 
-        if ($this->fields->isMeasure($field)) {
+        if ($this->fields->isMeasure($field) || $this->fields->isState($field)) {
             $this->fields->check($field);
 
             return [...$this->column($field, $label ?? $this->fields->label($field), $this->class, $field, $this->fields), 'measure' => true];
@@ -380,8 +382,14 @@ final class Columns
     {
         $parts = explode('.', $field);
 
+        if (count($parts) === 3 && ($named = $this->namedThrough(...$parts)) !== null) {
+            return [...$this->related($named, $label), 'field' => $field];
+        }
+
         if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-            throw new Refusal('Een veld via een relatie is relatie.kolom, één niveau diep, zoals customer.city.');
+            throw new Refusal('Een kolom via een relatie is relatie.kolom, één niveau diep, zoals customer.city; alleen de '
+                . 'naam van wat daar weer aan hangt mag twee diep (product.brand.name). Verder weg: maak het blad van de '
+                . 'soort die er dichterbij zit, of zet die records met details eronder.');
         }
 
         [$relation_name, $column] = $parts;
@@ -416,8 +424,8 @@ final class Columns
             'many' => $many,
             'count' => false,
             'type' => $fields->type($column),
-            'euros' => !$fields->isMeasure($column) && $fields->isEuros($column),
-            'named' => !$fields->isMeasure($column) && $fields->nameSource($column) !== null,
+            'euros' => !$fields->isMeasure($column) && !$fields->isState($column) && $fields->isEuros($column),
+            'named' => !$fields->isMeasure($column) && !$fields->isState($column) && $fields->nameSource($column) !== null,
             'measure' => false,
         ];
     }
@@ -431,6 +439,28 @@ final class Columns
         return ucfirst($fields->label($column) === str_replace('_', ' ', $column) && isset(self::COMMON_LABELS[$column])
             ? self::COMMON_LABELS[$column]
             : $fields->label($column));
+    }
+
+    /**
+     * "product.brand.name" as the column that already shows that name,
+     * "product.brand_id": a reference column of the related record is written
+     * as the name of what it points at. Null when there is no such column.
+     */
+    private function namedThrough(string $relation_name, string $further, string $column): ?string
+    {
+        $relation = Fields::relationOf($this->fields->class, $relation_name);
+
+        if ($relation === null) {
+            return null;
+        }
+
+        foreach ((new Fields($relation->getRelated()::class, $this->user))->nameSources() as $key => [$source, $display]) {
+            if ($source === $further && $display === $column) {
+                return $relation_name . '.' . $key;
+            }
+        }
+
+        return null;
     }
 
     /** The column the timeline names a record of this relation by, or its key. */

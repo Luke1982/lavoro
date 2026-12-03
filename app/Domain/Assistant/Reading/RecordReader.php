@@ -58,6 +58,12 @@ final class RecordReader
             }
         }
 
+        foreach ($fields->states() as $name => $state) {
+            if (!isset($values[$name])) {
+                $values[$name] = $state->of($record->newCollection([$record]))[$record->getKey()] ?? null;
+            }
+        }
+
         $names = (new Conditions($class, $user))->namesOf($values);
 
         $result = [
@@ -102,7 +108,7 @@ final class RecordReader
         }
 
         $fields = new Fields($class, $user);
-        $readable = array_flip(array_filter($fields->readable(), fn (string $column) => !$fields->isMeasure($column)));
+        $readable = array_flip(array_filter($fields->readable(), fn (string $column) => !$fields->isMeasure($column) && !$fields->isState($column)));
         $full = RecordKinds::query($class, $user)->whereKey($records->map->getKey()->all())->get()->keyBy(fn (Model $record) => $record->getKey());
         $conditions = new Conditions($class, $user);
         $names = [];

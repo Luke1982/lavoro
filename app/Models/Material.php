@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Actions\Quotes\RemoveProductMaterialDefaultAction;
 use App\Actions\Suppliers\SupplierLinkAction;
+use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasIntegrations;
 use App\Models\Traits\RecordsHistory;
@@ -15,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $is_active
  * @property bool $is_service
  */
+#[Concept(
+    what: 'Een artikel uit de materiaallijst dat op werkbonnen geboekt wordt, met prijs en eenheid.',
+    recognised_by: 'De omschrijving en het artikelnummer.',
+)]
 class Material extends Model
 {
     use HasActivities;

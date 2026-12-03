@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
 use App\Domain\Planning\Clock;
 use App\Models\Traits\SeenThroughItsAppointment;
@@ -14,6 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * What one monteur registered on one appointment: when they started and
  * finished, their break and their travel time.
  */
+#[Concept(
+    what: 'Wat een monteur op een afspraak echt gewerkt heeft, met begin, eind en pauze. Bestaat pas als hij het registreert; wat hij gepland stond, staat op zijn inzet.',
+    recognised_by: 'De monteur, de afspraak en de dag.',
+)]
 class EventUserExecution extends Model
 {
     use HasFactory;

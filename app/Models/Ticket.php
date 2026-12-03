@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use App\Enums\TicketStatusses;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
@@ -12,6 +13,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Concept(
+    what: 'Een gemelde fout aan een machine of bij een klant. Een storing wordt opgelost door hem op een werkbon te zetten. Status Open is gemeld en nog niet opgepakt; In behandeling en Wacht op terugkoppeling klant zijn opgepakt maar nog niet opgelost; Gesloten is opgelost.',
+    recognised_by: 'Het nummer en het onderwerp, met machine en klant.',
+)]
 class Ticket extends Model
 {
     use HasActivities;

@@ -22,6 +22,25 @@ class ProjectMilestone extends Model
 
     public const OPEN = 'open';
 
+    /**
+     * How people call its fields, and the records its keys name: read by the
+     * assistant's read layer (Fields) for its labels and names, the milestone
+     * signals write the history themselves.
+     */
+    protected array $activity_labels = [
+        'project_id' => 'Project',
+        'title' => 'Titel',
+        'description' => 'Omschrijving',
+        'projected_date' => 'Geplande datum',
+        'actual_date' => 'Behaald op',
+        'assigned_user_id' => 'Uitvoerder',
+    ];
+
+    protected array $activity_relations = [
+        'project_id' => ['project', 'title'],
+        'assigned_user_id' => ['assignedUser', 'name'],
+    ];
+
     protected $fillable = [
         'project_id',
         'title',

@@ -2,7 +2,9 @@
 
 namespace App\Domain\Tools\Read;
 
+use App\Domain\Assistant\Reading\Catalogue;
 use App\Domain\Assistant\Reading\Conditions;
+use App\Domain\Assistant\Reading\Diagnosis;
 use App\Domain\Assistant\Reading\Fields;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Assistant\Reading\RecordReader;
@@ -69,9 +71,9 @@ class ReadRecordsTool implements Tool
                     'type' => 'array',
                     'items' => ['type' => 'object'],
                     'description' => 'Allemaal: {"field":"order_date","op":"<","value":"2026-10-25"}, {"has":"events",'
-                        . '"not":true}, {"has":"customer","where":[...]}, field customer.city, {"count":"tickets","where":[...],"op":">","value":3}. '
+                        . '"not":true}, {"has":"werkbon","where":[...]} (relatie of soort), customer.city, {"count":"tickets","where":[...],"op":">","value":3}. '
                         . 'Een van: {"or":[...]}. not:true keert om. op: = != < > <= >= in like '
-                        . 'empty filled. Datum JJJJ-MM-DD.',
+                        . 'empty filled placeholder.',
                 ],
                 'sum' => [
                     'type' => 'string',
@@ -79,11 +81,15 @@ class ReadRecordsTool implements Tool
                 ],
                 'group' => [
                     'type' => 'string',
-                    'description' => 'Veld of relatie om per waarde te tellen: status, executingUsers (per monteur), serviceOrders.customer.',
+                    'description' => 'Veld, toestand, relatie of soort om per waarde te tellen: customer_id, executingUsers (per monteur), klant.',
                 ],
                 'link' => [
                     'type' => 'boolean',
                     'description' => 'Ook een link naar het overzicht.',
+                ],
+                'describe' => [
+                    'type' => 'boolean',
+                    'description' => 'Alleen alle velden, toestanden en relaties van de soort.',
                 ],
             ],
             'required' => ['kind'],
@@ -130,6 +136,10 @@ class ReadRecordsTool implements Tool
 
         $noun = RecordKinds::noun($class);
 
+        if ($call->booleanArgument('describe')) {
+            return ToolResult::ok(Catalogue::describeFor($class, $call->user), 'Velden van ' . RecordKinds::plural($class));
+        }
+
         if ($call->wasGiven('id')) {
             $also = array_values(array_filter(['where', 'sum', 'group', 'link'], fn (string $key) => $call->wasGiven($key)));
 
@@ -149,6 +159,7 @@ class ReadRecordsTool implements Tool
         $conditions = new Conditions($class, $call->user);
 
         try {
+            $where = $conditions->resolve($where);
             $query = $conditions->query($where);
             $content = ['soort' => $noun, 'aantal' => $conditions->count($query)];
 
@@ -159,9 +170,10 @@ class ReadRecordsTool implements Tool
             if ($group = $call->stringArgument('group')) {
                 $grouped = $conditions->group($query, $group, $sum);
                 $content['groepen'] = $grouped['groups'];
+                $content['aantal_groepen'] = $grouped['total'];
 
                 if ($grouped['more']) {
-                    $content['opmerking'] = 'Alleen de ' . count($grouped['groups']) . ' grootste groepen staan hier.';
+                    $content['opmerking'] = 'Hier staan de ' . count($grouped['groups']) . ' grootste van ' . $grouped['total'] . ' groepen.';
                 }
             } elseif ($content['aantal'] > 0 && $content['aantal'] <= self::NAMED_UP_TO) {
                 $content['records'] = $this->named($class, $query, $call->user);
@@ -169,6 +181,12 @@ class ReadRecordsTool implements Tool
         } catch (Refusal $refusal) {
             return ToolResult::failed($refusal->getMessage());
         }
+
+        $content = array_filter([
+            ...$content,
+            'gelezen_als' => $conditions->readAs() ?: null,
+            'let_op' => (new Diagnosis($class, $call->user))->of($where, $content['aantal']) ?: null,
+        ], fn ($value) => $value !== null);
 
         if (!$call->booleanArgument('link')) {
             return ToolResult::ok($content, $content['aantal'] . ' ' . RecordKinds::plural($class) . ' geteld');
@@ -199,7 +217,9 @@ class ReadRecordsTool implements Tool
     /**
      * The matching records by name, with the customer they belong to: "#383"
      * says nothing to somebody who knows the machine as the Daikin at De
-     * Gooijer, and a model handed only numbers passes only numbers on.
+     * Gooijer, and a model handed only numbers passes only numbers on. The
+     * customer's id comes along: given only the name, it linked the customer
+     * as /customers/ with nothing behind it.
      *
      * @param  class-string<Model>  $class
      * @return array<int, array<string, mixed>>
@@ -225,6 +245,7 @@ class ReadRecordsTool implements Tool
                 'id' => $record->getKey(),
                 'naam' => $this->nameOf($record, $name),
                 'klant' => $customers[$record->getAttribute('customer_id')] ?? null,
+                'klant_id' => isset($customers[$record->getAttribute('customer_id')]) ? $record->getAttribute('customer_id') : null,
             ], fn ($value) => $value !== null))
             ->all();
     }

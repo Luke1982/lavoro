@@ -84,8 +84,12 @@ class ToolSchemaBudgetTest extends TestCase
      * 53000 on 2026-12-01 for perform_action: anything a person can save on a
      * screen, run through that screen's own route, read from the code rather
      * than built as a tool per screen (893 bytes).
+     *
+     * 53200 on 2026-12-03 for read_records' describe, every field, state and
+     * relation of a kind on request, so the catalogue in the prompt could shrink
+     * to what a kind is instead of every column it has.
      */
-    private const ROOM_FOR = 53000;
+    private const ROOM_FOR = 53200;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

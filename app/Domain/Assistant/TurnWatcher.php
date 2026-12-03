@@ -137,10 +137,20 @@ final class TurnWatcher
          * it: that one was about something the model has since decided, and two
          * pickers side by side got two contradictory answers. A choice offered
          * after the question is about something new and stays.
+         *
+         * So does going on without it. Asked where Willems had to be tomorrow,
+         * the model looked the monteur up after find_customer had offered two
+         * customers called Willems, answered for the monteur, and the customers
+         * still came up as buttons under an answer that no longer asked anything.
          */
-        if ($status === 'keuze_nodig') {
+        $moved_on = !$failed && !isset($content['choice']['options']) && $this->offered_by_lookups !== [];
+
+        if ($status === 'keuze_nodig' || $moved_on) {
             $this->choices = array_values(array_diff_key($this->choices, $this->offered_by_lookups));
             $this->offered_by_lookups = [];
+        }
+
+        if ($status === 'keuze_nodig') {
             $this->choices[] = ['question' => $content['question'], 'options' => $content['options']];
         }
 

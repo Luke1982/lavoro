@@ -7,6 +7,7 @@ use App\Domain\Search\SearchTerm;
 use App\Domain\Tools\ToolCall;
 use App\Exceptions\Refusal;
 use App\Models\User;
+use App\Support\Placeholder;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,7 +45,7 @@ use Illuminate\Support\Collection;
  */
 final class Conditions
 {
-    public const OPS = ['=', '!=', '<', '>', '<=', '>=', 'in', 'like', 'empty', 'filled'];
+    public const OPS = ['=', '!=', '<', '>', '<=', '>=', 'in', 'like', 'empty', 'filled', 'placeholder'];
 
     private const MAX_CONDITIONS = 10;
 
@@ -66,6 +67,9 @@ final class Conditions
     private const NO = [false, 0, '0', 'false', 'nee'];
 
     private Fields $fields;
+
+    /** @var array<int, string> */
+    private array $read_as = [];
 
     /** @param  class-string<Model>  $class */
     public function __construct(public readonly string $class, private readonly User $user, private readonly int $depth = 0)
@@ -111,6 +115,252 @@ final class Conditions
         return $query;
     }
 
+    /**
+     * The conditions as they are meant, before they are applied: what the model
+     * wrote, with the words it guessed replaced by what the records hold. Applied
+     * as written, a guess counts nothing and reads as "there are none".
+     *
+     * - a value given for a short text field that no visible record has, but
+     *   one record's value contains or sounds like it ("Mitsubishi" where the
+     *   brand is "Mitsubishi Electric", "Daiken"), is read as that value; several
+     *   such values are a Refusal that names them;
+     * - a "has" or "count" that names a kind instead of a relation ("werkbon"
+     *   for a machine) follows the shortest roads to that kind (Paths), every one
+     *   of them, as "has" one of them;
+     * - a field two relations away is the "has" it means (throughHas).
+     *
+     * What was read differently is in readAs(), for the answer to say; the
+     * result is what is stored for an overview page, so the page shows what was
+     * counted.
+     *
+     * @param  array<int, mixed>  $conditions
+     * @return array<int, mixed>
+     */
+    public function resolve(array $conditions): array
+    {
+        self::checkList($conditions);
+
+        return array_map(fn ($condition) => $this->resolveOne($condition), $conditions);
+    }
+
+    /**
+     * What resolve() read differently from how it was written, in words.
+     *
+     * @return array<int, string>
+     */
+    public function readAs(): array
+    {
+        return array_values(array_unique($this->read_as));
+    }
+
+    private function resolveOne(mixed $condition): mixed
+    {
+        if (!is_array($condition) || array_is_list($condition)) {
+            return $condition;
+        }
+
+        /** " not" and "Field" are typing, not a question: a refusal for them cost a round. */
+        $condition = array_combine(
+            array_map(fn ($key) => is_string($key) ? strtolower(trim($key)) : $key, array_keys($condition)),
+            $condition,
+        );
+
+        if (is_array($condition['or'] ?? null) && array_is_list($condition['or'])) {
+            $condition['or'] = array_map(
+                fn ($entry) => is_array($entry) && array_is_list($entry)
+                    ? array_map(fn ($part) => $this->resolveOne($part), $entry)
+                    : $this->resolveOne($entry),
+                $condition['or'],
+            );
+
+            return $condition;
+        }
+
+        $condition = self::throughHas($condition);
+
+        foreach (['has', 'count'] as $key) {
+            if (is_string($condition[$key] ?? null)) {
+                return $this->resolveRelated($condition, $key);
+            }
+        }
+
+        return $this->resolveValues($condition);
+    }
+
+    private function resolveRelated(array $condition, string $key): mixed
+    {
+        $relation = Fields::relationOf($this->class, $condition[$key]);
+
+        if ($relation === null) {
+            $roads = $this->roadsTo($condition[$key]);
+
+            return $roads === null ? $condition : $this->resolveOne($this->alongRoads($condition, $key, $roads));
+        }
+
+        if (is_array($condition['where'] ?? null) && array_is_list($condition['where'])) {
+            $inner = new self($relation->getRelated()::class, $this->user);
+            $condition['where'] = $inner->resolve($condition['where']);
+            array_push($this->read_as, ...$inner->readAs());
+        }
+
+        return $condition;
+    }
+
+    /**
+     * The roads to a kind named instead of a relation, or null when the name is
+     * no kind, or one this kind has no road to.
+     *
+     * @return array<int, array<int, string>>|null
+     */
+    private function roadsTo(string $name): ?array
+    {
+        $target = RecordKinds::classFor($name);
+
+        if ($target === null || !RecordKinds::isReadable($target) || !RecordKinds::mayRead($target, $this->user)) {
+            return null;
+        }
+
+        $roads = Paths::between($this->class, $target, $this->user);
+
+        if ($roads === []) {
+            return null;
+        }
+
+        $this->read_as[] = RecordKinds::plural($this->class) . ' met ' . RecordKinds::noun($target) . ': via '
+            . implode(' of via ', array_map(fn (array $road) => Paths::inWords($this->class, $road), $roads));
+
+        return $roads;
+    }
+
+    /**
+     * A "has" along every road, as "has" one of them; a "count" along one road
+     * of one step, which is a relation under another name.
+     *
+     * @param  array<int, array<int, string>>  $roads
+     */
+    private function alongRoads(array $condition, string $key, array $roads): array
+    {
+        if ($key === 'count') {
+            if (count($roads) > 1 || count($roads[0]) > 1) {
+                throw new Refusal('Tellen gaat over een eigen relatie van een ' . RecordKinds::noun($this->class) . '. '
+                    . 'Naar ' . $condition['count'] . ' gaat het via ' . implode(' of ', array_map(fn ($road) => implode('.', $road), $roads))
+                    . ': tel daar een stap van, of gebruik "has".');
+            }
+
+            return [...$condition, 'count' => $roads[0][0]];
+        }
+
+        $along = array_map(function (array $road) use ($condition) {
+            $step = array_filter(['has' => array_pop($road), 'where' => $condition['where'] ?? null], fn ($entry) => $entry !== null);
+
+            while ($road !== []) {
+                $step = ['has' => array_pop($road), 'where' => [$step]];
+            }
+
+            return $step;
+        }, $roads);
+
+        $not = $condition['not'] ?? null;
+
+        if (count($along) === 1) {
+            return array_filter([...$along[0], 'not' => $not], fn ($entry) => $entry !== null);
+        }
+
+        return array_filter(['or' => $along, 'not' => $not], fn ($entry) => $entry !== null);
+    }
+
+    /** The values of an "=", "!=" or "in" on a short text field, each read as what the records hold. */
+    private function resolveValues(array $condition): array
+    {
+        if (!is_string($condition['field'] ?? null) || !array_key_exists('value', $condition)) {
+            return $condition;
+        }
+
+        $op = strtolower(trim((string) ($condition['op'] ?? '=')));
+        $fields = $this->fields;
+        $column = $condition['field'];
+
+        if (!in_array($op, ['=', '!=', 'in'], true)) {
+            return $condition;
+        }
+
+        if (str_contains($column, '.')) {
+            [$relation_name, $column] = explode('.', $column, 2);
+            $relation = Fields::relationOf($this->class, $relation_name);
+
+            if ($relation === null || str_contains($column, '.') || !RecordKinds::mayRead($relation->getRelated()::class, $this->user)) {
+                return $condition;
+            }
+
+            $fields = new Fields($relation->getRelated()::class, $this->user);
+        }
+
+        $values = $op === 'in' ? $condition['value'] : [$condition['value']];
+
+        if (!$this->isWord($fields, $column) || !is_array($values) || !array_is_list($values)) {
+            return $condition;
+        }
+
+        $resolved = array_map(
+            fn ($value) => is_string($value) && trim($value) !== '' ? $this->resolveValue($fields, $column, $value) : $value,
+            $values,
+        );
+        $condition['value'] = $op === 'in' ? array_values(array_unique($resolved)) : $resolved[0];
+
+        return $condition;
+    }
+
+    /** A short text column this person may read: a name, a city, a status, not a description. */
+    private function isWord(Fields $fields, string $column): bool
+    {
+        return isset($fields->columns()[$column])
+            && $fields->refusal($column) === null
+            && $fields->type($column) === 'text'
+            && in_array($fields->columns()[$column], ['varchar', 'char', 'enum', 'set'], true);
+    }
+
+    private function resolveValue(Fields $fields, string $column, string $value): string
+    {
+        $query = RecordKinds::query($fields->class, $this->user);
+        $qualified = $query->qualifyColumn($column);
+
+        if ((clone $query)->where($qualified, $value)->exists()) {
+            return $value;
+        }
+
+        $found = self::valuesOf((clone $query)->where($qualified, 'like', SearchTerm::like(self::likeTerm($value))), $qualified, $column);
+
+        if ($found === []) {
+            $wrapped = $query->getQuery()->getGrammar()->wrap($qualified);
+            $found = self::valuesOf((clone $query)->whereRaw('SOUNDEX(' . $wrapped . ') = SOUNDEX(?)', [$value]), $qualified, $column);
+        }
+
+        $label = RecordKinds::noun($fields->class) . ' ' . mb_strtolower($fields->label($column));
+
+        if (count($found) === 1) {
+            $this->read_as[] = $label . ' "' . $value . '" gelezen als "' . $found[0] . '"';
+
+            return $found[0];
+        }
+
+        if ($found !== []) {
+            throw new Refusal('Geen ' . $label . ' is precies "' . $value . '"; wel "' . implode('", "', array_slice($found, 0, 5)) . '"'
+                . (count($found) > 5 ? ' en meer' : '') . '. Kies wat bedoeld is (meer dan één met "in"), of "like" voor alles met "'
+                . $value . '" erin.');
+        }
+
+        return $value;
+    }
+
+    /** @return array<int, string> */
+    private static function valuesOf(Builder $query, string $qualified, string $column): array
+    {
+        return $query->reorder()->select($qualified)->distinct()->limit(6)->pluck($column)
+            ->map(fn ($found) => $found instanceof \BackedEnum ? $found->value : $found)
+            ->filter(fn ($found) => is_scalar($found) && trim((string) $found) !== '')
+            ->map(fn ($found) => (string) $found)->values()->all();
+    }
+
     public function count(Builder $query): int
     {
         return (clone $query)->count();
@@ -135,7 +385,7 @@ final class Conditions
      * field or a measure per group when asked: the largest total first then, the
      * largest group otherwise. A foreign key comes back named.
      *
-     * @return array{groups: array<int, array<string, mixed>>, more: bool}
+     * @return array{groups: array<int, array<string, mixed>>, more: bool, total: int}
      */
     public function group(Builder $query, string $field, ?string $sum = null): array
     {
@@ -143,8 +393,14 @@ final class Conditions
             $this->checkSummable($sum);
         }
 
+        $field = $this->groupPath($field);
+
         if ($this->leadsThroughARelation($field)) {
             return $this->groupedThrough($query, $field, $sum);
+        }
+
+        if ($this->fields->isState($field)) {
+            return $this->stateGroups($query, $field, $sum);
         }
 
         self::checkGroupable($this->fields, $field);
@@ -153,7 +409,8 @@ final class Conditions
             ? $this->measuredGroups($query, $field, $sum)
             : $this->countedGroups($query, $field, $sum);
 
-        $more = $rows->count() > self::MAX_GROUPS;
+        $total = $rows->count();
+        $more = $total > self::MAX_GROUPS;
         $rows = $rows->take(self::MAX_GROUPS);
 
         $names = $this->namesFor($field, $rows->pluck('value')->filter(fn ($value) => $value !== null)->all());
@@ -161,7 +418,9 @@ final class Conditions
         $groups = $rows->map(function ($row) use ($field, $names, $sum) {
             $group = [$field => $row->value];
 
-            if (isset($names[$row->value])) {
+            if ($row->value === null || $row->value === '') {
+                $group['naam'] = '(leeg)';
+            } elseif (isset($names[$row->value])) {
                 $group['naam'] = $names[$row->value];
             }
 
@@ -174,7 +433,72 @@ final class Conditions
             return $group;
         })->values()->all();
 
-        return ['groups' => $groups, 'more' => $more];
+        return ['groups' => $groups, 'more' => $more, 'total' => $total];
+    }
+
+    /**
+     * Per value of a state, each counted by its own scope.
+     *
+     * @return array{groups: array<int, array<string, mixed>>, more: bool, total: int}
+     */
+    private function stateGroups(Builder $query, string $field, ?string $sum): array
+    {
+        $groups = [];
+
+        foreach ($this->fields->state($field)->values() as $value) {
+            $in = (clone $query);
+            $this->applyState($in, $field, '=', $value);
+            $count = $this->count($in);
+
+            if ($count > 0) {
+                $groups[] = [$field => $value, 'aantal' => $count, ...($sum === null ? [] : ['totaal_' . $sum => $this->sum($in, $sum)])];
+            }
+        }
+
+        usort($groups, fn (array $a, array $b) => $sum === null ? $b['aantal'] <=> $a['aantal'] : $b['totaal_' . $sum] <=> $a['totaal_' . $sum]);
+
+        return ['groups' => $groups, 'more' => false, 'total' => count($groups)];
+    }
+
+    /**
+     * A kind named where a group path belongs ("klant" for storingen): its first
+     * road. Where there are more, readAs() names them all, so the answer can say
+     * which one it went by and the next question can take another.
+     */
+    private function groupPath(string $field): string
+    {
+        if (isset($this->fields->columns()[$field]) || $this->fields->isMeasure($field) || $this->fields->isState($field)
+            || $this->leadsThroughARelation($field)) {
+            return $field;
+        }
+
+        /**
+         * A path written from another kind ("serviceOrders.customer" while
+         * counting werkbonnen) means its rest, from here: the werkbonnen per klant.
+         */
+        if (str_contains($field, '.')) {
+            $rest = explode('.', $field, 2)[1];
+            $repaired = $this->groupPath($rest);
+
+            if ($repaired !== $rest || isset($this->fields->columns()[$rest]) || $this->leadsThroughARelation($rest) || $this->fields->isState($rest)) {
+                $this->read_as[] = 'per "' . $field . '" gelezen als per "' . $repaired . '"';
+
+                return $repaired;
+            }
+        }
+
+        $roads = $this->roadsTo($field);
+
+        if ($roads === null) {
+            return $field;
+        }
+
+        array_pop($this->read_as);
+        $others = array_map(fn (array $road) => Paths::inWords($this->class, $road), array_slice($roads, 1));
+        $this->read_as[] = 'per ' . $field . ' via ' . Paths::inWords($this->class, $roads[0])
+            . ($others === [] ? '' : ' (kan ook via ' . implode(' of ', $others) . ')');
+
+        return implode('.', $roads[0]);
     }
 
     /** Whether a field of a kind can be grouped on: readable, stored, and with values that recur. */
@@ -211,7 +535,7 @@ final class Conditions
      * over at most MAX_MEASURED, every step read through its own kind's
      * visibility.
      *
-     * @return array{groups: array<int, array<string, mixed>>, more: bool}
+     * @return array{groups: array<int, array<string, mixed>>, more: bool, total: int}
      */
     private function groupedThrough(Builder $query, string $path, ?string $sum): array
     {
@@ -262,6 +586,7 @@ final class Conditions
                 ...($sum === null ? [] : ['totaal_' . $sum => round($group['totaal'], 2)]),
             ], fn ($entry) => $entry !== null))->all(),
             'more' => $sorted->count() > self::MAX_GROUPS,
+            'total' => $sorted->count(),
         ];
     }
 
@@ -514,6 +839,8 @@ final class Conditions
             return;
         }
 
+        $condition = self::throughHas($condition);
+
         if (isset($condition['has'])) {
             $this->applyHas($query, $condition);
 
@@ -539,6 +866,29 @@ final class Conditions
         $this->applyAsGiven($query, $condition);
     }
 
+    /**
+     * A field two relations away, "product.brand.name", as the "has" it means:
+     * {"has": "product", "where": [{"field": "brand.name", ...}]}, with its "not"
+     * on the "has" ("has none"), which is the same exact complement. The model
+     * reaches for the path every time it wants a machine's brand, and a refusal
+     * cost it a round each time.
+     */
+    private static function throughHas(array $condition): array
+    {
+        if (isset($condition['has']) || isset($condition['or']) || !is_string($condition['field'] ?? null)
+            || substr_count($condition['field'], '.') < 2) {
+            return $condition;
+        }
+
+        [$relation, $rest] = explode('.', $condition['field'], 2);
+
+        return array_filter([
+            'has' => $relation,
+            'where' => [['field' => $rest, ...array_intersect_key($condition, array_flip(['op', 'value']))]],
+            'not' => $condition['not'] ?? null,
+        ], fn ($entry) => $entry !== null);
+    }
+
     /** A field or an "or", before any "not" turns it around. */
     private function applyAsGiven(Builder $query, array $condition): void
     {
@@ -560,6 +910,13 @@ final class Conditions
             $relation = $this->fields->relation($relation_name);
             $related = $relation->getRelated()::class;
             $related_fields = new Fields($related, $this->user);
+
+            if ($related_fields->isState($column)) {
+                $this->applyHas($query, ['has' => $relation_name, 'where' => [['field' => $column, 'op' => $op, 'value' => $value]]]);
+
+                return;
+            }
+
             $related_fields->check($column);
 
             if ($related_fields->isMeasure($column)) {
@@ -576,9 +933,41 @@ final class Conditions
             return;
         }
 
+        if ($this->fields->isState($condition['field'])) {
+            $this->applyState($query, $condition['field'], $op, $value);
+
+            return;
+        }
+
         $this->fields->check($condition['field']);
         $this->validateValue($this->fields, $condition['field'], $op, $value);
         $this->compare($query, $this->fields, $condition['field'], $op, $value);
+    }
+
+    /**
+     * A state (State) with one of its values: the record is in it or not, as
+     * the model's own scope decides, so "not" and "!=" are its exact opposite.
+     */
+    private function applyState(Builder $query, string $field, string $op, mixed $value): void
+    {
+        $state = $this->fields->state($field);
+
+        if (!in_array($op, ['=', '!=', 'in'], true)) {
+            throw new Refusal('"' . $field . '" is een toestand: gebruik =, != of in, met ' . $state->choices() . '.');
+        }
+
+        $values = [];
+
+        foreach ($op === 'in' && is_array($value) ? $value : [$value] as $word) {
+            $values[] = $state->valueFor(is_scalar($word) ? $word : '')
+                ?? throw new Refusal('"' . $field . '" van een ' . RecordKinds::noun($this->class) . ' is ' . $state->choices() . '; "'
+                    . (is_scalar($word) ? $word : '?') . '" hoort daar niet bij.');
+        }
+
+        $key = $query->getModel()->getQualifiedKeyName();
+        $inside = $state->apply($query->getModel()->newQuery()->select($key), $values);
+
+        $op === '!=' ? $query->whereNotIn($key, $inside) : $query->whereIn($key, $inside);
     }
 
     /**
@@ -830,6 +1219,14 @@ final class Conditions
             return;
         }
 
+        if ($op === 'placeholder') {
+            if ($fields->type($column) !== 'text') {
+                throw new Refusal('"placeholder" is voor tekst; "' . $column . '" is geen tekstveld.');
+            }
+
+            return;
+        }
+
         if ($op === 'in') {
             if (!is_array($value) || !array_is_list($value) || $value === [] || count($value) > self::MAX_IN) {
                 throw new Refusal('Bij "in" hoort een lijst van 1 tot ' . self::MAX_IN . ' waarden.');
@@ -838,11 +1235,10 @@ final class Conditions
             foreach ($value as $entry) {
                 $this->validateScalar($fields, $column, $op, $entry);
             }
-
-            return;
+        } else {
+            $this->validateScalar($fields, $column, $op, $value);
         }
 
-        $this->validateScalar($fields, $column, $op, $value);
     }
 
     private function validateScalar(Fields $fields, string $column, string $op, mixed $value): void
@@ -891,6 +1287,18 @@ final class Conditions
             $op === 'empty'
                 ? $query->where($empty)
                 : $query->whereNot($empty);
+
+            return;
+        }
+
+        /**
+         * Filled in to get on with the job: empty, or one of the words people
+         * type for "later" (Placeholder, the list find_placeholder_records
+         * searches with). The model guessed those words itself, ten spellings at
+         * a time, and still ran out of steps before it made the file.
+         */
+        if ($op === 'placeholder') {
+            Placeholder::whereLooksLikeOne($query, $qualified);
 
             return;
         }
@@ -998,8 +1406,15 @@ final class Conditions
         }
     }
 
+    /** One condition as the end of a sentence: "waarbij plaats is \"Tiel\"". */
+    public function describeCondition(array $condition): string
+    {
+        return $this->describeOne($condition);
+    }
+
     private function describeOne(array $condition): string
     {
+        $condition = self::throughHas($condition);
         $not = self::yesOrNo($condition['not'] ?? false) === true;
 
         if (isset($condition['or']) && is_array($condition['or'])) {
@@ -1059,6 +1474,7 @@ final class Conditions
             '!=' => '=',
             'empty' => 'filled',
             'filled' => 'empty',
+            'placeholder' => 'real',
             default => $asked,
         } : $asked;
         $type = $fields->type($field);
@@ -1086,6 +1502,8 @@ final class Conditions
             'like' => 'bevat',
             'empty' => 'is leeg',
             'filled' => 'is ingevuld',
+            'placeholder' => 'is leeg of "onbekend"',
+            'real' => 'is echt ingevuld (niet leeg of "onbekend")',
             default => $op,
         };
 
@@ -1097,7 +1515,7 @@ final class Conditions
             };
         }
 
-        return 'waarbij ' . $label . ' ' . $words . (in_array($op, ['empty', 'filled'], true) ? '' : ' ' . $shown);
+        return 'waarbij ' . $label . ' ' . $words . (in_array($op, ['empty', 'filled', 'placeholder', 'real'], true) ? '' : ' ' . $shown);
     }
 
     private function shown(mixed $value, string $type): string
