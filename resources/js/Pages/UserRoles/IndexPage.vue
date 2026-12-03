@@ -2,8 +2,39 @@
     <IndexHeaderComponent title="Planrollen" subtitle="Beheer van rollen die gebruikers op afspraken vervullen"
         :show-search="false" add-label="Voeg rol toe" @add="showDrawer = true" />
 
-    <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0" class="mt-4">
-        <EditableGridComponent :headers="headers" :items="innerRoles" @update="onCellUpdate" :urlBase="urlBase" />
+    <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
+        <div v-if="roles.length">
+            <div
+                class="hidden md:grid grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
+                <div class="col-span-1">Kleur</div>
+                <div class="col-span-10">Naam</div>
+                <div class="col-span-1 text-right">Acties</div>
+            </div>
+            <div v-for="userRole in roles" :key="userRole.id" role="row"
+                class="grid grid-cols-12 items-center gap-y-1 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
+                <div class="col-span-2 md:col-span-1 flex items-center">
+                    <ColorSwatchPicker :model-value="userRole.color" @update:modelValue="(color) => save(userRole, { color })" />
+                </div>
+                <div class="col-span-8 md:col-span-10 md:pr-4">
+                    <EditableTextField type="input" :decoration="false" :model-value="userRole.name"
+                        :error="errors[userRole.id]?.name" @revert="clearErrors(userRole)"
+                        @update="(name) => save(userRole, { name })" />
+                </div>
+                <div class="col-span-2 md:col-span-1 flex justify-end">
+                    <button type="button" aria-label="Verwijder deze planrol" v-tooltip="'Verwijder deze planrol'"
+                        class="border-1 border-lavoro-darkergray dark:border-slate-600 rounded-full p-2 flex cursor-pointer"
+                        @click="destroy(userRole)">
+                        <TrashIcon class="h-5 w-5 text-red-500" />
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div v-else class="p-6 text-center">
+            <div class="text-gray-400">
+                <UsersIcon class="h-12 w-12 mx-auto mb-3" />
+                <p class="text-sm">Nog geen planrollen</p>
+            </div>
+        </div>
     </BoxComponent>
 
     <DrawerComponent v-model="showDrawer" title="Nieuwe planrol"
@@ -38,14 +69,17 @@
     </DrawerComponent>
 </template>
 <script setup>
-import EditableGridComponent from '@/Components/UI/EditableGridComponent.vue';
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue';
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue';
 import BoxComponent from '@/Components/BoxComponent.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
+import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import ColorPickerComponent from '@/Components/UI/ColorPickerComponent.vue';
+import ColorSwatchPicker from '@/Components/UI/ColorSwatchPicker.vue';
+import { TrashIcon, UsersIcon } from '@lucide/vue';
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
+import { useRowEdits } from '@/Composables/useRowEdits';
 
 const { roles } = defineProps({
     roles: {
@@ -54,13 +88,7 @@ const { roles } = defineProps({
     }
 })
 
-const innerRoles = computed(() => roles)
-const urlBase = 'userroles';
-
-const headers = [
-    { key: 'name', label: 'Naam', fieldtype: 'text', width: 40 },
-    { key: 'color', label: 'Kleur', fieldtype: 'colorpicker', width: 25 },
-];
+const { errors, save, destroy, clearErrors } = useRowEdits('/userroles', ['name', 'color'], 'Weet je zeker dat je deze planrol wilt verwijderen?')
 
 const showDrawer = ref(false)
 const newRoleForm = useForm({ name: '', color: '#536bb2' })
@@ -79,12 +107,5 @@ function closeDrawer() {
     showDrawer.value = false
     newRoleForm.reset()
     newRoleForm.clearErrors()
-}
-
-const updateForm = useForm({});
-
-function onCellUpdate({ item }) {
-    updateForm.transform(() => ({ ...item }))
-        .put(`/${urlBase}/${item.id}`, { preserveScroll: true });
 }
 </script>

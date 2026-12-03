@@ -45,8 +45,6 @@
                             :initialIds="Array.isArray(item[column.key]) ? item[column.key] : []"
                             @update:modelValue="onCellChange(item.id, column.key, $event)"
                             :label="column.comboLabel ? column.label : ''" />
-                        <ColorPickerComponent v-else-if="column.fieldtype === 'colorpicker'" v-model="item[column.key]"
-                            @update:modelValue="onCellChange(item.id, column.key, $event)" />
                         <LucideIconPicker v-else-if="column.fieldtype === 'iconpicker'" v-model="item[column.key]"
                             @update:modelValue="onCellChange(item.id, column.key, $event)" />
                         <span v-else-if="column.fieldtype === 'count'"
@@ -99,7 +97,6 @@ import { Link, useForm } from '@inertiajs/vue3';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
 import ComboBox from '@/Components/UI/ComboBox.vue';
-import ColorPickerComponent from '@/Components/UI/ColorPickerComponent.vue';
 import LucideIconPicker from '@/Components/UI/LucideIconPicker.vue';
 import { TrashIcon, PlusCircleIcon } from '@heroicons/vue/24/outline'
 

@@ -16,13 +16,13 @@ const { modelValue } = defineProps<{
 const firstEvent = ref(true);
 
 function onColorChange(event: { colors: { hex: string } }) {
-    const hex = event.colors.hex;
+    const hex = event.colors.hex.slice(0, 7);
     if (firstEvent.value) {
         firstEvent.value = false;
         return;
     }
     const current = (modelValue || '').toLowerCase();
-    const next = (hex || '').toLowerCase();
+    const next = hex.toLowerCase();
     if (next === current) {
         return;
     }
