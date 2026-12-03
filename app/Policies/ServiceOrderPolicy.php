@@ -177,6 +177,12 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceorder.choose_lead');
     }
 
+    /** The photo minimums for closing a werkbon do not hold this person back; the other requirements do. */
+    public function closeWithoutPhotos(User $user, ServiceOrder $serviceOrder): bool
+    {
+        return $user->hasPermission('serviceorder.close_without_photos');
+    }
+
     public function seeFinancials(User $user, ?ServiceOrder $serviceOrder = null): bool
     {
         return $user->hasPermission('serviceorder.see_financials');

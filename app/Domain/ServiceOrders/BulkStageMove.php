@@ -58,7 +58,7 @@ class BulkStageMove
             return $service_order->is_closed ? 'gesloten, en heropenen mag jij niet' : 'deze fase mag jij niet kiezen';
         }
 
-        $unmet = $this->requirements->unmetFor($service_order, $stage);
+        $unmet = $this->requirements->unmetFor($service_order, $stage, $user);
 
         return $unmet ? collect($unmet)->pluck('short')->join(', ') : null;
     }

@@ -171,7 +171,7 @@ class ServiceOrderUpdateRequest extends FormRequest
             }
 
             $requirements = app(ClosingRequirements::class);
-            $unmet = $requirements->unmetFor($serviceorder, $new_stage);
+            $unmet = $requirements->unmetFor($serviceorder, $new_stage, $this->user());
 
             foreach ($unmet as $problem) {
                 $validator->errors()->add($problem['field'], $problem['message']);

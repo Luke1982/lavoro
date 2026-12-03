@@ -5,12 +5,14 @@ namespace App\Domain\ServiceOrders;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
 use App\Models\ServiceOrderTaskInstance;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * What a werkbon must have before it closes: every task finished or cancelled,
  * as many photos and remarks on each side as the administrator asks, and the
- * customer's signature.
+ * customer's signature. Who may close without photos is not held to the photo
+ * minimums; everything else still holds for them.
  *
  * The phase stepper and the bulk move ask the same question here. Asked in two
  * places, it would only take one forgotten rule for a bulk move to close a
@@ -26,7 +28,7 @@ class ClosingRequirements
      *
      * @return list<array{field: string, message: string, short: string}>
      */
-    public function unmetFor(ServiceOrder $service_order, ServiceOrderStage $stage): array
+    public function unmetFor(ServiceOrder $service_order, ServiceOrderStage $stage, User $user): array
     {
         if (!$stage->closesOrder() || $service_order->is_closed) {
             return [];
@@ -46,6 +48,10 @@ class ClosingRequirements
         }
 
         $minimums = ClosingMinimums::all();
+
+        if ($user->can('closeWithoutPhotos', $service_order)) {
+            $minimums = [...$minimums, ...array_fill_keys(ClosingMinimums::PHOTOS, 0)];
+        }
 
         foreach (ClosingMinimums::COUNTED as $field => ['relation' => $relation, 'one' => $one, 'many' => $many]) {
             $minimum = $minimums[$field];

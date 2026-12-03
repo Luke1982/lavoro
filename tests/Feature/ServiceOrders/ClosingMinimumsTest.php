@@ -7,6 +7,7 @@ use App\Domain\ServiceOrders\ClosingMinimums;
 use App\Models\Customer;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\AttachesPhotos;
 use Tests\Concerns\CreatesAuthenticatedUsers;
@@ -17,6 +18,8 @@ use Tests\TestCase;
  * administrator asks. The sides are counted apart: a photo for the customer
  * does not make up for a missing internal one, nor the other way round. The
  * werkbon's own fase change and the bulk move hold it to the same minimums.
+ * Who may close without photos is let past the photo minimums, and only those.
+ * The closer is not an admin: an admin holds every right, that one included.
  */
 class ClosingMinimumsTest extends TestCase
 {
@@ -72,9 +75,14 @@ class ClosingMinimumsTest extends TestCase
         }
     }
 
-    private function close(ServiceOrder $order)
+    private function closer(string ...$permissions): User
     {
-        return $this->actingAs($this->admin())->patch(route('serviceorders.update', $order), [
+        return $this->userWithPermissions('serviceorder.read', 'serviceorder.update', ...$permissions);
+    }
+
+    private function close(ServiceOrder $order, string ...$permissions)
+    {
+        return $this->actingAs($this->closer(...$permissions))->patch(route('serviceorders.update', $order), [
             'customer_id' => $order->customer_id,
             'service_order_stage_id' => $this->closed->id,
         ]);
@@ -220,7 +228,7 @@ class ClosingMinimumsTest extends TestCase
         $ready = $this->signedOrder();
         $this->remarks($ready, 1, internal: true);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->closer())
             ->post(route('serviceorders.bulk-update'), [
                 'service_order_ids' => [$short->id, $ready->id],
                 'service_order_stage_id' => $this->closed->id,
@@ -229,5 +237,42 @@ class ClosingMinimumsTest extends TestCase
         $this->assertStaysOpen($short);
         $this->assertClosed($ready);
         $this->assertStringContainsString($short->number . ' (te weinig interne opmerkingen)', session('error'));
+    }
+
+    public function test_who_may_close_without_photos_closes_with_too_few_photos_on_either_side(): void
+    {
+        $this->minimums(['images' => 2, 'internal_images' => 1]);
+        $order = $this->signedOrder();
+
+        $this->close($order, 'serviceorder.close_without_photos')->assertSessionHasNoErrors();
+
+        $this->assertClosed($order);
+    }
+
+    public function test_who_may_close_without_photos_is_still_held_to_the_remarks(): void
+    {
+        $this->minimums(['images' => 1, 'remarks' => 1]);
+        $order = $this->signedOrder();
+
+        $this->close($order, 'serviceorder.close_without_photos')->assertSessionHasErrors([
+            'service_order_stage_id' => 'Er is minimaal 1 opmerking voor de klant nodig om de werkbon te sluiten; er zijn er 0.',
+        ]);
+
+        $this->assertCount(1, session('errors')->get('service_order_stage_id'));
+        $this->assertStaysOpen($order);
+    }
+
+    public function test_the_bulk_move_lets_who_may_close_without_photos_past_the_photo_minimums(): void
+    {
+        $this->minimums(['images' => 1]);
+        $order = $this->signedOrder();
+
+        $this->actingAs($this->closer('serviceorder.close_without_photos'))
+            ->post(route('serviceorders.bulk-update'), [
+                'service_order_ids' => [$order->id],
+                'service_order_stage_id' => $this->closed->id,
+            ]);
+
+        $this->assertClosed($order);
     }
 }

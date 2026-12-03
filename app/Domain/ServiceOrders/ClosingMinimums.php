@@ -28,6 +28,14 @@ final class ClosingMinimums
     ];
 
     /**
+     * The counted minimums that are photos: someone who may close a werkbon
+     * without photos is not held to these.
+     *
+     * @var list<string>
+     */
+    public const PHOTOS = ['images', 'internal_images'];
+
+    /**
      * The counted remarks that can be held to a length, and the field that holds it.
      *
      * @var array<string, string>
