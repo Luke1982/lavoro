@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Traits\HangsOffARecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 class Remark extends Model
 {
@@ -50,5 +51,30 @@ class Remark extends Model
     public function isFromCustomer(): bool
     {
         return $this->user_id === null;
+    }
+
+    public function events(): MorphToMany
+    {
+        return $this->hangsOff(Event::class);
+    }
+
+    public function maintenanceContracts(): MorphToMany
+    {
+        return $this->hangsOff(MaintenanceContract::class);
+    }
+
+    public function serviceCheckInstances(): MorphToMany
+    {
+        return $this->hangsOff(ServiceCheckInstance::class);
+    }
+
+    public function serviceOrders(): MorphToMany
+    {
+        return $this->hangsOff(ServiceOrder::class);
+    }
+
+    public function tickets(): MorphToMany
+    {
+        return $this->hangsOff(Ticket::class);
     }
 }

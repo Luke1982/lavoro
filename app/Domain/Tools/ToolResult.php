@@ -70,9 +70,18 @@ final class ToolResult
         return new self(true, $content, $reason);
     }
 
+    /**
+     * Said so that it can be passed on as it is. Told only "geen rechten", the
+     * model explained rights at length, sent people to a colleague, or guessed
+     * what it could not read from a record it could. Told not to work the
+     * hidden part out from other records, it then also stopped going the other
+     * way to what it could read, and offered that as a question instead.
+     */
     public static function denied(): self
     {
-        return self::failed('Je hebt geen rechten voor deze actie.');
+        return self::failed('Je hebt geen rechten voor deze actie. Zeg in één zin dat dit deel voor deze gebruiker verborgen '
+            . 'is, zonder rechten, rollen of collega\'s uit te leggen. Doe meteen de rest van de vraag die wel kan, ook via een '
+            . 'andere soort, zonder het als vraag aan te bieden. Alleen de inhoud van wat verborgen is, raad je niet.');
     }
 
     public static function notFound(string $what): self

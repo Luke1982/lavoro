@@ -3,11 +3,13 @@
 namespace App\Domain\Tools\Read;
 
 use App\Domain\Assistant\Reading\Catalogue;
+use App\Domain\Assistant\Reading\Columns;
 use App\Domain\Assistant\Reading\Conditions;
 use App\Domain\Assistant\Reading\Diagnosis;
 use App\Domain\Assistant\Reading\Fields;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Assistant\Reading\RecordReader;
+use App\Domain\Planning\Clock;
 use App\Domain\Tools\Tool;
 use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolProfile;
@@ -71,7 +73,7 @@ class ReadRecordsTool implements Tool
                     'type' => 'array',
                     'items' => ['type' => 'object'],
                     'description' => 'Allemaal: {"field":"order_date","op":"<","value":"2026-10-25"}, {"has":"events",'
-                        . '"not":true}, {"has":"werkbon","where":[...]} (relatie of soort), customer.city, {"count":"tickets","where":[...],"op":">","value":3}. '
+                        . '"not":true}, {"has":"werkbon","where":[...]} (relatie of soort), {"text":"lekkage"}, customer.city, {"count":"tickets","where":[...],"op":">","value":3}. '
                         . 'Een van: {"or":[...]}. not:true keert om. op: = != < > <= >= in like '
                         . 'empty filled placeholder.',
                 ],
@@ -82,6 +84,24 @@ class ReadRecordsTool implements Tool
                 'group' => [
                     'type' => 'string',
                     'description' => 'Veld, toestand, relatie of soort om per waarde te tellen: customer_id, executingUsers (per monteur), klant.',
+                ],
+                'sort' => [
+                    'type' => 'string',
+                    'description' => 'Veld om de records op te ordenen, -veld van hoog naar laag; met limit voor duurste, laatste of eerste.',
+                ],
+                'limit' => [
+                    'type' => 'integer',
+                    'description' => 'Hoeveel records met sort (1 tot 25).',
+                ],
+                'columns' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string'],
+                    'description' => 'Velden per getoond record (tot 10, of met sort), ook via een relatie: '
+                        . '["content", "serviceOrders.description"].',
+                ],
+                'members' => [
+                    'type' => 'boolean',
+                    'description' => 'Met group: per groep ook de namen, voor "wie heeft welke".',
                 ],
                 'link' => [
                     'type' => 'boolean',
@@ -161,6 +181,7 @@ class ReadRecordsTool implements Tool
         try {
             $where = $conditions->resolve($where);
             $query = $conditions->query($where);
+            $columns = $call->wasGiven('columns') ? new Columns($class, $call->user, $call->argument('columns')) : null;
             $content = ['soort' => $noun, 'aantal' => $conditions->count($query)];
 
             if ($sum = $call->stringArgument('sum')) {
@@ -168,15 +189,17 @@ class ReadRecordsTool implements Tool
             }
 
             if ($group = $call->stringArgument('group')) {
-                $grouped = $conditions->group($query, $group, $sum);
+                $grouped = $conditions->group($query, $group, $sum, (bool) $call->booleanArgument('members'));
                 $content['groepen'] = $grouped['groups'];
                 $content['aantal_groepen'] = $grouped['total'];
 
                 if ($grouped['more']) {
                     $content['opmerking'] = 'Hier staan de ' . count($grouped['groups']) . ' grootste van ' . $grouped['total'] . ' groepen.';
                 }
+            } elseif ($sort = $call->stringArgument('sort')) {
+                $content['records'] = $this->named($class, $query, $call->user, $conditions->sortColumn($sort), max(1, min(25, (int) ($call->integerArgument('limit') ?? self::NAMED_UP_TO))), str_starts_with(trim($sort), '-'), $columns);
             } elseif ($content['aantal'] > 0 && $content['aantal'] <= self::NAMED_UP_TO) {
-                $content['records'] = $this->named($class, $query, $call->user);
+                $content['records'] = $this->named($class, $query, $call->user, columns: $columns);
             }
         } catch (Refusal $refusal) {
             return ToolResult::failed($refusal->getMessage());
@@ -186,6 +209,7 @@ class ReadRecordsTool implements Tool
             ...$content,
             'gelezen_als' => $conditions->readAs() ?: null,
             'let_op' => (new Diagnosis($class, $call->user))->of($where, $content['aantal']) ?: null,
+            'vorm' => $this->shapeOf($content, (bool) $call->booleanArgument('members')),
         ], fn ($value) => $value !== null);
 
         if (!$call->booleanArgument('link')) {
@@ -215,35 +239,66 @@ class ReadRecordsTool implements Tool
     }
 
     /**
+     * The shape of the answer, said where the model reads it last. "Alleen wat
+     * gevraagd is" sits fifteen thousand characters back in the prompt, and a
+     * small model kept adding a breakdown, advice and a closing question after
+     * a count; next to the numbers it is the most recent thing it read.
+     */
+    private function shapeOf(array $content, bool $members): string
+    {
+        return match (true) {
+            isset($content['groepen']) => 'Eén tabel met al deze groepen, geen top van een paar' . ($members ? ' en hun namen' : '') . ', en de link als die er is; dan stoppen.',
+            isset($content['records']) && count($content['records']) === 1 && $content['aantal'] > 1 => 'Dit ene record, met de waarde waarop geordend is; dan stoppen.',
+            isset($content['records']) => 'Het aantal, en deze records als ernaar gevraagd is; dan stoppen.',
+            default => 'Het aantal, en de link als die er is; dan stoppen.',
+        };
+    }
+
+    /**
      * The matching records by name, with the customer they belong to: "#383"
      * says nothing to somebody who knows the machine as the Daikin at De
      * Gooijer, and a model handed only numbers passes only numbers on. The
      * customer's id comes along: given only the name, it linked the customer
-     * as /customers/ with nothing behind it.
+     * as /customers/ with nothing behind it. At most $up_to of them: the whole
+     * count is already in aantal, counted before any are named.
      *
      * @param  class-string<Model>  $class
      * @return array<int, array<string, mixed>>
      */
-    private function named(string $class, Builder $query, User $user): array
+    private function named(string $class, Builder $query, User $user, ?string $sort = null, int $up_to = self::NAMED_UP_TO, bool $descending = false, ?Columns $columns = null): array
     {
         $fields = new Fields($class, $user);
         $key = (new $class)->getKeyName();
         $name = collect(Fields::NAME_COLUMNS)->first(fn (string $column) => isset($fields->columns()[$column]) && $fields->refusal($column) === null);
 
+        /** Ordered by what was asked for, the records without a value last either way: the cheapest product is not the one without a price. */
         $records = (clone $query)
             ->reorder()
+            ->when($sort !== null, fn (Builder $ordered) => $ordered
+                ->orderByRaw($query->getQuery()->getGrammar()->wrap($query->qualifyColumn($sort)) . ' is null')
+                ->orderBy($query->qualifyColumn($sort), $descending ? 'desc' : 'asc'))
             ->orderBy($query->qualifyColumn($key))
-            ->limit(self::NAMED_UP_TO)
+            ->limit($up_to)
             ->get();
 
         $customers = isset($fields->columns()['customer_id']) && $fields->refusal('customer_id') === null
             ? (new Conditions($class, $user))->namesFor('customer_id', $records->pluck('customer_id')->filter()->unique()->values()->all())
             : [];
 
+        /**
+         * What was asked of each record besides its name: given only names, the
+         * model read every opmerking on its own to say what was in it.
+         */
+        $asked = $columns === null ? [] : $columns->asShown($columns->rowsOf($records));
+
         return $records
-            ->map(fn (Model $record) => array_filter([
+            ->map(fn (Model $record, int $index) => array_filter([
+                ...($asked[$index] ?? []),
                 'id' => $record->getKey(),
                 'naam' => $this->nameOf($record, $name),
+                ...($sort === null ? [] : [$sort => $fields->type($sort) === 'moment' && $record->getRawOriginal($sort) !== null
+                    ? Clock::toLocal($record->getRawOriginal($sort))->toDateTimeString()
+                    : $record->getAttribute($sort)]),
                 'klant' => $customers[$record->getAttribute('customer_id')] ?? null,
                 'klant_id' => isset($customers[$record->getAttribute('customer_id')]) ? $record->getAttribute('customer_id') : null,
             ], fn ($value) => $value !== null))

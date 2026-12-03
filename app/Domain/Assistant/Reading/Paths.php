@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Str;
 
 /**
  * How one kind reaches another when it has no relation to it of its own: a
@@ -92,6 +93,105 @@ final class Paths
         }
 
         return implode(' → ', $words);
+    }
+
+    /**
+     * Where a name that is no field or relation of this kind does lead, said
+     * so it can be used as it stands: "productType" on a storing is "via
+     * asset.product.productType". Asked with the relation of another kind
+     * ("customer" on a storing, "executingUsers" on a rol) or a key to this
+     * kind itself ("customer_id" on a klant), the model guessed again, one
+     * round per guess, when the relations to follow were right there.
+     *
+     * @param  class-string<Model>  $from
+     */
+    public static function toward(string $from, string $name, User $user): ?string
+    {
+        $target = self::kindNamed($name);
+
+        if ($target === null || !RecordKinds::isReadable($target) || !RecordKinds::mayRead($target, $user)) {
+            return null;
+        }
+
+        if ($target === $from && str_ends_with($name, '_id')) {
+            return '"' . $name . '" van een ' . RecordKinds::noun($from) . ' is zijn eigen id.';
+        }
+
+        $roads = self::between($from, $target, $user) ?: self::upward($from, $target, $user);
+
+        if ($roads === []) {
+            return null;
+        }
+
+        return '"' . $name . '" is een ' . RecordKinds::noun($target) . '; die bereik je via '
+            . implode(' of via ', array_map(fn (array $road) => implode('.', $road), $roads)) . '.';
+    }
+
+    /**
+     * The kind a name stands for: a Dutch noun, a model's own name in any
+     * spelling ("productType", "customer_id", "events"), or the name of a
+     * relation some kind has to it ("executingUsers", "closedBy").
+     *
+     * @return class-string<Model>|null
+     */
+    private static function kindNamed(string $name): ?string
+    {
+        if (($class = RecordKinds::classFor($name)) !== null) {
+            return $class;
+        }
+
+        $base = Str::studly(Str::singular(preg_replace('/_id$/', '', $name)));
+
+        foreach (array_keys(RecordKinds::readable()) as $class) {
+            if (class_basename($class) === $base) {
+                return $class;
+            }
+        }
+
+        foreach (array_keys(RecordKinds::readable()) as $class) {
+            if (($relation = Fields::relationOf($class, $name)) !== null) {
+                return $relation->getRelated()::class;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The roads of only to-one steps, through any kind: a storing's
+     * producttype is its machine's product's, one record at every step, so
+     * nothing it passes changes what it means.
+     *
+     * @param  class-string<Model>  $from
+     * @param  class-string<Model>  $to
+     * @return array<int, array<int, string>>
+     */
+    private static function upward(string $from, string $to, User $user): array
+    {
+        $roads = [[$from, []]];
+
+        for ($length = 1; $length <= self::MAX_STEPS; $length++) {
+            $found = [];
+            $next = [];
+
+            foreach ($roads as [$class, $path]) {
+                foreach (self::stepsOf($class) as $name => [$related, $to_one]) {
+                    if (!$to_one || $related === $from || !RecordKinds::mayRead($related, $user)) {
+                        continue;
+                    }
+
+                    $related === $to ? $found[] = [...$path, $name] : $next[] = [$related, [...$path, $name]];
+                }
+            }
+
+            if ($found !== []) {
+                return array_slice($found, 0, self::MAX_ROADS);
+            }
+
+            $roads = $next;
+        }
+
+        return [];
     }
 
     /**

@@ -50,7 +50,7 @@ final class Diagnosis
 
         try {
             return array_values(array_filter([
-                ...($count === 0 ? $this->whyNone($where) : [$this->whetherAll($count)]),
+                ...($count === 0 ? [...$this->whyNone($where), $this->elsewhere($where)] : [$this->whetherAll($count)]),
                 ...array_map(fn (int $index) => $this->emptyLeftOut($where, $index), array_keys($where)),
             ]));
         } catch (Refusal) {
@@ -95,6 +95,31 @@ final class Diagnosis
         }
 
         return !RecordKinds::query($class, $user)->exists() && $class::query()->exists();
+    }
+
+    /**
+     * A word that is nowhere in this kind may well be in another: searched for
+     * among the projecten, "subsidie" was in the title of a mijlpaal.
+     */
+    private function elsewhere(array $where): ?string
+    {
+        foreach ($where as $condition) {
+            $word = match (true) {
+                !is_array($condition) => null,
+                isset($condition['text']) => $condition['text'],
+                strtolower((string) ($condition['op'] ?? '')) === 'like' && is_string($condition['value'] ?? null) => $condition['value'],
+                default => null,
+            };
+
+            $counts = is_string($word) ? (new TextSearch($this->user))->counts($word, $this->class) : [];
+
+            if ($counts !== []) {
+                return '"' . $word . '" staat wel in: ' . implode(', ', array_map(fn (string $noun, int $count) => $noun . ' ' . $count, array_keys($counts), $counts))
+                    . '. Zoek daar (search_everywhere of read_records met die soort).';
+            }
+        }
+
+        return null;
     }
 
     private function whetherAll(int $count): ?string

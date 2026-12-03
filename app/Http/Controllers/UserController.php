@@ -53,7 +53,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        abort_unless(auth()->user()->can('view', $user), 403);
+        abort_unless(auth()->user()->can('viewAny', User::class) && auth()->user()->can('view', $user), 403);
         $user->load('roles:id,name');
         $sees_home_address = auth()->user()->can('seeHomeAddress', $user);
         if ($sees_home_address) {

@@ -151,6 +151,26 @@ final class Fields
         return $word;
     }
 
+    /** What a text search never looks in: how to reach somebody, keys, codes for machines. */
+    private const NOT_SEARCHED = '/(email|phone|mobile|iban|bic|token|password|secret|url|signature|base64|_type$|_id$|uuid|hash|path|mime|color|colour|icon|google|ical|_ip$)/';
+
+    /**
+     * The text fields a word is looked for in: every readable column that holds
+     * text (names, numbers, omschrijvingen), except the ones above. Derived, not
+     * declared, so a new kind is searchable the day it becomes readable.
+     *
+     * @return array<int, string>
+     */
+    public function searchable(): array
+    {
+        return array_values(array_filter(
+            array_keys($this->columns()),
+            fn (string $column) => in_array($this->columns()[$column], ['varchar', 'char', 'text', 'mediumtext', 'longtext', 'tinytext'], true)
+                && !preg_match(self::NOT_SEARCHED, $column)
+                && $this->refusal($column) === null,
+        ));
+    }
+
     /** Null when the column may be read, otherwise why not, in words the model can act on. */
     public function refusal(string $column): ?string
     {
@@ -169,7 +189,14 @@ final class Fields
         }
 
         if (!isset($this->columns()[$column])) {
-            return 'Een ' . $noun . ' heeft geen veld "' . $column . '". Velden: ' . implode(', ', $this->readable()) . '.';
+            $toward = Paths::toward($this->class, $column, $this->user);
+
+            return 'Een ' . $noun . ' heeft geen veld "' . $column . '". '
+                . ($toward ?? 'Velden: ' . implode(', ', $this->readable()) . '.');
+        }
+
+        if ($this->model instanceof User && !in_array($column, ['id', 'name'], true) && !$this->user->can('viewAny', User::class)) {
+            return 'Van een ' . $noun . ' mag deze gebruiker alleen de naam zien.';
         }
 
         $unreadable = 'Het veld "' . $column . '" van een ' . $noun . ' is niet te lezen.';
@@ -343,8 +370,11 @@ final class Fields
         if ($relation === null) {
             $names = $this->relationNames();
 
-            throw new Refusal('Een ' . $noun . ' heeft geen relatie "' . $name . '". '
-                . ($names === [] ? 'Er zijn geen relaties die deze gebruiker kan volgen.' : 'Relaties: ' . implode(', ', $names) . '.'));
+            $toward = Paths::toward($this->class, $name, $this->user);
+
+            throw new Refusal('Een ' . $noun . ' heeft geen relatie "' . $name . '". ' . ($toward ?? ($names === []
+                ? 'Er zijn geen relaties die deze gebruiker kan volgen.'
+                : 'Relaties: ' . implode(', ', $names) . '.')));
         }
 
         $related = $relation->getRelated()::class;

@@ -42,10 +42,12 @@ class ToolRegistry
      *
      * Order is stable because the definitions are the very front of the prompt:
      * reordering them invalidates the cache for everything that follows.
+     * Without files in the conversation the tools that read them are left out
+     * (ReadsConversationFiles); the turn a file arrives costs one cache miss.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function definitionsFor(User $user): array
+    public function definitionsFor(User $user, bool $with_files = true): array
     {
         $profile = ToolProfile::forUser($user);
 
@@ -75,7 +77,10 @@ class ToolRegistry
                  */
                 'strict' => false,
             ],
-            $this->forProfile($profile),
+            array_values(array_filter(
+                $this->forProfile($profile),
+                fn (Tool $tool) => $with_files || !$tool instanceof ReadsConversationFiles,
+            )),
         ));
     }
 

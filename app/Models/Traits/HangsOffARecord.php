@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Rules\AttachableType;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -165,6 +166,19 @@ trait HangsOffARecord
     }
 
     /** The morph name of the pivot, which is also the table's name without its "s". */
+    /**
+     * The records of one kind this hangs off. Each model names them as
+     * relations of its own, so a question can start at the attachment: the
+     * opmerkingen on werkbon 12, the foto's per klant. With only their author
+     * to follow, they could be counted and never placed.
+     *
+     * @param  class-string<Model>  $class
+     */
+    protected function hangsOff(string $class): MorphToMany
+    {
+        return $this->morphedByMany($class, static::attachmentMorph());
+    }
+
     public static function attachmentMorph(): string
     {
         return Str::snake(class_basename(static::class)) . 'able';

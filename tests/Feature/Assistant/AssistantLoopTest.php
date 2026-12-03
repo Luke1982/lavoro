@@ -185,9 +185,10 @@ class AssistantLoopTest extends TestCase
         $offered = array_column($model->sent[0]['tools'], 'name');
 
         $this->assertSame(
-            array_column(app(ToolRegistry::class)->definitionsFor($user), 'name'),
+            array_column(app(ToolRegistry::class)->definitionsFor($user, with_files: false), 'name'),
             $offered,
         );
+        $this->assertNotContains('read_file', $offered, 'a conversation without a file was offered the tool that reads one');
     }
 
     /**

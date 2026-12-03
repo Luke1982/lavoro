@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Storage;
 
@@ -229,5 +230,50 @@ class Image extends Model
                 Storage::disk('public')->delete($path);
             }
         });
+    }
+
+    public function assets(): MorphToMany
+    {
+        return $this->hangsOff(Asset::class);
+    }
+
+    public function events(): MorphToMany
+    {
+        return $this->hangsOff(Event::class);
+    }
+
+    public function materials(): MorphToMany
+    {
+        return $this->hangsOff(Material::class);
+    }
+
+    public function products(): MorphToMany
+    {
+        return $this->hangsOff(Product::class);
+    }
+
+    public function projects(): MorphToMany
+    {
+        return $this->hangsOff(Project::class);
+    }
+
+    public function quotes(): MorphToMany
+    {
+        return $this->hangsOff(Quote::class);
+    }
+
+    public function serviceCheckInstances(): MorphToMany
+    {
+        return $this->hangsOff(ServiceCheckInstance::class);
+    }
+
+    public function serviceOrders(): MorphToMany
+    {
+        return $this->hangsOff(ServiceOrder::class);
+    }
+
+    public function tickets(): MorphToMany
+    {
+        return $this->hangsOff(Ticket::class);
     }
 }

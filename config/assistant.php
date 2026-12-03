@@ -30,6 +30,7 @@ use App\Domain\Tools\Read\ReadRecordsTool;
 use App\Domain\Tools\Read\ReportFindingsTool;
 use App\Domain\Tools\Read\ResearchTicketTool;
 use App\Domain\Tools\Read\SearchActivityTool;
+use App\Domain\Tools\Read\SearchEverywhereTool;
 use App\Domain\Tools\Read\SearchServiceOrderTool;
 use App\Domain\Tools\Read\SummarizeCustomerTool;
 use App\Domain\Tools\Read\SummarizeProjectTool;
@@ -123,6 +124,7 @@ return [
         ReadRecordsTool::class,
         MakeSpreadsheetTool::class,
         PerformActionTool::class,
+        SearchEverywhereTool::class,
     ],
 
     /*

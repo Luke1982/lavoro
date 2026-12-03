@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Assistant\Reading\Concept;
+use App\Domain\Assistant\Reading\State;
 use App\Domain\Planning\Clock;
 use App\Domain\Search\AddressTerm;
 use App\Domain\Search\SearchTerm;
@@ -99,6 +100,36 @@ class Event extends Model
     public function isCancelled(): bool
     {
         return $this->status === EventStatusses::cancelled->value;
+    }
+
+    /**
+     * Whether it has happened, by the clock rather than by the status: hardly
+     * anybody sets an afspraak to Afgerond, so asked who had not been visited
+     * yet, the assistant filtered on that status and named customers who had.
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        $cancelled = EventStatusses::cancelled->value;
+
+        return [
+            'verloop' => new State(
+                label: 'Verloop',
+                explanation: 'geweest is voorbij en niet geannuleerd, ook als de status nog Gepland is; bezig is nu; '
+                    . 'komend begint nog; geannuleerd gaat niet door',
+                values: [
+                    'geweest' => fn (Builder $query) => $query->where('status', '!=', $cancelled)
+                        ->where('end', '<', now()),
+                    'bezig' => fn (Builder $query) => $query->where('status', '!=', $cancelled)
+                        ->where('start', '<=', now())->where('end', '>=', now()),
+                    'komend' => fn (Builder $query) => $query->where('status', '!=', $cancelled)
+                        ->where('start', '>', now()),
+                    'geannuleerd' => fn (Builder $query) => $query->where('status', $cancelled),
+                ],
+                aliases: ['voorbij' => 'geweest', 'afgelopen' => 'geweest', 'nu' => 'bezig', 'toekomstig' => 'komend'],
+            ),
+        ];
     }
 
     /** Everybody's with the right to see them all, otherwise the ones this person executes or owns; nobody's without a person. */

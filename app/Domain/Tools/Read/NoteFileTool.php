@@ -3,6 +3,7 @@
 namespace App\Domain\Tools\Read;
 
 use App\Domain\Assistant\ConversationFiles;
+use App\Domain\Tools\ReadsConversationFiles;
 use App\Domain\Tools\Tool;
 use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolProfile;
@@ -17,7 +18,7 @@ use App\Models\User;
  * again, pages of it, to plan a mechanic from two of its lines. The note is
  * what goes up instead: the lines that matter, a fraction of the size.
  */
-class NoteFileTool implements Tool
+class NoteFileTool implements ReadsConversationFiles, Tool
 {
     /** A note longer than this has stopped being a note and become a copy. */
     private const MOST_CHARS = 6000;

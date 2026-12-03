@@ -6,6 +6,7 @@ use App\Models\Traits\HangsOffARecord;
 use App\Models\Traits\Shareable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 class Document extends Model
 {
@@ -46,5 +47,35 @@ class Document extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function maintenanceContracts(): MorphToMany
+    {
+        return $this->hangsOff(MaintenanceContract::class);
+    }
+
+    public function products(): MorphToMany
+    {
+        return $this->hangsOff(Product::class);
+    }
+
+    public function projects(): MorphToMany
+    {
+        return $this->hangsOff(Project::class);
+    }
+
+    public function quotes(): MorphToMany
+    {
+        return $this->hangsOff(Quote::class);
+    }
+
+    public function serviceOrders(): MorphToMany
+    {
+        return $this->hangsOff(ServiceOrder::class);
+    }
+
+    public function tickets(): MorphToMany
+    {
+        return $this->hangsOff(Ticket::class);
     }
 }

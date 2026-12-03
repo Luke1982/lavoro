@@ -96,8 +96,17 @@ class ToolSchemaBudgetTest extends TestCase
      * 54200 on 2026-12-03 for certifications: search_activity names them (16
      * bytes), so "who gave Jan his NEN 3140" and "since when does the hefbrug
      * ask for it" have an answer.
+     *
+     * 55200 on 2026-12-03 for search_everywhere, a word looked for in every kind
+     * at once (after "is de subsidie al aangevraagd" was searched in five kinds
+     * and not the one it was in), and members on read_records, the names per
+     * group that took thirteen reads, and sort with limit, so "het duurste
+     * product" is one record instead of a list compared by hand or a
+     * spreadsheet, and columns, so the opmerkingen of a bon are one read
+     * instead of one per opmerking. read_file and note_file are left out of conversations
+     * without a file, so most questions carry less than this.
      */
-    private const ROOM_FOR = 54200;
+    private const ROOM_FOR = 55200;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

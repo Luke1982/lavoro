@@ -121,6 +121,13 @@ final class RecordReader
             }
         }
 
+        /**
+         * The states as well, as a read by id gives them: a row said only
+         * status Gepland, and an afspraak of three weeks ago that went ahead
+         * was taken for one that never happened.
+         */
+        $states = array_map(fn (State $state) => $state->of($full), $fields->states());
+
         foreach ($rows as $index => $row) {
             $record = $full->get($records[$index]?->getKey());
 
@@ -142,6 +149,12 @@ final class RecordReader
 
                 if (is_scalar($value) && isset($names[$column][1][$value])) {
                     $values[$names[$column][0]] = $names[$column][1][$value];
+                }
+            }
+
+            foreach ($states as $name => $values_of) {
+                if (isset($values_of[$record->getKey()])) {
+                    $values[$name] = $values_of[$record->getKey()];
                 }
             }
 

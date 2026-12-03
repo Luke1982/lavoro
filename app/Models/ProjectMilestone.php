@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Assistant\Reading\Concept;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,10 @@ use Illuminate\Support\Carbon;
  * A step a project has to pass. Its history is written by the milestone signals
  * onto the project, which is where people read it; the milestone has no page.
  */
+#[Concept(
+    what: 'Een stap in een project die je afvinkt, zoals opname, subsidie aangevraagd, oplevering of eindafrekening verstuurd. Afgevinkt is: actual_date ingevuld.',
+    recognised_by: 'De titel en het project.',
+)]
 class ProjectMilestone extends Model
 {
     public const REACHED = 'reached';

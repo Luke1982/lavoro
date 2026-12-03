@@ -82,7 +82,10 @@ class AssistantLoop
             throw new AssistantAllowanceSpent;
         }
 
-        $tools = $this->registry->definitionsFor($user);
+        $tools = $this->registry->definitionsFor(
+            $user,
+            with_files: $needs_documents || array_filter($attachments, fn ($file) => !str_starts_with($file->media_type, 'image/')) !== [],
+        );
 
         /**
          * The cheapest model equal to the hardest tool this person can reach

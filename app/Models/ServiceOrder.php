@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
 
 #[Concept(
     what: 'De opdracht waar een monteur mee op pad gaat: wat er bij welke klant moet gebeuren, en na afloop wat er gedaan, verbruikt en getekend is. Type installation is plaatsen of leveren, service is onderhoud of een storing, mixed is allebei.',
-    recognised_by: 'Het nummer, met klant en omschrijving. Wat mensen de status noemen is de fase. De dag waarop het werk gebeurt is die van de afspraak; de datum van de opdracht is wanneer hij binnenkwam. "Moet nog dicht" is af_te_sluiten; de bonnen van een monteur zijn die met een afspraak waarop hij staat.',
+    recognised_by: 'Het nummer, met klant en omschrijving. Wat mensen de status noemen is de fase. De dag waarop het werk gebeurt is die van de afspraak; de datum van de opdracht is wanneer hij binnenkwam. "Moet nog dicht" is af_te_sluiten; "gesloten" of "dicht" zonder fasenaam is afgesloten, elke sluitende fase; noemt iemand een fase bij naam ("staat op Niet afgerond"), dan filter je op die fase. De bonnen van een monteur zijn die met een afspraak waarop hij staat.',
 )]
 class ServiceOrder extends Model
 {

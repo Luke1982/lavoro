@@ -4,6 +4,7 @@ namespace App\Domain\Tools\Read;
 
 use App\Domain\Assistant\Contracts\TalksToModel;
 use App\Domain\Assistant\ConversationFiles;
+use App\Domain\Tools\ReadsConversationFiles;
 use App\Domain\Tools\Tool;
 use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolProfile;
@@ -18,7 +19,7 @@ use App\Models\User;
  * way back to it — taken when the note falls short, rather than paid for on
  * every turn in case it might.
  */
-class ReadFileTool implements Tool
+class ReadFileTool implements ReadsConversationFiles, Tool
 {
     public static function name(): string
     {

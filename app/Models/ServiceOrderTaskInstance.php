@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Concept(
-    what: 'Wat er op een werkbon gedaan moet worden, zoals een product leveren en monteren. Machines die zo geplaatst worden horen bij de taak.',
+    what: 'Wat er op een werkbon gedaan moet worden, zoals een product leveren en monteren. Machines die zo geplaatst worden horen bij de taak. "Wat moet er nog gemonteerd worden" zijn de taken zonder completed_at.',
     recognised_by: 'De omschrijving en de werkbon.',
 )]
 class ServiceOrderTaskInstance extends Model

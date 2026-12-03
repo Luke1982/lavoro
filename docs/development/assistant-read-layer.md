@@ -270,7 +270,9 @@ record in exactly one value.
 Declared today: werkbon `afgesloten`, `ongepland`, `af_te_sluiten`; machine
 `aan_te_vullen`, `onder_contract`, `onderhoud_verlopen`; onderhoudscontract
 `status`; project `lopend`; offerte `open`; inzet `uren_te_schrijven` (the
-afspraak is over and went ahead, and this monteur has no start and end on it). A new state is a scope the screens
+afspraak is over and went ahead, and this monteur has no start and end on it);
+afspraak `verloop` (`geweest`, `bezig`, `komend`, `geannuleerd`, by the clock,
+because hardly anybody sets an afspraak to Afgerond). A new state is a scope the screens
 already use; one written only for the assistant is a second copy of a rule.
 
 ## When a result looks wrong
@@ -296,6 +298,45 @@ colleagues still matches themselves (`Conditions::throughVisible`): a monteur's
 "mijn afspraken" through the monteurs of an afspraak found nothing at all, and
 matching only yourself gives nothing away. Reading medewerkers as a kind stays
 closed to them.
+
+A word without a kind is looked for everywhere at once: `{"text": "subsidie"}`
+is a condition like any other (every word in one of the kind's text fields,
+`Fields::searchable()`, derived from the column types minus e-mail, phone, keys
+and codes), and `search_everywhere` runs it over every kind the person may read
+(`TextSearch`), with per kind how many, the first three and the record each
+hangs off. A `like` or `text` condition that finds nothing says in `let_op`
+which other kinds do hold the word. "Is de subsidie al aangevraagd" was searched
+in five kinds and not the mijlpalen it was in.
+
+`group` with `members: true` also names who is in each group, at most ten per
+group and sixty in all, from the same query as the counts. `sort` (a field of
+the kind itself, `-` for high to low, records without a value last) with
+`limit` gives the records in that order, so "het duurste product" is one record.
+Every result carries `vorm`: the shape of the answer it supports, said where a
+small model reads it last.
+
+Colleagues' names (id and name, nothing else) are readable by whoever may open
+the planner, which sends them anyway (`UserPolicy::seeNames`); every other
+column of a user is refused to them by `Fields`, and the user page and its
+history stay behind `viewAny`.
+
+`columns` on `read_records` adds fields to each record it names (up to ten,
+or the ones `sort` and `limit` pick), through `Columns` like a spreadsheet, so
+"wat staat er in de opmerkingen van bon 19" is one read and not one per
+opmerking.
+
+A name that is no field or relation of the kind is answered with where it
+does lead (`Paths::toward`): "productType" on a storing is "via
+asset.product.productType", "customer" on a storing "via asset.customer of via
+serviceOrder.customer", "customer_id" on a klant its own id. The roads of
+`Paths::between` first, and otherwise roads of only to-one steps through any
+kind. Every guess used to cost a round.
+
+Opmerkingen, foto's and documenten lead back to the records they hang off
+(`HangsOffARecord::hangsOff`, one relation per kind in `ATTACHABLE_TO`), and
+every record with remarks has `allRemarks` beside `remarks` and
+`internalRemarks`: a road takes one relation per kind, and with only the two
+narrowed ones it took the internal half.
 
 A field may be named by its label as well as its column: "Plaats" is `city`,
 and "naam", "titel", "nummer" or "onderwerp" is the kind's name column

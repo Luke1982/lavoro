@@ -53,6 +53,10 @@ final class Conditions
 
     private const MAX_GROUPS = 50;
 
+    private const MAX_MEMBERS = 10;
+
+    private const MAX_ALL_MEMBERS = 60;
+
     private const COUNT_OPS = ['=', '!=', '<', '>', '<=', '>='];
 
     /** How many records a measure is worked out for at most, to filter or add up. */
@@ -189,6 +193,21 @@ final class Conditions
         }
 
         return $this->resolveValues($condition);
+    }
+
+    /**
+     * The column records are ordered by: a field of the kind itself that this
+     * person may read, named by column or label, "-" in front for high to low.
+     */
+    public function sortColumn(string $sort): string
+    {
+        $column = $this->fields->columnFor(ltrim(trim($sort), '-'));
+
+        if (!isset($this->fields->columns()[$column]) || $this->fields->refusal($column) !== null) {
+            throw new Refusal('Ordenen kan op een veld van de ' . RecordKinds::noun($this->class) . ' zelf: ' . implode(', ', array_filter($this->fields->readable(), fn (string $field) => isset($this->fields->columns()[$field]))) . '.');
+        }
+
+        return $column;
     }
 
     /** A field by its label, also behind one relation: "customer.Plaats" is customer.city. */
@@ -408,14 +427,76 @@ final class Conditions
      *
      * @return array{groups: array<int, array<string, mixed>>, more: bool, total: int}
      */
-    public function group(Builder $query, string $field, ?string $sum = null): array
+    public function group(Builder $query, string $field, ?string $sum = null, bool $members = false): array
     {
         if ($sum !== null) {
             $this->checkSummable($sum);
         }
 
         $field = $this->groupPath($field);
+        $grouped = $this->groupsOf($query, $field, $sum);
 
+        return $members ? $this->withMembers($query, $field, $grouped) : $grouped;
+    }
+
+    /**
+     * Who is in each group, by name: "welke rollen hebben we en wie heeft
+     * welke" was thirteen reads, one per role, or a spreadsheet nobody asked
+     * for. Hooguit MAX_MEMBERS per group and MAX_ALL_MEMBERS in all, the small
+     * groups whole; the members come from the same query as the counts, so
+     * nobody is named who could not be counted.
+     *
+     * @param  array{groups: array<int, array<string, mixed>>, more: bool, total: int}  $grouped
+     * @return array{groups: array<int, array<string, mixed>>, more: bool, total: int}
+     */
+    private function withMembers(Builder $query, string $field, array $grouped): array
+    {
+        $sizes = array_map(fn (array $group) => (int) $group['aantal'], $grouped['groups']);
+        $each = self::MAX_MEMBERS;
+
+        while ($each > 1 && array_sum(array_map(fn (int $size) => min($size, $each), $sizes)) > self::MAX_ALL_MEMBERS) {
+            $each--;
+        }
+
+        foreach ($grouped['groups'] as $index => $group) {
+            $value = $group[$field] ?? null;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $in = clone $query;
+
+            match (true) {
+                $this->fields->isState($field) => $this->applyState($in, $field, '=', $value),
+                $this->leadsThroughARelation($field) => $this->narrowToTarget($in, $field, $value),
+                default => $in->where($in->qualifyColumn($field), $value),
+            };
+
+            $found = $in->reorder()->limit($each)->get();
+            $grouped['groups'][$index]['namen'] = $found->map(fn (Model $record) => mb_strimwidth(self::nameOf($record), 0, 60, '…'))->all();
+
+            if ($group['aantal'] > $found->count()) {
+                $grouped['groups'][$index]['en_nog'] = $group['aantal'] - $found->count();
+            }
+        }
+
+        return $grouped;
+    }
+
+    /** The records whose path reaches this target: the record at the end by key, or the value of the column there. */
+    private function narrowToTarget(Builder $query, string $path, mixed $value): void
+    {
+        [$relations, $column] = $this->walk($path);
+
+        $query->whereHas(implode('.', $relations), fn (Builder $target) => $column === null
+            ? $target->whereKey($value)
+            : $target->where($target->qualifyColumn($column), $value));
+    }
+
+    /** @return array{groups: array<int, array<string, mixed>>, more: bool, total: int} */
+    private function groupsOf(Builder $query, string $field, ?string $sum): array
+    {
         if ($this->leadsThroughARelation($field)) {
             return $this->groupedThrough($query, $field, $sum);
         }
@@ -648,20 +729,23 @@ final class Conditions
     }
 
     /** How a record is called in a group: as its timeline calls it, else by its name, title or number. */
-    private static function nameOf(Model $record): string
+    public static function nameOf(Model $record): string
     {
         $label = method_exists($record, 'historyLabel') ? $record->historyLabel() : null;
+        $name = collect(Fields::NAME_COLUMNS)
+            ->map(fn (string $column) => $record->getAttribute($column))
+            ->first(fn ($value) => is_scalar($value) && trim((string) $value) !== '');
 
-        if (is_string($label) && trim($label) !== '') {
+        /**
+         * The timeline says "Merk Bananen" to tell its entries apart; beside the
+         * soort it is read as the name, and the merk was called "Merk Bananen".
+         */
+        if (is_string($label) && trim($label) !== '' && $label !== ucfirst(RecordKinds::noun($record::class)) . ' ' . $name) {
             return $label;
         }
 
-        foreach (Fields::NAME_COLUMNS as $column) {
-            $name = $record->getAttribute($column);
-
-            if (is_scalar($name) && trim((string) $name) !== '') {
-                return (string) $name;
-            }
+        if ($name !== null) {
+            return (string) $name;
         }
 
         return RecordKinds::noun($record::class) . ' #' . $record->getKey();
@@ -850,7 +934,7 @@ final class Conditions
             throw new Refusal('Elke voorwaarde is een object, bijvoorbeeld {"field": "city", "op": "=", "value": "Tiel"} of {"has": "events", "not": true}.');
         }
 
-        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not', 'count', 'where', 'or']);
+        $unknown = array_diff(array_keys($condition), ['field', 'op', 'value', 'has', 'not', 'count', 'where', 'or', 'text']);
 
         if ($unknown !== []) {
             throw new Refusal('Onbekend in een voorwaarde: ' . implode(', ', $unknown) . '. Gebruik field, op en value, has en not, '
@@ -859,6 +943,12 @@ final class Conditions
 
         if (isset($condition['count'])) {
             $this->applyCount($query, $condition);
+
+            return;
+        }
+
+        if (isset($condition['text'])) {
+            $this->applyText($query, $condition);
 
             return;
         }
@@ -888,6 +978,54 @@ final class Conditions
         }
 
         $this->applyAsGiven($query, $condition);
+    }
+
+    /**
+     * Every word somewhere in the kind's text fields: "subsidie" in the title of
+     * a mijlpaal, "lekkage" in the omschrijving of a storing. People name the
+     * thing, not the field it is in.
+     */
+    private function applyText(Builder $query, array $condition): void
+    {
+        $words = self::wordsOf($condition['text']);
+        $columns = $this->fields->searchable();
+        $not = self::yesOrNo($condition['not'] ?? false);
+
+        if ($words === [] || $not === null) {
+            throw new Refusal('{"text": "..."} zoekt een woord of nummer van minstens twee tekens, eventueel met "not": true.');
+        }
+
+        if ($columns === []) {
+            throw new Refusal('Een ' . RecordKinds::noun($this->class) . ' heeft geen tekstvelden om in te zoeken.');
+        }
+
+        $every = function (Builder $all) use ($words, $columns) {
+            foreach ($words as $word) {
+                $all->where(function (Builder $any) use ($word, $columns) {
+                    foreach ($columns as $column) {
+                        $any->orWhere($any->qualifyColumn($column), 'like', SearchTerm::like($word));
+                    }
+                });
+            }
+        };
+
+        $not ? $query->whereNot($every) : $query->where($every);
+    }
+
+    /**
+     * The words of a search worth matching, at most four: "de subsidie" is
+     * subsidie, the little words would match everything.
+     *
+     * @return array<int, string>
+     */
+    public static function wordsOf(mixed $text): array
+    {
+        $words = preg_split('/\s+/', mb_strtolower(trim(is_scalar($text) ? (string) $text : '')));
+
+        return array_slice(array_values(array_filter(
+            $words,
+            fn (string $word) => mb_strlen($word) >= 2 && !in_array($word, ['de', 'het', 'een', 'van', 'en', 'op', 'in', 'bij', 'voor', 'aan', 'te', 'met', 'is', 'al'], true),
+        )), 0, 4);
     }
 
     /**
@@ -1143,7 +1281,7 @@ final class Conditions
      */
     private function throughVisible(Builder $query): void
     {
-        if ($query->getModel() instanceof User && !$this->user->can('viewAny', User::class)) {
+        if ($query->getModel() instanceof User && !$this->user->can('viewAny', User::class) && !$this->user->can('seeNames', User::class)) {
             $query->whereKey($this->user->getKey());
 
             return;
@@ -1466,6 +1604,10 @@ final class Conditions
             )) . ')';
 
             return $not ? 'behalve ' . $either : $either;
+        }
+
+        if (isset($condition['text'])) {
+            return ($not ? 'zonder ' : 'met ') . '"' . implode(' ', self::wordsOf($condition['text'])) . '" in de tekst';
         }
 
         if (isset($condition['count'])) {

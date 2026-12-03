@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Event;
 use App\Models\User;
 
 class UserPolicy
@@ -19,7 +20,20 @@ class UserPolicy
      */
     public function view(User $user, User $model): bool
     {
-        return !$model->isSuperAdmin() && $this->viewAny($user);
+        return !$model->isSuperAdmin() && ($this->viewAny($user) || $this->seeNames($user));
+    }
+
+    /**
+     * The names of colleagues, and nothing else about them: whoever may open
+     * the planner already gets every colleague's id and name with it. Without
+     * this the assistant told a planner there was nobody called Hendriks, and
+     * counted 0 afspraken per monteur. The rest of a user (e-mail, roles, the
+     * user page, its history) stays behind viewAny; Fields refuses every other
+     * column to somebody who only has this.
+     */
+    public function seeNames(User $user): bool
+    {
+        return $user->can('viewAny', Event::class);
     }
 
     /**

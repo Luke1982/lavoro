@@ -189,6 +189,24 @@ class FindCustomerTool implements Tool
             );
         }
 
+        /**
+         * "Het contract van de linde" names Tandartspraktijk De Linde: it has the
+         * words whole, where Van der Linden only has them inside a word. One
+         * customer with the whole words is the one meant, not a choice.
+         */
+        $whole = $this->withWholeWords($customers, $query);
+
+        if ($customers->count() > 1 && $whole->count() === 1) {
+            $answer = $this->answerFor($call->user, $whole, $described, filled($city), contacts: $contacts);
+            $others = $customers->count() - 1;
+
+            return ToolResult::ok(
+                [...$answer->content, 'note' => trim(($answer->content['note'] ?? '') . ' Alleen deze klant heeft "' . $query . '" als hele woorden; '
+                    . $others . ' ' . ($others === 1 ? 'andere heeft' : 'andere hebben') . ' het alleen in een woord. Ga uit van deze.')],
+                $answer->summary,
+            );
+        }
+
         $total = $this->howManyInAll($matching, $customers->count(), $limit);
 
         /** Only worth a query when there are too many to show and no place yet. */
@@ -258,6 +276,23 @@ class FindCustomerTool implements Tool
         ])->values()->all();
 
         return [$contacts, $found->count() > self::MAX_CONTACTS];
+    }
+
+    /**
+     * @param  Collection<int, Customer>  $customers
+     * @return Collection<int, Customer>
+     */
+    private function withWholeWords(Collection $customers, ?string $query): Collection
+    {
+        $wanted = mb_strtolower(trim((string) $query));
+
+        if (mb_strlen($wanted) < 2) {
+            return collect();
+        }
+
+        $pattern = '/(?<![\p{L}\p{N}])' . preg_quote($wanted, '/') . '(?![\p{L}\p{N}])/u';
+
+        return $customers->filter(fn (Customer $customer) => preg_match($pattern, mb_strtolower((string) $customer->name)) === 1)->values();
     }
 
     /** @return array<int, string> the words of a search worth matching on their own */

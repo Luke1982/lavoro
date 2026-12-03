@@ -340,7 +340,8 @@ class User extends Authenticatable
 
     /**
      * The users this person may read, mirroring UserPolicy: everyone but
-     * MajorLabel's accounts for whoever may read users, and a super admin
+     * MajorLabel's accounts for whoever may read users or only their names
+     * (seeNames; Fields then refuses the rest of the record), and a super admin
      * everyone, as Gate::before lets them past the policy. Asked of the person
      * given, not of whoever is logged in, which the global scope goes by.
      */
@@ -350,7 +351,7 @@ class User extends Authenticatable
             return $query->withoutGlobalScope(HidesSuperAdmins::class);
         }
 
-        if ($user?->can('viewAny', self::class)) {
+        if ($user?->can('viewAny', self::class) || $user?->can('seeNames', self::class)) {
             return $query->withoutSuperAdmins();
         }
 
