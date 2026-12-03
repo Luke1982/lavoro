@@ -31,7 +31,7 @@
                     </template>
                     <span v-if="isLocked" data-tour="planner.event.lock" class="ml-1" v-tooltip="'Vergrendeld – meerdere monteurs delen dit'">🔒</span>
                 </div>
-                <div v-if="showsDetails && event.location" class="text-[11px] text-gray-500 dark:text-slate-400 flex items-center gap-1">
+                <div v-if="!isCompact && event.location" class="text-[11px] text-gray-500 dark:text-slate-400 flex items-center gap-1 min-w-0">
                     <MapPinIcon class="size-3 shrink-0" />
                     <span class="truncate">{{ event.location }}</span>
                 </div>
@@ -39,11 +39,11 @@
                     class="text-[11px] text-gray-600 dark:text-slate-400 mt-0.5 line-clamp-2 whitespace-pre-line">
                     {{ event.description }}
                 </div>
-                <button v-if="showsDetails && event.eventable_id"
-                    class="mt-1 inline-flex items-center gap-1 text-[10px] text-gray-600 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 border border-gray-200 dark:border-slate-700 rounded px-1.5 py-1.5 hover:border-gray-300 dark:hover:border-slate-600 transition leading-none"
+                <button v-if="!isCompact && event.eventable_id"
+                    class="mt-1 inline-flex items-center gap-1 max-w-full min-w-0 overflow-hidden self-start text-[10px] text-gray-600 dark:text-slate-400 bg-white/80 dark:bg-slate-900/80 border border-gray-200 dark:border-slate-700 rounded px-1.5 py-1.5 hover:border-gray-300 dark:hover:border-slate-600 transition leading-none"
                     @pointerdown.stop @click.stop="router.visit(serviceOrderUrl)">
                     <BuildingOfficeIcon class="size-3 shrink-0" />
-                    <span class="truncate">{{ formatWbNumber(event.eventable_id) }}</span>
+                    <span class="truncate min-w-0">{{ formatWbNumber(event.eventable_id) }}</span>
                     <template v-if="event.project_name">
                         <ClipboardDocumentListIcon class="size-3 shrink-0 text-lavoro-blue dark:text-blue-400"
                             v-tooltip="event.project_name" />
@@ -54,7 +54,7 @@
                         v-tooltip="'Werkbon afgerond'" />
                     <Banknote v-if="event.is_invoiced" class="size-3 shrink-0 text-emerald-600 dark:text-emerald-400"
                         v-tooltip="'Werkbon gefactureerd'" />
-                    <ArrowTopRightOnSquareIcon class="size-3 shrink-0" />
+                    <ArrowTopRightOnSquareIcon v-if="!isNarrow" class="size-3 shrink-0" />
                 </button>
             </div>
             <template #popper>
