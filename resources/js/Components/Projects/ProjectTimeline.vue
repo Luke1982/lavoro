@@ -12,345 +12,384 @@
             Nog niets om op de tijdlijn te tonen.
         </div>
 
-        <div v-else data-tour="project.timeline.content">
-            <div class="flex items-center gap-3 mb-3 flex-wrap">
-                <div class="flex rounded-md border border-gray-300 dark:border-slate-700 overflow-hidden text-xs" data-tour="project.timeline.view">
-                    <button type="button" class="px-2.5 py-1 transition-colors"
-                        :class="viewMode === 'month' ? 'bg-lavoro-blue text-white' : 'hover:bg-gray-50 dark:hover:bg-slate-800'"
-                        @click="viewMode = 'month'">
-                        Maanden
-                    </button>
-                    <button type="button" class="px-2.5 py-1 border-l border-gray-300 dark:border-slate-700 transition-colors"
-                        :class="viewMode === 'week' ? 'bg-lavoro-blue text-white' : 'hover:bg-gray-50 dark:hover:bg-slate-800'"
-                        @click="viewMode = 'week'">
-                        Weken
-                    </button>
+        <div v-else>
+            <div v-if="isWide" data-tour="project.timeline.content">
+                <div class="flex items-center gap-3 mb-3 flex-wrap">
+                    <div class="flex rounded-md border border-gray-300 dark:border-slate-700 overflow-hidden text-xs" data-tour="project.timeline.view">
+                        <button type="button" class="px-2.5 py-1 transition-colors"
+                            :class="viewMode === 'month' ? 'bg-lavoro-blue text-white' : 'hover:bg-gray-50 dark:hover:bg-slate-800'"
+                            @click="viewMode = 'month'">
+                            Maanden
+                        </button>
+                        <button type="button" class="px-2.5 py-1 border-l border-gray-300 dark:border-slate-700 transition-colors"
+                            :class="viewMode === 'week' ? 'bg-lavoro-blue text-white' : 'hover:bg-gray-50 dark:hover:bg-slate-800'"
+                            @click="viewMode = 'week'">
+                            Weken
+                        </button>
+                    </div>
+                    <!--
+                        Native anchor-link scroll: the browser scrolls the nearest scrollable
+                        ancestor (.tl-scroller below) to bring #tl-today into view, with no
+                        scrollTo/scrollBy JS involved — scroll-padding-left on the scroller keeps it
+                        clear of the sticky sidebar, scroll-margin-inline on the target adds air.
+                    -->
+                    <a href="#tl-today" data-tour="project.timeline.today"
+                        class="rounded-md border border-gray-300 dark:border-slate-700 px-2.5 py-1 text-xs hover:bg-gray-50 dark:hover:bg-slate-800">
+                        Vandaag
+                    </a>
+                    <label class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400" title="Horizontaal zoomen — tijdsperiode"
+                        data-tour="project.timeline.zoom">
+                        <MagnifyingGlassIcon class="size-3.5 shrink-0" />
+                        <input type="range" :min="minZoomColPx" :max="ZOOM_MAX_COL_PX" step="1" v-model.number="zoomColPx" class="accent-lavoro-blue" />
+                    </label>
                 </div>
-                <!--
-                    Native anchor-link scroll: the browser scrolls the nearest scrollable
-                    ancestor (.tl-scroller below) to bring #tl-today into view, with no
-                    scrollTo/scrollBy JS involved — scroll-padding-left on the scroller keeps it
-                    clear of the sticky sidebar, scroll-margin-inline on the target adds air.
-                -->
-                <a href="#tl-today" data-tour="project.timeline.today"
-                    class="rounded-md border border-gray-300 dark:border-slate-700 px-2.5 py-1 text-xs hover:bg-gray-50 dark:hover:bg-slate-800">
-                    Vandaag
-                </a>
-                <label class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400" title="Horizontaal zoomen — tijdsperiode"
-                    data-tour="project.timeline.zoom">
-                    <MagnifyingGlassIcon class="size-3.5 shrink-0" />
-                    <input type="range" :min="minZoomColPx" :max="ZOOM_MAX_COL_PX" step="1" v-model.number="zoomColPx" class="accent-lavoro-blue" />
-                </label>
-            </div>
 
-            <div class="flex gap-2">
-                <label class="tl-vslider-wrap shrink-0" title="Verticaal zoomen — detail per vak" data-tour="project.timeline.rows">
-                    <input type="range" :min="LANE_HEIGHT_MIN" :max="LANE_HEIGHT_MAX" step="1" v-model.number="LANE_HEIGHT"
-                        class="tl-vslider accent-lavoro-blue" />
-                </label>
+                <div class="flex gap-2">
+                    <label class="tl-vslider-wrap shrink-0" title="Verticaal zoomen — detail per vak" data-tour="project.timeline.rows">
+                        <input type="range" :min="LANE_HEIGHT_MIN" :max="LANE_HEIGHT_MAX" step="1" v-model.number="LANE_HEIGHT"
+                            class="tl-vslider accent-lavoro-blue" />
+                    </label>
 
-                <!--
-                    One scroller for both axes, capped at MAX_HEIGHT_PX. The sidebar sticks to its
-                    left edge and the month header to its top, so the labels stay in view whichever
-                    way you scroll. Group heights (soGroupPx etc.) are computed once and applied
-                    identically to the sidebar block and its canvas lane, so they always line up.
-                -->
-                <div class="tl-scroller isolate overflow-auto min-w-0 flex-1" ref="scrollerRef"
-                    :style="{ maxHeight: MAX_HEIGHT_PX + 'px', '--tl-left': LEFT_COL_PX + 'px' }">
-                    <div class="flex w-max min-w-full">
-                        <div class="tl-surface sticky left-0 z-30 shrink-0 border-r border-gray-200 dark:border-slate-700"
-                            :style="{ width: LEFT_COL_PX + 'px' }">
-                            <div class="tl-surface sticky top-0 z-10 h-6" />
-
-                            <template v-if="milestones.length">
-                                <div class="pr-3" :style="{ height: (msPacked.laneCount * MILESTONE_LANE_HEIGHT) + 'px' }">
-                                    <div class="flex items-center gap-1.5 h-4 text-xs font-semibold text-gray-700 dark:text-slate-300">
-                                        <FlagIcon class="size-4 text-green-600 dark:text-green-500" />
-                                        Mijlpalen
-                                    </div>
-                                </div>
-                                <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
-                            </template>
-
-                            <template v-if="serviceOrders.length">
-                                <div class="pr-3" :style="{ height: soGroupPx + 'px' }">
-                                    <div class="flex items-center gap-1.5 h-4 text-xs font-semibold text-gray-700 dark:text-slate-300">
-                                        <ClipboardDocumentListIcon class="size-4 text-blue-600 dark:text-blue-400" />
-                                        Werkbonnen
-                                        <span class="inline-flex items-center justify-center text-[10px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-full px-1.5 py-px">
-                                            {{ serviceOrders.length }}
-                                        </span>
-                                    </div>
-                                    <div class="mt-1.5 space-y-1">
-                                        <div v-for="so in sortedServiceOrders" :key="'lbl-so-' + so.id"
-                                            class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
-                                            #{{ so.id }}<template v-if="so.description"> {{ so.description }}</template>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
-                            </template>
-
-                            <template v-if="sortedEvents.length">
-                                <div class="pr-3" :style="{ height: evGroupPx + 'px' }">
-                                    <div class="flex items-center gap-1.5 h-4 text-xs font-semibold text-gray-700 dark:text-slate-300">
-                                        <CalendarIcon class="size-4 text-purple-600 dark:text-purple-400" />
-                                        Afspraken
-                                        <span class="inline-flex items-center justify-center text-[10px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-full px-1.5 py-px">
-                                            {{ sortedEvents.length }}
-                                        </span>
-                                    </div>
-                                    <div class="mt-1.5 space-y-1">
-                                        <div v-for="ev in sortedEvents" :key="'lbl-ev-' + ev.id"
-                                            class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
-                                            {{ eventLabel(ev) }}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
-                            </template>
-
-                            <template v-if="sortedTickets.length">
-                                <div class="pr-3" :style="{ height: ticketGroupPx + 'px' }">
-                                    <div class="flex items-center gap-1.5 h-4 text-xs font-semibold text-gray-700 dark:text-slate-300">
-                                        <ExclamationTriangleIcon class="size-4 text-orange-600 dark:text-orange-400" />
-                                        Storingen
-                                        <span class="inline-flex items-center justify-center text-[10px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-full px-1.5 py-px">
-                                            {{ sortedTickets.length }}
-                                        </span>
-                                    </div>
-                                    <div class="mt-1.5 space-y-1">
-                                        <div v-for="t in sortedTickets" :key="'lbl-t-' + t.id"
-                                            class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
-                                            {{ t.subject || 'Storing' }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-
-                        <div class="relative tl-zoomable flex-1" :style="{ minWidth: containerMinWidthPx + 'px' }">
-                            <!-- Gridline / today overlay: sits behind everything, spans header + all groups -->
-                            <div class="absolute inset-0 z-0 pointer-events-none">
-                                <!-- Every column gets a visible cell (alternating shade), including empty
-                                     ones at the edges — an empty month/week should read as "nothing
-                                     here", not as an unexplained blank void past where data ends. -->
-                                <div v-for="(tick, i) in axisTicks" :key="'colbg-' + tick.key"
-                                    class="absolute top-0 bottom-0"
-                                    :class="i % 2 === 1 ? 'bg-gray-50 dark:bg-slate-800/40' : ''"
-                                    :style="{ left: tick.pct + '%', width: colWidthPct + '%' }" />
-                                <div v-for="tick in axisTicks.filter(t => t.pct > 0)" :key="'grid-' + tick.key"
-                                    class="absolute top-0 bottom-0 border-l border-gray-100 dark:border-slate-800"
-                                    :style="{ left: tick.pct + '%' }" />
-                                <div v-for="mark in projectBoundMarks" :key="'bound-' + mark.key"
-                                    class="absolute top-0 bottom-0 w-px border-l border-dashed border-gray-300 dark:border-slate-600 -translate-x-1/2"
-                                    :style="{ left: pct(mark.date) + '%' }" />
-                                <div v-if="todayPct !== null" id="tl-today" class="absolute top-0 bottom-0" :style="{ left: todayPct + '%' }">
-                                    <div class="absolute top-0 bottom-0 left-0 w-px bg-lavoro-blue/70 -translate-x-1/2" />
-                                    <span
-                                        class="absolute bottom-0 left-0 -translate-x-1/2 translate-y-1/2 size-2.5 rounded-full bg-lavoro-blue shadow" />
-                                </div>
-                            </div>
-
-                            <div class="relative z-10">
-                                <!--
-                                    Month/week header: sticks to the top of the scroller with its own
-                                    background, so it repeats the column shading, gridlines and the
-                                    today/start/end markers underneath it. Each label is sticky-left at
-                                    --tl-left (just past the sticky sidebar) within its own column.
-                                    display:inline-block, not block — verified that block breaks
-                                    position:sticky's stuck-offset tracking in this browser.
-                                -->
-                                <div class="tl-surface sticky top-0 z-20 flex h-6">
-                                    <div v-for="(tick, i) in axisTicks" :key="tick.key" class="shrink-0 relative pb-1"
-                                        :class="[
-                                            i % 2 === 1 ? 'bg-gray-50 dark:bg-slate-800/40' : '',
-                                            i > 0 ? 'border-l border-gray-100 dark:border-slate-800' : '',
-                                        ]"
-                                        :style="{ width: colWidthPct + '%' }">
-                                        <span class="tl-sticky-start sticky inline-block text-sm font-semibold text-gray-600 dark:text-slate-300 pl-1.5 whitespace-nowrap">
-                                            {{ tick.label }}
-                                        </span>
-                                    </div>
-                                    <div class="absolute inset-0 pointer-events-none">
-                                        <div v-for="mark in projectBoundMarks" :key="'hbound-' + mark.key" class="absolute top-0 bottom-0"
-                                            :style="{ left: pct(mark.date) + '%' }">
-                                            <div class="absolute top-0 bottom-0 left-0 w-px border-l border-dashed border-gray-300 dark:border-slate-600 -translate-x-1/2" />
-                                            <span
-                                                class="absolute left-0 -translate-x-1/2 -translate-y-1/2 bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-200 text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap"
-                                                style="top: 20px">
-                                                {{ mark.label }} {{ shortDate(mark.date) }}
-                                            </span>
-                                        </div>
-                                        <div v-if="todayPct !== null" class="absolute top-0 bottom-0" :style="{ left: todayPct + '%' }">
-                                            <div class="absolute top-0 bottom-0 left-0 w-px bg-lavoro-blue/70 -translate-x-1/2" />
-                                            <span
-                                                class="absolute left-0 -translate-x-1/2 -translate-y-1/2 bg-lavoro-blue text-white text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
-                                                style="top: 20px">
-                                                {{ todayLabel }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
+                    <!--
+                        One scroller for both axes, capped at MAX_HEIGHT_PX. The sidebar sticks to its
+                        left edge and the month header to its top, so the labels stay in view whichever
+                        way you scroll. Group heights (soGroupPx etc.) are computed once and applied
+                        identically to the sidebar block and its canvas lane, so they always line up.
+                    -->
+                    <div class="tl-scroller isolate overflow-auto min-w-0 flex-1" ref="scrollerRef"
+                        :style="{ maxHeight: MAX_HEIGHT_PX + 'px', '--tl-left': LEFT_COL_PX + 'px' }">
+                        <div class="flex w-max min-w-full">
+                            <div class="tl-surface sticky left-0 z-30 shrink-0 border-r border-gray-200 dark:border-slate-700"
+                                :style="{ width: LEFT_COL_PX + 'px' }">
+                                <div class="tl-surface sticky top-0 z-10 h-6" />
 
                                 <template v-if="milestones.length">
-                                    <div class="relative" :style="{ height: msPacked.laneCount * MILESTONE_LANE_HEIGHT + 'px' }">
-                                        <button v-for="(ms, idx) in milestones" :key="'ms-' + ms.id" type="button" data-tl-item
-                                            class="absolute flex flex-col items-center w-28 -translate-x-1/2 appearance-none bg-transparent border-0 p-0 cursor-pointer group"
-                                            :style="{ left: pct(ms.projected_date || ms.actual_date) + '%', top: msPacked.lanes[idx] * MILESTONE_LANE_HEIGHT + 'px' }"
-                                            @click="toggleBubble('milestone', ms, $event)"
-                                            @contextmenu="onItemContextMenu($event, 'milestone', ms)">
-                                            <span class="block size-3 rotate-45 border border-white dark:border-slate-900 shadow-sm group-hover:brightness-110"
-                                                :class="[milestoneColor(ms), isSelected('milestone', ms) ? 'ring-2 ring-lavoro-blue ring-offset-1 ring-offset-white dark:ring-offset-slate-900' : '']" />
-                                            <span class="block w-full truncate text-center mt-1 text-[10px] font-semibold text-gray-700 dark:text-slate-300">
-                                                {{ ms.title }}
-                                            </span>
-                                            <span class="block w-full truncate text-center text-[9px] text-gray-400 dark:text-slate-500">
-                                                {{ shortDate(ms.projected_date || ms.actual_date) }}
-                                            </span>
-                                        </button>
+                                    <div class="pr-3" :style="{ height: (msPacked.laneCount * MILESTONE_LANE_HEIGHT) + 'px' }">
+                                        <TimelineGroupHeading :group="GROUPS.milestones" />
                                     </div>
-                                    <div class="h-3" />
+                                    <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
                                 </template>
 
                                 <template v-if="serviceOrders.length">
-                                    <div class="relative" :style="{ height: soGroupPx + 'px' }">
-                                        <button v-for="(chip, idx) in soChips" :key="'so-' + chip.so.id" type="button" data-tl-item :data-tl-order="idx"
-                                            class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
-                                            :class="{ 'ring-2 ring-lavoro-blue': isSelected('serviceorder', chip.so) }"
-                                            :style="soChipStyle(chip, soPacked.lanes[idx])"
-                                            v-tooltip="{ html: true, content: soTooltipHtml(chip), disabled: isSelected('serviceorder', chip.so) }"
-                                            @click="toggleBubble('serviceorder', chip.so, $event)"
-                                            @contextmenu="onItemContextMenu($event, 'serviceorder', chip.so)">
-                                            <!--
-                                                sticky + inline-block content wrapper — verified that
-                                                overflow:hidden on the button and a container-query (cqw)
-                                                width both silently break position:sticky in this browser;
-                                                a plain px max-width does not. This keeps the chip's
-                                                title/date/avatars in view while the chip itself is only
-                                                partially scrolled into the viewport.
-                                            -->
-                                            <span class="sticky inline-block tl-chip-content">
-                                                <span class="tl-chip-clamp">
-                                                    <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-800 dark:text-slate-100">
-                                                        <span class="truncate min-w-0">
-                                                            #{{ chip.so.id }}<template v-if="chip.so.description"> {{ chip.so.description }}</template>
-                                                        </span>
-                                                        <span class="shrink-0 text-gray-400 dark:text-slate-500 hover:text-lavoro-blue dark:hover:text-blue-400"
-                                                            v-tooltip="'Open werkbon'"
-                                                            @click.stop="router.visit(`/serviceorders/${chip.so.id}`)">
-                                                            <ArrowTopRightOnSquareIcon class="size-3" />
-                                                        </span>
-                                                    </div>
-                                                    <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
-                                                        {{ soDateRangeLabel(chip.span) }}
-                                                    </div>
-                                                    <!--
-                                                        Both blocks always render; @container queries
-                                                        in <style> (keyed to the button's own rendered
-                                                        size) decide which one paints.
-                                                    -->
-                                                    <div v-if="chip.so.executing_users.length || completedTasksFor(chip.so).length"
-                                                        class="tl-compact-only flex items-center gap-1 mt-0.5 overflow-hidden">
-                                                        <span v-for="u in chip.so.executing_users.slice(0, 3)" :key="u.id"
-                                                            class="text-[8px] font-semibold bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded-full size-3.5 flex items-center justify-center shrink-0"
-                                                            v-tooltip="u.name">
-                                                            {{ initials(u.name) }}
-                                                        </span>
-                                                        <span v-for="ti in completedTasksFor(chip.so)" :key="'ti-' + ti.id"
-                                                            class="size-1.5 rounded-full bg-white/90 dark:bg-slate-300 shrink-0" v-tooltip="taskTooltip(ti)" />
-                                                    </div>
-                                                    <div class="tl-detail-only">
-                                                        <div v-if="chip.so.stage" class="text-[9px] text-gray-500 dark:text-slate-400 truncate mt-0.5">
-                                                            {{ chip.so.stage.name }}
+                                    <div class="pr-3" :style="{ height: soGroupPx + 'px' }">
+                                        <TimelineGroupHeading :group="GROUPS.serviceorders" :count="serviceOrders.length" />
+                                        <div class="mt-1.5 space-y-1">
+                                            <div v-for="so in sortedServiceOrders" :key="'lbl-so-' + so.id"
+                                                class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
+                                                {{ serviceOrderLabel(so) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
+                                </template>
+
+                                <template v-if="sortedEvents.length">
+                                    <div class="pr-3" :style="{ height: evGroupPx + 'px' }">
+                                        <TimelineGroupHeading :group="GROUPS.events" :count="sortedEvents.length" />
+                                        <div class="mt-1.5 space-y-1">
+                                            <div v-for="ev in sortedEvents" :key="'lbl-ev-' + ev.id"
+                                                class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
+                                                {{ eventLabel(ev) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="h-3 border-t border-gray-200 dark:border-slate-700" />
+                                </template>
+
+                                <template v-if="sortedTickets.length">
+                                    <div class="pr-3" :style="{ height: ticketGroupPx + 'px' }">
+                                        <TimelineGroupHeading :group="GROUPS.tickets" :count="sortedTickets.length" />
+                                        <div class="mt-1.5 space-y-1">
+                                            <div v-for="t in sortedTickets" :key="'lbl-t-' + t.id"
+                                                class="h-4 text-[11px] leading-4 text-gray-500 dark:text-slate-400 truncate">
+                                                {{ ticketLabel(t) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="relative tl-zoomable flex-1" :style="{ minWidth: containerMinWidthPx + 'px' }">
+                                <!-- Gridline / today overlay: sits behind everything, spans header + all groups -->
+                                <div class="absolute inset-0 z-0 pointer-events-none">
+                                    <!-- Every column gets a visible cell (alternating shade), including empty
+                                         ones at the edges — an empty month/week should read as "nothing
+                                         here", not as an unexplained blank void past where data ends. -->
+                                    <div v-for="(tick, i) in axisTicks" :key="'colbg-' + tick.key"
+                                        class="absolute top-0 bottom-0"
+                                        :class="i % 2 === 1 ? 'bg-gray-50 dark:bg-slate-800/40' : ''"
+                                        :style="{ left: tick.pct + '%', width: colWidthPct + '%' }" />
+                                    <div v-for="tick in axisTicks.filter(t => t.pct > 0)" :key="'grid-' + tick.key"
+                                        class="absolute top-0 bottom-0 border-l border-gray-100 dark:border-slate-800"
+                                        :style="{ left: tick.pct + '%' }" />
+                                    <div v-for="mark in projectBoundMarks" :key="'bound-' + mark.key"
+                                        class="absolute top-0 bottom-0 w-px border-l border-dashed border-gray-300 dark:border-slate-600 -translate-x-1/2"
+                                        :style="{ left: pct(mark.date) + '%' }" />
+                                    <div v-if="todayPct !== null" id="tl-today" class="absolute top-0 bottom-0" :style="{ left: todayPct + '%' }">
+                                        <div class="absolute top-0 bottom-0 left-0 w-px bg-lavoro-blue/70 -translate-x-1/2" />
+                                        <span
+                                            class="absolute bottom-0 left-0 -translate-x-1/2 translate-y-1/2 size-2.5 rounded-full bg-lavoro-blue shadow" />
+                                    </div>
+                                </div>
+
+                                <div class="relative z-10">
+                                    <!--
+                                        Month/week header: sticks to the top of the scroller with its own
+                                        background, so it repeats the column shading, gridlines and the
+                                        today/start/end markers underneath it. Each label is sticky-left at
+                                        --tl-left (just past the sticky sidebar) within its own column.
+                                        display:inline-block, not block — verified that block breaks
+                                        position:sticky's stuck-offset tracking in this browser.
+                                    -->
+                                    <div class="tl-surface sticky top-0 z-20 flex h-6">
+                                        <div v-for="(tick, i) in axisTicks" :key="tick.key" class="shrink-0 relative pb-1"
+                                            :class="[
+                                                i % 2 === 1 ? 'bg-gray-50 dark:bg-slate-800/40' : '',
+                                                i > 0 ? 'border-l border-gray-100 dark:border-slate-800' : '',
+                                            ]"
+                                            :style="{ width: colWidthPct + '%' }">
+                                            <span class="tl-sticky-start sticky inline-block text-sm font-semibold text-gray-600 dark:text-slate-300 pl-1.5 whitespace-nowrap">
+                                                {{ tick.label }}
+                                            </span>
+                                        </div>
+                                        <div class="absolute inset-0 pointer-events-none">
+                                            <div v-for="mark in projectBoundMarks" :key="'hbound-' + mark.key" class="absolute top-0 bottom-0"
+                                                :style="{ left: pct(mark.date) + '%' }">
+                                                <div class="absolute top-0 bottom-0 left-0 w-px border-l border-dashed border-gray-300 dark:border-slate-600 -translate-x-1/2" />
+                                                <span
+                                                    class="absolute left-0 -translate-x-1/2 -translate-y-1/2 bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-200 text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap"
+                                                    style="top: 20px">
+                                                    {{ mark.label }} {{ shortDate(mark.date) }}
+                                                </span>
+                                            </div>
+                                            <div v-if="todayPct !== null" class="absolute top-0 bottom-0" :style="{ left: todayPct + '%' }">
+                                                <div class="absolute top-0 bottom-0 left-0 w-px bg-lavoro-blue/70 -translate-x-1/2" />
+                                                <span
+                                                    class="absolute left-0 -translate-x-1/2 -translate-y-1/2 bg-lavoro-blue text-white text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
+                                                    style="top: 20px">
+                                                    {{ todayLabel }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <template v-if="milestones.length">
+                                        <div class="relative" :style="{ height: msPacked.laneCount * MILESTONE_LANE_HEIGHT + 'px' }">
+                                            <button v-for="(ms, idx) in milestones" :key="'ms-' + ms.id" type="button" data-tl-item
+                                                class="absolute flex flex-col items-center w-28 -translate-x-1/2 appearance-none bg-transparent border-0 p-0 cursor-pointer group"
+                                                :style="{ left: pct(milestoneDate(ms)) + '%', top: msPacked.lanes[idx] * MILESTONE_LANE_HEIGHT + 'px' }"
+                                                @click="toggleBubble('milestone', ms, $event)"
+                                                @contextmenu="onItemContextMenu($event, 'milestone', ms)">
+                                                <span class="block size-3 rotate-45 border border-white dark:border-slate-900 shadow-sm group-hover:brightness-110"
+                                                    :class="[milestoneColor(ms), isSelected('milestone', ms) ? 'ring-2 ring-lavoro-blue ring-offset-1 ring-offset-white dark:ring-offset-slate-900' : '']" />
+                                                <span class="block w-full truncate text-center mt-1 text-[10px] font-semibold text-gray-700 dark:text-slate-300">
+                                                    {{ ms.title }}
+                                                </span>
+                                                <span class="block w-full truncate text-center text-[9px] text-gray-400 dark:text-slate-500">
+                                                    {{ shortDate(milestoneDate(ms)) }}
+                                                </span>
+                                            </button>
+                                        </div>
+                                        <div class="h-3" />
+                                    </template>
+
+                                    <template v-if="serviceOrders.length">
+                                        <div class="relative" :style="{ height: soGroupPx + 'px' }">
+                                            <button v-for="(chip, idx) in soChips" :key="'so-' + chip.so.id" type="button" data-tl-item :data-tl-order="idx"
+                                                class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
+                                                :class="{ 'ring-2 ring-lavoro-blue': isSelected('serviceorder', chip.so) }"
+                                                :style="soChipStyle(chip, soPacked.lanes[idx])"
+                                                v-tooltip="{ html: true, content: soTooltipHtml(chip), disabled: isSelected('serviceorder', chip.so) }"
+                                                @click="toggleBubble('serviceorder', chip.so, $event)"
+                                                @contextmenu="onItemContextMenu($event, 'serviceorder', chip.so)">
+                                                <!--
+                                                    sticky + inline-block content wrapper — verified that
+                                                    overflow:hidden on the button and a container-query (cqw)
+                                                    width both silently break position:sticky in this browser;
+                                                    a plain px max-width does not. This keeps the chip's
+                                                    title/date/avatars in view while the chip itself is only
+                                                    partially scrolled into the viewport.
+                                                -->
+                                                <span class="sticky inline-block tl-chip-content">
+                                                    <span class="tl-chip-clamp">
+                                                        <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-800 dark:text-slate-100">
+                                                            <span class="truncate min-w-0">
+                                                                {{ serviceOrderLabel(chip.so) }}
+                                                            </span>
+                                                            <span class="shrink-0 text-gray-400 dark:text-slate-500 hover:text-lavoro-blue dark:hover:text-blue-400"
+                                                                v-tooltip="'Open werkbon'"
+                                                                @click.stop="router.visit(`/serviceorders/${chip.so.id}`)">
+                                                                <ArrowTopRightOnSquareIcon class="size-3" />
+                                                            </span>
                                                         </div>
-                                                        <div v-if="chip.so.executing_users.length" class="flex flex-wrap gap-1 mt-0.5 overflow-hidden">
-                                                            <span v-for="u in chip.so.executing_users" :key="u.id"
+                                                        <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
+                                                            {{ soDateRangeLabel(chip.span) }}
+                                                        </div>
+                                                        <!--
+                                                            Both blocks always render; @container queries
+                                                            in <style> (keyed to the button's own rendered
+                                                            size) decide which one paints.
+                                                        -->
+                                                        <div v-if="chip.so.executing_users.length || completedTasksFor(chip.so).length"
+                                                            class="tl-compact-only flex items-center gap-1 mt-0.5 overflow-hidden">
+                                                            <span v-for="u in chip.so.executing_users.slice(0, 3)" :key="u.id"
+                                                                class="text-[8px] font-semibold bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded-full size-3.5 flex items-center justify-center shrink-0"
+                                                                v-tooltip="u.name">
+                                                                {{ initials(u.name) }}
+                                                            </span>
+                                                            <span v-for="ti in completedTasksFor(chip.so)" :key="'ti-' + ti.id"
+                                                                class="size-1.5 rounded-full bg-white/90 dark:bg-slate-300 shrink-0" v-tooltip="taskTooltip(ti)" />
+                                                        </div>
+                                                        <div class="tl-detail-only">
+                                                            <div v-if="chip.so.stage" class="text-[9px] text-gray-500 dark:text-slate-400 truncate mt-0.5">
+                                                                {{ chip.so.stage.name }}
+                                                            </div>
+                                                            <div v-if="chip.so.executing_users.length" class="flex flex-wrap gap-1 mt-0.5 overflow-hidden">
+                                                                <span v-for="u in chip.so.executing_users" :key="u.id"
+                                                                    class="text-[9px] bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded px-1 py-px truncate">
+                                                                    {{ u.name }}
+                                                                </span>
+                                                            </div>
+                                                            <div v-if="chip.so.task_instances.length" class="text-[9px] text-gray-500 dark:text-slate-400 mt-0.5 truncate">
+                                                                {{ completedTasksFor(chip.so).length }}/{{ chip.so.task_instances.length }} taken voltooid
+                                                            </div>
+                                                        </div>
+                                                    </span>
+                                                </span>
+                                            </button>
+                                        </div>
+                                        <div class="h-3" />
+                                    </template>
+
+                                    <template v-if="sortedEvents.length">
+                                        <div class="relative" :style="{ height: evGroupPx + 'px' }">
+                                            <button v-for="(chip, idx) in evChips" :key="'ev-' + chip.ev.id" type="button" data-tl-item
+                                                class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
+                                                :class="{ 'ring-2 ring-lavoro-blue': isSelected('event', chip.ev) }"
+                                                :style="evChipStyle(chip, evPacked.lanes[idx])"
+                                                v-tooltip="{ html: true, content: evTooltipHtml(chip), disabled: isSelected('event', chip.ev) }"
+                                                @click="toggleBubble('event', chip.ev, $event)"
+                                                @contextmenu="onItemContextMenu($event, 'event', chip.ev)">
+                                                <span class="sticky inline-block tl-chip-content">
+                                                    <span class="tl-chip-clamp">
+                                                        <div class="text-[11px] font-semibold truncate text-gray-800 dark:text-slate-100">
+                                                            {{ eventLabel(chip.ev) }}
+                                                        </div>
+                                                        <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
+                                                            {{ eventDateRangeLabel(chip.ev) }}
+                                                        </div>
+                                                        <div v-if="chip.ev.executing_users.length" class="tl-compact-only flex items-center gap-1 mt-0.5 overflow-hidden">
+                                                            <span v-for="u in chip.ev.executing_users.slice(0, 3)" :key="u.id"
+                                                                class="text-[8px] font-semibold bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded-full size-3.5 flex items-center justify-center shrink-0"
+                                                                v-tooltip="u.name">
+                                                                {{ initials(u.name) }}
+                                                            </span>
+                                                        </div>
+                                                        <div v-if="chip.ev.executing_users.length" class="tl-detail-only flex flex-wrap gap-1 mt-0.5 overflow-hidden">
+                                                            <span v-for="u in chip.ev.executing_users" :key="u.id"
                                                                 class="text-[9px] bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded px-1 py-px truncate">
                                                                 {{ u.name }}
                                                             </span>
                                                         </div>
-                                                        <div v-if="chip.so.task_instances.length" class="text-[9px] text-gray-500 dark:text-slate-400 mt-0.5 truncate">
-                                                            {{ completedTasksFor(chip.so).length }}/{{ chip.so.task_instances.length }} taken voltooid
+                                                    </span>
+                                                </span>
+                                            </button>
+                                        </div>
+                                        <div class="h-3" />
+                                    </template>
+
+                                    <template v-if="sortedTickets.length">
+                                        <div class="relative" :style="{ height: ticketGroupPx + 'px' }">
+                                            <button v-for="(chip, idx) in ticketChips" :key="'t-' + chip.t.id" type="button" data-tl-item
+                                                class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
+                                                :class="{ 'ring-2 ring-lavoro-blue': isSelected('ticket', chip.t) }"
+                                                :style="ticketChipStyle(chip, ticketPacked.lanes[idx])"
+                                                v-tooltip="{ html: true, content: ticketTooltipHtml(chip), disabled: isSelected('ticket', chip.t) }"
+                                                @click="toggleBubble('ticket', chip.t, $event)"
+                                                @contextmenu="onItemContextMenu($event, 'ticket', chip.t)">
+                                                <span class="sticky inline-block tl-chip-content">
+                                                    <span class="tl-chip-clamp">
+                                                        <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-800 dark:text-slate-100">
+                                                            <span class="truncate min-w-0">{{ ticketLabel(chip.t) }}</span>
+                                                            <span class="shrink-0 text-gray-400 dark:text-slate-500 hover:text-lavoro-blue dark:hover:text-blue-400"
+                                                                v-tooltip="'Open storing'"
+                                                                @click.stop="router.visit(`/tickets/${chip.t.id}`)">
+                                                                <ArrowTopRightOnSquareIcon class="size-3" />
+                                                            </span>
                                                         </div>
-                                                    </div>
+                                                        <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
+                                                            {{ ticketDateRangeLabel(chip.t) }}
+                                                        </div>
+                                                        <div class="tl-detail-only text-[9px] text-gray-500 dark:text-slate-400 mt-0.5 truncate">
+                                                            {{ chip.t.status }} · Prioriteit: {{ chip.t.priority }}
+                                                        </div>
+                                                    </span>
                                                 </span>
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <div class="h-3" />
-                                </template>
-
-                                <template v-if="sortedEvents.length">
-                                    <div class="relative" :style="{ height: evGroupPx + 'px' }">
-                                        <button v-for="(chip, idx) in evChips" :key="'ev-' + chip.ev.id" type="button" data-tl-item
-                                            class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
-                                            :class="{ 'ring-2 ring-lavoro-blue': isSelected('event', chip.ev) }"
-                                            :style="evChipStyle(chip, evPacked.lanes[idx])"
-                                            v-tooltip="{ html: true, content: evTooltipHtml(chip), disabled: isSelected('event', chip.ev) }"
-                                            @click="toggleBubble('event', chip.ev, $event)"
-                                            @contextmenu="onItemContextMenu($event, 'event', chip.ev)">
-                                            <span class="sticky inline-block tl-chip-content">
-                                                <span class="tl-chip-clamp">
-                                                    <div class="text-[11px] font-semibold truncate text-gray-800 dark:text-slate-100">
-                                                        {{ eventLabel(chip.ev) }}
-                                                    </div>
-                                                    <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
-                                                        {{ eventDateRangeLabel(chip.ev) }}
-                                                    </div>
-                                                    <div v-if="chip.ev.executing_users.length" class="tl-compact-only flex items-center gap-1 mt-0.5 overflow-hidden">
-                                                        <span v-for="u in chip.ev.executing_users.slice(0, 3)" :key="u.id"
-                                                            class="text-[8px] font-semibold bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded-full size-3.5 flex items-center justify-center shrink-0"
-                                                            v-tooltip="u.name">
-                                                            {{ initials(u.name) }}
-                                                        </span>
-                                                    </div>
-                                                    <div v-if="chip.ev.executing_users.length" class="tl-detail-only flex flex-wrap gap-1 mt-0.5 overflow-hidden">
-                                                        <span v-for="u in chip.ev.executing_users" :key="u.id"
-                                                            class="text-[9px] bg-white/80 dark:bg-slate-950/60 dark:text-slate-200 rounded px-1 py-px truncate">
-                                                            {{ u.name }}
-                                                        </span>
-                                                    </div>
-                                                </span>
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <div class="h-3" />
-                                </template>
-
-                                <template v-if="sortedTickets.length">
-                                    <div class="relative" :style="{ height: ticketGroupPx + 'px' }">
-                                        <button v-for="(chip, idx) in ticketChips" :key="'t-' + chip.t.id" type="button" data-tl-item
-                                            class="absolute rounded-md border px-2 py-1 text-left cursor-pointer hover:brightness-95 dark:hover:brightness-125 shadow-sm tl-chip"
-                                            :class="{ 'ring-2 ring-lavoro-blue': isSelected('ticket', chip.t) }"
-                                            :style="ticketChipStyle(chip, ticketPacked.lanes[idx])"
-                                            v-tooltip="{ html: true, content: ticketTooltipHtml(chip), disabled: isSelected('ticket', chip.t) }"
-                                            @click="toggleBubble('ticket', chip.t, $event)"
-                                            @contextmenu="onItemContextMenu($event, 'ticket', chip.t)">
-                                            <span class="sticky inline-block tl-chip-content">
-                                                <span class="tl-chip-clamp">
-                                                    <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-800 dark:text-slate-100">
-                                                        <span class="truncate min-w-0">{{ chip.t.subject || 'Storing' }}</span>
-                                                        <span class="shrink-0 text-gray-400 dark:text-slate-500 hover:text-lavoro-blue dark:hover:text-blue-400"
-                                                            v-tooltip="'Open storing'"
-                                                            @click.stop="router.visit(`/tickets/${chip.t.id}`)">
-                                                            <ArrowTopRightOnSquareIcon class="size-3" />
-                                                        </span>
-                                                    </div>
-                                                    <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">
-                                                        {{ ticketDateRangeLabel(chip.t) }}
-                                                    </div>
-                                                    <div class="tl-detail-only text-[9px] text-gray-500 dark:text-slate-400 mt-0.5 truncate">
-                                                        {{ chip.t.status }} · Prioriteit: {{ chip.t.priority }}
-                                                    </div>
-                                                </span>
-                                            </span>
-                                        </button>
-                                    </div>
-                                </template>
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <div v-else class="relative">
+                <div class="absolute inset-x-0 top-5 bottom-0 pointer-events-none">
+                    <div v-for="mark in compactBoundMarks" :key="'cbound-' + mark.key"
+                        class="absolute top-0 bottom-0 w-px border-l border-dashed border-gray-300 dark:border-slate-600 -translate-x-1/2"
+                        :style="{ left: mark.at + '%' }" />
+                    <div class="absolute top-0 bottom-0 w-px bg-lavoro-blue/60 -translate-x-1/2" :style="{ left: compactTodayAt + '%' }" />
+                </div>
+
+                <div class="relative h-5 border-b border-gray-200 dark:border-slate-700">
+                    <template v-for="tick in compactMonthTicks" :key="'cm-' + tick.key">
+                        <span class="absolute bottom-0 h-1.5 w-px bg-gray-300 dark:bg-slate-600" :style="{ left: tick.at + '%' }" />
+                        <span v-if="tick.labelled" class="absolute top-0 pl-1 text-xs font-semibold text-gray-600 dark:text-slate-300 whitespace-nowrap"
+                            :style="{ left: tick.at + '%' }">
+                            {{ tick.label }}
+                        </span>
+                    </template>
+                </div>
+
+                <div v-if="compactBoundPills.length" class="relative h-5">
+                    <span v-for="pill in compactBoundPills" :key="'cpill-' + pill.key"
+                        class="absolute top-1 bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-200 text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap"
+                        :class="pillAnchorClass(pill.at)" :style="{ left: pill.at + '%' }">
+                        {{ pill.label }}
+                    </span>
+                </div>
+                <div class="relative h-6">
+                    <span class="absolute top-1 bg-lavoro-blue text-white text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
+                        :class="pillAnchorClass(compactTodayAt)" :style="{ left: compactTodayAt + '%' }">
+                        {{ todayLabel }}
+                    </span>
+                </div>
+
+                <div v-for="(section, i) in compactSections" :key="'cs-' + section.group.type" class="relative"
+                    :class="i > 0 ? 'mt-2 pt-2 border-t border-gray-200 dark:border-slate-700' : ''">
+                    <TimelineGroupHeading :group="section.group" :count="section.counted ? section.rows.length : null" />
+                    <button v-for="row in section.rows" :key="row.item.id" type="button" data-tl-item
+                        class="block w-full appearance-none bg-transparent border-0 p-0 py-1.5 text-left cursor-pointer"
+                        @click="toggleBubble(section.group.type, row.item, $event)">
+                        <span class="flex items-baseline gap-2">
+                            <span class="tl-surface min-w-0 mr-auto pr-1.5 truncate text-xs font-medium"
+                                :class="isSelected(section.group.type, row.item) ? 'text-lavoro-blue dark:text-blue-400' : 'text-gray-800 dark:text-slate-100'">
+                                {{ row.title }}
+                            </span>
+                            <span class="tl-surface shrink-0 pl-1.5 text-[11px] text-gray-500 dark:text-slate-400">{{ row.when }}</span>
+                        </span>
+                        <span class="relative mt-1 block h-3">
+                            <span class="absolute inset-x-0 top-1/2 h-px bg-gray-200 dark:bg-slate-700" />
+                            <span v-if="row.bar" class="absolute top-0.5 bottom-0.5 rounded-full"
+                                :class="{ 'ring-2 ring-lavoro-blue': isSelected(section.group.type, row.item) }" :style="row.bar" />
+                            <span v-if="row.marker"
+                                class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-white dark:border-slate-900"
+                                :class="[row.marker.class, { 'ring-2 ring-lavoro-blue': isSelected(section.group.type, row.item) }]"
+                                :style="{ left: row.marker.at + '%' }" />
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -453,6 +492,7 @@ import { ref, shallowRef, computed, onMounted, onUnmounted, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { autoUpdate, computePosition, flip, hide, offset, shift } from '@floating-ui/dom'
+import { useMediaQuery } from '@vueuse/core'
 import {
     FlagIcon, ClipboardDocumentListIcon, CalendarIcon, UserIcon, CheckIcon, ClockIcon,
     ExclamationTriangleIcon, MagnifyingGlassIcon, ArrowTopRightOnSquareIcon,
@@ -461,6 +501,7 @@ import { nlDate, nlTime, initials } from '@/Utilities/Utilities'
 import { showContextMenu } from '@/Utilities/contextMenu'
 import { useTimelineTour } from '@/Composables/useTimelineTour'
 import { isInsideTourLayer } from '@/Tours/layer'
+import TimelineGroupHeading from '@/Components/Projects/TimelineGroupHeading.vue'
 
 const LEFT_COL_PX = 224
 const MAX_HEIGHT_PX = 600
@@ -470,6 +511,18 @@ const LANE_HEIGHT_MIN = 72
 const LANE_HEIGHT_MAX = 140
 const LANE_HEIGHT_DEFAULT = 80
 const ZOOM_MAX_COL_PX = 2000
+const COMPACT_LABEL_GAP_PCT = 14
+const COMPACT_PILL_GAP_PCT = 30
+const COMPACT_BAR_MIN_PX = 6
+
+const GROUPS = {
+    milestones: { type: 'milestone', label: 'Mijlpalen', icon: FlagIcon, iconClass: 'text-green-600 dark:text-green-500' },
+    serviceorders: { type: 'serviceorder', label: 'Werkbonnen', icon: ClipboardDocumentListIcon, iconClass: 'text-blue-600 dark:text-blue-400' },
+    events: { type: 'event', label: 'Afspraken', icon: CalendarIcon, iconClass: 'text-purple-600 dark:text-purple-400' },
+    tickets: { type: 'ticket', label: 'Storingen', icon: ExclamationTriangleIcon, iconClass: 'text-orange-600 dark:text-orange-400' },
+}
+
+const isWide = useMediaQuery('(min-width: 640px)')
 
 // Last-used zoom level is remembered per browser session (sessionStorage), horizontal and
 // vertical tracked separately, shared across every project timeline you open this session.
@@ -780,6 +833,30 @@ function eventLabel(ev) {
     return ev.name || 'Afspraak'
 }
 
+function serviceOrderLabel(so) {
+    return `#${so.id}${so.description ? ' ' + so.description : ''}`
+}
+
+function ticketLabel(t) {
+    return t.subject || 'Storing'
+}
+
+function milestoneDate(ms) {
+    return ms.projected_date || ms.actual_date || null
+}
+
+function serviceOrderColor(so) {
+    return so.is_closed ? '#16a34a' : '#3b82f6'
+}
+
+function eventColor(ev) {
+    return ev.color || '#a855f7'
+}
+
+function ticketColor(t) {
+    return t.status === 'Gesloten' ? '#6b7280' : '#f97316'
+}
+
 function ticketDateRangeLabel(t) {
     const s = shortDate(t.created_at)
     return t.closed_on ? `${s} – ${shortDate(t.closed_on)}` : `${s} – heden`
@@ -791,7 +868,7 @@ function escapeHtml(value) {
 
 function soTooltipHtml(chip) {
     const so = chip.so
-    const title = escapeHtml(`#${so.id}${so.description ? ' ' + so.description : ''}`)
+    const title = escapeHtml(serviceOrderLabel(so))
     const users = so.executing_users.map(u => escapeHtml(u.name)).join(', ')
     return `<div class="text-xs space-y-0.5">
         <div class="font-semibold">${title}</div>
@@ -814,7 +891,7 @@ function evTooltipHtml(chip) {
 function ticketTooltipHtml(chip) {
     const t = chip.t
     return `<div class="text-xs space-y-0.5">
-        <div class="font-semibold">${escapeHtml(t.subject || 'Storing')}</div>
+        <div class="font-semibold">${escapeHtml(ticketLabel(t))}</div>
         <div>${escapeHtml(ticketDateRangeLabel(t))}</div>
         <div>${escapeHtml(t.status)} · Prioriteit: ${escapeHtml(t.priority)}</div>
     </div>`
@@ -873,7 +950,7 @@ const ticketChips = computed(() => sortedTickets.value.map(t => {
 const ticketPacked = computed(() => packLanesWithMinWidth(ticketChips.value, 120))
 
 const msEntries = computed(() => milestones.value.map(ms => {
-    const raw = ms.projected_date || ms.actual_date || new Date().toISOString()
+    const raw = milestoneDate(ms) || new Date().toISOString()
     const d = new Date(raw)
     const pad = (MILESTONE_MIN_GAP_DAYS * 86400000) / 2
     return { start: new Date(d.getTime() - pad), end: new Date(d.getTime() + pad) }
@@ -914,17 +991,15 @@ function chipBoxStyle(chip, lane, minWidthPx, color, mixPct) {
 }
 
 function soChipStyle(chip, lane) {
-    return chip.so.is_closed
-        ? chipBoxStyle(chip, lane, 130, '#16a34a', 12)
-        : chipBoxStyle(chip, lane, 130, '#3b82f6', 10)
+    return chipBoxStyle(chip, lane, 130, serviceOrderColor(chip.so), chip.so.is_closed ? 12 : 10)
 }
 
 function evChipStyle(chip, lane) {
-    return chipBoxStyle(chip, lane, 120, chip.ev.color || '#a855f7', 12)
+    return chipBoxStyle(chip, lane, 120, eventColor(chip.ev), 12)
 }
 
 function ticketChipStyle(chip, lane) {
-    return chipBoxStyle(chip, lane, 120, chip.t.status === 'Gesloten' ? '#6b7280' : '#f97316', 12)
+    return chipBoxStyle(chip, lane, 120, ticketColor(chip.t), 12)
 }
 
 const todayPct = computed(() => {
@@ -941,6 +1016,103 @@ const projectBoundMarks = computed(() => {
     if (props.projectEndDate) marks.push({ key: 'end', label: 'Einde', date: props.projectEndDate })
     return marks
 })
+
+// --- Compact layout: one linear scale over the whole span, at full width ---
+
+function compactAt(date) {
+    const raw = ((new Date(date) - spanStart.value) / Math.max(1, spanEnd.value - spanStart.value)) * 100
+    return Math.min(100, Math.max(0, raw))
+}
+
+const compactTodayAt = computed(() => compactAt(new Date()))
+
+const compactBoundMarks = computed(() => projectBoundMarks.value.map(mark => ({ ...mark, at: compactAt(mark.date) })))
+
+const compactBoundPills = computed(() => {
+    const [first, second] = compactBoundMarks.value
+    if (second && second.at - first.at < COMPACT_PILL_GAP_PCT) {
+        return [{ key: 'span', label: `${shortDate(first.date)} – ${shortDate(second.date)}`, at: (first.at + second.at) / 2 }]
+    }
+    return compactBoundMarks.value.map(mark => ({ key: mark.key, label: `${mark.label} ${shortDate(mark.date)}`, at: mark.at }))
+})
+
+const compactMonthTicks = computed(() => {
+    const ticks = []
+    let lastLabelledAt = -Infinity
+    for (let i = 0; i < monthCount.value; i++) {
+        const totalMonth = spanStartMonthIdx.value + i
+        const firstDay = new Date(Math.floor(totalMonth / 12), totalMonth % 12, 1)
+        const at = compactAt(firstDay)
+        const labelled = at - lastLabelledAt >= COMPACT_LABEL_GAP_PCT && at <= 100 - COMPACT_LABEL_GAP_PCT / 2
+        if (labelled) lastLabelledAt = at
+        ticks.push({ key: totalMonth, at, labelled, label: firstDay.toLocaleDateString('nl-NL', { month: 'short' }) })
+    }
+    return ticks
+})
+
+function pillAnchorClass(at) {
+    if (at < 10) return ''
+    if (at > 90) return '-translate-x-full'
+    return '-translate-x-1/2'
+}
+
+function compactBar(start, end, color) {
+    const left = compactAt(start)
+    return {
+        left: `min(${left}%, calc(100% - ${COMPACT_BAR_MIN_PX}px))`,
+        width: `max(${COMPACT_BAR_MIN_PX}px, ${compactAt(end) - left}%)`,
+        backgroundColor: `color-mix(in srgb, ${color} 75%, var(--tint-base))`,
+    }
+}
+
+function compareMilestoneDates(a, b) {
+    const [dateA, dateB] = [milestoneDate(a), milestoneDate(b)]
+    if (dateA && dateB) return dateA.localeCompare(dateB)
+    return Boolean(dateB) - Boolean(dateA)
+}
+
+const compactSections = computed(() => [
+    {
+        group: GROUPS.milestones,
+        counted: false,
+        rows: milestones.value.slice().sort(compareMilestoneDates).map(ms => ({
+            item: ms,
+            title: ms.title,
+            when: milestoneDate(ms) ? shortDate(milestoneDate(ms)) : 'Geen datum',
+            marker: milestoneDate(ms) ? { at: compactAt(milestoneDate(ms)), class: milestoneColor(ms) } : null,
+        })),
+    },
+    {
+        group: GROUPS.serviceorders,
+        counted: true,
+        rows: soChips.value.map(chip => ({
+            item: chip.so,
+            title: serviceOrderLabel(chip.so),
+            when: soDateRangeLabel(chip.span),
+            bar: chip.span ? compactBar(chip.start, chip.end, serviceOrderColor(chip.so)) : null,
+        })),
+    },
+    {
+        group: GROUPS.events,
+        counted: true,
+        rows: evChips.value.map(chip => ({
+            item: chip.ev,
+            title: eventLabel(chip.ev),
+            when: eventDateRangeLabel(chip.ev),
+            bar: compactBar(chip.start, chip.end, eventColor(chip.ev)),
+        })),
+    },
+    {
+        group: GROUPS.tickets,
+        counted: true,
+        rows: ticketChips.value.map(chip => ({
+            item: chip.t,
+            title: ticketLabel(chip.t),
+            when: ticketDateRangeLabel(chip.t),
+            bar: compactBar(chip.start, chip.end, ticketColor(chip.t)),
+        })),
+    },
+].filter(section => section.rows.length))
 
 function milestoneColor(ms) {
     if (ms.actual_date) return 'bg-green-600'
@@ -961,9 +1133,9 @@ let stopBubbleTracking = null
 
 function itemTitle(type, item) {
     if (type === 'milestone') return item.title
-    if (type === 'serviceorder') return `Werkbon #${item.id}${item.description ? ' ' + item.description : ''}`
+    if (type === 'serviceorder') return 'Werkbon ' + serviceOrderLabel(item)
     if (type === 'event') return eventLabel(item)
-    if (type === 'ticket') return item.subject || 'Storing'
+    if (type === 'ticket') return ticketLabel(item)
     return ''
 }
 
@@ -1120,8 +1292,8 @@ useTimelineTour({
     scroll-margin-inline: 40px;
 }
 
-/* The sticky sidebar, its corner cell and the sticky header paint over content scrolling
-   beneath them, so they need the box's own surface colour in both themes. */
+/* Whatever paints over the chart's lines -- the sticky sidebar, its corner cell, the sticky
+   header, the titles in the compact layout -- needs the box's own surface colour in both themes. */
 .tl-surface {
     background: var(--tint-base);
 }
