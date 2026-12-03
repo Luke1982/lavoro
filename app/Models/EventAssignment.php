@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Assistant\Reading\Measure;
+use App\Domain\Assistant\Reading\State;
 use App\Domain\Planning\Clock;
 use App\Models\Traits\SeenThroughItsAppointment;
 use App\Support\Spreadsheets\AppointmentHours;
@@ -94,6 +95,32 @@ class EventAssignment extends Model
      *
      * @return array<string, Measure>
      */
+    /**
+     * Whose hours are still to be written: the afspraak is over and went ahead,
+     * and this monteur has no start and end registered on it. The same rule as
+     * worked_hours staying empty, asked of the database.
+     *
+     * @return array<string, State>
+     */
+    public static function assistantStates(): array
+    {
+        return [
+            'uren_te_schrijven' => State::yesNo(
+                label: 'Uren te schrijven',
+                explanation: 'de afspraak is voorbij en niet geannuleerd, en deze monteur heeft er nog geen start en eind op geregistreerd',
+                yes: fn (Builder $query) => $query
+                    ->whereHas('event', fn (Builder $event) => $event->notCancelled()->where('end', '<', now()))
+                    ->whereNotExists(fn ($registered) => $registered->selectRaw('1')
+                        ->from('event_user_executions')
+                        ->whereColumn('event_user_executions.event_id', $query->qualifyColumn('userable_id'))
+                        ->whereColumn('event_user_executions.user_id', $query->qualifyColumn('user_id'))
+                        ->whereNotNull('event_user_executions.actual_start')
+                        ->whereNotNull('event_user_executions.actual_end')),
+                aliases: ['geschreven' => 'nee'],
+            ),
+        ];
+    }
+
     public static function assistantMeasures(): array
     {
         $hours = fn (self $assignment) => AppointmentHours::ofMember($assignment->event, $assignment->user_id, Clock::zone());

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 
 #[Concept(
-    what: 'Een type apparaat uit de catalogus: merk, model en soort. Elke machine is een exemplaar van een product.',
+    what: 'Een type apparaat uit de catalogus: merk, model en soort (productType: wat mensen "soort apparaat" noemen, zoals wandmodel of warmtepomp). Elke machine is een exemplaar van een product.',
     recognised_by: 'Merk en model.',
 )]
 class Product extends Model

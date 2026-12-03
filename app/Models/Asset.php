@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 #[Concept(
     what: 'Eén apparaat dat bij een klant staat: een exemplaar van een product uit de catalogus, met een eigen serienummer en plek. Een buitenunit kan binnenunits onder zich hebben.',
-    recognised_by: 'Merk en model van het product, het serienummer en de klant.',
+    recognised_by: 'Merk en model van het product, het serienummer en de klant. "Valt onder een contract" is onder_contract; het soort apparaat is product.productType.',
 )]
 class Asset extends Model
 {

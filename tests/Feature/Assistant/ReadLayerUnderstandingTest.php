@@ -125,6 +125,6 @@ class ReadLayerUnderstandingTest extends TestCase
 
         $this->assertFalse($result->is_error, $result->toModelContent());
         $this->assertSame(0, $result->content['aantal']);
-        $this->assertStringContainsString('Zonder één van de voorwaarden', implode(' ', $result->content['let_op']));
+        $this->assertStringContainsString('Laat je één voorwaarde weg', implode(' ', $result->content['let_op']));
     }
 }

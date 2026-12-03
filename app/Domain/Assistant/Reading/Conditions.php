@@ -178,6 +178,10 @@ final class Conditions
 
         $condition = self::throughHas($condition);
 
+        if (is_string($condition['field'] ?? null)) {
+            $condition['field'] = $this->fieldFor($condition['field']);
+        }
+
         foreach (['has', 'count'] as $key) {
             if (is_string($condition[$key] ?? null)) {
                 return $this->resolveRelated($condition, $key);
@@ -185,6 +189,23 @@ final class Conditions
         }
 
         return $this->resolveValues($condition);
+    }
+
+    /** A field by its label, also behind one relation: "customer.Plaats" is customer.city. */
+    private function fieldFor(string $field): string
+    {
+        if (!str_contains($field, '.')) {
+            return $this->fields->columnFor($field);
+        }
+
+        [$relation_name, $rest] = explode('.', $field, 2);
+        $relation = Fields::relationOf($this->class, $relation_name);
+
+        if ($relation === null || str_contains($rest, '.') || !RecordKinds::mayRead($relation->getRelated()::class, $this->user)) {
+            return $field;
+        }
+
+        return $relation_name . '.' . (new Fields($relation->getRelated()::class, $this->user))->columnFor($rest);
     }
 
     private function resolveRelated(array $condition, string $key): mixed
@@ -467,6 +488,8 @@ final class Conditions
      */
     private function groupPath(string $field): string
     {
+        $field = $this->fieldFor($field);
+
         if (isset($this->fields->columns()[$field]) || $this->fields->isMeasure($field) || $this->fields->isState($field)
             || $this->leadsThroughARelation($field)) {
             return $field;
@@ -591,7 +614,8 @@ final class Conditions
     }
 
     /**
-     * A group path checked step by step: up to two relations, each to a kind
+     * A group path checked step by step: up to three relations (storingen per
+     * productsoort is machine, product, soort), each to a kind
      * this person may read, and at the end a relation or a readable field of
      * the last kind reached.
      *
@@ -612,8 +636,8 @@ final class Conditions
                 return [$relations, $step];
             }
 
-            if (count($relations) === 2) {
-                throw new Refusal('Groeperen gaat hoogstens twee relaties ver, zoals "serviceOrders.customer".');
+            if (count($relations) === 3) {
+                throw new Refusal('Groeperen gaat hoogstens drie relaties ver, zoals "asset.product.productType".');
             }
 
             $class = $fields->relation($step)->getRelated()::class;
@@ -1099,7 +1123,7 @@ final class Conditions
         }
 
         $query->whereHas($condition['count'], function (Builder $counted) use ($related, $inner) {
-            RecordKinds::constrain($counted, $this->user);
+            $this->throughVisible($counted);
             $related->apply($counted, $inner);
         }, $op, $value);
     }
@@ -1110,6 +1134,24 @@ final class Conditions
      * hour registration on an appointment of a werkbon with a certain machine.
      * Each step is read through its own kind's visibility, as a count is.
      */
+    /**
+     * The related records a condition may look through: the ones this person
+     * may see, and always themselves. A monteur may not read the list of
+     * colleagues, so "my afspraken" through the monteurs of an afspraak found
+     * nothing at all and was answered as "you have no afspraken"; matching only
+     * yourself gives nothing away that is not yours.
+     */
+    private function throughVisible(Builder $query): void
+    {
+        if ($query->getModel() instanceof User && !$this->user->can('viewAny', User::class)) {
+            $query->whereKey($this->user->getKey());
+
+            return;
+        }
+
+        RecordKinds::constrain($query, $this->user);
+    }
+
     private function applyHas(Builder $query, array $condition): void
     {
         if (!is_string($condition['has']) || isset($condition['field']) || isset($condition['op']) || isset($condition['or'])) {
@@ -1131,7 +1173,7 @@ final class Conditions
         }
 
         $meets = function (Builder $inner_query) use ($related, $inner) {
-            RecordKinds::constrain($inner_query, $this->user);
+            $this->throughVisible($inner_query);
             $related->apply($inner_query, $inner);
         };
 

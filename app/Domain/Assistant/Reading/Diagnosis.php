@@ -40,6 +40,10 @@ final class Diagnosis
      */
     public function of(array $where, int $count): array
     {
+        if ($count === 0 && ($hidden = $this->hidden($where)) !== []) {
+            return $hidden;
+        }
+
         if ($where === []) {
             return [];
         }
@@ -52,6 +56,45 @@ final class Diagnosis
         } catch (Refusal) {
             return [];
         }
+    }
+
+    /**
+     * Nothing, because there is nothing this person may see: a planner without
+     * the right to read colleagues got "0 medewerkers" and passed it on as
+     * "er is niemand die zo heet". That is a different answer, said differently.
+     *
+     * @return array<int, string>
+     */
+    private function hidden(array $where): array
+    {
+        if (self::seesNone($this->class, $this->user)) {
+            return ['Deze gebruiker mag geen ' . RecordKinds::plural($this->class) . ' zien: 0 betekent hier niet zichtbaar, niet dat ze er niet zijn. '
+                . 'Zeg dat in één gewone zin, zonder rechtenadvies, en bied aan wat wel kan.'];
+        }
+
+        $notes = [];
+
+        foreach ($where as $condition) {
+            $name = is_array($condition) ? ($condition['has'] ?? $condition['count'] ?? null) : null;
+            $relation = is_string($name) ? Fields::relationOf($this->class, $name) : null;
+
+            if ($relation !== null && self::seesNone($relation->getRelated()::class, $this->user)) {
+                $notes[] = 'Via "' . $name . '" kijkt een voorwaarde naar ' . RecordKinds::plural($relation->getRelated()::class)
+                    . ', en die mag deze gebruiker niet zien (behalve zichzelf): 0 betekent hier niet zichtbaar.';
+            }
+        }
+
+        return $notes;
+    }
+
+    /** Whether records of this kind exist and this person may see none of them. */
+    private static function seesNone(string $class, User $user): bool
+    {
+        if (!RecordKinds::isReadable($class)) {
+            return false;
+        }
+
+        return !RecordKinds::query($class, $user)->exists() && $class::query()->exists();
     }
 
     private function whetherAll(int $count): ?string
@@ -73,11 +116,11 @@ final class Diagnosis
 
             foreach (array_keys($where) as $index) {
                 $rest = array_values(array_diff_key($where, [$index => true]));
-                $without[] = '(' . preg_replace('/^waarbij /', '', $this->conditions->describeCondition($where[$index])) . ') '
+                $without[] = 'zonder ' . preg_replace('/^waarbij /', '', $this->conditions->describeCondition($where[$index])) . ': '
                     . $this->conditions->count($this->conditions->query($rest));
             }
 
-            $notes[] = 'Geen enkele ' . RecordKinds::noun($this->class) . ' voldoet aan alles samen. Zonder één van de voorwaarden: '
+            $notes[] = 'Geen enkele ' . RecordKinds::noun($this->class) . ' voldoet aan alles samen. Laat je één voorwaarde weg, dan zijn het er: '
                 . implode('; ', $without) . '.';
         }
 

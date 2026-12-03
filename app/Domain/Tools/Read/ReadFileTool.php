@@ -28,7 +28,8 @@ class ReadFileTool implements Tool
     public function description(): string
     {
         return 'Leest een bestand dat eerder in dit gesprek is meegestuurd opnieuw. Gebruik dit alleen als '
-            . 'je aantekening niet zegt wat je nodig hebt. Je krijgt het bestand daarna te zien.';
+            . 'je aantekening niet zegt wat je nodig hebt. Je krijgt het bestand daarna te zien. Een offerte '
+            . 'of ander record in Lavoro zoek je op.';
     }
 
     public function inputSchema(): array

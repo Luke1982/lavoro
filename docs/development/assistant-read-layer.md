@@ -269,7 +269,8 @@ record in exactly one value.
 
 Declared today: werkbon `afgesloten`, `ongepland`, `af_te_sluiten`; machine
 `aan_te_vullen`, `onder_contract`, `onderhoud_verlopen`; onderhoudscontract
-`status`; project `lopend`; offerte `open`. A new state is a scope the screens
+`status`; project `lopend`; offerte `open`; inzet `uren_te_schrijven` (the
+afspraak is over and went ahead, and this monteur has no start and end on it). A new state is a scope the screens
 already use; one written only for the assistant is a second copy of a rule.
 
 ## When a result looks wrong
@@ -284,7 +285,21 @@ already use; one written only for the assistant is a second copy of a rule.
   from where to where it runs;
 - everything found: that the conditions leave nothing out;
 - a comparison on a column of the kind that some of the records leave empty:
-  how many, and whether they fall out (`<`, `>`) or count in (`!=`, `not`).
+  how many, and whether they fall out (`<`, `>`) or count in (`!=`, `not`);
+- nothing found because the person may see none of the kind, or none of the
+  kind a `has` or `count` looks through: that it is not visible, which is a
+  different answer from "there are none" (a planner without the right to read
+  colleagues was told "0 medewerkers" and said nobody had that name).
+
+Inside a `has` or `count` through medewerkers, somebody who may not read
+colleagues still matches themselves (`Conditions::throughVisible`): a monteur's
+"mijn afspraken" through the monteurs of an afspraak found nothing at all, and
+matching only yourself gives nothing away. Reading medewerkers as a kind stays
+closed to them.
+
+A field may be named by its label as well as its column: "Plaats" is `city`,
+and "naam", "titel", "nummer" or "onderwerp" is the kind's name column
+(`Fields::columnFor`), in conditions, behind one relation and in `group`.
 
 A 0 for "machines van merk Mitsubishi" is a right answer to a wrong question; the
 model passed it on as "er zijn er geen". It cannot tell a real nothing from a
@@ -438,8 +453,8 @@ A fixed shape, never method names:
   relation builders (checked in its source or return type before it is ever
   called), not `morphTo`, to a kind this person may read; that kind's own
   visibility is applied inside the `whereHas`.
-- `group` may also follow one or two relations: `executingUsers` (per monteur),
-  `serviceOrders.customer` (hours per customer through the werkbon),
+- `group` may also follow up to three relations: `executingUsers` (per monteur),
+  `serviceOrders.customer` (hours per customer through the werkbon), `asset.product.productType` (storingen per productsoort),
   `customer.city`. A record counts once in every group it reaches, records
   reaching none this person may see are "(geen, of niet zichtbaar)", each step is read through its kind's visibility,
   and it is worked out per record over at most 2000, named as the timeline

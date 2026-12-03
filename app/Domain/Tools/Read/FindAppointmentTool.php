@@ -13,6 +13,8 @@ use App\Domain\Tools\ToolResult;
 use App\Models\Event;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Reads the diary: what is booked, when, and with whom.
@@ -191,6 +193,8 @@ class FindAppointmentTool implements Tool
             $query->whereHas('executingUsers', fn ($q) => $q->whereIn('users.id', $user_ids));
         }
 
+        $around = clone $query;
+
         /**
          * Ahead only unless asked otherwise. "Wanneer gaan we dit doen" is about
          * what is coming; a diary answered from the beginning of time buries it.
@@ -210,8 +214,13 @@ class FindAppointmentTool implements Tool
         $limit = (int) config('assistant.max_results', 25);
         $matching = clone $query;
 
+        /**
+         * Looking back without a start, the newest first: asked for his last
+         * klus, the monteur got the oldest twenty-five of the year and the last
+         * one was not among them.
+         */
         $events = $query
-            ->orderBy('start')
+            ->orderBy('start', $call->booleanArgument('include_past') && $from === null ? 'desc' : 'asc')
             ->limit($limit)
             ->get();
 
@@ -227,6 +236,7 @@ class FindAppointmentTool implements Tool
             'mechanics' => $event->executingUsers->pluck('name')->all(),
             'service_order_id' => $event->serviceOrders->first()?->id,
             'customer' => $event->customerName(),
+            'customer_id' => $event->primaryCustomer()?->id,
             /** Where somebody has to be, which is not always the customer's own address. */
             'where' => $event->linkedLocation?->addressLine() ?: $event->location,
         ])->all();
@@ -237,9 +247,14 @@ class FindAppointmentTool implements Tool
             ->all()];
 
         if ($rows === []) {
+            $window_start = $from !== null || !$call->booleanArgument('include_past')
+                ? Clock::startOfLocalDay($from ?? CarbonImmutable::now())
+                : null;
+            $window_end = $until === null ? null : Clock::startOfLocalDay($until->addDay());
+
             return ToolResult::ok(
-                ['appointments' => [], ...$matched, 'note' => 'Geen afspraken gevonden. Dat kan betekenen dat er niets '
-                    . 'gepland staat, of dat het al geweest is — gebruik include_past om ook terug te kijken.'],
+                ['appointments' => [], ...$matched, ...$this->nearest($around, $window_start, $window_end),
+                    'note' => 'Geen afspraken in deze periode. Noem de dichtstbijzijnde ervoor of erna als die er is.'],
                 'Geen afspraken gevonden.',
             );
         }
@@ -259,5 +274,28 @@ class FindAppointmentTool implements Tool
         }
 
         return $this->answerWithCount($content, count($rows), $matching, $limit, 'afspraken');
+    }
+
+    /**
+     * The afspraak just before and just after an empty window, with the same
+     * filters. "Wat heb ik morgen", answered with only "niets", left the
+     * monteur to ask again when he did have something.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function nearest(Builder $query, ?CarbonInterface $start, ?CarbonInterface $end): array
+    {
+        $describe = fn (?Event $event) => $event === null ? null : [
+            'event_id' => $event->id,
+            'date' => Clock::toLocal($event->start)->toDateString(),
+            'from' => Clock::toLocal($event->start)->format('H:i'),
+            'what' => $event->name,
+            'customer' => $event->customerName(),
+        ];
+
+        return array_filter([
+            'nearest_before' => $start === null ? null : $describe((clone $query)->where('start', '<', $start)->reorder()->orderByDesc('start')->first()),
+            'nearest_after' => $describe((clone $query)->where('start', '>=', $end ?? $start ?? CarbonImmutable::now())->reorder()->orderBy('start')->first()),
+        ]);
     }
 }

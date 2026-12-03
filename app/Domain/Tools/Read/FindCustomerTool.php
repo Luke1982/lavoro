@@ -141,13 +141,28 @@ class FindCustomerTool implements Tool
 
         $like = $call->likeArgument('query');
 
+        /**
+         * "fysio waalkade" is how people name Fysiotherapie Waalkade: a piece of
+         * each word. With more than one word, every word somewhere in the name,
+         * place or address is a match too.
+         */
+        $words = $this->wordsOf($query);
+
         $matching = Customer::query()
             ->when(!$by_place_alone, fn ($q) => $q->where(fn ($inner) => $inner
                 ->where('name', 'like', $like)
                 ->orWhere('city', 'like', $like)
                 ->orWhere('email', 'like', $like)
                 ->orWhere('phone', 'like', $like)
-                ->orWhere('mobile', 'like', $like)))
+                ->orWhere('mobile', 'like', $like)
+                ->when(count($words) > 1, fn ($any) => $any->orWhere(function ($every) use ($words) {
+                    foreach ($words as $word) {
+                        $every->where(fn ($either) => $either
+                            ->where('name', 'like', SearchTerm::like($word))
+                            ->orWhere('city', 'like', SearchTerm::like($word))
+                            ->orWhere('address', 'like', SearchTerm::like($word)));
+                    }
+                }))))
             ->when(
                 filled($city),
                 fn ($q) => $q->where('city', 'like', $call->likeArgument('city'))
@@ -203,10 +218,7 @@ class FindCustomerTool implements Tool
         }
 
         $like = $call->likeArgument('query');
-        $words = array_values(array_filter(
-            preg_split('/\s+/', mb_strtolower(trim((string) $call->stringArgument('query')))),
-            fn (string $word) => mb_strlen($word) >= 2 && !in_array($word, self::JOINING_WORDS, true),
-        ));
+        $words = $this->wordsOf($call->stringArgument('query'));
 
         /**
          * "Ab van Kreeft" is how people name a contact: the person, then the
@@ -246,6 +258,15 @@ class FindCustomerTool implements Tool
         ])->values()->all();
 
         return [$contacts, $found->count() > self::MAX_CONTACTS];
+    }
+
+    /** @return array<int, string> the words of a search worth matching on their own */
+    private function wordsOf(?string $query): array
+    {
+        return array_values(array_filter(
+            preg_split('/\s+/', mb_strtolower(trim((string) $query))),
+            fn (string $word) => mb_strlen($word) >= 2 && !in_array($word, self::JOINING_WORDS, true),
+        ));
     }
 
     /**

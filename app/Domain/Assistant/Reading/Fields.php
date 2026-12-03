@@ -123,6 +123,34 @@ final class Fields
         return $this->states()[$name];
     }
 
+    /**
+     * The field a word stands for: the field itself, or the one whose label it
+     * is ("Plaats" for city, "naam" for the name column), else the word as given
+     * so the refusal can say what there is. A relation keeps its name: "product"
+     * on a machine is the product, not the product_id its label is "Product" of. Shown a list in Dutch, the model
+     * filtered roles on "naam" twenty times and was refused twenty times.
+     */
+    public function columnFor(string $word): string
+    {
+        if (isset($this->columns()[$word]) || $this->isMeasure($word) || $this->isState($word) || self::relationOf($this->class, $word) !== null) {
+            return $word;
+        }
+
+        $wanted = mb_strtolower(trim($word));
+
+        foreach ($this->readable() as $column) {
+            if (mb_strtolower($this->label($column)) === $wanted || mb_strtolower($column) === $wanted) {
+                return $column;
+            }
+        }
+
+        if (in_array($wanted, ['naam', 'titel', 'nummer', 'onderwerp'], true)) {
+            return collect(self::NAME_COLUMNS)->first(fn (string $column) => isset($this->columns()[$column]) && $this->refusal($column) === null) ?? $word;
+        }
+
+        return $word;
+    }
+
     /** Null when the column may be read, otherwise why not, in words the model can act on. */
     public function refusal(string $column): ?string
     {
