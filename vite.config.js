@@ -43,7 +43,7 @@ export default defineConfig({
     publicDir: 'public',
     server: {
         watch: {
-            ignored: ["**/vendor/**", "**/storage/**"],
+            ignored: ["**/vendor/**", "**/storage/**", "**/android/**", "**/ios/**", "**/public/build/**"],
         },
     },
     plugins: [
