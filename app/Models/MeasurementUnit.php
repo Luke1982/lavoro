@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * A unit a numeric keurpunt reads in: bar, °C, A. One list, kept under
@@ -21,6 +22,13 @@ class MeasurementUnit extends Model
         'symbol' => 'Eenheid',
         'name' => 'Omschrijving',
     ];
+
+    /** Every unit as a combobox lists it: [{ id, name: symbol }]. */
+    public static function options(): Collection
+    {
+        return self::orderBy('symbol')->get(['id', 'symbol'])
+            ->map(fn (MeasurementUnit $unit) => ['id' => $unit->id, 'name' => $unit->symbol]);
+    }
 
     public function serviceChecks(): HasMany
     {

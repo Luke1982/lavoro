@@ -84,6 +84,7 @@ use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\ServiceCheckController;
 use App\Http\Controllers\ServiceCheckGroupController;
 use App\Http\Controllers\ServiceCheckInstanceController;
+use App\Http\Controllers\ServiceCheckNominalController;
 use App\Http\Controllers\ServiceCheckValueController;
 use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\ServiceOrderController;
@@ -446,6 +447,8 @@ Route::group(
         Route::post('servicechecks/reorder', [ServiceCheckController::class, 'reorder'])
             ->name('servicechecks.reorder');
         Route::resource('servicechecks', ServiceCheckController::class)->except(['show', 'edit', 'create']);
+        Route::put('servicechecks/{servicecheck}/nominal', ServiceCheckNominalController::class)
+            ->name('servicechecks.nominal');
         Route::get('producttypes/{producttype}/faults', [FaultSetController::class, 'forProductType'])
             ->name('producttypes.faults');
         Route::put('faultsets/{faultset}/canvas', [FaultSetController::class, 'updateCanvas'])

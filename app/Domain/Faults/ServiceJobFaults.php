@@ -3,22 +3,27 @@
 namespace App\Domain\Faults;
 
 use App\Enums\ServiceCheckTypes;
-use App\Models\ProductType;
+use App\Models\FaultSet;
+use App\Models\Product;
 use App\Models\ServiceCheckInstance;
 use App\Models\ServiceJob;
 
 /**
  * A keuring's readings judged against the fault set of its machine's product
- * type, and the number of them outside their maximum fault, kept on the
- * keuring as fault_count for Periodieke controles.
+ * (FaultSet::forProduct: the product's own set, or else its product type's),
+ * and the number of them outside their maximum fault, kept on the keuring as
+ * fault_count for Periodieke controles.
  *
- * Remembers each product type's faults for as long as it lives, so judging a
- * hundred keuringen of one type reads the set once: resolve a fresh one for
- * work that may change the faults on the way.
+ * Remembers which set each product has and each set's faults for as long as it
+ * lives, so judging a hundred keuringen of one type reads the set once: resolve
+ * a fresh one for work that may change the faults on the way.
  */
 final class ServiceJobFaults
 {
-    /** @var array<int, FaultConfig> by product type id */
+    /** @var array<int, ?FaultSet> by product id */
+    private array $sets = [];
+
+    /** @var array<int, FaultConfig> by fault set id */
     private array $configs = [];
 
     public function __construct(private readonly FaultEvaluator $evaluator) {}
@@ -35,7 +40,7 @@ final class ServiceJobFaults
             ])
             ->all();
 
-        $result = $this->evaluator->evaluate($this->configFor($job->asset?->product?->productType), $readings);
+        $result = $this->evaluator->evaluate($this->configFor($job->asset?->product), $readings);
 
         $on_job = array_keys($readings);
         $result['checks'] = array_intersect_key($result['checks'], array_flip($on_job));
@@ -53,13 +58,29 @@ final class ServiceJobFaults
         return $result;
     }
 
-    private function configFor(?ProductType $product_type): FaultConfig
+    /** The set a machine of this product is judged by, as FaultSet::forProduct finds it. */
+    public function setFor(?Product $product): ?FaultSet
     {
-        if ($product_type === null) {
-            return FaultConfig::forProductType(null);
+        if ($product === null) {
+            return null;
         }
 
-        return $this->configs[$product_type->id] ??= FaultConfig::forProductType($product_type);
+        if (!array_key_exists($product->id, $this->sets)) {
+            $this->sets[$product->id] = FaultSet::forProduct($product);
+        }
+
+        return $this->sets[$product->id];
+    }
+
+    private function configFor(?Product $product): FaultConfig
+    {
+        $set = $this->setFor($product);
+
+        if ($set === null) {
+            return FaultConfig::none();
+        }
+
+        return $this->configs[$set->id] ??= FaultConfig::forSet($set);
     }
 
     /**

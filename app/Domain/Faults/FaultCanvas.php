@@ -154,7 +154,11 @@ final class FaultCanvas
                 $this->storeRules($model, $comparison['rules'] ?? []);
             }
 
-            Signals::dispatch(new FaultSetChanged($set, $set->productTypes()->pluck('product_types.id')->all()));
+            Signals::dispatch(new FaultSetChanged(
+                $set,
+                $set->productTypes()->pluck('product_types.id')->all(),
+                $set->products()->pluck('products.id')->all(),
+            ));
         });
     }
 

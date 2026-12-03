@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Actions\Products\ProductComponentAction;
 use App\Actions\Suppliers\SupplierLinkAction;
 use App\Domain\Assistant\Reading\Concept;
+use App\Domain\Faults\FaultSets;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\RecordsHistory;
@@ -79,9 +80,10 @@ class Product extends Model
     /**
      * A product that goes is taken out of every parts list it was in, and its own
      * parts list goes with it, and it is taken off every supplier it was bought
-     * from. Each line and link is taken off one by one rather than with a single
-     * query, or left behind (the supplier links are a morph pivot the database
-     * knows nothing about), so that both sides say so on their timeline, and why.
+     * from and out of its fault set. Each line and link is taken off one by one
+     * rather than with a single query, or left behind (supplier and fault set
+     * links are morph pivots the database knows nothing about), so that both
+     * sides say so, and why.
      */
     protected static function booted(): void
     {
@@ -100,6 +102,8 @@ class Product extends Model
             foreach ($product->linked_before_delete as $supplier) {
                 $links->unlink($product, $supplier);
             }
+
+            app(FaultSets::class)->release($product);
         });
     }
 

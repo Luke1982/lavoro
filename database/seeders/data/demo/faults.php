@@ -1,18 +1,20 @@
 <?php
 
 /**
- * Maximum faults for the demo: what each measurement should read, and three
- * sets that show what the canvas can do. The nominal values sit in the middle
- * of the ranges in checklists.php and the faults a little inside their edges,
- * so some finished keuringen have a reading outside and most do not.
+ * Maximum faults for the demo: what each measurement should read, and four
+ * sets that show what the canvas can do, one of them for a single product. The
+ * nominal values sit in the middle of the ranges in checklists.php and the
+ * faults a little inside their edges, so some finished keuringen have a reading
+ * outside and most do not.
  *
  * 'nominals' is question => [value, unit]; a question left out keeps none, as
  * the refrigerant charge does: it differs per installation.
  *
- * A set lists its product types, its groups (with the questions in them) and
- * its loose questions, each with its rules: [kind, value], kind 'relative'
- * (percent of the nominal value) or 'absolute' (in the unit). Comparisons name
- * two loose questions.
+ * A set lists its product types or its single products (by model), its groups
+ * (with the questions in them) and its loose questions, each with its rules:
+ * [kind, value], kind 'relative' (percent of the nominal value) or 'absolute'
+ * (in the unit). Comparisons name two loose questions. A product with a set of
+ * its own is judged by that one, not by the set of its product type.
  */
 return [
     'nominals' => [
@@ -65,6 +67,16 @@ return [
             'loose' => [
                 'Rookgasanalyse CO₂ (%)' => [['absolute', 0.3]],
                 'CO-waarde (ppm)' => [['absolute', 25]],
+                'Waterdruk (bar)' => [['absolute', 0.3], ['relative', 15]],
+            ],
+            'comparisons' => [],
+        ],
+        'Remeha Tzerra Ace (fabrieksopgave)' => [
+            'products' => ['Tzerra Ace 28c'],
+            'groups' => [],
+            'loose' => [
+                'Rookgasanalyse CO₂ (%)' => [['absolute', 0.2]],
+                'CO-waarde (ppm)' => [['absolute', 15]],
                 'Waterdruk (bar)' => [['absolute', 0.3], ['relative', 15]],
             ],
             'comparisons' => [],

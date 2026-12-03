@@ -1,7 +1,7 @@
 {
     "tour": "afwijkingen",
     "chapter": "eigen",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "eigen.mp3",
     "gap": 1,
@@ -13,22 +13,28 @@
             "end": 8.574
         },
         {
+            "text": "Bovenaan staan de nominale waarde en de eenheid. Klik erop om ze te veranderen. Dat geldt meteen, ook zonder \"opslaan\", en in elke set waar dit keurpunt in zit.",
+            "hash": "104a848cd32c618e707e1b8dd5bfe0f647cdf30d",
+            "start": 9.574,
+            "end": 19.445
+        },
+        {
             "text": "Een afwijking is een percentage van de nominale waarde, of een vast getal. Met de knoppen voeg je een regel toe. Hier staan ze allebei: vijf procent, en een vast getal.",
             "hash": "c2f8a9c0d746893e1d1466fe74375605d7f123bb",
-            "start": 9.574,
-            "end": 19.934
+            "start": 20.445,
+            "end": 30.805
         },
         {
             "text": "Staan er twee regels, dan kies je welke er telt. Bij \"strengste wint\" geldt de kleinste afwijking. Bij \"ruimste wint\" de grootste.",
             "hash": "1b50b3d558ed0366ea6ec76e8aff6b67e014452e",
-            "start": 20.934,
-            "end": 28.759
+            "start": 31.805,
+            "end": 39.63
         },
         {
             "text": "Hier lees je wat de monteur dan mag meten. Van hoeveel, tot hoeveel. Op het blokje staat dezelfde afwijking.",
             "hash": "7c479299bf9844cf780523b53a98bbac2626ed6a",
-            "start": 29.759,
-            "end": 35.185
+            "start": 40.63,
+            "end": 46.056
         }
     ]
 }

@@ -9,7 +9,6 @@ use App\Models\FaultComparison;
 use App\Models\FaultGroup;
 use App\Models\FaultRule;
 use App\Models\FaultSet;
-use App\Models\ProductType;
 use App\Models\ServiceCheck;
 use Illuminate\Support\Collection;
 
@@ -35,12 +34,10 @@ final class FaultConfig
         public readonly array $comparisons,
     ) {}
 
-    /** The faults a machine of this product type is judged by: those of its set, or none. */
-    public static function forProductType(?ProductType $product_type): self
+    /** No faults: a machine whose product, and product type, is in no set. */
+    public static function none(): self
     {
-        $set = FaultSet::forProductType($product_type);
-
-        return $set === null ? new self([], [], []) : self::forSet($set);
+        return new self([], [], []);
     }
 
     public static function forSet(FaultSet $set): self

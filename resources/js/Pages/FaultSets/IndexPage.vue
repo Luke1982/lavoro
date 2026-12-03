@@ -1,5 +1,5 @@
 <template>
-    <IndexHeaderComponent title="Maximale afwijkingen" subtitle="Hoe ver een meting van de nominale waarde mag liggen, per set producttypes"
+    <IndexHeaderComponent title="Maximale afwijkingen" subtitle="Hoe ver een meting van de nominale waarde mag liggen, per set producttypes of producten"
         :icon="Workflow" :show-search="false" add-label="Nieuwe set" :can-add="canCreate" @add="openCreate()" />
 
     <div v-auto-animate class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -14,6 +14,10 @@
                     class="rounded-full bg-lavoro-lightblue px-2.5 py-0.5 text-xs font-medium text-lavoro-blue dark:bg-blue-900/30 dark:text-blue-300">
                     {{ type.name }}
                 </span>
+                <span v-for="product in set.products" :key="'p' + product.id"
+                    class="rounded-full px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-300 dark:text-slate-200 dark:ring-slate-600">
+                    {{ product.name }}
+                </span>
             </div>
             <p class="mt-auto text-xs text-slate-600 dark:text-slate-400">{{ summary(set) }}</p>
         </Link>
@@ -21,13 +25,13 @@
         <BoxComponent v-if="!faultSets.length" key="empty" padding="p-10" extra-classes="sm:col-span-2 xl:col-span-3">
             <div class="text-center text-slate-500 dark:text-slate-400">
                 <Workflow class="mx-auto mb-3 size-10 text-slate-300 dark:text-slate-600" />
-                <p class="text-sm">Nog geen sets. Een set geldt voor een of meer producttypes en hun keurpunten met een getal.</p>
+                <p class="text-sm">Nog geen sets. Een set geldt voor een of meer producttypes of losse producten, en hun keurpunten met een getal.</p>
             </div>
         </BoxComponent>
     </div>
 
     <DrawerComponent v-model="createOpen" title="Nieuwe set"
-        subtitle="Voor welke producttypes deze maximale afwijkingen gelden. Een producttype zit in één set.">
+        subtitle="Voor welke producttypes of losse producten deze maximale afwijkingen gelden. Elk zit in één set; de set van een product gaat voor die van zijn producttype.">
         <div class="divide-y divide-gray-200 dark:divide-slate-700">
             <DrawerField label="Naam">
                 <TextInput v-model="form.name" placeholder="bijv. ‘Persen’"
@@ -40,6 +44,15 @@
                     {{ takenCount === 1 ? '1 producttype zit al in een set en staat er niet tussen.' : `${takenCount} producttypes zitten al in een set en staan er niet tussen.` }}
                 </p>
                 <DrawerFieldError :message="form.errors.product_type_ids || form.errors['product_type_ids.0']" />
+            </DrawerField>
+            <DrawerField label="Losse producten" tall>
+                <ComboBox :key="opened" v-model="form.product_ids" :options="productOptions" multiple
+                    has-external-searching :searching="productSearching" placeholder="Zoek op merk of model…"
+                    @change="searchProducts" />
+                <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    Voor deze producten gaat de set voor die van hun producttype.
+                </p>
+                <DrawerFieldError :message="form.errors.product_ids || form.errors['product_ids.0']" />
             </DrawerField>
         </div>
         <template #footer>
@@ -71,12 +84,13 @@ import DrawerField from '@/Components/UI/DrawerField.vue'
 import DrawerFieldError from '@/Components/UI/DrawerFieldError.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
+import { useMultiComboSearch } from '@/Composables/useComboSearch'
 import { productTypeLeaf } from '@/Utilities/Utilities'
 
 /**
  * The fault sets: each holds the maximum faults of the numeric keurpunten of
- * one or more product types. Coming from a product type without a set opens a
- * new one for it.
+ * one or more product types or single products. Coming from a product type
+ * without a set opens a new one for it.
  */
 const props = defineProps({
     faultSets: { type: Array, required: true },
@@ -89,7 +103,8 @@ const props = defineProps({
 const createOpen = ref(false)
 const opened = ref(0)
 
-const form = useForm({ name: '', product_type_ids: [] })
+const form = useForm({ name: '', product_type_ids: [], product_ids: [] })
+const { options: productOptions, searching: productSearching, search: searchProducts } = useMultiComboSearch('products', () => form.product_ids)
 
 const freeProductTypes = computed(() => props.productTypes.filter(type => !type.fault_set))
 const takenCount = computed(() => props.productTypes.length - freeProductTypes.value.length)

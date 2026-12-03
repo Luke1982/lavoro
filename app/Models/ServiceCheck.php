@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Domain\Faults\FaultNumber;
+use App\Domain\Signals\Faults\NominalChanged;
+use App\Domain\Signals\Signals;
 use Database\Factories\ServiceCheckFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,6 +52,16 @@ class ServiceCheck extends Model
     protected $with = ['measurementUnit'];
 
     protected $appends = ['unit'];
+
+    /** Another nominal value or unit moves every fault worked out from them, wherever the keurpunt was changed. */
+    protected static function booted(): void
+    {
+        static::updated(function (ServiceCheck $check): void {
+            if ($check->wasChanged(['nominal', 'measurement_unit_id'])) {
+                Signals::dispatch(new NominalChanged($check));
+            }
+        });
+    }
 
     public function measurementUnit(): BelongsTo
     {

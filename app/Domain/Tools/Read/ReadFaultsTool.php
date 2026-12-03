@@ -83,12 +83,12 @@ class ReadFaultsTool implements Tool
         $set_id = $call->integerArgument('fault_set_id');
 
         if ($set_id !== null) {
-            $set = FaultSet::with('productTypes')->find($set_id);
+            $set = FaultSet::with(['productTypes', 'products.brand'])->find($set_id);
 
             return $set === null ? ToolResult::notFound('Afwijkingenset #' . $set_id) : $this->set($set);
         }
 
-        $sets = FaultSet::with('productTypes')->orderBy('name')->get();
+        $sets = FaultSet::with(['productTypes', 'products.brand'])->orderBy('name')->get();
 
         return ToolResult::ok([
             'tegengehouden_uitkomsten' => FaultBlocking::blockedValues(),
@@ -96,6 +96,7 @@ class ReadFaultsTool implements Tool
                 'fault_set_id' => $set->id,
                 'naam' => $set->name,
                 'productsoorten' => $set->productTypes->pluck('name')->all(),
+                'producten' => $set->products->pluck('display_name')->all(),
                 'keurpunten' => $set->numericChecksQuery()->count(),
                 'link' => '/faultsets/' . $set->id,
             ])->all(),
@@ -111,10 +112,12 @@ class ReadFaultsTool implements Tool
             'werking' => 'Een keurpunt in een groep krijgt de afwijking van de groep; zijn eigen regels wachten tot '
                 . 'hij weer los staat. Een percentage is van de nominale waarde. Een vergelijking begrenst het '
                 . 'verschil tussen de afwijkingen van twee keurpunten, of van de keurpunten met dezelfde nominale '
-                . 'waarde in twee groepen.',
+                . 'waarde in twee groepen. Staat een product zelf in een set, dan geldt die voor dat product en '
+                . 'niet de set van zijn producttype.',
             'naam' => $set->name,
             'link' => '/faultsets/' . $set->id,
             'productsoorten' => $set->productTypes->pluck('name')->all(),
+            'producten' => $set->products->pluck('display_name')->all(),
             'tegengehouden_uitkomsten' => FaultBlocking::blockedValues(),
             'keurpunten' => array_values(array_map(fn (array $check) => array_filter([
                 'keurpunt' => $check['label'],
@@ -146,7 +149,7 @@ class ReadFaultsTool implements Tool
             'keuringen' => $judged->map(fn ($pair) => [
                 'service_job_id' => $pair[0]->id,
                 'machine' => $pair[0]->historyLabel(),
-                'afwijkingenset' => FaultSet::forProductType($pair[0]->asset?->product?->productType)?->name,
+                'afwijkingenset' => $faults->setFor($pair[0]->asset?->product)?->name,
                 'metingen' => array_values(array_map(fn (array $check) => array_filter([
                     'keurpunt' => $check['label'],
                     'gemeten' => FaultWords::amount($check['reading'], $check['unit']),

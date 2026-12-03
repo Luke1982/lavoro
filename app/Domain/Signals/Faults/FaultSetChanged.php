@@ -8,16 +8,21 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The maximum faults of a fault set changed: it was made, its canvas was
- * saved, product types were added to it or taken off it, or it was removed. The open keuringen
- * of those product types are judged again (RecountOpenServiceJobFaults);
- * finished ones keep the count they were closed with.
+ * saved, product types or products were added to it or taken off it, or it was
+ * removed. The open keuringen of those product types and products are judged
+ * again (RecountOpenServiceJobFaults); finished ones keep the count they were
+ * closed with.
  */
 class FaultSetChanged extends BaseSignal
 {
-    /** @param  array<int, int>  $product_type_ids  every product type whose faults this changed, also one just taken off */
+    /**
+     * @param  array<int, int>  $product_type_ids  every product type whose faults this changed, also one just taken off
+     * @param  array<int, int>  $product_ids  every single product whose faults this changed, also one just taken off
+     */
     public function __construct(
         public FaultSet $fault_set,
         public array $product_type_ids = [],
+        public array $product_ids = [],
     ) {
         parent::__construct();
     }

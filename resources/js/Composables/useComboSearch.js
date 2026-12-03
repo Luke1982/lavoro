@@ -1,5 +1,6 @@
-import { ref } from 'vue'
+import { computed, ref, toValue, watch } from 'vue'
 import axios from 'axios'
+import { uniqBy } from 'lodash'
 
 /**
  * Hybrid combo search: passes initialOptions through when isAjax is false.
@@ -29,4 +30,25 @@ export function useComboSearch(resource, initialOptions, isAjax) {
         searching,
         search: isAjax ? search : () => {},
     }
+}
+
+/**
+ * Picking several records by searching: each search replaces the results, so
+ * the ones already picked stay among the options, or the combobox would drop
+ * them from its selection the moment the next search comes back.
+ *
+ * @param {string} resource - as useComboSearch
+ * @param {import('vue').MaybeRefOrGetter<number[]>} selectedIds
+ * @param {Array} picked - [{ id, name }] chosen before any search
+ */
+export function useMultiComboSearch(resource, selectedIds, picked = []) {
+    const { options: found, searching, search } = useComboSearch(resource, [], true)
+    const kept = ref([...picked])
+    const options = computed(() => uniqBy([...kept.value, ...found.value], 'id'))
+
+    watch(() => toValue(selectedIds), ids => {
+        kept.value = options.value.filter(option => ids.includes(option.id))
+    })
+
+    return { options, searching, search }
 }

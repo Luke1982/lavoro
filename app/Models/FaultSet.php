@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 /**
- * One canvas of maximum faults, for one or more product types: keurpunten are
- * shared between product types, and so are their faults. A product type is in
- * one set at most, so a keuring always knows which faults it is judged by.
+ * One canvas of maximum faults, for one or more product types and single
+ * products: keurpunten are shared between product types, and so are their
+ * faults. A product in a set of its own is judged by that set, whatever set its
+ * product type is in. A product type, and a product, is in one set at most, so
+ * a keuring always knows which faults it is judged by.
  */
 class FaultSet extends Model
 {
@@ -27,6 +29,12 @@ class FaultSet extends Model
     public function productTypes(): MorphToMany
     {
         return $this->morphToMany(ProductType::class, 'producttypeable');
+    }
+
+    /** @return MorphToMany<Product, $this> */
+    public function products(): MorphToMany
+    {
+        return $this->morphedByMany(Product::class, 'faultsetable')->withTimestamps();
     }
 
     /** @return HasMany<FaultGroup, $this> */
@@ -56,7 +64,18 @@ class FaultSet extends Model
         return self::whereHas('productTypes', fn ($query) => $query->where('product_types.id', $product_type->id))->first();
     }
 
-    /** The numeric keurpunten of any of its product types, each once, in the order a keuring shows them. */
+    /** The set a machine of this product is judged by: its own, or else that of its product type. */
+    public static function forProduct(?Product $product): ?self
+    {
+        if ($product === null) {
+            return null;
+        }
+
+        return self::whereHas('products', fn ($query) => $query->where('products.id', $product->id))->first()
+            ?? self::forProductType($product->productType);
+    }
+
+    /** The numeric keurpunten of its product types and of its products' types, each once, in the order a keuring shows them. */
     public function numericChecks(): Collection
     {
         return $this->numericChecksQuery()->with('group')->orderBy('order')->orderBy('id')->get();
@@ -67,6 +86,8 @@ class FaultSet extends Model
     {
         return ServiceCheck::query()
             ->where('type', ServiceCheckTypes::number->name)
-            ->whereHas('productTypes', fn ($query) => $query->whereIn('product_types.id', $this->productTypes()->select('product_types.id')));
+            ->whereHas('productTypes', fn ($query) => $query->where(fn ($types) => $types
+                ->whereIn('product_types.id', $this->productTypes()->select('product_types.id'))
+                ->orWhereIn('product_types.id', $this->products()->select('products.product_type_id'))));
     }
 }

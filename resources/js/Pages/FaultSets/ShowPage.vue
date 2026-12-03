@@ -141,14 +141,14 @@
                                 {{ selected.node.data.check_group ?? 'Keurpunt' }}
                             </p>
                             <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ selected.node.data.name }}</h2>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">
-                                Een getal · nominaal
-                                {{ selected.node.data.nominal === null ? 'niet ingevuld' : withUnit(selected.node.data.nominal, selected.node.data.unit) }}
-                            </p>
+                            <NominalField data-tour="faults.check.nominal" class="mt-1 text-sm" :nominal="selected.node.data.nominal"
+                                :unit-id="selected.node.data.unit_id" :unit="selected.node.data.unit" :units="units"
+                                :readonly="!canUpdateChecks" :errors="nominalErrors" @save="changes => saveNominal(selected.node, changes)" />
                         </div>
                         <p v-if="selected.node.data.nominal === null"
                             class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-                            Zonder nominale waarde kan er geen afwijking op. Vul die in bij het keurpunt onder Keurpunten.
+                            Zonder nominale waarde kan er geen afwijking op.
+                            {{ canUpdateChecks ? 'Vul hem hierboven in.' : 'Vraag iemand die keurpunten mag wijzigen om hem in te vullen.' }}
                         </p>
                         <template v-if="selected.node.data.group">
                             <div data-tour="faults.check.inGroup" class="rounded-lg bg-lavoro-lightblue px-3 py-2.5 text-sm text-slate-700 dark:bg-slate-700/60 dark:text-slate-200">
@@ -255,6 +255,7 @@ import FaultCheckNode from '@/Components/Faults/FaultCheckNode.vue'
 import FaultComparisonList from '@/Components/Faults/FaultComparisonList.vue'
 import FaultGroupNode from '@/Components/Faults/FaultGroupNode.vue'
 import FaultRuleSet from '@/Components/Faults/FaultRuleSet.vue'
+import NominalField from '@/Components/ServiceChecks/NominalField.vue'
 import FaultSetHeader from '@/Components/Faults/FaultSetHeader.vue'
 import FaultTrial from '@/Components/Faults/FaultTrial.vue'
 import { useFaultSetTour } from '@/Components/Faults/useFaultSetTour'
@@ -280,7 +281,11 @@ const props = defineProps({
     canvas: { type: Object, required: true },
     /** Every product type, with the set it is in: [{ id, name, fault_set: { id, name } | null }] */
     productTypes: { type: Array, required: true },
+    /** The units of Keurpunten → Eenheden: [{ id, name: symbol }] */
+    units: { type: Array, required: true },
     canUpdate: { type: Boolean, default: false },
+    /** May change a keurpunt itself: its nominal value and unit, which every set it is in shares. */
+    canUpdateChecks: { type: Boolean, default: false },
     canDelete: { type: Boolean, default: false },
     /** The Dutch outcomes a reading outside its fault holds back, none when that is switched off. */
     blockedOutcomes: { type: Array, required: true },
@@ -657,6 +662,30 @@ function save() {
         onSuccess: () => { savedState.value = sent },
         onError: errors => { saveError.value = Object.values(errors)[0] },
         onFinish: () => { saving.value = false },
+    })
+}
+
+const nominalErrors = ref({})
+
+/**
+ * A nominal value and unit belong to the keurpunt, not to the canvas: they are
+ * saved at once, for every set the keurpunt is in, and the block takes back
+ * what the server made of them. Unsaved rules on the canvas stay as they are.
+ */
+function saveNominal(node, changes) {
+    router.put(`/servicechecks/${node.data.service_check_id}/nominal`, {
+        nominal: node.data.nominal,
+        measurement_unit_id: node.data.unit_id,
+        ...changes,
+    }, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+            nominalErrors.value = {}
+            const check = props.canvas.checks.find(item => item.service_check_id === node.data.service_check_id)
+            if (check) updateNodeData(node.id, { nominal: check.nominal, unit: check.unit, unit_id: check.unit_id })
+        },
+        onError: errors => { nominalErrors.value = errors },
     })
 }
 

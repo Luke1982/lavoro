@@ -9,6 +9,7 @@ use App\Enums\FaultCombine;
 use App\Enums\ServiceCheckTypes;
 use App\Models\FaultSet;
 use App\Models\MeasurementUnit;
+use App\Models\Product;
 use App\Models\ProductType;
 use App\Models\ServiceCheck;
 use App\Models\ServiceJob;
@@ -48,11 +49,12 @@ class FaultSeeder
         }
 
         foreach ($data['sets'] as $name => $set) {
-            $type_ids = $this->free(ProductType::whereIn('name', $set['types'])->pluck('id')->all());
-            if ($type_ids === []) {
+            $type_ids = $this->free(ProductType::whereIn('name', $set['types'] ?? [])->pluck('id')->all(), 'productTypes');
+            $product_ids = $this->free(Product::whereIn('model', $set['products'] ?? [])->pluck('id')->all(), 'products');
+            if ($type_ids === [] && $product_ids === []) {
                 continue;
             }
-            $this->canvas->save($this->sets->create($name, $type_ids), $this->layout($set, $ids));
+            $this->canvas->save($this->sets->create($name, $type_ids, $product_ids), $this->layout($set, $ids));
         }
 
         ServiceJob::query()->chunkById(100, fn ($jobs) => $jobs->each(fn (ServiceJob $job) => $this->faults->recount($job)));
@@ -107,12 +109,16 @@ class FaultSeeder
         return ['groups' => $groups, 'checks' => $checks, 'comparisons' => $comparisons];
     }
 
-    /** A product type has one set: one already in a set someone made stays there. */
-    private function free(array $type_ids): array
+    /**
+     * A product type, and a product, has one set: one already in a set someone made stays there.
+     *
+     * @param  'productTypes'|'products'  $relation
+     */
+    private function free(array $ids, string $relation): array
     {
-        $taken = FaultSet::with('productTypes:id')->get()->flatMap(fn (FaultSet $set) => $set->productTypes->pluck('id'))->all();
+        $taken = FaultSet::with($relation . ':id')->get()->flatMap(fn (FaultSet $set) => $set->{$relation}->pluck('id'))->all();
 
-        return array_values(array_diff($type_ids, $taken));
+        return array_values(array_diff($ids, $taken));
     }
 
     /** @param  array<int, array{0: string, 1: float|int}>  $rules */

@@ -207,19 +207,21 @@
                     class="w-40" type="number"
                     :disabled="servicejob.completed_on !== null || !can_update"
                     v-if="currentOutcomeId === 'tijdelijk_goedkeur'" />
-                <div class="flex flex-col">
+                <div class="flex flex-col w-full sm:w-auto">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-slate-200">Afgerond op:</label>
-                    <input type="date" v-model="form.completed_on" lang="nl"
-                        class="border border-gray-300 dark:border-slate-600 rounded-md text-sm p-1.5 mt-1 disabled:bg-gray-100 dark:disabled:bg-slate-800/40 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
-                        :disabled="servicejob.completed_on !== null || !can_update" />
+                    <div class="flex mt-1">
+                        <input type="date" v-model="form.completed_on" lang="nl"
+                            class="min-w-0 flex-1 border border-gray-300 dark:border-slate-600 text-sm p-1.5 disabled:bg-gray-100 dark:disabled:bg-slate-800/40 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
+                            :class="saveable ? 'rounded-l-md border-r-0' : 'rounded-md'"
+                            :disabled="!saveable" />
+                        <button v-if="saveable" @click="updating = true; updateJob()" :disabled="updating"
+                            class="inline-flex shrink-0 items-center justify-center gap-2 bg-lavoro-blue text-white text-sm font-medium px-4 rounded-r-md hover:opacity-90 disabled:bg-gray-500 transition-opacity cursor-pointer">
+                            <span>Opslaan</span>
+                            <Cog6ToothIcon v-if="updating" class="size-4 animate-spin" />
+                        </button>
+                    </div>
                 </div>
-                <button @click="updating = true; updateJob()" :disabled="updating"
-                    v-if="can_update && servicejob.completed_on === null"
-                    class="inline-flex items-center gap-2 bg-lavoro-blue text-white px-4 py-2 rounded-md hover:opacity-90 disabled:bg-gray-500 transition-opacity cursor-pointer self-end">
-                    <span>Opslaan</span>
-                    <Cog6ToothIcon v-if="updating" class="size-4 animate-spin" />
-                </button>
-                <div v-else-if="can_update" class="flex items-center gap-1.5 self-end pb-0.5">
+                <div v-if="can_update && servicejob.completed_on !== null" class="flex items-center gap-1.5 self-end pb-0.5">
                     <InformationCircleIcon class="size-5 text-gray-400 dark:text-slate-500 cursor-pointer hover:text-gray-600 dark:hover:text-slate-300"
                         v-tooltip="{ html: true, content: `<span class='block w-100'>Deze keuring is afgerond op <strong>${nlDate(servicejob.completed_on)}</strong>. Klik op het slot om opnieuw te kunnen opslaan.</span>` }" />
                     <LockClosedIcon class="size-5 text-gray-400 dark:text-slate-500 cursor-pointer hover:text-gray-600 dark:hover:text-slate-300"
@@ -288,21 +290,21 @@
     </div>
 
     <!-- Bottom navigation -->
-    <div class="mt-6 flex items-center justify-between">
+    <div class="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Link :href="`/serviceorders/${servicejob.service_order.id}`"
             class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200 transition-colors">
             <ArrowLeftIcon class="size-4" /> Terug naar de werkbon
         </Link>
         <div class="flex items-center gap-2">
             <button v-if="hasPermission('servicejob.export_pdf')" @click="openPdf"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 text-xs font-semibold rounded-md hover:bg-red-50 dark:hover:bg-red-900/20">
-                <DocumentArrowDownIcon class="size-4" /> PDF Export
+                class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2.5 bg-[#FF0000] text-white rounded text-sm font-semibold hover:opacity-90 cursor-pointer">
+                <span class="bg-white dark:bg-slate-900 text-[#FF0000] font-bold text-[10px] leading-none px-1 py-0.5 rounded mr-2">PDF</span>
+                Genereer
             </button>
             <button v-if="hasPermission('servicejob.mail_pdf')" @click="emailPdf" :disabled="emailing"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-green-300 dark:border-green-700 text-green-600 dark:text-green-400 text-xs font-semibold rounded-md hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50">
+                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
                 <EnvelopeIcon class="size-4" />
-                <span v-if="!emailing">Mail PDF</span>
-                <span v-else>Versturen...</span>
+                {{ emailing ? 'Versturen...' : 'E-mail PDF' }}
             </button>
         </div>
     </div>
@@ -413,6 +415,7 @@ function faultsIn(items, result) {
         || failedComparisonsOf(result, item.service_check_id).length).length;
 }
 
+const saveable = computed(() => can_update && servicejob.completed_on === null);
 const updating = ref(false);
 const emailing = ref(false);
 const addingMissing = ref(false);

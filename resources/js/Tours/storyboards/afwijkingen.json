@@ -13,7 +13,7 @@
     "chapters": [
         {
             "id": "scherm",
-            "version": 1,
+            "version": 2,
             "title": "Het scherm",
             "summary": "De set, de keurpunten op het canvas, het paneel rechts en opslaan.",
             "actions": [
@@ -33,6 +33,13 @@
                     ]
                 },
                 {
+                    "spot": "faults.products",
+                    "skipIfMissing": true,
+                    "title": "Losse producten",
+                    "text": "Daaronder hang je ook **losse producten** aan de set. Voor zo'n product geldt deze set, en niet die van zijn producttype: handig als de fabrikant van één ketel strengere waarden opgeeft.",
+                    "say": "Daaronder kun je ook \"losse producten\" aan de set hangen. Voor zo'n product geldt dan deze set, en niet die van zijn producttype. Handig als de fabrikant van één ketel strengere waarden opgeeft."
+                },
+                {
                     "spot": "faults.canvas",
                     "title": "Het canvas",
                     "text": "Op het canvas staat elk keurpunt van het type **Een getal** van deze producttypes, als een blokje. Je sleept ze waar je wilt. Maak je bij **Keurpunten** een nieuw keurpunt met een getal, dan staat het hier vanzelf bij.",
@@ -46,8 +53,8 @@
                     "spot": "faults.node.first",
                     "skipIfMissing": true,
                     "title": "Een keurpunt",
-                    "text": "Groot op het blokje staat de **nominale waarde**: wat de meting hoort te zijn. Die vul je in bij het keurpunt onder **Keurpunten**, met een eenheid uit **Keurpunten → Eenheden**. Daaronder staat hoeveel de meting mag afwijken, en of dat de eigen afwijking is of die van een groep.",
-                    "say": "Groot op het blokje staat de nominale waarde. Dat is wat de meting hoort te zijn. Die vul je in bij het keurpunt zelf, met een eenheid uit de lijst \"eenheden\". Daaronder zie je hoeveel de meting mag afwijken."
+                    "text": "Groot op het blokje staat de **nominale waarde**: wat de meting hoort te zijn. Die vul je in bij het keurpunt onder **Keurpunten**, of rechts als je het blokje aanklikt, met een eenheid uit **Keurpunten → Eenheden**. Daaronder staat hoeveel de meting mag afwijken, en of dat de eigen afwijking is of die van een groep.",
+                    "say": "Groot op het blokje staat de nominale waarde. Dat is wat de meting hoort te zijn. Die vul je in bij het keurpunt zelf, of hier rechts als je het blokje aanklikt. Daaronder zie je hoeveel de meting mag afwijken."
                 },
                 {
                     "spot": "faults.panel",
@@ -75,7 +82,7 @@
         },
         {
             "id": "eigen",
-            "version": 1,
+            "version": 2,
             "title": "Een eigen afwijking",
             "summary": "Een procent of een vast getal, of allebei, en wat de monteur dan mag meten.",
             "actions": [
@@ -93,6 +100,18 @@
                         "type": "pointer",
                         "to": "faults.node.first"
                     }
+                },
+                {
+                    "spot": "faults.check.nominal",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "title": "Nominale waarde en eenheid",
+                    "text": "Bovenaan staan de **nominale waarde** en de **eenheid** van het keurpunt. Klik erop om ze te veranderen. Dat geldt meteen, zonder **Opslaan**, en in elke set waar dit keurpunt in zit.",
+                    "say": "Bovenaan staan de nominale waarde en de eenheid. Klik erop om ze te veranderen. Dat geldt meteen, ook zonder \"opslaan\", en in elke set waar dit keurpunt in zit."
                 },
                 {
                     "spot": "faults.rules.add",

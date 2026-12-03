@@ -38,8 +38,7 @@ class ServiceCheckController extends Controller
         return inertia('ServiceChecks/IndexPage', [
             'serviceChecks' => $query->orderBy('order')->orderBy('id')->get(),
             'productTypes' => ProductType::flatListWithPath(),
-            'units' => MeasurementUnit::orderBy('symbol')->get(['id', 'symbol'])
-                ->map(fn (MeasurementUnit $unit) => ['id' => $unit->id, 'name' => $unit->symbol]),
+            'units' => MeasurementUnit::options(),
             'usedProductTypeIds' => DB::table('producttypeables')
                 ->where('producttypeable_type', ServiceCheck::class)
                 ->distinct()

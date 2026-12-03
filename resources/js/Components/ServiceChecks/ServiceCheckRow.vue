@@ -50,36 +50,9 @@
 
                     <div
                         class="col-start-2 row-start-3 md:col-start-4 md:row-start-1 min-w-0 text-[13px] text-slate-700 dark:text-slate-300">
-                        <div v-if="check.type === 'number'" class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="text-slate-500 dark:text-slate-400">Nominaal</span>
-                            <div class="w-28">
-                                <EditableTextField type="input" input-type="number" :decoration="false"
-                                    :model-value="nominalForEditing" :readonly="!canUpdate"
-                                    :error="errors.nominal || ''" @update="saveNominal">
-                                    <template #display>
-                                        <strong v-if="check.nominal !== null && check.nominal !== undefined"
-                                            class="font-semibold text-gray-900 dark:text-slate-100 decoration-slate-300 decoration-dotted underline-offset-4 group-hover:underline">{{
-                                                formatNumber(check.nominal) }}</strong>
-                                        <span v-else
-                                            class="font-normal text-slate-400 italic group-hover:text-slate-600 dark:group-hover:text-slate-300">waarde</span>
-                                    </template>
-                                </EditableTextField>
-                            </div>
-                            <div class="w-32">
-                                <EditableTextField type="combobox" :decoration="false" :options="units"
-                                    :model-value="check.measurement_unit_id" :readonly="!canUpdate"
-                                    :error="errors.measurement_unit_id || ''" :empty-message="NO_UNITS"
-                                    @update="(id) => saveIfChanged('measurement_unit_id', id)">
-                                    <template #display>
-                                        <span v-if="check.unit"
-                                            class="font-semibold text-gray-900 dark:text-slate-100 decoration-slate-300 decoration-dotted underline-offset-4 group-hover:underline">{{
-                                                check.unit }}</span>
-                                        <span v-else
-                                            class="font-normal text-slate-400 italic group-hover:text-slate-600 dark:group-hover:text-slate-300">eenheid</span>
-                                    </template>
-                                </EditableTextField>
-                            </div>
-                        </div>
+                        <NominalField v-if="check.type === 'number'" :nominal="check.nominal"
+                            :unit-id="check.measurement_unit_id" :unit="check.unit" :units="units" :readonly="!canUpdate"
+                            :errors="errors" @save="(changes) => emit('save', changes)" />
 
                         <div v-else-if="hasOptions" class="flex flex-wrap items-center gap-1.5">
                             <button v-for="value in check.values" :key="value.id" type="button"
@@ -154,6 +127,8 @@ import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import AddButton from '@/Components/UI/AddButton.vue'
 import ServiceCheckValueListComponent from '@/Components/ServiceCheckValueListComponent.vue'
+import NominalField from '@/Components/ServiceChecks/NominalField.vue'
+import { withUnit } from '@/Components/Faults/faultEditor'
 
 /**
  * One keurpunt on the overview: everything on it is changed where it stands.
@@ -175,11 +150,6 @@ const props = defineProps({
 
 const emit = defineEmits(['save', 'delete', 'update:values'])
 
-const NO_UNITS = 'Nog geen eenheden. Maak ze aan onder Keurpunten → Eenheden.'
-
-const numberFormat = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 4 })
-const formatNumber = (value) => numberFormat.format(Number(value))
-
 const hasOptions = computed(() => props.typesWithOptions.includes(props.check.type))
 
 const typeColor = computed(() => {
@@ -190,12 +160,8 @@ const typeColor = computed(() => {
 
 const nominalLabel = computed(() => {
     if (props.check.type !== 'number' || props.check.nominal === null || props.check.nominal === undefined) return ''
-    return [formatNumber(props.check.nominal), props.check.unit].filter(Boolean).join(' ')
+    return withUnit(props.check.nominal, props.check.unit)
 })
-
-const nominalForEditing = computed(() =>
-    props.check.nominal === null || props.check.nominal === undefined ? '' : String(props.check.nominal).replace('.', ',')
-)
 
 const productTypeNames = computed(() => (props.check.product_types || []).map((type) => type.name))
 
@@ -209,11 +175,6 @@ const productTypeSummary = computed(() => {
 const saveIfChanged = (field, value) => {
     if ((value ?? '') === (props.check[field] ?? '')) return
     emit('save', { [field]: value })
-}
-
-const saveNominal = (value) => {
-    if (String(value ?? '') === String(props.check.nominal ?? '')) return
-    emit('save', { nominal: value })
 }
 
 const saveProductTypes = (ids) => {
