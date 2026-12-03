@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals\Settings;
 
+use App\Domain\Faults\FaultBlocking;
 use App\Domain\Letterhead\Letterhead;
 use App\Domain\Letterhead\LetterheadKind;
 use App\Domain\Quotes\QuoteLayout;
@@ -59,6 +60,8 @@ class SettingChanged extends BaseSignal
         'event_min_photos_per_user' => "Minimaal aantal foto's per monteur op een afspraak",
         'map_due_colors' => 'Kleuren op de kaart',
         'upcoming_hide_contract_assets' => 'Contractmachines verbergen bij aankomende activiteiten',
+        'fault_blocking_enabled' => 'Meting buiten de maximale afwijking houdt uitkomsten tegen',
+        'fault_blocked_outcomes' => 'Uitkomsten die een afwijking tegenhoudt',
         'quote_layout' => 'Opmaak van de offerte',
         'email_layout' => 'Briefpapier voor e-mails',
         'serviceorder_pdf_layout' => 'Briefpapier voor de werkbon',
@@ -105,7 +108,7 @@ class SettingChanged extends BaseSignal
     ];
 
     private const YES_NO = [
-        'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy',
+        'allow_override_unavailability', 'upcoming_hide_contract_assets', 'mail_imap_copy', 'fault_blocking_enabled',
     ];
 
     private const RICH_TEXT = ['serviceorder_closing_text', 'quote_terms_text'];
@@ -212,6 +215,7 @@ class SettingChanged extends BaseSignal
             in_array($key, self::YES_NO, true) => $value === '1' ? 'Ja' : 'Nee',
             in_array($key, self::RICH_TEXT, true) => RichText::plain($value),
             $key === 'planner_leading_color' => $value === 'role' ? 'planrol' : 'afspraaktype',
+            $key === FaultBlocking::OUTCOMES_SETTING => FaultBlocking::describe($value),
             $key === RemarksAndPhotosLayout::SETTING => RemarksAndPhotosLayout::tryFrom($value)?->label() ?? $value,
             $key === 'location_tracking_days' => implode(', ', array_map(
                 fn (string $day) => self::WEEKDAYS[(int) $day] ?? $day,

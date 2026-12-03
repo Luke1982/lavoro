@@ -18,6 +18,7 @@ use App\Models\Event;
 use App\Models\EventAssignment;
 use App\Models\EventType;
 use App\Models\EventUserExecution;
+use App\Models\FaultSet;
 use App\Models\FreeformMaterial;
 use App\Models\GeneralSetting;
 use App\Models\Image;
@@ -31,6 +32,7 @@ use App\Models\MaintenanceContractTemplate;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\MaterialUsageUnit;
+use App\Models\MeasurementUnit;
 use App\Models\NotificationMute;
 use App\Models\NotificationSubscription;
 use App\Models\PriceFormula;
@@ -160,6 +162,8 @@ final class RecordKinds
         QuoteUnit::class => 'offerte-eenheid',
         EventUserExecution::class => 'urenregistratie',
         EventAssignment::class => 'inzet',
+        FaultSet::class => 'afwijkingenset',
+        MeasurementUnit::class => 'meeteenheid',
     ];
 
     /**
@@ -197,6 +201,8 @@ final class RecordKinds
         Role::class => 'rollen',
         EventUserExecution::class => 'urenregistraties',
         EventAssignment::class => 'inzetten',
+        FaultSet::class => 'afwijkingensets',
+        MeasurementUnit::class => 'meeteenheden',
     ];
 
     /**
@@ -275,6 +281,9 @@ final class RecordKinds
         'materials' => ['kind' => Material::class, 'filter' => true],
         'suppliers' => ['kind' => Supplier::class, 'filter' => true],
         'users' => ['kind' => User::class, 'filter' => true],
+        'servicejobs' => ['kind' => ServiceJob::class, 'screen' => 'het overzicht van periodieke controles', 'record' => true],
+        'faultsets' => ['kind' => FaultSet::class, 'screen' => 'het overzicht van maximale afwijkingen', 'record' => true],
+        'measurementunits' => ['kind' => MeasurementUnit::class, 'screen' => 'de lijst met eenheden'],
     ];
 
     /**

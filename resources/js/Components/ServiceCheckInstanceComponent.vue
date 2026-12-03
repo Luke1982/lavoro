@@ -8,8 +8,11 @@
                     <div class="w-8 h-8 rounded-lg bg-lavoro-lightblue dark:bg-blue-900/30 flex items-center justify-center flex-none">
                         <component :is="typeIcon" class="w-4 h-4 text-lavoro-blue dark:text-blue-400" />
                     </div>
-                    <span class="text-sm font-semibold text-gray-900 dark:text-slate-100 leading-snug">
-                        {{ serviceCheckInstance.service_check.name }}
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-gray-900 dark:text-slate-100 leading-snug">
+                            {{ serviceCheckInstance.service_check.name }}
+                        </span>
+                        <span v-if="nominalText" class="block text-xs text-gray-500 dark:text-slate-400">Nominaal {{ nominalText }}</span>
                     </span>
                 </div>
                 <div class="flex items-center gap-1 flex-none">
@@ -91,6 +94,21 @@
                         v-model="form.description"
                         class="block w-full rounded-md bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 px-3 py-1.5 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lavoro-blue focus:border-transparent"
                         :placeholder="`Vul een ${serviceCheckInstance.service_check.type === 'number' ? 'getal' : 'tekst'} in`" />
+                    <FaultGauge v-if="judged" :fault="fault" :value="form.description" class="mt-3" />
+                    <div class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+                        :class="comparisonFailures.length ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+                        <div class="overflow-hidden">
+                            <div class="mt-3 flex items-start gap-2.5 rounded-lg bg-red-100 px-3 py-2.5 dark:bg-red-900/40">
+                                <ExclamationTriangleIcon class="mt-0.5 size-4 shrink-0 text-red-700 dark:text-red-300" />
+                                <div class="space-y-0.5 text-xs leading-relaxed text-red-900 dark:text-red-200">
+                                    <p v-for="failure in comparisonFailures" :key="failure.other">
+                                        Verschilt {{ withUnit(failure.difference, failure.unit) }} met {{ failure.other }};
+                                        mag hooguit {{ withUnit(failure.max, failure.unit) }}.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div v-if="readonly"
                     class="absolute inset-0 bg-white/40 dark:bg-slate-900/60 flex items-center justify-center rounded">
@@ -136,13 +154,28 @@ import {
     CheckCircleIcon, Cog6ToothIcon, LockClosedIcon, ChatBubbleLeftRightIcon, CameraIcon,
     ChatBubbleBottomCenterTextIcon, HashtagIcon, BoltIcon, ListBulletIcon, CheckIcon,
 } from '@heroicons/vue/24/outline';
+import { ExclamationTriangleIcon } from '@heroicons/vue/20/solid';
 import RemarksComponent from '@/Components/RemarksComponent.vue';
+import FaultGauge from '@/Components/Faults/FaultGauge.vue';
+import { withUnit } from '@/Components/Faults/faultEditor';
+import { isCheckFilled } from '@/Utilities/serviceChecks';
 import ImageUploadComponent from '@/Components/ImageUploadComponent.vue';
 
-const { serviceCheckInstance } = defineProps({
+const { serviceCheckInstance, fault, comparisonFailures } = defineProps({
     serviceCheckInstance: { type: Object, required: true },
-    readonly: { type: Boolean, default: false }
+    readonly: { type: Boolean, default: false },
+    /** This keurpunt in the keuring's judged readings (FaultEvaluator), when it is a number. */
+    fault: { type: Object, default: null },
+    /** The comparisons with another keurpunt this reading failed. */
+    comparisonFailures: { type: Array, default: () => [] },
 });
+
+const judged = computed(() => serviceCheckInstance.service_check.type === 'number'
+    && fault !== null && fault.tolerance !== null && fault.nominal !== null);
+
+const nominalText = computed(() => (serviceCheckInstance.service_check.type === 'number' && serviceCheckInstance.service_check.nominal != null
+    ? withUnit(Number(serviceCheckInstance.service_check.nominal), serviceCheckInstance.service_check.unit)
+    : null));
 
 const typeIcon = computed(() => {
     const type = serviceCheckInstance.service_check.type;
@@ -158,24 +191,7 @@ const last_sent = ref(null);
 const show_remarks = ref(false);
 const show_images = ref(false);
 
-const isComplete = computed(() => {
-    const instance = serviceCheckInstance;
-    const type = instance.service_check.type;
-
-    if (type === 'boolean') {
-        return instance.switch_state !== null;
-    }
-    if (type === 'text' || type === 'number') {
-        return (instance.description ?? '').trim() !== '';
-    }
-    if (type === 'radio') {
-        return instance.values.length === 1;
-    }
-    if (type === 'checkgroup') {
-        return instance.values.length > 0;
-    }
-    return false;
-});
+const isComplete = computed(() => isCheckFilled(serviceCheckInstance));
 
 const toggle_remarks = () => { show_remarks.value = !show_remarks.value; };
 

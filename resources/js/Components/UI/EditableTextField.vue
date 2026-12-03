@@ -22,7 +22,7 @@
                 rows="8"></textarea>
             <component :is="picker ?? ComboBox" v-else-if="type === 'combobox'" v-bind="pickerProps"
                 :modelValue="local" :options="options" :multiple="multiple"
-                :initialId="local" :hasError="Boolean(error)" :errorMessage="error" :emptyMessage="emptyMessage"
+                :initialId="multiple ? null : local" :hasError="Boolean(error)" :errorMessage="error" :emptyMessage="emptyMessage"
                 :hasExternalSearching="hasExternalSearching" :searching="searching" @change="$emit('change', $event)"
                 @update:modelValue="onComboBoxSelect" class="flex-grow min-w-0" />
             <button v-if="canClear" type="button" @click.stop="clear" v-tooltip="clearTooltip"

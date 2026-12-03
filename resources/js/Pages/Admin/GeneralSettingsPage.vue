@@ -9,7 +9,7 @@
         </div>
     </header>
 
-    <ChaptersComponent>
+    <ChaptersComponent v-model="chapter">
         <ChapterHeaders>
             <ChapterHeader v-for="(item, index) in CHAPTERS" :key="item.label" :index="index">
                 <span class="inline-flex items-center gap-2"><component :is="item.icon" class="size-4" /> {{ item.label }}</span>
@@ -226,6 +226,45 @@
 
             <template #chapter-3>
                 <div class="max-w-5xl space-y-4">
+                    <SettingRow title="Meting buiten de maximale afwijking blokkeert een uitkomst">
+                        <template #description>
+                            Valt een aflezing buiten de maximale afwijking van zijn keurpunt, of verschillen twee vergeleken
+                            metingen te veel, dan kan niemand op die keuring de uitkomsten kiezen die je hieronder aanzet.
+                            Staat dit uit, dan wordt de afwijking alleen gemarkeerd. Afkeur blijft altijd mogelijk.
+                        </template>
+                        <template #switch>
+                            <SwitchComponent v-model="faultBlockingForm.enabled" @update="save(faultBlockingForm, 'fault-blocking')" />
+                        </template>
+                        <div class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+                            :class="faultBlockingForm.enabled ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+                            <div class="overflow-hidden">
+                                <p class="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">Geblokkeerde uitkomsten</p>
+                                <div role="group" aria-label="Geblokkeerde uitkomsten" class="flex flex-wrap gap-2">
+                                    <button v-for="option in faultBlocking.options" :key="option.id" type="button"
+                                        :aria-pressed="faultBlockingForm.outcomes.includes(option.id)"
+                                        class="flex h-9 items-center gap-1.5 rounded-full border-[1.5px] px-3 text-sm font-semibold transition-colors duration-200"
+                                        :class="faultBlockingForm.outcomes.includes(option.id)
+                                            ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300'
+                                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300'"
+                                        @click="toggleBlockedOutcome(option.id)">
+                                        <Lock v-if="faultBlockingForm.outcomes.includes(option.id)" class="size-3.5" />
+                                        {{ option.name }}
+                                    </button>
+                                </div>
+                                <p v-if="faultBlockingForm.errors.outcomes" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ faultBlockingForm.errors.outcomes }}
+                                </p>
+                            </div>
+                        </div>
+                        <template #illustration>
+                            <IllustrationFaultBlocking :enabled="faultBlockingForm.enabled" :outcomes="faultBlockingForm.outcomes" />
+                        </template>
+                    </SettingRow>
+                </div>
+            </template>
+
+            <template #chapter-4>
+                <div class="max-w-5xl space-y-4">
                     <SettingRow title="Locatie van monteurs volgen">
                         <template #description>
                             Alleen binnen deze tijden en op deze dagen deelt de app de locatie van monteurs, voor de
@@ -274,9 +313,10 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { WEEKDAYS } from '@/Utilities/Utilities'
-import { CalendarDays, ClipboardCheck, ClipboardList, MapPin, Plus, Settings, Trash2 } from '@lucide/vue'
+import { CalendarDays, ClipboardCheck, ClipboardList, Gauge, Lock, MapPin, Plus, Settings, Trash2 } from '@lucide/vue'
 import ChaptersComponent from '@/Components/Chapters/ChaptersComponent.vue'
 import ChapterHeaders from '@/Components/Chapters/ChapterHeaders.vue'
 import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue'
@@ -294,6 +334,7 @@ import IllustrationAppointmentPhotos from '@/Components/Settings/Illustrations/I
 import IllustrationContractAssets from '@/Components/Settings/Illustrations/IllustrationContractAssets.vue'
 import IllustrationMapColors from '@/Components/Settings/Illustrations/IllustrationMapColors.vue'
 import IllustrationLocationTracking from '@/Components/Settings/Illustrations/IllustrationLocationTracking.vue'
+import IllustrationFaultBlocking from '@/Components/Settings/Illustrations/IllustrationFaultBlocking.vue'
 
 /**
  * De instellingen die voor het hele bedrijf gelden, een tabblad per onderdeel.
@@ -312,14 +353,20 @@ const props = defineProps({
     appointmentReminderMinutes: { type: Number, required: true },
     appointmentPhotos: { type: Object, required: true },
     upcomingHideContractAssets: { type: Boolean, default: false },
+    faultBlocking: { type: Object, required: true },
 })
 
 const CHAPTERS = [
     { label: 'Werkbonnen', icon: ClipboardList },
     { label: 'Planning', icon: CalendarDays },
     { label: 'Aankomende keuringen', icon: ClipboardCheck },
+    { id: 'periodieke-controles', label: 'Periodieke controles', icon: Gauge },
     { label: 'Locatie', icon: MapPin },
 ]
+
+/** Another page links to its own setting with ?onderdeel=<id>; without one the first tab opens. */
+const linked = new URLSearchParams(window.location.search).get('onderdeel')
+const chapter = ref(Math.max(0, CHAPTERS.findIndex(item => linked !== null && item.id === linked)))
 
 const MINIMUM_FIELDS = [
     { key: 'images', label: "Foto's voor de klant" },
@@ -349,6 +396,15 @@ const closingTextForm = useForm({ serviceorder_closing_text: props.serviceOrderC
 const overrideForm = useForm({ value: props.allowOverrideUnavailability })
 const reminderForm = useForm({ minutes: props.appointmentReminderMinutes })
 const appointmentPhotosForm = useForm({ ...props.appointmentPhotos })
+const faultBlockingForm = useForm({ enabled: props.faultBlocking.enabled, outcomes: [...props.faultBlocking.outcomes] })
+
+/** Each outcome is held back or not by a tap on it, saved at once. */
+function toggleBlockedOutcome(id) {
+    const index = faultBlockingForm.outcomes.indexOf(id)
+    if (index === -1) faultBlockingForm.outcomes.push(id)
+    else faultBlockingForm.outcomes.splice(index, 1)
+    save(faultBlockingForm, 'fault-blocking')
+}
 
 /** Switched off, there is no minimum either: the server stores it as zero, and so does the form. */
 function saveAppointmentPhotos() {

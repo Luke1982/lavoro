@@ -1,0 +1,40 @@
+{
+    "tour": "afwijkingen",
+    "chapter": "vergelijken",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "vergelijken.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Soms gaat het niet om één meting, maar om het verschil tussen twee metingen. Bijvoorbeeld twee drukken die bijna gelijk moeten zijn. Dat doe je met een lijn.",
+            "hash": "232634753ab87c6370b9a9eb61283da77615a31e",
+            "start": 0,
+            "end": 7.971
+        },
+        {
+            "text": "Sleep het bolletje van het ene keurpunt naar het andere. Dat kan tussen twee losse keurpunten met dezelfde eenheid, of tussen twee groepen.",
+            "hash": "aad5c4771683fa0631a8c9308340dff531ac5744",
+            "start": 8.971,
+            "end": 16.98
+        },
+        {
+            "text": "Op de lijn staat hoeveel de twee metingen hooguit mogen verschillen. Een nieuwe lijn begint op twee procent. Klik op de lijn om dat aan te passen.",
+            "hash": "2bfb23deb6fd617048400ead29e40372083fc1a0",
+            "start": 17.98,
+            "end": 26.206
+        },
+        {
+            "text": "Trek je een lijn tussen twee groepen, dan worden hun keurpunten vergeleken als ze dezelfde nominale waarde hebben. Een keurpunt zonder partner in de andere groep wordt niet vergeleken.",
+            "hash": "2ccf4bb83680ee24e613559eec29802fc42964d7",
+            "start": 27.206,
+            "end": 36.783
+        },
+        {
+            "text": "Sleep je een vergeleken keurpunt in een groep, dan wordt de lijn grijs. De vergelijking wacht dan. Ze blijft bewaard, en telt weer zodra het keurpunt los staat.",
+            "hash": "423f09dcd7869efd7a5a8fe5f40e72135e800ae6",
+            "start": 37.783,
+            "end": 46.405
+        }
+    ]
+}

@@ -1,0 +1,40 @@
+{
+    "tour": "afwijkingen",
+    "chapter": "groepen",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "groepen.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Met \"groep toevoegen\" zet je een groep op het canvas. Alle keurpunten in een groep krijgen dezelfde afwijking. Bijvoorbeeld vijf procent voor alle drukken.",
+            "hash": "c08d58287d5e61ddc3f3fd5e25afc34dd0fb3024",
+            "start": 0,
+            "end": 8.862
+        },
+        {
+            "text": "Dit is een voorbeeldgroep. Rechts geef je hem een naam en een kleur, en stel je de afwijking in. Net als bij een keurpunt.",
+            "hash": "ffa4d7fac62d2135ce5dde16b3f3a640550a2465",
+            "start": 9.862,
+            "end": 16.854
+        },
+        {
+            "text": "Sleep een keurpunt in de groep. Vanaf dan geldt de afwijking van de groep, en alleen die. Sleep je het er weer uit, dan staat het weer los.",
+            "hash": "969b4a20f94bfa008bbecc7a159688c7facea356",
+            "start": 17.854,
+            "end": 25.174
+        },
+        {
+            "text": "Rechts zie je wat dat per keurpunt betekent. Vijf procent van een grote waarde is meer dan vijf procent van een kleine.",
+            "hash": "465755f647a8a52a81babb6af18871008522ed3c",
+            "start": 26.174,
+            "end": 32.565
+        },
+        {
+            "text": "Had een keurpunt al een eigen afwijking? Dan blijft die bewaard, maar hij telt niet zolang het keurpunt in een groep zit. Haal je het eruit, dan geldt hij weer.",
+            "hash": "6f8a3d12437f0181fa7951ebeb450f314cb9d81e",
+            "start": 33.565,
+            "end": 41.814
+        }
+    ]
+}

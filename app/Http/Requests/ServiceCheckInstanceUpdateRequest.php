@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Faults\FaultNumber;
+use App\Enums\ServiceCheckTypes;
 use App\Models\ServiceCheckInstance;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,6 +19,28 @@ class ServiceCheckInstanceUpdateRequest extends FormRequest
         $service_job = $this->route('servicecheckinstance')?->serviceJob;
 
         return $service_job !== null && $this->user()->can('update', $service_job);
+    }
+
+    /**
+     * A number is typed the Dutch way, 8,1, and stored the way it is read back
+     * everywhere else, 8.1. Whatever cannot be read as a number goes on as typed,
+     * for rules() to refuse.
+     */
+    protected function prepareForValidation(): void
+    {
+        $instance = $this->route('servicecheckinstance');
+        $description = $this->input('description');
+
+        if (!$instance instanceof ServiceCheckInstance || !is_string($description) || trim($description) === '') {
+            return;
+        }
+
+        $instance->loadMissing('serviceCheck');
+        $number = $instance->serviceCheck?->type === ServiceCheckTypes::number->name ? FaultNumber::parse($description) : null;
+
+        if ($number !== null) {
+            $this->merge(['description' => FaultNumber::plain($number)]);
+        }
     }
 
     public function rules(): array

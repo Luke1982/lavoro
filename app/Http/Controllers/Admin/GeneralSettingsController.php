@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Faults\FaultBlocking;
 use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\ClosingMinimums;
 use App\Enums\RemarksAndPhotosLayout;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAppointmentPhotosRequest;
 use App\Http\Requests\Admin\UpdateAppointmentReminderRequest;
 use App\Http\Requests\Admin\UpdateBooleanSettingRequest;
+use App\Http\Requests\Admin\UpdateFaultBlockingRequest;
 use App\Http\Requests\Admin\UpdateLocationTrackingSettingsRequest;
 use App\Http\Requests\Admin\UpdateMapDueColorsRequest;
 use App\Http\Requests\Admin\UpdateRemarksAndPhotosLayoutRequest;
@@ -46,7 +48,15 @@ class GeneralSettingsController extends Controller
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
             'appointmentReminderMinutes' => AppointmentReminders::leadMinutes(),
             'appointmentPhotos' => AppointmentPhotos::forSettings(),
+            'faultBlocking' => FaultBlocking::forSettings(),
         ]);
+    }
+
+    public function updateFaultBlocking(UpdateFaultBlockingRequest $request): RedirectResponse
+    {
+        FaultBlocking::save($request->boolean('enabled'), $request->validated('outcomes', []));
+
+        return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
 
     public function updateAppointmentPhotos(UpdateAppointmentPhotosRequest $request): RedirectResponse

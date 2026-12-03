@@ -26,6 +26,7 @@ use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\EventExportController;
 use App\Http\Controllers\EventTypeController;
+use App\Http\Controllers\FaultSetController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\FreeformMaterialController;
 use App\Http\Controllers\GeocodeController;
@@ -47,6 +48,7 @@ use App\Http\Controllers\MaterialCategoryController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialSupplierController;
 use App\Http\Controllers\MaterialUsageUnitController;
+use App\Http\Controllers\MeasurementUnitController;
 use App\Http\Controllers\NotificationMuteController;
 use App\Http\Controllers\NotificationSubscriptionController;
 use App\Http\Controllers\PasswordResetController;
@@ -438,7 +440,17 @@ Route::group(
             ->except(['show', 'edit', 'create']);
         Route::resource('materialusageunits', MaterialUsageUnitController::class)
             ->except(['show', 'edit', 'create']);
+        Route::post('servicechecks/reorder', [ServiceCheckController::class, 'reorder'])
+            ->name('servicechecks.reorder');
         Route::resource('servicechecks', ServiceCheckController::class)->except(['show', 'edit', 'create']);
+        Route::get('producttypes/{producttype}/faults', [FaultSetController::class, 'forProductType'])
+            ->name('producttypes.faults');
+        Route::put('faultsets/{faultset}/canvas', [FaultSetController::class, 'updateCanvas'])
+            ->name('faultsets.canvas');
+        Route::post('faultsets/{faultset}/trial', [FaultSetController::class, 'trial'])
+            ->name('faultsets.trial');
+        Route::resource('faultsets', FaultSetController::class)->except(['create', 'edit']);
+        Route::resource('measurementunits', MeasurementUnitController::class)->except(['show', 'create', 'edit']);
         Route::resource('servicecheckvalues', ServiceCheckValueController::class)
             ->only(['store', 'update', 'destroy']);
         Route::resource('servicecheckgroups', ServiceCheckGroupController::class)
@@ -781,6 +793,10 @@ Route::group(
                 'admin/settings/appointment-photos',
                 [GeneralSettingsController::class, 'updateAppointmentPhotos'],
             )->name('admin.settings.appointment-photos');
+            Route::put(
+                'admin/settings/fault-blocking',
+                [GeneralSettingsController::class, 'updateFaultBlocking'],
+            )->name('admin.settings.fault-blocking');
             Route::put(
                 'admin/settings/appointment-reminder',
                 [GeneralSettingsController::class, 'updateAppointmentReminder'],

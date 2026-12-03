@@ -1,0 +1,342 @@
+{
+    "id": "afwijkingen",
+    "title": "Rondleiding door de maximale afwijkingen",
+    "intro": "Kies wat je wilt zien. De rondleiding gebruikt twee keurpunten van deze set als voorbeeld. Daarna staat alles er weer precies zo, en er wordt niets opgeslagen.",
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "device": "desktop",
+        "permissions": [
+            "servicecheck.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "scherm",
+            "version": 1,
+            "title": "Het scherm",
+            "summary": "De set, de keurpunten op het canvas, het paneel rechts en opslaan.",
+            "actions": [
+                "keepCanvas"
+            ],
+            "steps": [
+                {
+                    "spot": "faults.header",
+                    "title": "Een set",
+                    "text": "Bovenaan staan de **naam** van de set en de **producttypes** waar hij voor geldt. Klik erop om ze te wijzigen. Een producttype zit in één set, zodat elke keuring weet welke afwijkingen gelden.",
+                    "say": "Bovenaan staan de naam van de set en de producttypes waar hij voor geldt. Een producttype zit maar in één set. Zo weet elke keuring welke afwijkingen er gelden.",
+                    "marks": [
+                        {
+                            "spot": "faults.types",
+                            "when": "producttypes"
+                        }
+                    ]
+                },
+                {
+                    "spot": "faults.canvas",
+                    "title": "Het canvas",
+                    "text": "Op het canvas staat elk keurpunt van het type **Een getal** van deze producttypes, als een blokje. Je sleept ze waar je wilt. Maak je bij **Keurpunten** een nieuw keurpunt met een getal, dan staat het hier vanzelf bij.",
+                    "say": "Op het canvas staan alle keurpunten met een getal van deze producttypes. Elk keurpunt is een blokje. Maak je bij \"keurpunten\" een nieuwe, dan staat die hier vanzelf bij.",
+                    "aid": {
+                        "type": "sweep",
+                        "to": "faults.canvas"
+                    }
+                },
+                {
+                    "spot": "faults.node.first",
+                    "skipIfMissing": true,
+                    "title": "Een keurpunt",
+                    "text": "Groot op het blokje staat de **nominale waarde**: wat de meting hoort te zijn. Die vul je in bij het keurpunt onder **Keurpunten**, met een eenheid uit **Keurpunten → Eenheden**. Daaronder staat hoeveel de meting mag afwijken, en of dat de eigen afwijking is of die van een groep.",
+                    "say": "Groot op het blokje staat de nominale waarde. Dat is wat de meting hoort te zijn. Die vul je in bij het keurpunt zelf, met een eenheid uit de lijst \"eenheden\". Daaronder zie je hoeveel de meting mag afwijken."
+                },
+                {
+                    "spot": "faults.panel",
+                    "title": "Het paneel",
+                    "text": "Rechts stel je in wat je op het canvas aanklikt: een keurpunt, een groep of een lijn. Is er niets aangeklikt, dan staat hier kort hoe het werkt, en welke uitkomst een meting buiten de afwijking tegenhoudt.",
+                    "say": "Rechts stel je in wat je op het canvas aanklikt. Een keurpunt, een groep, of een lijn. Heb je niets aangeklikt, dan lees je hier kort hoe het werkt."
+                },
+                {
+                    "spot": "faults.panel.tabs",
+                    "title": "Afwijkingen en Proefmeting",
+                    "text": "Onder **Afwijkingen** stel je alles in. Met **Proefmeting** vul je aflezingen in zoals een monteur dat doet, en zie je meteen wat goed is en wat niet. Daarover gaat een apart hoofdstuk.",
+                    "say": "Met \"proefmeting\" vul je zelf aflezingen in, zoals een monteur. Dan zie je meteen wat goed is, en wat niet. Daar gaat een apart hoofdstuk over."
+                },
+                {
+                    "title": "Opslaan",
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "text": "Zodra je iets verandert, staan bovenaan **Opslaan** en **Wijzigingen weggooien**. Pas na Opslaan gelden je afwijkingen. Keuringen die nog open staan worden dan opnieuw nagekeken; afgeronde keuringen blijven zoals ze waren.",
+                    "say": "Zodra je iets verandert, verschijnt bovenaan de knop \"opslaan\". Pas daarna gelden je afwijkingen. Keuringen die nog open staan worden dan opnieuw nagekeken. Afgeronde keuringen blijven zoals ze waren."
+                }
+            ]
+        },
+        {
+            "id": "eigen",
+            "version": 1,
+            "title": "Een eigen afwijking",
+            "summary": "Een procent of een vast getal, of allebei, en wat de monteur dan mag meten.",
+            "actions": [
+                "keepCanvas"
+            ],
+            "steps": [
+                {
+                    "spot": "faults.node.first",
+                    "skipIfMissing": true,
+                    "action": "selectFirst",
+                    "title": "Een keurpunt aanklikken",
+                    "text": "Klik op een keurpunt dat niet in een groep zit. Rechts stel je dan zijn **eigen maximale afwijking** in. Zonder afwijking ziet de monteur alleen wat hij afleest, zonder goed of fout.",
+                    "say": "Klik op een keurpunt. Rechts stel je dan in hoeveel de meting mag afwijken. Zonder afwijking ziet de monteur alleen wat hij afleest, zonder goed of fout.",
+                    "aid": {
+                        "type": "pointer",
+                        "to": "faults.node.first"
+                    }
+                },
+                {
+                    "spot": "faults.rules.add",
+                    "skipIfMissing": true,
+                    "action": "ownRules",
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "title": "Een procent of een vast getal",
+                    "text": "Een afwijking is een **procent** van de nominale waarde, of een **vast getal** in de eenheid van het keurpunt. Met de knoppen hieronder voeg je een regel toe. Hier staan ze allebei: 5% en een vast getal.",
+                    "say": "Een afwijking is een percentage van de nominale waarde, of een vast getal. Met de knoppen voeg je een regel toe. Hier staan ze allebei: vijf procent, en een vast getal.",
+                    "marks": [
+                        {
+                            "spot": "faults.rules.kind",
+                            "when": "vijf procent"
+                        }
+                    ]
+                },
+                {
+                    "spot": "faults.rules.combine",
+                    "skipIfMissing": true,
+                    "action": "ownRules",
+                    "title": "Strengste of ruimste",
+                    "text": "Staan er twee regels, dan kies je welke telt. Bij **Strengste wint** geldt de kleinste afwijking, bij **Ruimste wint** de grootste.",
+                    "say": "Staan er twee regels, dan kies je welke er telt. Bij \"strengste wint\" geldt de kleinste afwijking. Bij \"ruimste wint\" de grootste."
+                },
+                {
+                    "spot": "faults.rules.explanation",
+                    "skipIfMissing": true,
+                    "action": "ownRules",
+                    "title": "Wat dat betekent",
+                    "text": "Hier staat in gewone woorden wat de monteur mag meten: van hoeveel tot hoeveel. Op het blokje staat dezelfde afwijking.",
+                    "say": "Hier lees je wat de monteur dan mag meten. Van hoeveel, tot hoeveel. Op het blokje staat dezelfde afwijking.",
+                    "marks": [
+                        {
+                            "spot": "faults.node.first",
+                            "when": "op het blokje"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "groepen",
+            "version": 1,
+            "title": "Groepen",
+            "summary": "Eén afwijking voor meer keurpunten, en wat er met hun eigen afwijking gebeurt.",
+            "actions": [
+                "keepCanvas"
+            ],
+            "steps": [
+                {
+                    "spot": "faults.addGroup",
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "title": "Een groep maken",
+                    "text": "Met **Groep toevoegen** zet je een groep op het canvas. Alle keurpunten in een groep krijgen **dezelfde** afwijking, bijvoorbeeld 5% voor alle drukken.",
+                    "say": "Met \"groep toevoegen\" zet je een groep op het canvas. Alle keurpunten in een groep krijgen dezelfde afwijking. Bijvoorbeeld vijf procent voor alle drukken."
+                },
+                {
+                    "spot": "faults.node.group",
+                    "skipIfMissing": true,
+                    "action": "showGroup",
+                    "title": "Een voorbeeldgroep",
+                    "text": "Dit is een voorbeeldgroep. Je geeft een groep rechts een naam en een kleur, en stelt er de afwijking in, net als bij een keurpunt. Met het hoekje rechtsonder maak je hem groter.",
+                    "say": "Dit is een voorbeeldgroep. Rechts geef je hem een naam en een kleur, en stel je de afwijking in. Net als bij een keurpunt."
+                },
+                {
+                    "spot": "faults.node.group",
+                    "skipIfMissing": true,
+                    "action": "fillGroupLater",
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "title": "Keurpunten erin slepen",
+                    "text": "Sleep een keurpunt in de groep. Vanaf dan geldt voor dat keurpunt de afwijking van de groep, en alleen die. Sleep je het er weer uit, dan staat het weer los.",
+                    "say": "Sleep een keurpunt in de groep. Vanaf dan geldt de afwijking van de groep, en alleen die. Sleep je het er weer uit, dan staat het weer los.",
+                    "aid": {
+                        "type": "ghost",
+                        "from": "faults.node.first",
+                        "to": "faults.node.group",
+                        "land": "same"
+                    }
+                },
+                {
+                    "spot": "faults.group.members",
+                    "skipIfMissing": true,
+                    "action": "groupFilled",
+                    "title": "Per keurpunt",
+                    "text": "Rechts zie je wat de afwijking van de groep voor elk keurpunt erin betekent. 5% van een grote waarde is meer dan 5% van een kleine.",
+                    "say": "Rechts zie je wat dat per keurpunt betekent. Vijf procent van een grote waarde is meer dan vijf procent van een kleine."
+                },
+                {
+                    "spot": "faults.check.inGroup",
+                    "skipIfMissing": true,
+                    "action": "selectGroupedFirst",
+                    "title": "De eigen afwijking blijft bewaard",
+                    "text": "Klik je een keurpunt in een groep aan, dan zie je welke afwijking er geldt. Had het al een eigen afwijking, dan blijft die bewaard, maar telt niet zolang het in de groep zit. Haal je het eruit, dan geldt die weer.",
+                    "say": "Had een keurpunt al een eigen afwijking? Dan blijft die bewaard, maar hij telt niet zolang het keurpunt in een groep zit. Haal je het eruit, dan geldt hij weer."
+                }
+            ]
+        },
+        {
+            "id": "vergelijken",
+            "version": 1,
+            "title": "Vergelijken",
+            "summary": "Twee metingen naast elkaar: hoeveel ze van elkaar mogen verschillen.",
+            "actions": [
+                "keepCanvas"
+            ],
+            "steps": [
+                {
+                    "spot": "faults.node.second",
+                    "skipIfMissing": true,
+                    "action": "looseSide",
+                    "title": "Het verschil tussen twee metingen",
+                    "text": "Soms gaat het niet om één meting, maar om het **verschil** tussen twee. Bijvoorbeeld twee drukken die bijna gelijk moeten zijn. Dat stel je in met een lijn tussen de twee.",
+                    "say": "Soms gaat het niet om één meting, maar om het verschil tussen twee metingen. Bijvoorbeeld twee drukken die bijna gelijk moeten zijn. Dat doe je met een lijn."
+                },
+                {
+                    "spot": "faults.handle.second",
+                    "skipIfMissing": true,
+                    "action": "connectLater",
+                    "requires": {
+                        "permissions": [
+                            "servicecheck.update"
+                        ]
+                    },
+                    "title": "Een lijn trekken",
+                    "text": "Sleep het **bolletje** van het ene keurpunt naar het andere. Dat kan tussen twee **losse** keurpunten met dezelfde eenheid, of tussen twee **groepen**.",
+                    "say": "Sleep het bolletje van het ene keurpunt naar het andere. Dat kan tussen twee losse keurpunten met dezelfde eenheid, of tussen twee groepen.",
+                    "aid": {
+                        "type": "ghost",
+                        "from": "faults.handle.first",
+                        "to": "faults.handle.second",
+                        "land": "same"
+                    }
+                },
+                {
+                    "spot": "faults.edge",
+                    "skipIfMissing": true,
+                    "action": "selectComparison",
+                    "title": "Het maximale verschil",
+                    "text": "Op de lijn staat hoeveel de twee metingen hooguit van elkaar mogen verschillen. Een nieuwe lijn begint op 2%. Klik op de lijn om dat rechts aan te passen. Een procent is van de nominale waarde.",
+                    "say": "Op de lijn staat hoeveel de twee metingen hooguit mogen verschillen. Een nieuwe lijn begint op twee procent. Klik op de lijn om dat aan te passen."
+                },
+                {
+                    "spot": "faults.canvas",
+                    "title": "Twee groepen vergelijken",
+                    "text": "Trek je een lijn tussen twee **groepen**, dan worden hun keurpunten vergeleken per **gelijke nominale waarde**: 25 bar met 25 bar, 10 bar met 10 bar. Een keurpunt zonder partner in de andere groep wordt niet vergeleken. Klik je de lijn aan, dan zie je rechts welke paren er zijn.",
+                    "say": "Trek je een lijn tussen twee groepen, dan worden hun keurpunten vergeleken als ze dezelfde nominale waarde hebben. Een keurpunt zonder partner in de andere groep wordt niet vergeleken."
+                },
+                {
+                    "spot": "faults.comparison.dormant",
+                    "skipIfMissing": true,
+                    "action": "dormantComparison",
+                    "title": "Een lijn die wacht",
+                    "text": "Een keurpunt in een groep vergelijk je via zijn groep. Sleep je een vergeleken keurpunt in een groep, dan wordt de lijn grijs en gestippeld: de vergelijking **wacht**. Ze blijft bewaard en telt weer zodra het keurpunt los staat.",
+                    "say": "Sleep je een vergeleken keurpunt in een groep, dan wordt de lijn grijs. De vergelijking wacht dan. Ze blijft bewaard, en telt weer zodra het keurpunt los staat.",
+                    "marks": [
+                        {
+                            "spot": "faults.edge",
+                            "when": "lijn grijs"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "proberen",
+            "version": 1,
+            "title": "Proefmeting",
+            "summary": "Aflezingen invullen zoals een monteur, en zien wat dat voor de keuring betekent.",
+            "actions": [
+                "keepCanvas"
+            ],
+            "steps": [
+                {
+                    "spot": "faults.panel.tabs",
+                    "action": "showTrial",
+                    "title": "Proefmeting",
+                    "text": "Onder **Proefmeting** vul je aflezingen in, zoals de monteur dat op een keuring doet. Het wordt uitgerekend zoals bij een echte keuring, met wat nu op het canvas staat, ook als je dat nog niet hebt opgeslagen. Er wordt niets bewaard.",
+                    "say": "Onder \"proefmeting\" vul je aflezingen in, zoals de monteur dat doet. Het wordt uitgerekend zoals bij een echte keuring, ook als je nog niet hebt opgeslagen. Er wordt niets bewaard."
+                },
+                {
+                    "spot": "faults.trial.readings",
+                    "skipIfMissing": true,
+                    "action": "fillReadings",
+                    "title": "Binnen en buiten",
+                    "text": "Hier zijn twee aflezingen ingevuld. De ene valt **buiten** de afwijking, de andere is precies goed. Onder elk keurpunt staat van hoeveel tot hoeveel er mag.",
+                    "say": "Hier staan twee aflezingen. De ene valt buiten de afwijking, de andere is precies goed. Onder elk keurpunt staat van hoeveel tot hoeveel er mag."
+                },
+                {
+                    "spot": "faults.canvas",
+                    "action": "fillReadings",
+                    "title": "Het canvas kleurt mee",
+                    "text": "Op het canvas wordt een keurpunt **rood** als het buiten de afwijking valt, en **groen** als het goed is. Een groep laat zien hoeveel van zijn keurpunten erbuiten vallen, en een lijn wordt rood als twee metingen te veel verschillen.",
+                    "say": "Op het canvas wordt een keurpunt rood als het buiten de afwijking valt, en groen als het goed is. Een lijn wordt rood als twee metingen te veel verschillen.",
+                    "marks": [
+                        {
+                            "spot": "faults.node.first",
+                            "when": "rood"
+                        }
+                    ]
+                },
+                {
+                    "spot": "faults.trial.outcome",
+                    "skipIfMissing": true,
+                    "action": "fillReadings",
+                    "title": "Wat de monteur dan niet kan kiezen",
+                    "text": "Onderaan staat wat deze aflezingen voor de keuring betekenen: welke **uitkomst** de monteur dan niet kan kiezen. Welke uitkomsten dat zijn, stel je in onder **Instellingen → Algemeen**, tabblad Periodieke controles.",
+                    "say": "Onderaan lees je wat dit voor de keuring betekent: welke uitkomst de monteur dan niet kan kiezen. Welke dat zijn, stel je in onder \"instellingen\", op het tabblad \"periodieke controles\"."
+                }
+            ]
+        },
+        {
+            "id": "keuring",
+            "version": 1,
+            "title": "Op de keuring",
+            "summary": "Wat de monteur ziet, en waar je keuringen met afwijkingen terugvindt.",
+            "steps": [
+                {
+                    "title": "Bij het invullen",
+                    "text": "Vult de monteur op een keuring een getal in, dan ziet hij meteen of het binnen de afwijking valt, met een balkje van hoeveel tot hoeveel er mag. Valt het erbuiten, dan wordt het rood, en de groep keurpunten laat zien hoeveel metingen erbuiten vallen.",
+                    "say": "Vult de monteur op een keuring een getal in, dan ziet hij meteen of het binnen de afwijking valt. Een balkje laat zien van hoeveel tot hoeveel er mag."
+                },
+                {
+                    "title": "Een uitkomst op slot",
+                    "text": "Valt er een meting buiten, dan gaat bijvoorbeeld **Goedkeur** op slot, met de reden erbij. **Afkeur** kan altijd. Of dat gebeurt, en voor welke uitkomsten, stel je in onder **Instellingen → Algemeen**, tabblad Periodieke controles. Staat het uit, dan wordt een afwijking alleen getoond.",
+                    "say": "Valt er een meting buiten, dan gaat bijvoorbeeld \"goedkeur\" op slot, met de reden erbij. \"Afkeur\" kan altijd. Of dat gebeurt, en voor welke uitkomsten, stel je in onder \"instellingen\", op het tabblad \"periodieke controles\"."
+                },
+                {
+                    "title": "Periodieke controles",
+                    "text": "Onder **Werkbonnen → Periodieke controles** staan alle keuringen, met bij elke keuring hoeveel metingen er buiten de afwijking vallen. Je kunt daar filteren op uitkomst, op producttype en op keuringen met afwijkingen.",
+                    "say": "Onder \"werkbonnen\", \"periodieke controles\", staan alle keuringen. Bij elke keuring zie je hoeveel metingen er buiten de afwijking vallen."
+                }
+            ]
+        }
+    ]
+}

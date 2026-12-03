@@ -1,0 +1,46 @@
+{
+    "tour": "afwijkingen",
+    "chapter": "scherm",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "scherm.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bovenaan staan de naam van de set en de producttypes waar hij voor geldt. Een producttype zit maar in één set. Zo weet elke keuring welke afwijkingen er gelden.",
+            "hash": "11cdc95ea60a68486457efc96ecafd924be790cb",
+            "start": 0,
+            "end": 9.631
+        },
+        {
+            "text": "Op het canvas staan alle keurpunten met een getal van deze producttypes. Elk keurpunt is een blokje. Maak je bij \"keurpunten\" een nieuwe, dan staat die hier vanzelf bij.",
+            "hash": "c83309a73d4dcdc77ae5217b90186b21292b17cd",
+            "start": 10.631,
+            "end": 20.782
+        },
+        {
+            "text": "Groot op het blokje staat de nominale waarde. Dat is wat de meting hoort te zijn. Die vul je in bij het keurpunt zelf, met een eenheid uit de lijst \"eenheden\". Daaronder zie je hoeveel de meting mag afwijken.",
+            "hash": "7908b06b4c236130e979eca38f6300cf222f9107",
+            "start": 21.782,
+            "end": 34.431
+        },
+        {
+            "text": "Rechts stel je in wat je op het canvas aanklikt. Een keurpunt, een groep, of een lijn. Heb je niets aangeklikt, dan lees je hier kort hoe het werkt.",
+            "hash": "6d9d0358fafc27a84393ac62fcaf04d2dbd3b92d",
+            "start": 35.431,
+            "end": 44.102
+        },
+        {
+            "text": "Met \"proefmeting\" vul je zelf aflezingen in, zoals een monteur. Dan zie je meteen wat goed is, en wat niet. Daar gaat een apart hoofdstuk over.",
+            "hash": "eddd4f531a065a11a909ed771940665a3a96c9ef",
+            "start": 45.102,
+            "end": 53.686
+        },
+        {
+            "text": "Zodra je iets verandert, verschijnt bovenaan de knop \"opslaan\". Pas daarna gelden je afwijkingen. Keuringen die nog open staan worden dan opnieuw nagekeken. Afgeronde keuringen blijven zoals ze waren.",
+            "hash": "8390e5c94f79098c00752fd75a2678ef517cf391",
+            "start": 54.686,
+            "end": 65.731
+        }
+    ]
+}

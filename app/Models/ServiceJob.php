@@ -42,6 +42,7 @@ class ServiceJob extends Model
         'completed_on' => 'Afgerond op',
         'sent_to_customer' => 'Verzonden naar klant',
         'days_temporary_approval' => 'Dagen tijdelijke goedkeuring',
+        'fault_count' => 'Metingen buiten de afwijking',
     ];
 
     protected array $activity_relations = [
@@ -52,7 +53,8 @@ class ServiceJob extends Model
      * Mailing an inspection is told by ServiceJobEmailed, with the recipients;
      * finishing and reopening it by ServiceJobCompleted and ServiceJobReopened, which
      * carry the outcome, the days of a temporary approval, the date and who did it,
-     * before and after. None of them changes on any other path.
+     * before and after. None of them changes on any other path. fault_count is worked
+     * out again from the readings (ServiceJobFaults): nobody changes it.
      */
     protected array $activity_ignore = [
         'sent_to_customer',
@@ -60,6 +62,7 @@ class ServiceJob extends Model
         'days_temporary_approval',
         'completed_on',
         'completed_by',
+        'fault_count',
     ];
 
     protected $fillable = [

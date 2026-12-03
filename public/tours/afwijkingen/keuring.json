@@ -1,0 +1,28 @@
+{
+    "tour": "afwijkingen",
+    "chapter": "keuring",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "keuring.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Vult de monteur op een keuring een getal in, dan ziet hij meteen of het binnen de afwijking valt. Een balkje laat zien van hoeveel tot hoeveel er mag.",
+            "hash": "9a4a487b26d094c0d6e9c1c5459f92df66c23026",
+            "start": 0,
+            "end": 8.156
+        },
+        {
+            "text": "Valt er een meting buiten, dan gaat bijvoorbeeld \"goedkeur\" op slot, met de reden erbij. \"Afkeur\" kan altijd. Of dat gebeurt, en voor welke uitkomsten, stel je in onder \"instellingen\", op het tabblad \"periodieke controles\".",
+            "hash": "623bb00a4f38c0741c070a0a6dd045a6cd8ab0b9",
+            "start": 9.156,
+            "end": 22.007
+        },
+        {
+            "text": "Onder \"werkbonnen\", \"periodieke controles\", staan alle keuringen. Bij elke keuring zie je hoeveel metingen er buiten de afwijking vallen.",
+            "hash": "80c3ce650cc84d00433a8fb628bde97e06a2d5fa",
+            "start": 23.007,
+            "end": 30.979
+        }
+    ]
+}

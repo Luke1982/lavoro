@@ -22,6 +22,7 @@ use App\Domain\Tools\Read\MakeSpreadsheetTool;
 use App\Domain\Tools\Read\NoteFileTool;
 use App\Domain\Tools\Read\OfferTourTool;
 use App\Domain\Tools\Read\ReadDocumentationTool;
+use App\Domain\Tools\Read\ReadFaultsTool;
 use App\Domain\Tools\Read\ReadFileTool;
 use App\Domain\Tools\Read\ReadManualTool;
 use App\Domain\Tools\Read\ReadPriceFormulasTool;
@@ -107,6 +108,7 @@ return [
         FindProjectTool::class,
         SummarizeProjectTool::class,
         ReadPriceFormulasTool::class,
+        ReadFaultsTool::class,
         TryPriceFormulaTool::class,
         SavePriceFormulaTool::class,
         ApplyPriceFormulaTool::class,

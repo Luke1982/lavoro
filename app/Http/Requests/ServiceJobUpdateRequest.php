@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Faults\FaultBlocking;
+use App\Domain\Faults\ServiceJobFaults;
 use App\Enums\ServiceJobOutcomes;
+use App\Models\ServiceJob;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
@@ -50,6 +53,8 @@ class ServiceJobUpdateRequest extends FormRequest
             return;
         }
 
+        $this->refuseBlockedOutcome($job);
+
         $incomplete = $job->incompleteCheckInstances();
         if ($incomplete->isEmpty()) {
             return;
@@ -65,6 +70,34 @@ class ServiceJobUpdateRequest extends FormRequest
         throw ValidationException::withMessages([
             'service_checks' => $message,
         ]);
+    }
+
+    /**
+     * An outcome the general settings hold back (FaultBlocking) cannot be given
+     * while a reading of this keuring, or of the parts saved along with it, lies
+     * outside its maximum fault.
+     */
+    private function refuseBlockedOutcome(ServiceJob $job): void
+    {
+        if (!FaultBlocking::blocks($this->outcome)) {
+            return;
+        }
+
+        $jobs = $this->routeIs('servicejobs.bulkComplete') ? $job->childJobs->prepend($job) : collect([$job]);
+        $faults = app(ServiceJobFaults::class);
+
+        foreach ($jobs as $checked) {
+            $result = $faults->evaluate($checked);
+            if ($result['fault_count'] === 0) {
+                continue;
+            }
+
+            throw ValidationException::withMessages([
+                'outcome' => $this->outcome . ' kan niet: ' . $result['fault_count']
+                    . ($result['fault_count'] === 1 ? ' meting valt' : ' metingen vallen')
+                    . ' buiten de maximale afwijking (' . $faults->describeFailures($result) . ').',
+            ]);
+        }
     }
 
     /**

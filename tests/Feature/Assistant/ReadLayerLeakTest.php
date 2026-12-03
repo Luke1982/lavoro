@@ -18,6 +18,7 @@ use App\Models\Document;
 use App\Models\Event;
 use App\Models\EventAssignment;
 use App\Models\EventUserExecution;
+use App\Models\FaultSet;
 use App\Models\FreeformMaterial;
 use App\Models\Image;
 use App\Models\InternalAnnouncement;
@@ -232,6 +233,7 @@ class ReadLayerLeakTest extends TestCase
         $this->make(UserUnavailability::class, ['user_id' => $user->id, 'type' => 'holiday', 'date' => '2026-12-24']);
 
         $this->make(PriceFormula::class, ['name' => 'Staffel']);
+        $this->make(FaultSet::class, ['name' => 'Persen']);
         $this->make(ProductAttribute::class, ['name' => 'Vermogen']);
         $this->make(Material::class, ['name' => 'Koperleiding']);
         $this->make(LedgerAccount::class, ['name' => 'Omzet']);

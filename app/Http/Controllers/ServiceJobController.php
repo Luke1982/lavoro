@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ServiceOrders\AddServiceJobsAction;
+use App\Domain\Faults\FaultBlocking;
+use App\Domain\Faults\ServiceJobFaults;
 use App\Domain\Letterhead\Documents\ServiceJobSheet;
+use App\Domain\Search\SearchTerm;
 use App\Domain\Signals\ServiceOrders\ServiceJobCompleted;
 use App\Domain\Signals\ServiceOrders\ServiceJobEmailed;
 use App\Domain\Signals\ServiceOrders\ServiceJobReopened;
@@ -19,13 +22,16 @@ use App\Http\Requests\ServiceJobCreateRequest;
 use App\Http\Requests\ServiceJobDestroyRequest;
 use App\Http\Requests\ServiceJobEmailPdfRequest;
 use App\Http\Requests\ServiceJobExportPdfRequest;
+use App\Http\Requests\ServiceJobIndexRequest;
 use App\Http\Requests\ServiceJobShowRequest;
 use App\Http\Requests\ServiceJobUpdateRequest;
 use App\Mail\ServiceJobPdfMail;
 use App\Models\Asset;
+use App\Models\ProductType;
 use App\Models\ServiceJob;
 use App\Models\ServiceOrder;
 use App\Support\PdfDocument;
+use App\Traits\ReadsPerPage;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -38,12 +44,103 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceJobController extends Controller
 {
+    use ReadsPerPage;
+
     /**
-     * Display a listing of the resource.
+     * Periodieke controles: the keuringen of every werkbon this person may open,
+     * a bundle as one row with its parts' faults counted in. Open ones first by
+     * their werkbon's date, finished ones by when they were finished.
      */
-    public function index()
+    public function index(ServiceJobIndexRequest $request)
     {
-        //
+        $data = $request->validated();
+        $search = (string) ($data['search'] ?? '');
+        $state = $data['state'] ?? null;
+        $outcome = ServiceJobOutcomes::tryFromName($data['outcome'] ?? null);
+        $product_type_id = isset($data['productType']) ? (int) $data['productType'] : null;
+        $only_faults = (bool) ($data['onlyFaults'] ?? false);
+        $per_page = $this->perPage($request, 20);
+
+        $query = ServiceJob::visibleTo(Auth::user())
+            ->whereNull('parent_service_job_id')
+            ->with([
+                'asset.product.brand',
+                'asset.product.productType',
+                'asset.customer',
+                'serviceOrder.customer',
+                'completedBy:id,name',
+            ])
+            ->withSum('childJobs as child_fault_count', 'fault_count')
+            ->withCount('childJobs');
+
+        if (filled($search)) {
+            $like = SearchTerm::like($search);
+            $order_id = ServiceOrder::idFromNumber($search);
+            $query->where(fn ($q) => $q
+                ->whereHas('asset', fn ($aq) => $aq
+                    ->where('serial_number', 'like', $like)
+                    ->orWhereHas('product', fn ($pq) => $pq
+                        ->where('model', 'like', $like)
+                        ->orWhereHas('brand', fn ($bq) => $bq->where('name', 'like', $like))))
+                ->orWhereHas('serviceOrder.customer', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('city', 'like', $like))
+                ->when($order_id !== null, fn ($nq) => $nq->orWhere('service_order_id', $order_id)));
+        }
+
+        if ($state === 'open') {
+            $query->whereNull('completed_on');
+        } elseif ($state === 'done') {
+            $query->whereNotNull('completed_on');
+        }
+
+        if ($outcome !== null) {
+            $query->where('outcome', $outcome->value);
+        }
+
+        if ($product_type_id !== null) {
+            $query->whereHas('asset.product', fn ($pq) => $pq->where('product_type_id', $product_type_id));
+        }
+
+        if ($only_faults) {
+            $query->where(fn ($q) => $q
+                ->where('fault_count', '>', 0)
+                ->orWhereHas('childJobs', fn ($cq) => $cq->where('fault_count', '>', 0)));
+        }
+
+        $jobs = $query
+            ->orderByRaw('completed_on is not null')
+            ->orderByDesc('completed_on')
+            ->orderByDesc('id')
+            ->paginate($per_page)
+            ->withQueryString()
+            ->through(fn (ServiceJob $job) => [
+                'id' => $job->id,
+                'machine' => trim(($job->asset?->product?->brand?->name ?? '') . ' ' . ($job->asset?->product?->model ?? '')),
+                'serial_number' => $job->asset?->serial_number,
+                'product_type' => $job->asset?->product?->productType?->name,
+                'customer' => $job->serviceOrder?->customer?->name ?? $job->asset?->customer?->name,
+                'service_order' => $job->serviceOrder ? [
+                    'id' => $job->serviceOrder->id,
+                    'number' => $job->serviceOrder->number,
+                    'order_date' => $job->serviceOrder->order_date,
+                ] : null,
+                'outcome' => $job->outcome,
+                'completed_on' => $job->completed_on?->toDateString(),
+                'completed_by' => $job->completedBy?->name,
+                'fault_count' => (int) $job->fault_count + (int) $job->child_fault_count,
+                'parts_count' => (int) $job->child_jobs_count,
+            ]);
+
+        return inertia('ServiceJob/IndexPage', [
+            'jobs' => $jobs,
+            'search' => $search,
+            'state' => $state,
+            'outcome' => $outcome?->name,
+            'productType' => $product_type_id,
+            'onlyFaults' => $only_faults,
+            'perPage' => $per_page,
+            'outcomes' => ServiceJobOutcomes::comboBoxArray(),
+            'productTypes' => ProductType::orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     /**
@@ -81,7 +178,7 @@ class ServiceJobController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(ServiceJobShowRequest $request, ServiceJob $servicejob)
+    public function show(ServiceJobShowRequest $request, ServiceJob $servicejob, ServiceJobFaults $faults)
     {
         $servicejob->load([
             'asset.product.productType.serviceChecks',
@@ -126,6 +223,8 @@ class ServiceJobController extends Controller
             'possibleOutcomes' => ServiceJobOutcomes::comboBoxArray(),
             'missing_checks' => $missing,
             'missing_checks_count' => $missing->count(),
+            'faults' => $this->faultsFor($faults, $servicejob),
+            'blocked_outcomes' => FaultBlocking::blockedValues(),
             'parent_job' => $servicejob->parentJob ? [
                 'id' => $servicejob->parentJob->id,
                 'asset_label' => $servicejob->parentJob->asset->product->brand->name
@@ -143,6 +242,7 @@ class ServiceJobController extends Controller
                 'completed_on' => $j->completed_on,
                 'days_temporary_approval' => $j->days_temporary_approval,
                 'description' => $j->description,
+                'faults' => $this->faultsFor($faults, $j),
                 'check_instances' => $j->checkInstances->map(fn ($ci) => [
                     'id' => $ci->id,
                     'description' => $ci->description,
@@ -152,6 +252,8 @@ class ServiceJobController extends Controller
                         'id' => $ci->serviceCheck->id,
                         'name' => $ci->serviceCheck->name,
                         'type' => $ci->serviceCheck->type,
+                        'nominal' => $ci->serviceCheck->nominal,
+                        'unit' => $ci->serviceCheck->unit,
                         'order' => $ci->serviceCheck->order ?? 0,
                         'group' => $ci->serviceCheck->group ? [
                             'id' => $ci->serviceCheck->group->id,
@@ -171,6 +273,18 @@ class ServiceJobController extends Controller
                 ],
             ])->values()->all(),
         ]);
+    }
+
+    /** The judged readings of a keuring, keyed so the page finds a keurpunt's by its service check id. */
+    private function faultsFor(ServiceJobFaults $faults, ServiceJob $job): array
+    {
+        $result = $faults->evaluate($job);
+
+        return [
+            'checks' => (object) $result['checks'],
+            'comparisons' => $result['comparisons'],
+            'fault_count' => $result['fault_count'],
+        ];
     }
 
     public function bulkComplete(ServiceJobUpdateRequest $request, ServiceJob $servicejob)

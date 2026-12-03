@@ -88,8 +88,12 @@ class ToolSchemaBudgetTest extends TestCase
      * 53200 on 2026-12-03 for read_records' describe, every field, state and
      * relation of a kind on request, so the catalogue in the prompt could shrink
      * to what a kind is instead of every column it has.
+     *
+     * 54100 on 2026-12-03 for maximum_faults (723 bytes): which readings of a
+     * keuring are outside their fault and what that holds back, so "why can't I
+     * approve this" gets the answer the keuring page shows instead of a guess.
      */
-    private const ROOM_FOR = 53200;
+    private const ROOM_FOR = 54100;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

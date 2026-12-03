@@ -1,0 +1,34 @@
+{
+    "tour": "afwijkingen",
+    "chapter": "proberen",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "proberen.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder \"proefmeting\" vul je aflezingen in, zoals de monteur dat doet. Het wordt uitgerekend zoals bij een echte keuring, ook als je nog niet hebt opgeslagen. Er wordt niets bewaard.",
+            "hash": "7f1ffaf468076fbf8466d365f3ed4e55ad03abf2",
+            "start": 0,
+            "end": 11.032
+        },
+        {
+            "text": "Hier staan twee aflezingen. De ene valt buiten de afwijking, de andere is precies goed. Onder elk keurpunt staat van hoeveel tot hoeveel er mag.",
+            "hash": "05cfb6b3b49aa96f7a834ab9631f7d46459adbd2",
+            "start": 12.032,
+            "end": 19.79
+        },
+        {
+            "text": "Op het canvas wordt een keurpunt rood als het buiten de afwijking valt, en groen als het goed is. Een lijn wordt rood als twee metingen te veel verschillen.",
+            "hash": "0b33fabc84c99fa1d102feddab52fe0f41e98471",
+            "start": 20.79,
+            "end": 30.036
+        },
+        {
+            "text": "Onderaan lees je wat dit voor de keuring betekent: welke uitkomst de monteur dan niet kan kiezen. Welke dat zijn, stel je in onder \"instellingen\", op het tabblad \"periodieke controles\".",
+            "hash": "a412fc41b0359c64de261cf1d251c0a6a438a45c",
+            "start": 31.036,
+            "end": 41.455
+        }
+    ]
+}

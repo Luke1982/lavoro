@@ -684,3 +684,6 @@ export const announcementStatus = (announcement) =>
     announcementIsExpired(announcement)
         ? { text: "Verlopen", color: "gray" }
         : { text: "Loopt", color: "green" };
+
+/** "Buitendeel single split" from "Airco → Single split → Buitendeel single split": a product type by its own name. */
+export const productTypeLeaf = (path) => String(path ?? '').split(' → ').pop()

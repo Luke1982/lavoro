@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\FaultSet;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Fills the demo tenant: a team, a catalogue, customers with installations,
- * five weeks of planning, open orders and tickets.
+ * five weeks of planning, open orders and tickets, and maximum faults on
+ * the measurements.
  *
  * Runs inside a tenant; DemoInstaller opens it. Also runnable by hand against an
  * existing tenant with tenants:seed --class="Database\Seeders\Demo\DemoSeeder",
@@ -39,6 +41,8 @@ class DemoSeeder extends Seeder
             $this->phase('projects', fn () => (new ProjectSeeder($context))->run(),
                 fn () => count($context->data('projects')) . ' projects');
             $this->phase('planning, orders and tickets', fn () => (new WorkSeeder($context))->run());
+            $this->phase('maximum faults', fn () => app(FaultSeeder::class, ['context' => $context])->run(),
+                fn () => FaultSet::count() . ' sets');
         });
     }
 

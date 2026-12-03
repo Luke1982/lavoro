@@ -89,6 +89,29 @@
                 </Link>
             </div>
         </div>
+
+        <div v-if="progress.total" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div class="min-w-64 flex-1 space-y-1.5">
+                <div class="flex justify-between text-[13px]">
+                    <span class="font-semibold text-slate-900 dark:text-slate-100">{{ progress.filled }} van {{ progress.total }} keurpunten ingevuld</span>
+                    <span class="text-slate-500 tabular-nums dark:text-slate-400">{{ progress.percent }}%</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div class="h-full rounded-full bg-lavoro-blue transition-[width] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+                        :style="{ width: progress.percent + '%' }" />
+                </div>
+            </div>
+            <Transition enter-active-class="transition duration-300 motion-reduce:transition-none" enter-from-class="opacity-0 scale-95"
+                leave-active-class="transition duration-200 motion-reduce:transition-none" leave-to-class="opacity-0 scale-95">
+                <span v-if="hasFaults" :key="totalFaults ? 'fail' : 'ok'"
+                    class="rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-300"
+                    :class="totalFaults ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'">
+                    {{ totalFaults
+                        ? (totalFaults === 1 ? '1 meting buiten de afwijking' : `${totalFaults} metingen buiten de afwijking`)
+                        : 'Alle metingen binnen de afwijking' }}
+                </span>
+            </Transition>
+        </div>
     </BoxComponent>
 
     <!-- Alerts -->
@@ -123,9 +146,8 @@
             Gecombineerde keuring — sla alle assets tegelijk op met dezelfde uitkomst
         </p>
         <div class="flex flex-wrap gap-3 items-end">
-            <div class="flex-1 min-w-40">
-                <ComboBox label="Uitkomst" :options="possibleOutcomes" v-model="bulkOutcomeId" />
-            </div>
+            <OutcomeCards v-model="bulkOutcomeId" :options="possibleOutcomes" :blocked-outcomes="blocked_outcomes"
+                :fault-count="totalFaults" compact class="w-full" label="Uitkomst voor alle onderdelen" />
             <div v-if="bulkOutcomeId === 'tijdelijk_goedkeur'" class="w-32">
                 <TextInput v-model="bulkForm.days_temporary_approval" label="Dagen tijdelijk" type="number" />
             </div>
@@ -157,29 +179,27 @@
             </span>
         </div>
 
-        <!-- Check cards -->
+        <!-- Check sections, one per keurpuntgroep -->
         <div class="flex flex-col gap-4">
-            <div v-for="group in groupedChecks" :key="group.key" class="w-full">
-                <h3 v-if="group.name"
-                    class="text-base font-semibold text-gray-900 dark:text-slate-200 mb-2">
-                    {{ group.name }}
-                </h3>
+            <CheckSection v-for="group in groupedChecks" :key="group.key" :name="group.name"
+                :filled="group.items.filter(isCheckFilled).length" :total="group.items.length"
+                :faults="faultsIn(group.items, faults)">
                 <div class="flex flex-wrap -mx-2">
                     <ServiceCheckInstanceComponent v-for="check in group.items" :key="check.id"
                         :service-check-instance="check" :check-types-with-options="checkTypesWithOptions"
+                        :fault="faults.checks?.[check.service_check_id] ?? null"
+                        :comparison-failures="failedComparisonsOf(faults, check.service_check_id)"
                         class="w-full md:w-1/2 xle:w-1/3 px-2 mb-4" :readonly="servicejob.completed_on !== null || !can_update" />
                 </div>
-            </div>
+            </CheckSection>
         </div>
 
         <!-- ── AFRONDING CARD ── -->
         <BoxComponent class="mt-2">
             <h2 class="text-lg font-bold mb-4 dark:text-slate-100">Afronding</h2>
+            <OutcomeCards v-model="currentOutcomeId" :options="possibleOutcomes" :blocked-outcomes="blocked_outcomes"
+                :fault-count="faults.fault_count" :disabled="servicejob.completed_on !== null || !can_update" class="mb-4" />
             <div class="flex flex-col sm:flex-row gap-4 items-end flex-wrap" v-auto-animate>
-                <div class="flex-1 min-w-44">
-                    <ComboBox :label="'Uitkomst van de keuring'" :options="possibleOutcomes" v-model="currentOutcomeId"
-                        :disabled="servicejob.completed_on !== null || !can_update" />
-                </div>
                 <TextInput v-model="form.days_temporary_approval" :label="'Aantal dagen tijdelijk goedgekeurd'"
                     class="w-40" type="number"
                     :disabled="servicejob.completed_on !== null || !can_update"
@@ -221,22 +241,23 @@
             <Link :href="`/servicejobs/${cj.id}`" class="text-xs font-normal text-lavoro-blue dark:text-blue-400 underline ml-2">volledige keuring</Link>
         </h2>
         <div class="flex flex-col gap-4">
-            <div v-for="group in groupsForChildJob(cj)" :key="group.key" class="w-full">
-                <h3 v-if="group.name"
-                    class="text-base font-semibold text-gray-900 dark:text-slate-200 mb-2">{{ group.name }}</h3>
+            <CheckSection v-for="group in groupsForChildJob(cj)" :key="group.key" :name="group.name"
+                :filled="group.items.filter(isCheckFilled).length" :total="group.items.length"
+                :faults="faultsIn(group.items, cj.faults)">
                 <div class="flex flex-wrap -mx-2">
                     <ServiceCheckInstanceComponent v-for="check in group.items" :key="check.id"
                         :service-check-instance="check" :check-types-with-options="checkTypesWithOptions"
+                        :fault="cj.faults?.checks?.[check.service_check_id] ?? null"
+                        :comparison-failures="failedComparisonsOf(cj.faults, check.service_check_id)"
                         class="w-full md:w-1/2 xle:w-1/3 px-2 mb-4" :readonly="cj.completed_on !== null || !can_update" />
                 </div>
-            </div>
+            </CheckSection>
         </div>
         <BoxComponent class="mt-2">
             <div class="flex flex-wrap gap-3 items-end">
-                <div class="flex-1 min-w-40">
-                    <ComboBox label="Uitkomst" :options="possibleOutcomes" v-model="childForms[cj.id].outcomeId"
-                        :disabled="cj.completed_on !== null || !can_update" />
-                </div>
+                <OutcomeCards v-model="childForms[cj.id].outcomeId" :options="possibleOutcomes"
+                    :blocked-outcomes="blocked_outcomes" :fault-count="cj.faults?.fault_count ?? 0" compact class="w-full"
+                    :disabled="cj.completed_on !== null || !can_update" :label="`Uitkomst voor ${cj.asset_label}`" />
                 <div v-if="childForms[cj.id].outcomeId === 'tijdelijk_goedkeur'" class="w-32">
                     <TextInput v-model="childForms[cj.id].days_temporary_approval" label="Dagen tijdelijk" type="number"
                         :disabled="cj.completed_on !== null || !can_update" />
@@ -288,11 +309,13 @@
 import BoxComponent from '@/Components/BoxComponent.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import ServiceCheckInstanceComponent from '@/Components/ServiceCheckInstanceComponent.vue';
-import ComboBox from '@/Components/UI/ComboBox.vue';
+import CheckSection from '@/Components/ServiceJob/CheckSection.vue';
+import OutcomeCards from '@/Components/ServiceJob/OutcomeCards.vue';
+import { failedComparisonsOf, isCheckFilled } from '@/Utilities/serviceChecks';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import ScanSerialButton from '@/Components/UI/ScanSerialButton.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
-import { nlDate, hasPermission } from '@/Utilities/Utilities';
+import { nlDate, hasPermission, formatLocalDateAsISO } from '@/Utilities/Utilities';
 import { openInNewTab } from '@/Utilities/download.js';
 import { Link, useForm, usePage, router } from '@inertiajs/vue3';
 import { watch, ref, computed, reactive } from 'vue';
@@ -305,6 +328,7 @@ import {
 
 const {
     servicejob, possibleOutcomes, missing_checks_count, missing_checks, parent_job, child_jobs, can_set_serial, can_update,
+    faults, blocked_outcomes,
 } = defineProps({
     servicejob: {
         type: Object,
@@ -342,7 +366,43 @@ const {
         type: Boolean,
         default: false
     },
+    /** The judged readings of this keuring (ServiceJobFaults). */
+    faults: {
+        type: Object,
+        default: () => ({ checks: {}, comparisons: [], fault_count: 0 })
+    },
+    /** The outcomes a reading outside its fault holds back, by their Dutch value. */
+    blocked_outcomes: {
+        type: Array,
+        default: () => []
+    },
 });
+
+const allInstances = computed(() => [
+    ...(servicejob.check_instances ?? []),
+    ...child_jobs.flatMap(cj => cj.check_instances ?? []),
+]);
+
+const progress = computed(() => {
+    const total = allInstances.value.length;
+    const filled = allInstances.value.filter(isCheckFilled).length;
+
+    return { total, filled, percent: total ? Math.round(filled / total * 100) : 0 };
+});
+
+const totalFaults = computed(() => (faults.fault_count ?? 0)
+    + child_jobs.reduce((sum, cj) => sum + (cj.faults?.fault_count ?? 0), 0));
+
+/** Whether any reading on this keuring has a maximum fault at all; without one there is nothing to report. */
+const hasFaults = computed(() => [faults, ...child_jobs.map(cj => cj.faults)]
+    .flatMap(result => Object.values(result?.checks ?? {}))
+    .some(check => check.tolerance !== null));
+
+/** Readings in a section outside their fault, a failed comparison counting once for each of its two. */
+function faultsIn(items, result) {
+    return items.filter(item => result?.checks?.[item.service_check_id]?.status === 'fail'
+        || failedComparisonsOf(result, item.service_check_id).length).length;
+}
 
 const updating = ref(false);
 const emailing = ref(false);
@@ -353,7 +413,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const form = useForm({
     outcome: '',
     days_temporary_approval: servicejob.days_temporary_approval || 0,
-    completed_on: servicejob.completed_on || today(),
+    completed_on: servicejob.completed_on ? formatLocalDateAsISO(servicejob.completed_on) : today(),
     description: servicejob.description || ''
 });
 
@@ -461,7 +521,7 @@ const childForms = reactive(
         cj.id,
         {
             outcomeId:               possibleOutcomes.find(o => o.name === cj.outcome)?.id ?? possibleOutcomes[0]?.id,
-            completed_on:            cj.completed_on ?? today(),
+            completed_on:            cj.completed_on ? formatLocalDateAsISO(cj.completed_on) : today(),
             days_temporary_approval: cj.days_temporary_approval ?? 0,
             description:             cj.description ?? '',
         },

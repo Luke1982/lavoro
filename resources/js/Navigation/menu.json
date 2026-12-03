@@ -29,7 +29,8 @@
                         { "id": "serviceorderstages", "label": "Fases", "href": "/serviceorderstages", "permission": "serviceorderstage.read" },
                         { "id": "serviceordertasks", "label": "Taken", "href": "/serviceordertasks", "permission": "serviceordertask.read" },
                         { "id": "serviceordertaskchecks", "label": "Checklists", "href": "/serviceordertaskchecks", "permission": "serviceordertask.read" },
-                        { "id": "serviceordermacros", "label": "Macro's", "href": "/serviceordermacros", "permission": "serviceordermacro.manage" }
+                        { "id": "serviceordermacros", "label": "Macro's", "href": "/serviceordermacros", "permission": "serviceordermacro.manage" },
+                        { "id": "servicejobs", "label": "Periodieke controles", "href": "/servicejobs", "permission": "servicejob.read" }
                     ]
                 },
                 {
@@ -117,7 +118,9 @@
                             "href": "/servicechecks",
                             "permission": "servicecheck.read",
                             "children": [
-                                { "id": "keurpuntgroepen", "label": "Groepen", "href": "/servicecheckgroups", "permission": "servicecheckgroup.read" }
+                                { "id": "keurpuntgroepen", "label": "Groepen", "href": "/servicecheckgroups", "permission": "servicecheckgroup.read" },
+                                { "id": "eenheden", "label": "Eenheden", "href": "/measurementunits", "permission": "servicecheck.read" },
+                                { "id": "maximaleafwijkingen", "label": "Maximale afwijkingen", "href": "/faultsets", "permission": "servicecheck.read" }
                             ]
                         },
                         { "id": "leveranciers", "label": "Leveranciers", "href": "/suppliers", "permission": "supplier.read" }
