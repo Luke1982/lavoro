@@ -428,6 +428,23 @@
 }
 
 /*
+ * Where a drawer or dialog rests when it is not on screen. Headless UI takes its
+ * enter-from and leave-to classes off again once a transition is over, so a
+ * resting state written with those classes is gone the moment the dialog has
+ * slid or faded away, and it shows itself fully for a frame before it is
+ * removed. Headless also takes them off once it has come in, so the component
+ * marks itself at rest (until it has come in, and again from the moment it
+ * starts to go) with an attribute Headless never touches.
+ */
+[data-dialog-at-rest] {
+    opacity: 0;
+}
+
+[data-dialog-at-rest].dialog-shown {
+    opacity: 1;
+}
+
+/*
  * Rijke tekst uit de editor: alinea's met lucht ertussen en lijsten met bolletjes.
  *
  * Nodig omdat @tailwindcss/typography hier niet geïnstalleerd is. De prose-klassen

@@ -1,10 +1,11 @@
 <template>
     <TransitionRoot as="template" :show="open" appear @after-leave="emit('closed')">
         <Dialog class="relative z-50" @close="open = false">
-            <TransitionChild as="template" enter="ease-in-out duration-500" :enter-from="backdropHidden" enter-to=""
-                leave="ease-in-out duration-500" leave-from="" :leave-to="backdropHidden">
-                <div data-dialog-backdrop
-                    :class="['fixed inset-0 bg-gray-500/75 transition-opacity dark:bg-gray-900/50', backdropHidden]">
+            <TransitionChild as="template" enter="ease-in-out duration-500" :enter-from="backdropHidden" enter-to="dialog-shown"
+                leave="ease-in-out duration-500" leave-from="dialog-shown" :leave-to="backdropHidden"
+                @after-enter="resting.backdrop = false" @before-leave="resting.backdrop = true">
+                <div data-dialog-backdrop :data-dialog-at-rest="resting.backdrop ? '' : null"
+                    class="fixed inset-0 bg-gray-500/75 transition-opacity dark:bg-gray-900/50">
                 </div>
             </TransitionChild>
 
@@ -16,8 +17,9 @@
                             enter="transform transition ease-in-out duration-500 sm:duration-700"
                             :enter-from="panelOffScreen" enter-to="translate-x-0"
                             leave="transform transition ease-in-out duration-500 sm:duration-700"
-                            leave-from="translate-x-0" :leave-to="panelOffScreen">
-                            <DialogPanel :class="['pointer-events-auto w-screen min-w-0', panelOffScreen, maxWidthClass]">
+                            leave-from="translate-x-0" :leave-to="panelOffScreen"
+                            @after-enter="resting.panel = false" @before-leave="resting.panel = true">
+                            <DialogPanel :data-drawer-at-rest="resting.panel ? '' : null" :class="['pointer-events-auto w-screen min-w-0', maxWidthClass]">
                                 <div
                                     class="relative flex h-full flex-col bg-white shadow-xl dark:bg-gray-800 dark:after:absolute dark:after:inset-y-0 dark:after:left-0 dark:after:w-px dark:after:bg-white/10">
                                     <div
@@ -64,7 +66,7 @@
 <script setup>
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 const open = defineModel({ type: Boolean, default: false })
 
@@ -81,16 +83,19 @@ defineProps({
 })
 
 /**
- * Where the panel and backdrop start and end, and where they are drawn from the
- * first moment. Headless UI only adds its enter-from classes after the content
- * has mounted, and content that measures itself while mounting (auto-animate,
- * the signature pad) makes the browser fix the panel's position right then: it
- * fixed the end, and the drawer popped open instead of sliding in. Headless
- * removes these classes as it moves the panel; `appear` makes it do so for a
- * drawer created already open too, which would otherwise stay off-screen.
+ * Where the panel and backdrop start and end. While the drawer is resting (not
+ * yet in, or on its way out) they are also held there by an attribute: Headless
+ * UI only adds its enter-from classes after the content has mounted, and content
+ * that measures itself while mounting (auto-animate, the signature pad) makes
+ * the browser fix the panel's position right then, so the drawer popped open
+ * instead of sliding in. Headless takes these classes off again when the drawer
+ * has slid away, and without the attribute the panel stood fully open for a
+ * frame before it was removed. `appear` makes a drawer created already open
+ * slide in too.
  */
 const panelOffScreen = 'translate-x-full'
 const backdropHidden = 'opacity-0'
+const resting = reactive({ backdrop: true, panel: true })
 
 const viewportContainer = ref(null)
 
@@ -131,6 +136,7 @@ onBeforeUnmount(detach_viewport_listeners)
 </script>
 
 <style>
+html [data-drawer-at-rest],
 html .translate-x-full {
     translate: none !important;
     transform: translateX(100%) !important;
