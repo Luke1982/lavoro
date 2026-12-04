@@ -32,7 +32,7 @@
                     leave-to-class="opacity-0">
                     <div v-if="open" ref="floatingRef" :style="dropdownStyle">
                         <ListboxOptions static
-                            class="w-72 divide-y divide-gray-200 overflow-hidden rounded-md bg-white shadow-lg outline-1 outline-black/5 dark:divide-white/10 dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">
+                            class="w-72 max-w-[calc(100vw-1rem)] divide-y divide-gray-200 overflow-hidden rounded-md bg-white shadow-lg outline-1 outline-black/5 dark:divide-white/10 dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">
                             <template v-if="options.length">
                                 <ListboxOption v-for="option in options" :key="option.value" :value="option"
                                     as="template" v-slot="{ active, selected: isSelected }">
@@ -68,7 +68,7 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { Listbox, ListboxButton, ListboxLabel, ListboxOption, ListboxOptions } from '@headlessui/vue'
 import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/20/solid'
-import { computePosition, autoUpdate, flip, offset } from '@floating-ui/dom'
+import { computePosition, autoUpdate, flip, offset, shift } from '@floating-ui/dom'
 
 const props = defineProps({
     options: {
@@ -106,7 +106,7 @@ async function updatePosition() {
     const { x, y } = await computePosition(wrapperRef.value, floatingRef.value, {
         placement: 'bottom-end',
         strategy: 'fixed',
-        middleware: [offset(4), flip()],
+        middleware: [offset(4), flip(), shift({ padding: 8 })],
     })
     dropdownStyle.value = { position: 'fixed', zIndex: 9999, top: `${y}px`, left: `${x}px` }
 }

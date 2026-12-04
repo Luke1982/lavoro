@@ -17,21 +17,22 @@
                     <div class="col-span-5">Permissies</div>
                 </div>
                 <div v-for="role in localRoles" :key="role.id"
-                    class="grid grid-cols-12 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 items-start">
-                    <div class="col-span-3 pr-4">
+                    class="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-0 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 items-start">
+                    <div class="md:col-span-3 md:pr-4">
                         <EditableTextField v-model="role.name" :decoration="false"
                             @update="(val) => patchRole(role.id, { name: val })" />
                         <p v-if="role.name === 'admin' && seatNotes.admin"
                             class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ seatNotes.admin }}</p>
                     </div>
-                    <div class="col-span-4 pr-4">
+                    <div class="md:col-span-4 md:pr-4">
+                        <p class="md:hidden mb-1 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Gebruikers</p>
                         <EditableTextField v-model="role.user_ids" type="combobox" :options="allUsers" :multiple="true"
                             :decoration="false"
                             @update="(val) => patchRole(role.id, { user_ids: val, permission_ids: role.permission_ids })">
                             <template #display>
                                 <span class="inline-flex flex-wrap gap-1">
                                     <BadgeComponent v-for="uid in role.user_ids" :key="uid" color="blue"
-                                        :has-dot="false">
+                                        :has-dot="false" size="sm">
                                         {{allUsers.find(u => u.id === uid)?.name}}
                                     </BadgeComponent>
                                     <span v-if="!role.user_ids.length"
@@ -40,7 +41,8 @@
                             </template>
                         </EditableTextField>
                     </div>
-                    <div class="col-span-5">
+                    <div class="md:col-span-5">
+                        <p class="md:hidden mb-1 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Permissies</p>
                         <EditableTextField v-model="role.permission_ids" type="combobox" :options="allPermissions"
                             :multiple="true" :decoration="false"
                             @update="(val) => patchRole(role.id, { user_ids: role.user_ids, permission_ids: val })">
@@ -53,7 +55,7 @@
                                             <span class="flex flex-wrap gap-1">
                                                 <BadgeComponent v-for="perm in group.permissions" :key="perm.id"
                                                     :color="seatNotes[perm.key] ? 'yellow' : 'green'" :has-dot="false"
-                                                    :title="seatNotes[perm.key]">
+                                                    size="sm" :title="seatNotes[perm.key]">
                                                     {{ perm.label }}
                                                 </BadgeComponent>
                                             </span>
