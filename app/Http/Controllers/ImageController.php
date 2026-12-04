@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Images\AttachImagesAction;
 use App\Actions\Images\RemoveImageAction;
 use App\Actions\Shares\ShareRecordAction;
+use App\Domain\ServiceOrders\DailyPhotos;
 use App\Domain\Signals\Attachments\ImageAnnotated;
 use App\Domain\Signals\Attachments\ImageRenamed;
 use App\Domain\Signals\Attachments\ImageReplaced;
@@ -75,7 +76,9 @@ class ImageController extends Controller
             'path' => $image->storePublicly($directory, 'public'),
         ]);
 
-        $created_images = $attach->execute($imageable_record, $uploads->values()->all(), $request->boolean('internal', false));
+        $arrivals = collect($request->validated('days', []))->filter()->map(fn (string $day) => DailyPhotos::arrivalOn($day));
+
+        $created_images = $attach->execute($imageable_record, $uploads->all(), $request->boolean('internal', false), $arrivals->all());
 
         if ($request->wantsJson()) {
             return response()->json($created_images, 201);

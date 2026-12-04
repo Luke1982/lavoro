@@ -5,6 +5,7 @@ namespace App\Actions\Images;
 use App\Domain\Signals\Attachments\ImageAttached;
 use App\Domain\Signals\Signals;
 use App\Models\Image;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -25,18 +26,23 @@ class AttachImagesAction
     /**
      * @param  Model  $record  Anything with an images() morph relation.
      * @param  array<int, array<string, mixed>>  $images  The columns of each new photo: its name and file, and a drawing it brings along.
+     * @param  array<int, CarbonInterface>  $arrivals  When a photo counts as arrived on the record, by the key of its photo, where that is not now (DailyPhotos).
      * @return array<int, Image>
      */
-    public function execute(Model $record, array $images, bool $internal = false): array
+    public function execute(Model $record, array $images, bool $internal = false, array $arrivals = []): array
     {
         Image::refuseUnlessAddableTo($record, $internal);
 
-        $attached = array_map(function (array $columns) use ($record, $internal) {
-            $image = Image::create([...$columns, 'user_id' => Auth::id()])->load('uploader:id,name');
-            $record->images()->attach($image->id, ['internal' => $internal]);
+        $attached = [];
 
-            return $image;
-        }, $images);
+        foreach ($images as $key => $columns) {
+            $image = Image::create([...$columns, 'user_id' => Auth::id()])->load('uploader:id,name');
+            $record->images()->attach($image->id, [
+                'internal' => $internal,
+                ...(isset($arrivals[$key]) ? ['created_at' => $arrivals[$key]] : []),
+            ]);
+            $attached[] = $image;
+        }
 
         if ($attached !== []) {
             Signals::dispatch(new ImageAttached($record, count($attached), $attached[0]->path, $attached[0]->id));

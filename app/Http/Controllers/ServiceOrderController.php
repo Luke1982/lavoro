@@ -13,6 +13,7 @@ use App\Domain\Letterhead\Documents\ServiceOrderSheet;
 use App\Domain\ServiceOrders\BulkFieldUpdate;
 use App\Domain\ServiceOrders\BulkStageMove;
 use App\Domain\ServiceOrders\Crew;
+use App\Domain\ServiceOrders\DailyPhotos;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderEmailed;
 use App\Domain\Signals\Signals;
@@ -338,6 +339,7 @@ class ServiceOrderController extends Controller
             'combinedMaterials' => $combined_materials,
             'combinedFreeformMaterials' => $combined_freeform,
             'usersMissingTimes' => $event_widget->usersMissingTimes($service_order),
+            'photoDays' => DailyPhotos::forUpload($service_order),
             'customers' => Customer::orderBy('name')->get(['id', 'name']),
             'userRoles' => UserRole::orderBy('name')->get(['id', 'name', 'color']),
             'defaultLeadingColor' => GeneralSetting::get('planner_leading_color', 'event'),

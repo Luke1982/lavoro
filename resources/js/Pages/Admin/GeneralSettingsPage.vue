@@ -63,8 +63,8 @@
                             Op elke dag dat een werkbon gepland is, moeten er minstens zoveel foto's bij de werkbon komen
                             voordat de monteurs van die dag hun tijden kunnen afronden. Foto's voor de klant en interne
                             foto's tellen allebei mee, en ze tellen ook gewoon mee voor het minimum om te sluiten hierboven.
-                            Een foto vult altijd de oudste plandag aan die er nog te weinig heeft, dus vergeten foto's kun
-                            je later nog toevoegen.
+                            Vergeten foto's kun je later nog toevoegen: bij het uploaden kies je per foto voor welke
+                            eerdere dag hij is.
                             Kies of de ontbrekende foto's iedereen op de afspraak tegenhouden, of alleen de
                             hoofdverantwoordelijke van de werkbon. 0 is geen minimum.
                         </template>

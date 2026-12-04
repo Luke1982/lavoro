@@ -55,6 +55,10 @@
             Er zijn nog geen afbeeldingen.
         </div>
 
+        <PhotoDayPicker v-if="choosesDays && stagedItems.length > 0" :items="stagedItems" :days="openDays"
+            :today-planned="photoDays.today_planned" @choose="(item, day) => item.day = day"
+            @remove="removeStaged" @upload="start" />
+
         <SelectionControls v-if="thumbnails.length > 0" :selection="selection" noun="foto's"
             data-tour="photos.select" class="mt-4 justify-end" />
 
@@ -237,6 +241,7 @@ import { requestFailureMessage } from '@/Utilities/requestFailure.js';
 import SelectionBar from '@/Components/UI/SelectionBar.vue';
 import SelectionControls from '@/Components/UI/SelectionControls.vue';
 import TraySelectionButton from '@/Components/Tray/TraySelectionButton.vue';
+import PhotoDayPicker from '@/Components/Images/PhotoDayPicker.vue';
 
 const ImageAnnotator = defineAsyncComponent(() => import('@/Components/Images/ImageAnnotator.vue'));
 
@@ -332,7 +337,17 @@ const props = defineProps({
         type: Boolean,
         default: false
     },
+    /**
+     * On a werkbon short of photos on earlier planned days: { days: [{ date, missing }], today_planned }.
+     * New photos then wait while the day each is for is chosen (PhotoDayPicker).
+     */
+    photoDays: {
+        type: Object,
+        default: null
+    },
 });
+
+const choosesDays = computed(() => (props.photoDays?.days.length ?? 0) > 0);
 
 const resolvedSubtitle = computed(() => props.subtitle || (props.internal
     ? subjectSubtitle(
@@ -408,6 +423,7 @@ const uploadChunk = async (batch, onProgress, signal) => {
     batch.forEach((item, index) => {
         data.append(`images[${index}]`, item.prepared);
         data.append(`titles[${index}]`, item.title || item.prepared.name);
+        if (item.day) data.append(`days[${index}]`, item.day);
     });
 
     data.append('imageable_id', props.imageableId);
@@ -454,6 +470,31 @@ const {
 });
 
 const stagedItems = computed(() => queueItems.value.filter((item) => item.status === 'staged'));
+
+/**
+ * The short days as the page last counted them, less the photos already sent for them that the
+ * page has not counted yet: on their way, or failed and waiting to be tried again.
+ */
+const openDays = computed(() => (props.photoDays?.days ?? []).map((day) => ({
+    ...day,
+    missing: day.missing - queueItems.value
+        .filter((item) => item.day === day.date && item.status !== 'staged' && !item.counted).length,
+})));
+
+/**
+ * Each time the page counts again, the photos that landed are in its count. A day can also fill
+ * up by photos added elsewhere: a choice for a day that is no longer short falls away, and once
+ * no day is short, the photos still waiting for one go up for today.
+ */
+watch(() => props.photoDays?.days, (days) => {
+    const open = (days ?? []).map((day) => day.date);
+    queueItems.value.forEach((item) => {
+        if (item.status === 'done') item.counted = true;
+        else if (item.day && !open.includes(item.day)) item.day = null;
+    });
+    if (open.length === 0 && stagedItems.value.length > 0) start();
+});
+
 const failedItems = computed(() => queueItems.value.filter((item) => item.status === 'failed'));
 const showProgress = computed(() => queueTotal.value > 0 && stagedItems.value.length === 0);
 
@@ -470,7 +511,7 @@ const acceptFiles = (files) => {
         return;
     }
 
-    if (props.previewBeforeUpload) {
+    if (props.previewBeforeUpload || choosesDays.value) {
         stage(files);
 
         return;

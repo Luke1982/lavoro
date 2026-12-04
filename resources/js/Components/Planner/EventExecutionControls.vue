@@ -67,7 +67,7 @@
                 <Camera class="size-4 shrink-0" />
                 <div>
                     <p v-for="line in missingPhotos" :key="line">{{ line }}</p>
-                    <p class="mt-1">Zet de foto's op de werkbon en rond dan af. Te laat? Foto's die je nu toevoegt tellen eerst voor de oudste dag die er nog te weinig heeft.</p>
+                    <p class="mt-1">Zet de foto's op de werkbon en rond dan af. Is de dag al voorbij? Bij het uploaden kies je per foto voor welke dag hij is.</p>
                 </div>
             </div>
         </ExecutionModal>

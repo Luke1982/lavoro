@@ -9,6 +9,8 @@ use App\Models\Event;
 use App\Models\GeneralSetting;
 use App\Models\ServiceOrder;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,12 +18,12 @@ use Illuminate\Support\Facades\DB;
  * monteurs on that day sign off on their times. Zero is no minimum.
  *
  * A day is any day with an appointment of the werkbon that was not cancelled,
- * however many appointments and monteurs it has. Every photo that arrives on
- * the werkbon, on either side, fills the oldest planned day that is still short
- * and not after the day it arrived. So photos forgotten on Monday can be added
- * on Wednesday and count for Monday; photos to spare on Monday do not count for
- * Tuesday. They count towards the minimums for closing as well
- * (ClosingMinimums), each on its own side.
+ * however many appointments and monteurs it has. A photo counts for the day it
+ * arrived on the werkbon, on either side; whoever adds photos later for an
+ * earlier day that is still short says per photo which day it is for, and the
+ * photo is then recorded as arriving at the end of that day (arrivalOn). They
+ * count towards the minimums for closing as well (ClosingMinimums), each on
+ * its own side.
  *
  * The administrator chooses who the missing photos hold back: everyone on the
  * appointment, or only the werkbon's lead (a werkbon without a lead then holds
@@ -81,7 +83,7 @@ final class DailyPhotos
                 continue;
             }
 
-            $short = $minimum - (self::filledDays($service_order, $minimum)[$day->toDateString()] ?? 0);
+            $short = $minimum - (self::countedDays($service_order)[$day->toDateString()] ?? 0);
 
             if ($short > 0) {
                 $missing[] = $service_order->historyLabel() . ' mist voor ' . $day->format('d-m-Y') . ' nog '
@@ -102,37 +104,74 @@ final class DailyPhotos
     }
 
     /**
-     * How many photos each planned day of the werkbon has, by local date, as
-     * the photos fill them in the order they arrived: each the oldest day that
-     * is still short and not after its own.
+     * The planned days before today that are still short of photos, oldest
+     * first, with how many each still misses: the days a photo added now can
+     * be said to be for. Today is not among them, as a photo added today
+     * counts for today by itself.
      *
-     * @return array<string, int>
+     * @return list<array{date: string, missing: int}>
      */
-    private static function filledDays(ServiceOrder $service_order, int $minimum): array
+    public static function shortDays(ServiceOrder $service_order): array
     {
-        $filled = $service_order->events()->notCancelled()->pluck('start')
+        $minimum = self::minimum();
+
+        if ($minimum === 0) {
+            return [];
+        }
+
+        $counted = self::countedDays($service_order);
+
+        return self::plannedDays($service_order)
+            ->filter(fn (string $day) => $day < Clock::today())
+            ->map(fn (string $day) => ['date' => $day, 'missing' => $minimum - ($counted[$day] ?? 0)])
+            ->filter(fn (array $day) => $day['missing'] > 0)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What the upload of a werkbon offers to choose from, and whether a photo
+     * without a day counts for today.
+     *
+     * @return array{days: list<array{date: string, missing: int}>, today_planned: bool}
+     */
+    public static function forUpload(ServiceOrder $service_order): array
+    {
+        return [
+            'days' => self::shortDays($service_order),
+            'today_planned' => self::plannedDays($service_order)->contains(Clock::today()),
+        ];
+    }
+
+    /** The moment a photo added later for an earlier day is recorded as arriving: the last of that day. */
+    public static function arrivalOn(string $day): CarbonImmutable
+    {
+        return CarbonImmutable::parse($day, Clock::zone())->endOfDay()->utc();
+    }
+
+    /** @return Collection<int, string> */
+    private static function plannedDays(ServiceOrder $service_order): Collection
+    {
+        return $service_order->events()->notCancelled()->pluck('start')
             ->map(fn ($start) => Clock::toLocal($start)->toDateString())
             ->unique()
             ->sort()
-            ->mapWithKeys(fn (string $day) => [$day => 0])
-            ->all();
+            ->values();
+    }
 
-        $arrivals = DB::table('imageables')
+    /**
+     * How many photos arrived on the werkbon on each local date.
+     *
+     * @return array<string, int>
+     */
+    private static function countedDays(ServiceOrder $service_order): array
+    {
+        return DB::table('imageables')
             ->where('imageable_type', $service_order->getMorphClass())
             ->where('imageable_id', $service_order->getKey())
             ->whereNotNull('created_at')
-            ->orderBy('created_at')
-            ->pluck('created_at');
-
-        foreach ($arrivals as $arrived_at) {
-            $arrival_day = Clock::toLocal($arrived_at)->toDateString();
-            $short_day = collect($filled)->search(fn (int $count, string $day) => $day <= $arrival_day && $count < $minimum);
-
-            if ($short_day !== false) {
-                $filled[$short_day]++;
-            }
-        }
-
-        return $filled;
+            ->pluck('created_at')
+            ->countBy(fn ($arrived_at) => Clock::toLocal($arrived_at)->toDateString())
+            ->all();
     }
 }
