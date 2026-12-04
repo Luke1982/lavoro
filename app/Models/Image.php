@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\CustomerSide;
 use App\Models\Traits\HangsOffARecord;
 use App\Models\Traits\Shareable;
@@ -31,9 +30,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class Image extends Model
 {
-    use HangsOffARecord {
-        mayPlaceOn as private placesOnRecord;
-    }
+    use HangsOffARecord;
     use HasFactory, Shareable;
 
     /**
@@ -149,29 +146,13 @@ class Image extends Model
 
     /**
      * Whether this person may add photos to this record by hand, as the upload on
-     * its screen decides: on an appointment by its feedback or by carrying it out,
-     * anywhere else with the right to upload photos; and in both by mayPlaceOn.
+     * its screen decides: on an appointment by its feedback, anywhere else with
+     * the right to upload photos; and in both by mayPlaceOn.
      */
     public static function mayUploadOn(User $user, Model $record): bool
     {
         return ($record instanceof Event || $user->can('create', self::class))
             && self::mayPlaceOn($user, $record);
-    }
-
-    /**
-     * As for anything that hangs off a record (HangsOffARecord::mayPlaceOn), and
-     * on an appointment also whoever carries it out, while the administrator has
-     * not switched those photos off: their own photos of the work, counted
-     * towards AppointmentPhotos.
-     */
-    public static function mayPlaceOn(User $user, Model $record): bool
-    {
-        if ($record instanceof Event && AppointmentPhotos::enabled()
-            && $user->can('executeOwn', $record) && $user->can('view', $record)) {
-            return true;
-        }
-
-        return self::placesOnRecord($user, $record);
     }
 
     /** Photos for the customer stop where the customer side is fixed (CustomerSide). */

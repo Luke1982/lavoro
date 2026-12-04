@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Certifications\CertifiedWork;
 use App\Domain\Faults\FaultBlocking;
-use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\ServiceOrders\ClosingMinimums;
+use App\Domain\ServiceOrders\DailyPhotos;
+use App\Enums\DailyPhotosEnforcement;
 use App\Enums\RemarksAndPhotosLayout;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\UpdateAppointmentPhotosRequest;
 use App\Http\Requests\Admin\UpdateAppointmentReminderRequest;
 use App\Http\Requests\Admin\UpdateBooleanSettingRequest;
+use App\Http\Requests\Admin\UpdateDailyPhotosRequest;
 use App\Http\Requests\Admin\UpdateFaultBlockingRequest;
 use App\Http\Requests\Admin\UpdateLocationTrackingSettingsRequest;
 use App\Http\Requests\Admin\UpdateMapDueColorsRequest;
@@ -48,7 +49,8 @@ class GeneralSettingsController extends Controller
             'mapDueColorsDefaults' => MapDueColors::defaults(),
             'upcomingHideContractAssets' => UpcomingContractAssets::hiddenForEveryone(),
             'appointmentReminderMinutes' => AppointmentReminders::leadMinutes(),
-            'appointmentPhotos' => AppointmentPhotos::forSettings(),
+            'dailyPhotos' => DailyPhotos::forSettings(),
+            'dailyPhotosEnforcements' => DailyPhotosEnforcement::comboBoxArray(),
             'certificationsRestrict' => CertifiedWork::restricts(),
             'faultBlocking' => FaultBlocking::forSettings(),
         ]);
@@ -61,9 +63,9 @@ class GeneralSettingsController extends Controller
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }
 
-    public function updateAppointmentPhotos(UpdateAppointmentPhotosRequest $request): RedirectResponse
+    public function updateDailyPhotos(UpdateDailyPhotosRequest $request): RedirectResponse
     {
-        AppointmentPhotos::save($request->boolean('enabled'), (int) $request->validated('minimum', 0));
+        DailyPhotos::save($request->integer('minimum'), $request->enum('enforcement', DailyPhotosEnforcement::class));
 
         return redirect()->back()->with('success', 'Instellingen opgeslagen.');
     }

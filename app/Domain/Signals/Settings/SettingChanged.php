@@ -6,7 +6,9 @@ use App\Domain\Faults\FaultBlocking;
 use App\Domain\Letterhead\Letterhead;
 use App\Domain\Letterhead\LetterheadKind;
 use App\Domain\Quotes\QuoteLayout;
+use App\Domain\ServiceOrders\DailyPhotos;
 use App\Domain\Signals\BaseSignal;
+use App\Enums\DailyPhotosEnforcement;
 use App\Enums\RemarksAndPhotosLayout;
 use App\Models\GeneralSetting;
 use App\Support\RichText;
@@ -58,6 +60,8 @@ class SettingChanged extends BaseSignal
         'appointment_reminder_minutes' => 'Herinnering voor een afspraak (minuten vooraf)',
         'event_photos_enabled' => "Foto's bij het afronden van een afspraak",
         'event_min_photos_per_user' => "Minimaal aantal foto's per monteur op een afspraak",
+        'serviceorder_daily_photos_minimum' => "Minimaal aantal foto's per plandag op een werkbon",
+        'serviceorder_daily_photos_enforcement' => "Wie zonder foto's van de dag niet kan afronden",
         'map_due_colors' => 'Kleuren op de kaart',
         'upcoming_hide_contract_assets' => 'Contractmachines verbergen bij aankomende activiteiten',
         'certifications_restrict_servicejobs' => 'Alleen wie gecertificeerd is vult een keuring in',
@@ -217,6 +221,7 @@ class SettingChanged extends BaseSignal
             in_array($key, self::RICH_TEXT, true) => RichText::plain($value),
             $key === 'planner_leading_color' => $value === 'role' ? 'planrol' : 'afspraaktype',
             $key === FaultBlocking::OUTCOMES_SETTING => FaultBlocking::describe($value),
+            $key === DailyPhotos::ENFORCEMENT_SETTING => DailyPhotosEnforcement::tryFrom($value)?->label() ?? $value,
             $key === RemarksAndPhotosLayout::SETTING => RemarksAndPhotosLayout::tryFrom($value)?->label() ?? $value,
             $key === 'location_tracking_days' => implode(', ', array_map(
                 fn (string $day) => self::WEEKDAYS[(int) $day] ?? $day,

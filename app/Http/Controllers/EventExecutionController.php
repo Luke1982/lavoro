@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Appointments\ExecutionTimes;
 use App\Actions\Appointments\RegisterExecutionTimesAction;
-use App\Domain\Planning\AppointmentPhotos;
 use App\Domain\Planning\Clock;
+use App\Domain\ServiceOrders\DailyPhotos;
 use App\Domain\Signals\Appointments\ExecutionCancelled;
 use App\Domain\Signals\Appointments\ExecutionStarted;
 use App\Domain\Signals\Appointments\ExecutionTimesRegistered;
@@ -34,14 +34,14 @@ class EventExecutionController extends Controller
     ];
 
     /**
-     * The own times window also shows the photos this technician took here, as
-     * signing off needs as many as the administrator asks (AppointmentPhotos).
+     * The own times window also says which werkbonnen still lack photos for this
+     * day, as signing off waits for them (DailyPhotos).
      */
     public function show(Event $event)
     {
         return response()->json([
             ...$this->details($event, Auth::id()),
-            ...AppointmentPhotos::forTimesWindow($event, Auth::user()),
+            'missing_photos' => DailyPhotos::missingFor($event, Auth::user()),
         ]);
     }
 
@@ -56,7 +56,7 @@ class EventExecutionController extends Controller
         }
 
         if ($status === EventCompletionStatus::completed->value) {
-            AppointmentPhotos::refuseUnlessEnough($event, $request->user());
+            DailyPhotos::refuseUnlessEnough($event, $request->user());
             $execution->actual_end = now();
             $execution->signature_base64 = $request->validated('signature_base64');
         }
@@ -76,12 +76,12 @@ class EventExecutionController extends Controller
     }
 
     /**
-     * Signing off one's own times takes the photos asked for. Whoever fills them
-     * in for a colleague (updateFor) is not held to the colleague's photos.
+     * Signing off one's own times waits for the werkbon's photos of the day.
+     * Whoever fills them in for a colleague (updateFor) is not held to them.
      */
     public function update(EventExecutionUpdateRequest $request, Event $event)
     {
-        AppointmentPhotos::refuseUnlessEnough($event, $request->user());
+        DailyPhotos::refuseUnlessEnough($event, $request->user());
 
         return response()->json($this->register($request, $event, $request->user()));
     }

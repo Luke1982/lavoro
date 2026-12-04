@@ -807,9 +807,9 @@ Route::group(
                 [GeneralSettingsController::class, 'updateAllowOverrideUnavailability'],
             )->name('admin.settings.allow-override-unavailability');
             Route::put(
-                'admin/settings/appointment-photos',
-                [GeneralSettingsController::class, 'updateAppointmentPhotos'],
-            )->name('admin.settings.appointment-photos');
+                'admin/settings/daily-photos',
+                [GeneralSettingsController::class, 'updateDailyPhotos'],
+            )->name('admin.settings.daily-photos');
             Route::put(
                 'admin/settings/fault-blocking',
                 [GeneralSettingsController::class, 'updateFaultBlocking'],

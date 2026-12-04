@@ -62,22 +62,26 @@
                 <TextInput v-model="editBreaktime" type="number" min="0" max="1440" label="Pauze (min)"
                     :has-error="!!errors.actual_breaktime_minutes" :error-message="errors.actual_breaktime_minutes" />
             </div>
-            <ImageUploadComponent v-if="photosEnabled && !targetUserId" :existing="photos" imageable-type="App\Models\Event"
-                :imageable-id="event.id" api-mode can-manage title="Jouw foto's" :subtitle="photosSubtitle"
-                @images-uploaded="onPhotosUploaded" @image-updated="onPhotoUpdated" @image-deleted="onPhotoDeleted" />
+            <div v-if="missingPhotos.length"
+                class="mt-3 flex gap-2 rounded-lavoro-sm bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                <Camera class="size-4 shrink-0" />
+                <div>
+                    <p v-for="line in missingPhotos" :key="line">{{ line }}</p>
+                    <p class="mt-1">Zet de foto's op de werkbon en rond dan af. Te laat? Foto's die je nu toevoegt tellen eerst voor de oudste dag die er nog te weinig heeft.</p>
+                </div>
+            </div>
         </ExecutionModal>
     </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import axios from 'axios'
-import { usePage, router } from '@inertiajs/vue3'
+import { usePage } from '@inertiajs/vue3'
 import ExecutionModal from '@/Components/Planner/ExecutionModal.vue'
-import ImageUploadComponent from '@/Components/ImageUploadComponent.vue'
 import { requestFailureMessage } from '@/Utilities/requestFailure.js'
 import TextInput from '@/Components/UI/TextInput.vue'
-import { Clock, Check, X, Ban, RotateCcw, UserPen } from '@lucide/vue'
+import { Clock, Check, X, Ban, RotateCcw, UserPen, Camera } from '@lucide/vue'
 import { nlTime, formatLocalDateAsISO, localToUtcDatetime, hasPermission } from '@/Utilities/Utilities'
 import { isCancelledForUser, isClosedForUser } from '@/Utilities/plannerOverlaps'
 
@@ -107,47 +111,12 @@ const editBreaktime = ref(0)
 const errors = ref({})
 const targetUserId = ref(null)
 const targetUserName = ref('')
-const photosEnabled = ref(false)
-const photos = ref([])
-const minimumPhotos = ref(0)
 
 /**
- * The photos this technician took on this appointment, and how many signing off asks for.
- * Only on one's own times, and only while the administrator has not switched them off:
- * whoever fills them in for a colleague is not held to theirs.
+ * What the werkbonnen of this appointment still miss in photos for its day, as the server
+ * words it. Saving one's own times waits for them; times for a colleague do not.
  */
-const photosSubtitle = computed(() => {
-    if (minimumPhotos.value === 0) return "Foto's van jouw werk bij deze afspraak. Ze komen ook bij de werkbon."
-    const asked = minimumPhotos.value === 1 ? 'minimaal 1 foto' : `minimaal ${minimumPhotos.value} foto's`
-    return `Maak ${asked} voordat je afrondt; je hebt er ${photos.value.length}. Ze komen ook bij de werkbon.`
-})
-
-let photosChanged = false
-
-function onPhotosUploaded(uploaded) {
-    photos.value = [...photos.value, ...uploaded]
-    photosChanged = true
-}
-
-function onPhotoUpdated(updated) {
-    photos.value = photos.value.map((photo) => (photo.id === updated.id ? { ...photo, ...updated } : photo))
-    photosChanged = true
-}
-
-function onPhotoDeleted(id) {
-    photos.value = photos.value.filter((photo) => photo.id !== id)
-    photosChanged = true
-}
-
-/**
- * On a werkbon these photos also stand among its own, so the werkbon is read again once
- * the window closes after they changed. Elsewhere, the planner, nothing shows them.
- */
-watch(modalOpen, (open) => {
-    if (open || !photosChanged) return
-    photosChanged = false
-    if (page.props.serviceOrder) router.reload({ only: ['serviceOrder'] })
-})
+const missingPhotos = ref([])
 
 const rowExecution = computed(() =>
     props.event.executing_users?.find(u => u.id === rowUserId.value) ?? null
@@ -230,9 +199,7 @@ function fillModal(data) {
     editEnd.value = nlTime(data.actual_end ?? data.planned_end)
     editTravelTime.value = data.travel_time_minutes ?? 0
     editBreaktime.value = data.actual_breaktime_minutes ?? data.planned_breaktime_minutes
-    photosEnabled.value = data.photos_enabled ?? false
-    photos.value = data.images ?? []
-    minimumPhotos.value = data.minimum_photos ?? 0
+    missingPhotos.value = data.missing_photos ?? []
     modalOpen.value = true
 }
 

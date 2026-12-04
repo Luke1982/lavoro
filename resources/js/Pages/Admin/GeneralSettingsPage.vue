@@ -58,6 +58,42 @@
                         </template>
                     </SettingRow>
 
+                    <SettingRow title="Foto's per plandag op een werkbon">
+                        <template #description>
+                            Op elke dag dat een werkbon gepland is, moeten er minstens zoveel foto's bij de werkbon komen
+                            voordat de monteurs van die dag hun tijden kunnen afronden. Foto's voor de klant en interne
+                            foto's tellen allebei mee, en ze tellen ook gewoon mee voor het minimum om te sluiten hierboven.
+                            Een foto vult altijd de oudste plandag aan die er nog te weinig heeft, dus vergeten foto's kun
+                            je later nog toevoegen.
+                            Kies of de ontbrekende foto's iedereen op de afspraak tegenhouden, of alleen de
+                            hoofdverantwoordelijke van de werkbon. 0 is geen minimum.
+                        </template>
+                        <form class="space-y-4" @submit.prevent="save(dailyPhotosForm, 'daily-photos')">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <input id="daily-photo-minimum" v-model.number="dailyPhotosForm.minimum" type="number"
+                                        aria-label="Foto's per plandag" :class="[INPUT, 'w-24']" />
+                                    <span class="text-sm text-gray-700 dark:text-slate-300">foto's per plandag</span>
+                                </div>
+                                <p v-if="dailyPhotosForm.errors.minimum" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ dailyPhotosForm.errors.minimum }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="mb-1 text-sm text-gray-700 dark:text-slate-300">Wie kan zonder foto's niet afronden</p>
+                                <SegmentedToggle v-model="dailyPhotosForm.enforcement" :options="ENFORCEMENT_OPTIONS"
+                                    @update:model-value="save(dailyPhotosForm, 'daily-photos')" />
+                                <p v-if="dailyPhotosForm.errors.enforcement" class="mt-1 text-xs text-red-600 dark:text-red-400">
+                                    {{ dailyPhotosForm.errors.enforcement }}
+                                </p>
+                            </div>
+                            <button type="submit" :disabled="dailyPhotosForm.processing" :class="BUTTON">Opslaan</button>
+                        </form>
+                        <template #illustration>
+                            <IllustrationDailyPhotos :minimum="dailyPhotosForm.minimum" :enforcement="dailyPhotosForm.enforcement" />
+                        </template>
+                    </SettingRow>
+
                     <SettingRow title="Afsluitende tekst">
                         <template #description>
                             Deze tekst wordt onderaan de werkbon-PDF getoond, direct boven de voettekst.
@@ -89,36 +125,6 @@
                         </template>
                         <template #illustration>
                             <IllustrationOverride :allowed="overrideForm.value" />
-                        </template>
-                    </SettingRow>
-
-                    <SettingRow title="Foto's bij het afronden van een afspraak">
-                        <template #description>
-                            Monteurs maken foto's van hun werk in het scherm waarin ze hun tijden en handtekening
-                            invullen. De foto's komen bij de werkbon van de afspraak, tussen de foto's voor de klant.
-                            Kies hoeveel elke monteur er minstens maakt voordat de eigen tijden afgerond kunnen worden;
-                            elke monteur telt voor zich, 0 is geen minimum. Uit: geen foto's in dat scherm en geen
-                            minimum.
-                        </template>
-                        <template #switch>
-                            <SwitchComponent v-model="appointmentPhotosForm.enabled" @update="saveAppointmentPhotos" />
-                        </template>
-                        <form v-if="appointmentPhotosForm.enabled" class="space-y-4" @submit.prevent="saveAppointmentPhotos">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <input id="appointment-photo-minimum" v-model.number="appointmentPhotosForm.minimum" type="number"
-                                        aria-label="Foto's per monteur" :class="[INPUT, 'w-24']" />
-                                    <span class="text-sm text-gray-700 dark:text-slate-300">foto's per monteur</span>
-                                </div>
-                                <p v-if="appointmentPhotosForm.errors.minimum" class="mt-1 text-xs text-red-600 dark:text-red-400">
-                                    {{ appointmentPhotosForm.errors.minimum }}
-                                </p>
-                            </div>
-                            <button type="submit" :disabled="appointmentPhotosForm.processing" :class="BUTTON">Opslaan</button>
-                        </form>
-                        <template #illustration>
-                            <IllustrationAppointmentPhotos :enabled="appointmentPhotosForm.enabled"
-                                :minimum="appointmentPhotosForm.minimum" />
                         </template>
                     </SettingRow>
 
@@ -345,7 +351,7 @@ import IllustrationMinimums from '@/Components/Settings/Illustrations/Illustrati
 import IllustrationClosingText from '@/Components/Settings/Illustrations/IllustrationClosingText.vue'
 import IllustrationOverride from '@/Components/Settings/Illustrations/IllustrationOverride.vue'
 import IllustrationReminder from '@/Components/Settings/Illustrations/IllustrationReminder.vue'
-import IllustrationAppointmentPhotos from '@/Components/Settings/Illustrations/IllustrationAppointmentPhotos.vue'
+import IllustrationDailyPhotos from '@/Components/Settings/Illustrations/IllustrationDailyPhotos.vue'
 import IllustrationContractAssets from '@/Components/Settings/Illustrations/IllustrationContractAssets.vue'
 import IllustrationCertifications from '@/Components/Settings/Illustrations/IllustrationCertifications.vue'
 import IllustrationMapColors from '@/Components/Settings/Illustrations/IllustrationMapColors.vue'
@@ -367,7 +373,8 @@ const props = defineProps({
     mapDueColors: { type: Object, required: true },
     mapDueColorsDefaults: { type: Object, required: true },
     appointmentReminderMinutes: { type: Number, required: true },
-    appointmentPhotos: { type: Object, required: true },
+    dailyPhotos: { type: Object, required: true },
+    dailyPhotosEnforcements: { type: Array, required: true },
     upcomingHideContractAssets: { type: Boolean, default: false },
     certificationsRestrict: { type: Boolean, default: false },
     faultBlocking: { type: Object, required: true },
@@ -406,13 +413,14 @@ const save = (form, setting, options = {}) => form.put('/admin/settings/' + sett
 })
 
 const LAYOUT_OPTIONS = props.remarksAndPhotosLayouts.map(({ id, name }) => ({ value: id, label: name }))
+const ENFORCEMENT_OPTIONS = props.dailyPhotosEnforcements.map(({ id, name }) => ({ value: id, label: name }))
 
 const layoutForm = useForm({ value: props.remarksAndPhotosLayout })
 const minimumsForm = useForm({ ...props.serviceOrderMinimums })
 const closingTextForm = useForm({ serviceorder_closing_text: props.serviceOrderClosingText })
 const overrideForm = useForm({ value: props.allowOverrideUnavailability })
 const reminderForm = useForm({ minutes: props.appointmentReminderMinutes })
-const appointmentPhotosForm = useForm({ ...props.appointmentPhotos })
+const dailyPhotosForm = useForm({ ...props.dailyPhotos })
 const faultBlockingForm = useForm({ enabled: props.faultBlocking.enabled, outcomes: [...props.faultBlocking.outcomes] })
 
 /** Each outcome is held back or not by a tap on it, saved at once. */
@@ -423,11 +431,6 @@ function toggleBlockedOutcome(id) {
     save(faultBlockingForm, 'fault-blocking')
 }
 
-/** Switched off, there is no minimum either: the server stores it as zero, and so does the form. */
-function saveAppointmentPhotos() {
-    if (!appointmentPhotosForm.enabled) appointmentPhotosForm.minimum = 0
-    save(appointmentPhotosForm, 'appointment-photos')
-}
 const contractAssetsForm = useForm({ value: props.upcomingHideContractAssets })
 const certificationsForm = useForm({ value: props.certificationsRestrict })
 const locationForm = useForm({

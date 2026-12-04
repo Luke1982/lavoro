@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Photos moved together from one place are told as one move, so dropping a stack
  * on a werkbon reads as a single entry on its timeline.
+ *
+ * On another record a photo arrives now, as an upload would: the photos of a
+ * werkbon's day are counted by when they arrived on it (DailyPhotos).
  */
 class MoveImageAction
 {
@@ -65,6 +68,7 @@ class MoveImageAction
                 'internal' => $internal,
                 'main' => (bool) ($placements[$image->id]['main'] ?? false),
                 'updated_at' => now(),
+                ...($from->is($to) ? [] : ['created_at' => now()]),
             ]);
 
             $origins[$image->id] = [
