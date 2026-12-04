@@ -10,13 +10,16 @@ use App\Mail\AccessLinkMail;
 use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\GeneralSetting;
 use App\Models\LetterheadImage;
 use App\Models\Product;
 use App\Models\ProductType;
 use App\Models\ServiceJob;
 use App\Models\ServiceOrder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\CreatesAuthenticatedUsers;
 use Tests\Concerns\ReadsPdfHtml;
 use Tests\TestCase;
@@ -82,6 +85,61 @@ class LetterheadTest extends TestCase
 
         $this->assertStringContainsString('Werkbon van Koeltechniek Noord', $this->renderedPdf('pdf.serviceorder', "/serviceorders/{$order->id}/export/pdf"));
         $this->assertStringContainsString('Keuring door Koeltechniek Noord', $this->renderedPdf('pdf.servicejob', "/servicejobs/{$job->id}/export/pdf"));
+    }
+
+    public function test_the_keuring_keeps_its_fire_warning_until_its_closing_is_designed(): void
+    {
+        $url = $this->keuringOf('WTW-unit');
+
+        $this->assertStringContainsString('Indien de wtw-unit wordt gedemonteerd', $this->textOf($this->renderedPdf('pdf.servicejob', $url)));
+
+        $saved_before_closing = Arr::except(LetterheadDefaults::for(LetterheadKind::servicejob), 'closing');
+        GeneralSetting::set(LetterheadKind::servicejob->setting(), json_encode($saved_before_closing));
+
+        $this->assertStringContainsString('Indien de wtw-unit wordt gedemonteerd', $this->textOf($this->renderedPdf('pdf.servicejob', $url)));
+    }
+
+    /**
+     * A letterhead saved before there was a closing kept the ids its starting
+     * point gave the header and footer, numbered from the top. The closing it
+     * gets now must be numbered past them, or the editor takes two elements
+     * for one.
+     */
+    public function test_the_closing_added_to_an_older_letterhead_shares_no_id_with_it(): void
+    {
+        $number = fn (string $id) => (int) Str::after($id, 'default-');
+
+        foreach (array_filter(LetterheadKind::cases(), fn (LetterheadKind $kind) => $kind->isPdf()) as $kind) {
+            $layout = LetterheadDefaults::for($kind);
+            $before = array_map($number, [...$this->idsIn($layout['header']), ...$this->idsIn($layout['footer'])]);
+            $closing = array_map($number, $this->idsIn($layout['closing']));
+
+            $this->assertGreaterThan(max($before), min($closing), $kind->value);
+        }
+    }
+
+    public function test_the_fire_warning_can_be_reworded_with_placeholders_or_left_out(): void
+    {
+        $url = $this->keuringOf('WTW-unit');
+        $layout = LetterheadDefaults::for(LetterheadKind::servicejob);
+
+        $layout['closing']['children'][0]['html'] = '<p>Na een brand opnieuw keuren: {{product_type}} van {{customer_name}}</p>';
+        $this->actingAs($this->admin())->put('/letterheads/servicejob', ['layout' => $layout])->assertSessionHasNoErrors();
+        $text = $this->textOf($this->renderedPdf('pdf.servicejob', $url));
+        $this->assertStringContainsString('Na een brand opnieuw keuren: WTW-unit van Garage Westerhof', $text);
+        $this->assertStringNotContainsString('gedemonteerd', $text);
+
+        $layout['closing']['children'] = [];
+        $this->withExceptionHandling()->put('/letterheads/servicejob', ['layout' => $layout])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('opnieuw keuren', $this->textOf($this->renderedPdf('pdf.servicejob', $url)));
+    }
+
+    public function test_a_mail_has_no_closing(): void
+    {
+        $layout = LetterheadDefaults::for(LetterheadKind::email);
+        $layout['closing'] = LetterheadDefaults::for(LetterheadKind::servicejob)['closing'];
+
+        $this->actingAs($this->admin())->put('/letterheads/email', ['layout' => $layout])->assertSessionHasErrors('layout');
     }
 
     public function test_a_mail_to_a_customer_keeps_its_own_look_until_a_letterhead_is_designed(): void
@@ -189,6 +247,31 @@ class LetterheadTest extends TestCase
     {
         return (new AccessLinkMail('Uw offerte', '<p>Bekijk de offerte hier.</p>', 'https://example.nl/offerte/abc', 'Bekijk offerte'))
             ->render();
+    }
+
+    /** A keuring of a machine of this type at Garage Westerhof, by the url of its PDF. */
+    private function keuringOf(string $product_type): string
+    {
+        $job = $this->keuring(Customer::factory()->create(['name' => 'Garage Westerhof']));
+        $job->asset->product->productType->update(['name' => $product_type]);
+
+        return "/servicejobs/{$job->id}/export/pdf";
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return array<int, string> the id of every element, its parts and table rows and cells included
+     */
+    private function idsIn(array $node): array
+    {
+        $ids = [];
+        array_walk_recursive($node, function ($value, $key) use (&$ids) {
+            if ($key === 'id') {
+                $ids[] = $value;
+            }
+        });
+
+        return $ids;
     }
 
     private function keuring(Customer $customer): ServiceJob

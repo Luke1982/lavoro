@@ -5,6 +5,7 @@ namespace App\Domain\Letterhead\Documents;
 use App\Domain\Letterhead\LetterheadKind;
 use App\Models\ServiceJob;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /** The keuring as a PDF: what its letterhead can say about the inspection and the machine. */
 final class ServiceJobSheet implements LetterheadDocument
@@ -21,6 +22,7 @@ final class ServiceJobSheet implements LetterheadDocument
         return [
             'service_job_id' => 'Keuringnummer',
             'product_type' => 'Soort installatie',
+            'product_type_lower' => 'Soort installatie in kleine letters',
             'customer_name' => 'Klant of eigenaar',
             'customer_phone' => 'Telefoon klant',
             'location_label' => 'Het woord Locatie of Adres',
@@ -57,12 +59,14 @@ final class ServiceJobSheet implements LetterheadDocument
         $location = $asset?->resolvedLinkedLocation();
         $source = $location ?? $customer;
         $address = collect([$source?->address, trim($source?->postal_code . ' ' . $source?->city)])->filter()->implode(', ');
+        $product_type = trim((string) ($product?->productType?->name ?? 'installatie'));
         $moved = $this->job->completed_on && $asset?->next_service_date
             && $this->job->getDaysToAdvanceNextServiceDate($this->job->days_temporary_approval) !== null;
 
         return [
             'service_job_id' => (string) $this->job->id,
-            'product_type' => trim((string) ($product?->productType?->name ?? 'installatie')),
+            'product_type' => $product_type,
+            'product_type_lower' => Str::lower($product_type),
             'customer_name' => $customer?->name,
             'customer_phone' => $customer?->phone ?? '—',
             'location_label' => $location ? 'Locatie' : 'Adres',

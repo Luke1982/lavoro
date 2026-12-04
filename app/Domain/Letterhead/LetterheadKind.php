@@ -6,6 +6,7 @@ use App\Domain\Letterhead\Documents\LetterheadDocument;
 use App\Domain\Letterhead\Documents\QuoteSheet;
 use App\Domain\Letterhead\Documents\ServiceJobSheet;
 use App\Domain\Letterhead\Documents\ServiceOrderSheet;
+use Illuminate\Support\Arr;
 
 /**
  * What a letterhead is for: every mail, or one kind of PDF. Each is designed
@@ -47,6 +48,17 @@ enum LetterheadKind: string
     public function isPdf(): bool
     {
         return $this !== self::email;
+    }
+
+    /**
+     * The parts of its letterhead, with what they are called. Only paper has a
+     * closing: below a mail's text already comes its footer.
+     *
+     * @return array<string, string>
+     */
+    public function sections(): array
+    {
+        return $this->isPdf() ? Letterhead::SECTIONS : Arr::except(Letterhead::SECTIONS, 'closing');
     }
 
     /**

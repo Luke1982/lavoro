@@ -1,5 +1,6 @@
 /**
- * A letterhead's header and footer as the editor changes them. Each is a group; a
+ * A letterhead's header, closing and footer as the editor changes them; only a
+ * PDF has a closing, printed once below its content. Each is a group; a
  * group holds blocks and other groups and lays them out side by side (a row)
  * or stacked (a column). Every change works on the layout in place, so a
  * reactive layout redraws by itself.
@@ -7,9 +8,14 @@
  * A drop says where by ids, never by position: what is dragged leaves its spot
  * first, and every position after it shifts.
  */
-export const SECTIONS = { header: 'Kop', footer: 'Voet' }
+/** The parts of a letterhead in the order they are printed, by name; and as a sentence names them. */
+export const SECTIONS = { header: 'Kop', closing: 'Slot', footer: 'Voet' }
+export const SECTIONS_IN_A_SENTENCE = { header: 'de kop', closing: 'het slot', footer: 'de voet' }
 
-export const BLOCK_LABELS = { text: 'Tekst', logo: 'Logo', image: 'Afbeelding', divider: 'Lijn', spacer: 'Ruimte', table: 'Tabel' }
+/** The parts this layout has: a mail has no closing. */
+export const sectionsOf = layout => Object.keys(SECTIONS).filter(section => layout[section])
+
+export const BLOCK_LABELS = { text: 'Tekst', logo: 'Logo', image: 'Afbeelding', divider: 'Lijn', spacer: 'Ruimte', table: 'Tabel', notice: 'Waarschuwing' }
 export const GROUP_LABELS = { group: 'Groep', row: 'Rij', column: 'Kolom' }
 
 export const LIMITS = {
@@ -46,6 +52,7 @@ const NEW = {
         type: 'table', align: 'left', font_size: null, lines: true, line_color: '#b9c2cc', cell_padding: 4,
         widths: [50, 50], rows: [tableRow(2), tableRow(2)],
     }),
+    notice: () => ({ type: 'notice', font_size: null, color: null, line_color: '#b9c2cc', html: '<p><strong>Nieuwe waarschuwing</strong></p>' }),
     group: () => ({ ...group('column', { background: '#f3f4f6', gap: 8 }), padding: even(12) }),
     row: () => group('row', { children: [create('column'), create('column')] }),
     column: () => group('column', { gap: 8 }),
@@ -74,7 +81,7 @@ export function locate(layout, id) {
         return null
     }
 
-    for (const section of Object.keys(SECTIONS)) {
+    for (const section of sectionsOf(layout)) {
         const found = search(layout[section], null, 0, 0)
         if (found) return { ...found, section }
     }

@@ -14,10 +14,14 @@ use Illuminate\Validation\Rule;
 
 /**
  * The header and footer a mail or a PDF to a customer is framed in, as a
- * beheerder lays them out: the company's letterhead, one for each kind. Each is a group, and a group lays out what is in it the way
- * flexbox does: side by side or stacked, aligned, with space between. What is
- * in it is a block (text, logo, picture, line, space) or another group. Every
- * element has its own margin and padding.
+ * beheerder lays them out: the company's letterhead, one for each kind. A PDF
+ * also has a closing, printed once below its content: where a keuring warns
+ * that a machine taken apart or near a fire has to be inspected again.
+ *
+ * Each part is a group, and a group lays out what is in it the way flexbox
+ * does: side by side or stacked, aligned, with space between. What is in it is
+ * a block (text, logo, picture, line, space, table, warning) or another group.
+ * Every element has its own margin and padding.
  *
  * Stored as one setting per kind. Until anybody designs one, the frame is what
  * the documents always had: the logo on top, below a copyright line in a mail
@@ -25,7 +29,7 @@ use Illuminate\Validation\Rule;
  */
 final class Letterhead
 {
-    public const SECTIONS = ['header' => 'Kop', 'footer' => 'Voet'];
+    public const SECTIONS = ['header' => 'Kop', 'closing' => 'Slot', 'footer' => 'Voet'];
 
     public const BLOCKS = [
         'text' => 'Tekst',
@@ -34,6 +38,7 @@ final class Letterhead
         'divider' => 'Lijn',
         'spacer' => 'Ruimte',
         'table' => 'Tabel',
+        'notice' => 'Waarschuwing',
     ];
 
     public const GROUP = 'group';
@@ -97,11 +102,11 @@ final class Letterhead
     ];
 
     /** @return array<string, array<int, mixed>> the rules for a layout sent along under this name */
-    public static function rules(string $name): array
+    public static function rules(string $name, LetterheadKind $kind): array
     {
-        $rules = [$name => ['required', 'array:' . implode(',', array_keys(self::SECTIONS))]];
+        $rules = [$name => ['required', 'array:' . implode(',', array_keys($kind->sections()))]];
 
-        foreach (array_keys(self::SECTIONS) as $section) {
+        foreach (array_keys($kind->sections()) as $section) {
             $root = $name . '.' . $section;
 
             $rules += [
@@ -123,15 +128,15 @@ final class Letterhead
     }
 
     /** @return array<string, string> what each field is called in a message, at every depth */
-    public static function attributes(string $name): array
+    public static function attributes(string $name, LetterheadKind $kind): array
     {
-        return self::perElement($name, self::ATTRIBUTES);
+        return self::perElement($name, $kind, self::ATTRIBUTES);
     }
 
     /** @return array<string, string> the messages for an empty block, which say what to do about it */
-    public static function messages(string $name): array
+    public static function messages(string $name, LetterheadKind $kind): array
     {
-        return self::perElement($name, [
+        return self::perElement($name, $kind, [
             'html.required_if' => 'Typ een tekst, of haal het blok weg.',
             'image_id.required_if' => 'Kies een afbeelding, of haal het blok weg.',
         ]);
@@ -145,7 +150,9 @@ final class Letterhead
 
     /**
      * The letterhead as a beheerder saved it; null as long as nobody did, and
-     * the documents keep looking as they did before.
+     * the documents keep looking as they did before. A part it was saved
+     * without, because the part did not exist yet, is the part's starting
+     * point: a keuring designed before it had a closing keeps its warning.
      *
      * @return array<string, mixed>|null
      */
@@ -153,7 +160,11 @@ final class Letterhead
     {
         $stored = json_decode((string) GeneralSetting::get($kind->setting()), true);
 
-        return is_array($stored) ? $stored : null;
+        if (!is_array($stored)) {
+            return null;
+        }
+
+        return $stored + array_intersect_key(self::default($kind), $kind->sections());
     }
 
     /**
@@ -275,7 +286,8 @@ final class Letterhead
         }
 
         return collect(self::SECTIONS)
-            ->map(fn (string $label, string $section) => $label . ': ' . (self::describeChildren($layout[$section] ?? []) ?: 'leeg'))
+            ->filter(fn (string $label, string $section) => isset($layout[$section]))
+            ->map(fn (string $label, string $section) => $label . ': ' . (self::describeChildren($layout[$section]) ?: 'leeg'))
             ->join(' · ');
     }
 
@@ -293,7 +305,7 @@ final class Letterhead
     }
 
     /**
-     * A group's own settings: required on the header and footer themselves,
+     * A group's own settings: required on the header, closing and footer themselves,
      * on an element below them only when that element is a group.
      *
      * @return array<string, array<int, mixed>>
@@ -347,7 +359,7 @@ final class Letterhead
             $path . '.basis' => ['nullable', 'integer', 'between:10,100'],
             $path . '.align' => ['nullable', Rule::in(self::ALIGNMENTS)],
             $path . '.valign' => ['nullable', Rule::in(self::VERTICAL_ALIGNMENTS)],
-            $path . '.html' => ['nullable', 'required_if:' . $type . ',text', 'string', 'max:5000'],
+            $path . '.html' => ['nullable', 'required_if:' . $type . ',text,notice', 'string', 'max:5000'],
             $path . '.width' => ['nullable', 'required_if:' . $type . ',logo,image', 'integer', 'between:24,560'],
             $path . '.image_id' => ['nullable', 'required_if:' . $type . ',image', 'integer', 'exists:letterhead_images,id'],
             $path . '.alt' => ['nullable', 'string', 'max:200'],
@@ -369,11 +381,11 @@ final class Letterhead
      * @param  array<string, string>  $entries
      * @return array<string, string>
      */
-    private static function perElement(string $name, array $entries): array
+    private static function perElement(string $name, LetterheadKind $kind, array $entries): array
     {
         $result = [];
 
-        foreach (array_keys(self::SECTIONS) as $section) {
+        foreach (array_keys($kind->sections()) as $section) {
             $root = $name . '.' . $section;
 
             foreach ([$root, ...array_keys(iterator_to_array(self::childPaths($root)))] as $path) {
@@ -437,7 +449,7 @@ final class Letterhead
     private static function normalizeNode(array $node): array
     {
         return match ($node['type']) {
-            'text' => [...$node, 'html' => RichText::clean($node['html'] ?? null) ?? ''],
+            'text', 'notice' => [...$node, 'html' => RichText::clean($node['html'] ?? null) ?? ''],
             'table' => self::normalizeTable($node),
             self::GROUP => [...$node, 'children' => array_map(self::normalizeNode(...), $node['children'] ?? [])],
             default => $node,

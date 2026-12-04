@@ -96,6 +96,12 @@ final class LetterheadRenderer
         return $this->section($this->layout['footer']);
     }
 
+    /** Below a PDF's content, once; a mail has none. */
+    public function closing(): string
+    {
+        return isset($this->layout['closing']) ? $this->section($this->layout['closing']) : '';
+    }
+
     /** @param  array<string, mixed>  $root */
     private function section(array $root): string
     {
@@ -229,6 +235,7 @@ final class LetterheadRenderer
         return match ($block['type']) {
             'text' => '<div class="letterhead-text" style="' . $this->lettering($block) . ' line-height:inherit;">' . $this->fill($block['html'] ?? '') . '</div>',
             'table' => $this->grid($block),
+            'notice' => $this->notice($block),
             'logo' => $this->logo((int) $block['width']),
             'image' => $this->image($block),
             'divider' => '<div style="border-top:1px solid ' . e($block['color'] ?? '#e5e7eb') . '; font-size:0; line-height:0;">&nbsp;</div>',
@@ -267,6 +274,25 @@ final class LetterheadRenderer
 
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"'
             . ' style="width:100%; border-collapse:collapse; border:0; ' . $this->lettering($table) . '">' . $rows . '</table>';
+    }
+
+    /**
+     * A warning sign beside a text, both framed: the sign in a font that has
+     * it, since the document's own may not.
+     *
+     * @param  array<string, mixed>  $notice
+     */
+    private function notice(array $notice): string
+    {
+        $line = 'border:1px solid ' . e($notice['line_color'] ?? '#b9c2cc') . ';';
+
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"'
+            . ' style="width:100%; border-collapse:collapse; border:0; ' . $this->lettering($notice) . '"><tr>'
+            . '<td width="12%" align="center" valign="middle" style="' . $line . ' padding:6px; vertical-align:middle; text-align:center;'
+            . ' font-family:DejaVu Sans, sans-serif; font-size:30px; line-height:1;">&#9888;</td>'
+            . '<td valign="middle" style="' . $line . ' padding:4px 6px; vertical-align:middle; font-size:inherit; line-height:inherit;">'
+            . '<div class="letterhead-text">' . $this->fill($notice['html'] ?? '') . '</div></td>'
+            . '</tr></table>';
     }
 
     /**

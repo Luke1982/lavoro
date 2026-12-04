@@ -8,7 +8,13 @@ use App\Support\Placeholders;
  * The letterhead each kind has until a beheerder designs one: what the
  * documents looked like before they could be designed. A mail with the logo on
  * top and a copyright line below; a werkbon with its title, status and order
- * details; a keuring with its title and the table about the machine.
+ * details; a keuring with its title, the table about the machine, and below
+ * its content the warning to inspect again after a fire.
+ *
+ * The closing is made last, after the footer. A letterhead saved before there
+ * was a closing gets this one added, and its header and footer carry the ids
+ * they had here then: numbered in the old order, nothing collides, and the
+ * editor never takes two elements for one.
  */
 final class LetterheadDefaults
 {
@@ -83,6 +89,7 @@ final class LetterheadDefaults
             'footer' => $this->root('#666666', 10, [
                 $this->text('<p>' . $this->companyAddress() . ' | ' . self::TERMS . '</p>', 'center'),
             ]),
+            'closing' => $this->root('#333333', 12, []),
         ];
     }
 
@@ -107,6 +114,11 @@ final class LetterheadDefaults
                 $this->text('<p>' . $this->companyAddress() . ' | Gegenereerd op ' . $this->tokens('generated_at')
                     . ' | Asset ID ' . $this->tokens('asset_id') . ' | Keuring #' . $this->tokens('service_job_id') . '</p>', 'center'),
             ]),
+            'closing' => [...$this->root('#111111', 11, [
+                $this->notice('<p><strong>Indien de ' . $this->tokens('product_type_lower') . ' wordt gedemonteerd of is blootgesteld aan extreme hitte'
+                    . ' als gevolg van een brand (van korte duur) in de directe omgeving van de ' . $this->tokens('product_type_lower')
+                    . ', dan dient de inspectie/keuring opnieuw te worden uitgevoerd!</strong></p>'),
+            ]), 'padding' => ['top' => 14, 'right' => 0, 'bottom' => 0, 'left' => 0]],
         ];
     }
 
@@ -133,6 +145,7 @@ final class LetterheadDefaults
             'footer' => $this->root('#777777', 8.5, [
                 $this->text('<p>' . $this->tokens('company_line') . '</p>', 'center'),
             ]),
+            'closing' => $this->root('#333333', 10.5, []),
         ];
     }
 
@@ -193,6 +206,12 @@ final class LetterheadDefaults
     private function text(string $html, string $align = 'left', ?float $font_size = null, ?string $color = null): array
     {
         return [...$this->node(), 'type' => 'text', 'align' => $align, 'font_size' => $font_size, 'color' => $color, 'html' => $html];
+    }
+
+    /** @return array<string, mixed> */
+    private function notice(string $html): array
+    {
+        return [...$this->node(), 'type' => 'notice', 'font_size' => null, 'color' => null, 'line_color' => '#b9c2cc', 'html' => $html];
     }
 
     /**

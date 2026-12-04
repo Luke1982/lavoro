@@ -216,17 +216,6 @@
         @endif
     </table>
 
-    <table class="small" style="margin-top:4px;">
-        <tr>
-            <td
-                style="width:12%; border:1px solid #b9c2cc; text-align:center; vertical-align:middle; font-size:30px; line-height:1;">
-                &#9888;</td>
-            <td style="border:1px solid #b9c2cc; font-weight:600;">Indien de {{ $ptNameLower }} wordt gedemonteerd of
-                is blootgesteld aan extreme hitte als gevolg van een brand (van korte duur) in de directe omgeving van
-                de {{ $ptNameLower }}, dan dient de inspectie/keuring opnieuw te worden uitgevoerd!</td>
-        </tr>
-    </table>
-
     @if(!empty($childJobSections))
         @foreach($childJobSections as $childSection)
         <div style="margin-top: 24px; border-top: 2px solid #3b82f6; padding-top: 12px;">

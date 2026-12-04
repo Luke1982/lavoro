@@ -67,16 +67,20 @@
         <div v-if="hasContentSettings" :class="SECTION">
             <h3 :class="HEADING">Inhoud</h3>
 
-            <label v-if="node.type === 'text' || node.type === 'table'" :class="LABEL">
+            <label v-if="written || node.type === 'table'" :class="LABEL">
                 Tekstgrootte
                 <select :value="node.font_size ?? ''" :class="INPUT"
                     @change="event => editor.update(node, { font_size: event.target.value === '' ? null : Number(event.target.value) })">
-                    <option value="">Zoals de {{ SECTIONS[section].toLowerCase() }}</option>
+                    <option value="">Zoals {{ SECTIONS_IN_A_SENTENCE[section] }}</option>
                     <option v-for="size in TEXT_SIZES" :key="size" :value="size">{{ px(size) }}</option>
                 </select>
             </label>
+            <ColorChoice v-if="written" label="Eigen tekstkleur" :value="node.color" fallback="#555555" @update="color => editor.update(node, { color })" />
+            <label v-if="node.type === 'notice'" class="flex items-center gap-3 text-sm text-gray-700 dark:text-slate-300">
+                <input type="color" :value="node.line_color" :class="COLOR_INPUT" @input="event => editor.update(node, { line_color: event.target.value })">
+                Kleur van de rand
+            </label>
             <template v-if="node.type === 'text'">
-                <ColorChoice label="Eigen tekstkleur" :value="node.color" fallback="#555555" @update="color => editor.update(node, { color })" />
                 <label :class="LABEL">
                     <span class="flex justify-between">Ruimte tussen de letters <span class="text-gray-400">{{ px(node.letter_spacing ?? 0) }}</span></span>
                     <input type="range" min="0" max="10" step="0.5" :value="node.letter_spacing ?? 0" class="w-full accent-lavoro-blue"
@@ -118,7 +122,7 @@
                 <p v-else :class="HINT">Klik op een cel om de tekst en de kleuren ervan te bewerken. De kolommen maak je breder of smaller door de scheiding te slepen.</p>
             </template>
 
-            <p v-if="node.type === 'text'" :class="HINT">
+            <p v-if="written" :class="HINT">
                 Klik in de tekst om hem te bewerken. Kies <strong>Plaatshouder invoegen…</strong> of typ <code v-text="'{{'" /> voor
                 bijvoorbeeld het telefoonnummer; in de mail of PDF staat dan het nummer zelf, ook als het later verandert.
             </p>
@@ -178,7 +182,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { ArrowUpLeft, Building2, Columns3, Image, ImageUp, Minus, MoveVertical, PanelTop, Rows3, Table, Trash2, Type, Ungroup } from '@lucide/vue'
+import { ArrowUpLeft, Building2, Columns3, Image, ImageUp, Minus, MoveVertical, PanelTop, Rows3, Table, Trash2, TriangleAlert, Type, Ungroup } from '@lucide/vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
 import AlignmentGrid from '@/Components/Letterhead/AlignmentGrid.vue'
 import SpacingInput from '@/Components/Letterhead/SpacingInput.vue'
@@ -187,7 +191,7 @@ import PlaceholderText from '@/Components/Letterhead/PlaceholderText.vue'
 import ColorChoice from '@/Components/Letterhead/ColorChoice.vue'
 import { useLetterheadEditor } from '@/Composables/useLetterheadEditor'
 import {
-    BLOCK_LABELS, GROUP_LABELS, LIMITS, SECTIONS, addSlot, addTableColumn, addTableRow, canAddSlot, canRemoveSlot,
+    BLOCK_LABELS, GROUP_LABELS, LIMITS, SECTIONS, SECTIONS_IN_A_SENTENCE, addSlot, addTableColumn, addTableRow, canAddSlot, canRemoveSlot,
     canRemoveTableColumn, canRemoveTableRow, canUngroup, isGroup, removeSlot, removeTableColumn, removeTableRow,
 } from '@/Utilities/letterhead'
 import { COLOR_INPUT, HINT, INPUT, LABEL, PANEL, SECONDARY } from '@/Components/Letterhead/styles'
@@ -207,7 +211,7 @@ const TEXT_SIZES = [8, 8.5, 9, 9.5, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 24, 28
 /** Pixels the Dutch way: 9,5 px. */
 const px = value => String(value).replace('.', ',') + ' px'
 const DIRECTIONS = [{ value: 'row', label: 'Naast elkaar', icon: Columns3 }, { value: 'column', label: 'Onder elkaar', icon: Rows3 }]
-const ICONS = { text: Type, logo: Building2, image: Image, divider: Minus, spacer: MoveVertical, table: Table, row: Columns3, column: Rows3 }
+const ICONS = { text: Type, logo: Building2, image: Image, divider: Minus, spacer: MoveVertical, table: Table, notice: TriangleAlert, row: Columns3, column: Rows3 }
 const SECTION = 'space-y-2.5 border-t border-gray-100 pt-3 dark:border-slate-800'
 const HEADING = 'text-xs font-semibold uppercase tracking-wide text-gray-400'
 const ACTION = 'rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-slate-800 dark:hover:text-slate-100'
@@ -223,6 +227,7 @@ const title = computed(() => {
 })
 const icon = computed(() => props.parent ? ICONS[isGroup(props.node) ? props.node.direction : props.node.type] : PanelTop)
 const hasContentSettings = computed(() => !isGroup(props.node))
+const written = computed(() => props.node.type === 'text' || props.node.type === 'notice')
 
 /** The table cell picked on the design, with its row, while this table is the one selected. */
 const cell = computed(() => {

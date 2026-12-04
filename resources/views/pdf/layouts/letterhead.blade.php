@@ -9,6 +9,10 @@
     footer it had before they could be designed (pdf.legacy.*), so an
     update changes nothing on paper.
 
+    The closing follows the content once. Unlike the header and footer it is
+    printed from the starting point too, so the keuring's warning stays where
+    it always was when nobody designed anything.
+
     The footer stands in the bottom margin of the page, so a footer higher than
     that margin runs off the paper.
 --}}
@@ -16,6 +20,7 @@
     $page = $letterhead_kind->page();
     $design = $letterhead ?? \App\Domain\Letterhead\Letterhead::designed($letterhead_kind);
     $frame = $design ? \App\Domain\Letterhead\LetterheadRenderer::forPdf($design, $letterhead_values) : null;
+    $closing = ($frame ?? \App\Domain\Letterhead\LetterheadRenderer::forPdf(\App\Domain\Letterhead\Letterhead::default($letterhead_kind), $letterhead_values))->closing();
     $company = \App\Models\Company::main();
     $legacy = [
         'values' => \App\Domain\Letterhead\Letterhead::values($company, $letterhead_values),
@@ -70,6 +75,8 @@
     @endif
 
     @yield('content')
+
+    {!! $closing !!}
 </body>
 
 </html>

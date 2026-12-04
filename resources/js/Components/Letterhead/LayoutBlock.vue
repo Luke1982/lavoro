@@ -1,10 +1,14 @@
 <template>
-    <template v-if="block.type === 'text'">
-        <div v-if="selected" class="text-left text-sm text-gray-900" @click.stop>
-            <PlaceholderText :target="block" />
-        </div>
-        <div v-else class="letterhead-text" :style="textStyle" v-html="fillPlaceholders(block.html, editor.values)" />
-    </template>
+    <BlockText v-if="block.type === 'text'" :block="block" :selected="selected" :style="textStyle" />
+
+    <table v-else-if="block.type === 'notice'" class="w-full table-fixed border-collapse" :style="textStyle">
+        <tr>
+            <td class="w-[12%] p-1.5 text-center align-middle text-[30px] leading-none" :style="noticeLine">&#9888;&#xFE0E;</td>
+            <td class="px-1.5 py-1 align-middle" :style="noticeLine">
+                <BlockText :block="block" :selected="selected" />
+            </td>
+        </tr>
+    </table>
 
     <div v-else-if="block.type === 'table'" class="relative">
         <table class="w-full table-fixed border-collapse"
@@ -65,7 +69,7 @@
 <script setup>
 import { computed } from 'vue'
 import { ImageUp } from '@lucide/vue'
-import PlaceholderText from '@/Components/Letterhead/PlaceholderText.vue'
+import BlockText from '@/Components/Letterhead/BlockText.vue'
 import { followPointer, useLetterheadEditor } from '@/Composables/useLetterheadEditor'
 import { LIMITS, clamp, resizeTableColumns } from '@/Utilities/letterhead'
 import { fillPlaceholders, placeholdersIn } from '@/Utilities/emailPlaceholders'
@@ -102,6 +106,9 @@ const textStyle = computed(() => ({
     color: props.block.color ?? undefined,
     letterSpacing: props.block.letter_spacing ? props.block.letter_spacing + 'px' : undefined,
 }))
+
+/** The frame around the sign and around the text, as the PDF draws it. */
+const noticeLine = computed(() => ({ border: `1px solid ${props.block.line_color ?? '#b9c2cc'}` }))
 
 const isActive = (row, column) => editor.activeCell?.tableId === props.block.id
     && editor.activeCell.row === row && editor.activeCell.column === column

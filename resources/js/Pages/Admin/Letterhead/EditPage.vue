@@ -26,18 +26,19 @@
                 :class="isPdf ? 'px-4' : 'px-16'"
                 @click="editor.select(null)">
                 <div class="mx-auto bg-white shadow-sm" :class="isPdf ? 'rounded-sm' : 'rounded-lg'" :style="sheetStyle">
-                    <template v-for="(label, section) in SECTIONS" :key="section">
-                        <div v-if="section === 'footer'" class="border-y border-dashed border-gray-200 px-8 text-center text-sm text-gray-400"
-                            :class="isPdf ? 'my-6 py-32' : 'py-10'">
-                            {{ COPY[kind].body }}
-                        </div>
+                    <template v-for="section in sections" :key="section">
+                        <div v-if="section === 'footer' && isPdf" class="my-6 border-t border-dashed border-gray-200" />
                         <div class="relative" :style="sectionStyle(form.layout[section])">
                             <button type="button" class="absolute -left-14 top-2 rounded px-1.5 py-0.5 text-xs font-medium"
                                 :class="editor.selectedId === form.layout[section].id ? 'bg-lavoro-blue text-white' : 'text-gray-500 hover:bg-white'"
                                 @click.stop="editor.toggle(form.layout[section].id)">
-                                {{ label }}
+                                {{ SECTIONS[section] }}
                             </button>
                             <LayoutNode :node="form.layout[section]" :path="'layout.' + section" />
+                        </div>
+                        <div v-if="section === 'header'" class="border-y border-dashed border-gray-200 px-8 text-center text-sm text-gray-400"
+                            :class="isPdf ? 'my-6 py-32' : 'py-10'">
+                            {{ COPY[kind].body }}
                         </div>
                     </template>
                 </div>
@@ -46,7 +47,7 @@
             <aside class="w-full shrink-0 space-y-4 xl:w-80">
                 <section :class="PANEL">
                     <h2 class="text-sm font-semibold text-gray-900 dark:text-slate-100">Toevoegen</h2>
-                    <p :class="HINT">Sleep naar de kop of de voet: tussen twee elementen, of naast een element om ze naast elkaar te zetten.</p>
+                    <p :class="HINT">Sleep naar {{ partsInASentence }}: tussen twee elementen, of naast een element om ze naast elkaar te zetten.</p>
                     <div v-for="(palette, heading) in PALETTE" :key="heading" class="space-y-1.5">
                         <h3 class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ heading }}</h3>
                         <div class="grid grid-cols-3 gap-2">
@@ -61,7 +62,7 @@
                 </section>
 
                 <NodeInspector v-if="selected" :key="selected.node.id" :node="selected.node" :parent="selected.parent" :section="selected.section" />
-                <p v-else :class="HINT" class="px-1">Klik op een element, of op Kop of Voet, om het in te stellen.</p>
+                <p v-else :class="HINT" class="px-1">Klik op een element, of op {{ partNames }}, om het in te stellen.</p>
                 <p v-for="message in generalErrors" :key="message" class="px-1 text-xs text-red-600 dark:text-red-400">{{ message }}</p>
             </aside>
         </div>
@@ -77,7 +78,7 @@
 import { computed, onBeforeUnmount, reactive, ref, toRaw } from 'vue'
 import axios from 'axios'
 import { router, useForm, usePage } from '@inertiajs/vue3'
-import { Building2, Columns3, Eye, Group, Image, Info, Minus, MoveVertical, Rows3, Table, Type } from '@lucide/vue'
+import { Building2, Columns3, Eye, Group, Image, Info, Minus, MoveVertical, Rows3, Table, TriangleAlert, Type } from '@lucide/vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
 import PageNotice from '@/Components/UI/PageNotice.vue'
@@ -85,7 +86,7 @@ import LayoutNode from '@/Components/Letterhead/LayoutNode.vue'
 import NodeInspector from '@/Components/Letterhead/NodeInspector.vue'
 import { HINT, PANEL, SECONDARY } from '@/Components/Letterhead/styles'
 import { provideLetterheadEditor } from '@/Composables/useLetterheadEditor'
-import { BLOCK_LABELS, GROUP_LABELS, SECTIONS, locate } from '@/Utilities/letterhead'
+import { BLOCK_LABELS, GROUP_LABELS, SECTIONS, SECTIONS_IN_A_SENTENCE, locate, sectionsOf } from '@/Utilities/letterhead'
 
 const props = defineProps({
     kind: { type: String, required: true },
@@ -109,17 +110,17 @@ const COPY = {
         who: 'de e-mails',
     },
     serviceorder: {
-        intro: 'De kop bovenaan en de voet onderaan elke pagina van de werkbon als PDF, met de gegevens van de werkbon als plaatshouders.',
+        intro: 'De kop bovenaan, het slot onder de inhoud en de voet onderaan elke pagina van de werkbon als PDF, met de gegevens van de werkbon als plaatshouders.',
         body: 'Hier komen de uitvoerders, het werk, de materialen en de foto’s',
         who: 'de werkbonnen',
     },
     quote: {
-        intro: 'De kop bovenaan en de voet onderaan elke pagina van de offerte als PDF, met de gegevens van de offerte als plaatshouders.',
+        intro: 'De kop bovenaan, het slot onder de inhoud en de voet onderaan elke pagina van de offerte als PDF, met de gegevens van de offerte als plaatshouders.',
         body: 'Hier komen de titel, de regels, de prijzen en de afspraken',
         who: 'de offertes',
     },
     servicejob: {
-        intro: 'De kop bovenaan en de voet onderaan elke pagina van de keuring als PDF, met de gegevens van de keuring als plaatshouders.',
+        intro: 'De kop bovenaan, het slot onder de inhoud (zoals de waarschuwing na een brand) en de voet onderaan elke pagina van de keuring als PDF, met de gegevens van de keuring als plaatshouders.',
         body: 'Hier komen de keurpunten en de uitkomst',
         who: 'de keuringen',
     },
@@ -137,6 +138,7 @@ const PALETTE = {
         { type: 'divider', label: BLOCK_LABELS.divider, icon: Minus },
         { type: 'spacer', label: BLOCK_LABELS.spacer, icon: MoveVertical },
         { type: 'table', label: BLOCK_LABELS.table, icon: Table },
+        { type: 'notice', label: BLOCK_LABELS.notice, icon: TriangleAlert },
     ],
     Indeling: [
         { type: 'group', label: GROUP_LABELS.group, icon: Group },
@@ -157,6 +159,13 @@ const editor = provideLetterheadEditor(form.layout, {
 })
 
 const isPdf = computed(() => props.kind !== 'email')
+const sections = sectionsOf(form.layout)
+
+/** The parts as a choice: "Kop, Slot of Voet" on the buttons, "de kop, het slot of de voet" in a sentence. */
+const either = names => names.slice(0, -1).join(', ') + ' of ' + names.at(-1)
+const partNames = either(sections.map(section => SECTIONS[section]))
+const partsInASentence = either(sections.map(section => SECTIONS_IN_A_SENTENCE[section]))
+
 const sheetStyle = computed(() => {
     if (!isPdf.value) return { width: props.width + 'px' }
     const [top, right, bottom, left] = props.paper.margins.map(mm => Math.round(mm * PIXELS_PER_MM) + 'px')
@@ -173,7 +182,7 @@ const generalErrors = computed(() => Object.entries(form.errors)
     .filter(([key]) => !locatable(key))
     .map(([, message]) => message))
 
-const locatable = key => /^layout\.(header|footer)(\.children\.\d+)*\./.test(key)
+const locatable = key => /^layout\.(header|closing|footer)(\.children\.\d+)*\./.test(key)
 
 function save() {
     form.put(`/letterheads/${props.kind}`, { preserveScroll: true })
