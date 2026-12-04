@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
  */
 class ChooseServiceOrderLeadAction
 {
-    public function execute(ServiceOrder $service_order, ?User $lead): void
+    public function execute(ServiceOrder $service_order, ?User $lead, ?string $reason = null): void
     {
-        DB::transaction(function () use ($service_order, $lead) {
+        DB::transaction(function () use ($service_order, $lead, $reason) {
             $service_order->newQuery()->lockForUpdate()->find($service_order->getKey());
 
             $previous = $service_order->lead();
@@ -34,6 +34,7 @@ class ChooseServiceOrderLeadAction
                 $previous?->name,
                 $lead?->id,
                 $lead?->name,
+                $reason,
             ));
         });
     }

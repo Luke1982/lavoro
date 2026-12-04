@@ -19,9 +19,11 @@ use Illuminate\Support\Facades\DB;
  * monteur who came on Monday and not on Tuesday is only still found through
  * Monday's appointment.
  *
- * One of them can carry the werkbon: the lead. Someone taken off every
- * appointment stays lead until another is chosen, and is shown as no longer
- * planned instead of disappearing without anyone deciding so.
+ * One of them can carry the werkbon: the lead. A monteur who is the only one
+ * on it becomes lead by themselves (LeadWithTheOnlyMonteur). Someone taken
+ * off every appointment stays lead until another is chosen or comes alone,
+ * and is shown as no longer planned instead of disappearing without anyone
+ * deciding so.
  */
 class Crew
 {
@@ -29,6 +31,14 @@ class Crew
     public function of(ServiceOrder $service_order): Collection
     {
         return $this->query($service_order)->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** The monteur when there is exactly one on the werkbon, else nobody. */
+    public function onlyMember(ServiceOrder $service_order): ?User
+    {
+        $crew = $this->query($service_order)->limit(2)->get(['id', 'name']);
+
+        return $crew->count() === 1 ? $crew->first() : null;
     }
 
     public function includes(ServiceOrder $service_order, int $user_id): bool
