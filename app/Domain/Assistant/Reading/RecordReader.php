@@ -109,6 +109,15 @@ final class RecordReader
 
         $fields = new Fields($class, $user);
         $readable = array_flip(array_filter($fields->readable(), fn (string $column) => !$fields->isMeasure($column) && !$fields->isState($column)));
+
+        /** "project_id: 2" beside a werkbon told a planner without projects that there was one, and which. */
+        foreach ($fields->nameSources() as $column => [$relation]) {
+            $found = Fields::relationOf($class, $relation);
+
+            if ($found !== null && !RecordKinds::mayRead($found->getRelated()::class, $user)) {
+                unset($readable[$column]);
+            }
+        }
         $full = RecordKinds::query($class, $user)->whereKey($records->map->getKey()->all())->get()->keyBy(fn (Model $record) => $record->getKey());
         $conditions = new Conditions($class, $user);
         $names = [];
@@ -117,7 +126,7 @@ final class RecordReader
             $ids = isset($readable[$column]) ? $full->pluck($column)->filter(fn ($id) => $id !== null && $id !== '')->unique()->values()->all() : [];
 
             if ($ids !== []) {
-                $names[$column] = [$relation, $conditions->namesFor($column, $ids)];
+                $names[$column] = [$relation, $conditions->namesFor($column, $ids, pointed_at: true)];
             }
         }
 
@@ -152,14 +161,15 @@ final class RecordReader
                 }
             }
 
-            foreach ($states as $name => $values_of) {
-                if (isset($values_of[$record->getKey()])) {
-                    $values[$name] = $values_of[$record->getKey()];
-                }
-            }
-
             unset($values[$record->getKeyName()]);
             $rows[$index]['velden'] = array_diff_key($values, $row);
+
+            /** Beside the status, not among the velden: "geweest" under velden was passed over for a status Gepland. */
+            foreach ($states as $name => $values_of) {
+                if (isset($values_of[$record->getKey()]) && !array_key_exists($name, $row)) {
+                    $rows[$index][$name] = $values_of[$record->getKey()];
+                }
+            }
         }
 
         return $rows;
@@ -180,7 +190,7 @@ final class RecordReader
 
         $policy = Gate::getPolicyFor($record);
 
-        return $policy === null || !method_exists($policy, 'view') || $user->can('view', $record);
+        return $policy === null || !method_exists($policy, 'view') || $user->can('view', $record) || RecordKinds::namesOnly($record::class, $user);
     }
 
     private function shown(Fields $fields, string $column, Model $record, mixed $value, int $longest = self::LONGEST_TEXT): mixed

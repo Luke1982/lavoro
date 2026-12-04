@@ -259,22 +259,46 @@ final class Columns
             return [];
         }
 
-        $loads = [];
+        $strict = [];
+        $limited = [];
         $counts = [];
 
         foreach ($this->columns as $index => $column) {
             if ($column['count']) {
                 $counts[$column['relation'] . ' as ' . $this->countAlias($index)] = fn (Builder $inner) => RecordKinds::constrain($inner, $this->user);
             } elseif ($column['relation'] !== null) {
-                /** A list is capped per record, on the relation: a cap on the query underneath would count every record's together. */
-                $loads[$column['relation']] = function (Relation $relation) use ($column) {
-                    RecordKinds::constrain($relation->getQuery(), $this->user);
+                /**
+                 * The name of the one record a visible record points at, as its
+                 * screen shows it: a monteur's werkbon with its klant. Any other
+                 * field, and every list, through the kind's own visibility.
+                 */
+                $named = !$column['many'] && (($column['record'] ?? false) || in_array($column['column'], Fields::NAME_COLUMNS, true));
+                $steps = explode('.', $column['relation']);
 
-                    if ($column['many']) {
-                        $relation->limit(self::MAX_VALUES_PER_CELL + 1);
-                    }
-                };
+                foreach (array_keys($steps) as $step) {
+                    $path = implode('.', array_slice($steps, 0, $step + 1));
+                    $strict[$path] = ($strict[$path] ?? false) || !$named;
+                }
+
+                /** A list is capped per record, on the relation: a cap on the query underneath would count every record's together. */
+                if ($column['many']) {
+                    $limited[$column['relation']] = true;
+                }
             }
+        }
+
+        $loads = [];
+
+        foreach ($strict as $path => $constrained) {
+            $loads[$path] = function (Relation $relation) use ($constrained, $limited, $path) {
+                if ($constrained) {
+                    RecordKinds::constrain($relation->getQuery(), $this->user);
+                }
+
+                if (isset($limited[$path])) {
+                    $relation->limit(self::MAX_VALUES_PER_CELL + 1);
+                }
+            };
         }
 
         $records->load($loads);
@@ -353,10 +377,22 @@ final class Columns
             $relation = $this->fields->relation($field);
             $related = $relation->getRelated()::class;
 
+            /** The record by the name it goes by everywhere: "asset" is "Daikin RXM25R (serienummer J3309414)". */
             if (Fields::isToOne($relation)) {
-                throw new Refusal('"' . $field . '" is één ' . RecordKinds::noun($related) . '; geef een veld ervan, zoals '
-                    . $field . '.' . $this->nameColumnOf($field, $relation) . '. Velden: '
-                    . implode(', ', (new Fields($related, $this->user))->readable()) . '.');
+                return [
+                    'field' => $field,
+                    'label' => $label ?? ucfirst(RecordKinds::noun($related)),
+                    'class' => $related,
+                    'column' => $relation->getRelated()->getKeyName(),
+                    'relation' => $field,
+                    'many' => false,
+                    'count' => false,
+                    'type' => 'string',
+                    'euros' => false,
+                    'named' => false,
+                    'measure' => false,
+                    'record' => true,
+                ];
             }
 
             return [
@@ -386,10 +422,14 @@ final class Columns
             return [...$this->related($named, $label), 'field' => $field];
         }
 
+        if (count($parts) > 2 && count($parts) <= 4 && ($chain = $this->toOneChain(array_slice($parts, 0, -1))) !== null) {
+            return $this->throughChain($field, $label, $chain, end($parts));
+        }
+
         if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-            throw new Refusal('Een kolom via een relatie is relatie.kolom, één niveau diep, zoals customer.city; alleen de '
-                . 'naam van wat daar weer aan hangt mag twee diep (product.brand.name). Verder weg: maak het blad van de '
-                . 'soort die er dichterbij zit, of zet die records met details eronder.');
+            throw new Refusal('Een kolom via een relatie is relatie.kolom, zoals customer.city, of tot drie relaties diep '
+                . 'zolang elke stap één record geeft (asset.product.brand.name). Via een relatie met meer records: maak het '
+                . 'blad van de soort die er dichterbij zit, of zet die records met details eronder.');
         }
 
         [$relation_name, $column] = $parts;
@@ -412,9 +452,59 @@ final class Columns
         return $this->column($field, $label, $related, $column, $related_fields, $relation_name, $many);
     }
 
+    /**
+     * Relations that each give one record, up to three, to a kind this person
+     * may read at every step: a keuring's machine's product's merk. Null when
+     * a step gives more than one.
+     *
+     * @param  array<int, string>  $relations
+     * @return array{0: class-string<Model>, 1: string}|null
+     */
+    private function toOneChain(array $relations): ?array
+    {
+        $class = $this->class;
+
+        foreach ($relations as $name) {
+            $relation = (new Fields($class, $this->user))->relation($name);
+
+            if (!Fields::isToOne($relation)) {
+                return null;
+            }
+
+            $class = $relation->getRelated()::class;
+        }
+
+        return [$class, implode('.', $relations)];
+    }
+
+    /**
+     * A field at the end of a chain of single records, read record by record
+     * through each one's own visibility.
+     *
+     * @param  array{0: class-string<Model>, 1: string}  $chain
+     */
+    private function throughChain(string $field, ?string $label, array $chain, string $column): array
+    {
+        [$related, $path] = $chain;
+        $related_fields = new Fields($related, $this->user);
+        $related_fields->check($column);
+
+        if ($related_fields->isMeasure($column)) {
+            throw new Refusal('Een berekend veld ("' . $column . '") gaat alleen over de soort zelf, niet via een relatie.');
+        }
+
+        $label ??= in_array($column, Fields::NAME_COLUMNS, true)
+            ? ucfirst(RecordKinds::noun($related))
+            : ucfirst(RecordKinds::noun($related)) . ' ' . mb_strtolower($this->labelOf($related_fields, $column));
+
+        return $this->column($field, $label, $related, $column, $related_fields, $path);
+    }
+
     /** @return array{field: string, label: string, class: class-string<Model>, column: string, relation: ?string, many: bool, count: bool, type: string, euros: bool, named: bool, measure: bool} */
     private function column(string $field, string $label, string $class, string $column, Fields $fields, ?string $relation = null, bool $many = false): array
     {
+        $this->refuseHiddenNames($field, $column, $fields);
+
         return [
             'field' => $field,
             'label' => $label,
@@ -428,6 +518,32 @@ final class Columns
             'named' => !$fields->isMeasure($column) && !$fields->isState($column) && $fields->nameSource($column) !== null,
             'measure' => false,
         ];
+    }
+
+    /**
+     * A column that points at a record is written as that record's name; where
+     * the name is hidden from this person the cell held the bare id, a list
+     * of "6, 13, 17" under the header Merk. The column is refused instead.
+     */
+    private function refuseHiddenNames(string $field, string $column, Fields $fields): void
+    {
+        if ($fields->isMeasure($column) || $fields->isState($column) || ($source = $fields->nameSource($column)) === null) {
+            return;
+        }
+
+        $relation = Fields::relationOf($fields->class, $source[0]);
+        $related = $relation === null ? null : $relation->getRelated()::class;
+
+        $related_fields = $related === null ? null : new Fields($related, $this->user);
+
+        /** A product is named by a label, not by a column called name: nothing to refuse there. */
+        if ($related !== null && RecordKinds::mayRead($related, $this->user)
+            && (!isset($related_fields->columns()[$source[1]]) || $related_fields->refusal($source[1]) === null)) {
+            return;
+        }
+
+        throw new Refusal('"' . $field . '" wijst naar een ' . RecordKinds::noun($related ?? $fields->class)
+            . ' waarvan deze gebruiker de naam niet mag zien. Laat de kolom weg en zeg dat in één zin.');
     }
 
     private function labelOf(Fields $fields, string $column): string
@@ -461,18 +577,6 @@ final class Columns
         }
 
         return null;
-    }
-
-    /** The column the timeline names a record of this relation by, or its key. */
-    private function nameColumnOf(string $relation_name, Relation $relation): string
-    {
-        foreach ($this->fields->nameSources() as [$source, $display]) {
-            if ($source === $relation_name) {
-                return $display;
-            }
-        }
-
-        return $relation->getRelated()->getKeyName();
     }
 
     /** Two columns under one header would land in one cell of the row. */
@@ -541,7 +645,7 @@ final class Columns
                 }
             }
 
-            $names[$index] = $ids === [] ? [] : (new Conditions($column['class'], $this->user))->namesFor($column['column'], array_values($ids));
+            $names[$index] = $ids === [] ? [] : (new Conditions($column['class'], $this->user))->namesFor($column['column'], array_values($ids), pointed_at: true);
         }
 
         return $names;
@@ -559,7 +663,11 @@ final class Columns
             return [$record];
         }
 
-        $related = $record->getRelation($column['relation']);
+        $related = $record;
+
+        foreach (explode('.', $column['relation']) as $step) {
+            $related = $related instanceof Model ? $related->getRelation($step) : null;
+        }
 
         if ($related === null) {
             return [];
@@ -599,14 +707,19 @@ final class Columns
     /** @param  array<int|string, string>  $names */
     private function cell(Model $source, array $column, array $names): mixed
     {
+        if ($column['record'] ?? false) {
+            return Conditions::nameOf($source);
+        }
+
         $raw = $source->getRawOriginal($column['column']);
 
         if ($raw === null) {
             return null;
         }
 
+        /** A record the person may not see stays empty: its id under "Klant" said there was one, and which. */
         if ($column['named']) {
-            return $names[$raw] ?? $raw;
+            return $names[$raw] ?? null;
         }
 
         return match ($column['type']) {

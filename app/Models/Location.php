@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 #[Concept(
-    what: 'Een adres van een klant waar gewerkt wordt, naast of in plaats van het hoofdadres.',
+    what: 'Een adres van een klant waar gewerkt wordt, naast of in plaats van het hoofdadres: een gebouw of vestiging. "Plaats" of "klantplaats" is de plaats (city) van de klant, geen locatie.',
     recognised_by: 'De naam en het adres, met de klant.',
 )]
 class Location extends Model

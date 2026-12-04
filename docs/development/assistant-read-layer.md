@@ -315,15 +315,53 @@ the kind itself, `-` for high to low, records without a value last) with
 Every result carries `vorm`: the shape of the answer it supports, said where a
 small model reads it last.
 
-Colleagues' names (id and name, nothing else) are readable by whoever may open
-the planner, which sends them anyway (`UserPolicy::seeNames`); every other
-column of a user is refused to them by `Fields`, and the user page and its
-history stay behind `viewAny`.
+A policy with `seeNames` makes a kind readable by name only
+(`RecordKinds::namesOnly`): id and name, and `Fields` refuses every other
+column. Colleagues' names go to whoever may open the planner, which sends them
+anyway (`UserPolicy`); merk and productsoort to whoever sees machines or
+products, fase to whoever sees werkbonnen, afspraaktype to whoever sees
+afspraken or werkbonnen, as their pages show those names already. Without it
+a monteur was told the merk of his own machine was hidden. The pages and
+history of those kinds stay behind `viewAny`.
+
+Names follow the record, as on its screen: a record this person sees shows
+the name of the one record each of its keys points at (a monteur's werkbon its
+klant), in find-tool rows, groups per record, name columns and spreadsheets
+(`Conditions::namesFor` with `pointed_at`, `onlyOnes` in a group path). The
+kind itself stays as closed as before: a list of klanten, a klant by id, its
+other fields, and any value the model typed in itself. A kind the person may
+not read at all (projecten for a planner) is not named either.
+
+`group` on a kind instead of a path ("klant" for foto's) goes along every road
+to it at once (`Paths::every`, up to three steps): a foto counts once per
+klant, and with every klant it reaches through its werkbon, machine, project,
+offerte, storing or the werkbon of its afspraak. One road was taken and the
+others named, and the top klant was missing the photos of its afspraken.
+Where no road runs through connecting kinds, the one-record steps upward
+count (machines per merk through product). Where the shortest roads include
+one that gives a single record at every step, that is the answer: a
+werkbon's klant is its own, not also the klanten of its afspraken. A field of
+such a kind goes the same way: "klant.city" on urenregistraties is per plaats
+of the klant. A unique field at the end of a path (a merk's name) groups per
+record instead of being refused as a list.
+
+Whoever sees some records of a kind and not others (`RecordKinds::
+partlyVisibleTo`, a monteur's own werkbonnen, machines and afspraken) is told
+so in the per-turn context: "mijn" needs no filter there, and a count is
+theirs, not the company's. A zero on such a kind says it is within that part,
+a read by id that finds nothing says "niet gevonden of niet zichtbaar", and a
+group where most records reach nothing visible says so (`zonder_groep`).
 
 `columns` on `read_records` adds fields to each record it names (up to ten,
-or the ones `sort` and `limit` pick), through `Columns` like a spreadsheet, so
-"wat staat er in de opmerkingen van bon 19" is one read and not one per
-opmerking.
+or as many as `limit` asks, in the order of `sort` when given), through
+`Columns` like a spreadsheet, so "wat staat er in de opmerkingen van bon 19"
+is one read and not one per opmerking. A column that points at a record
+whose name the person may not see is refused, in a spreadsheet as well: it
+showed "6, 13, 17" under Merk. A relation that gives one record is a column
+of its own (`asset` is the machine as it is named everywhere), and a field
+may sit up to three such relations away (`asset.product.brand.name`). The
+rows the find tools return leave out keys to kinds the person may not read,
+and carry a kind's states (`verloop`) beside the status, not in `velden`.
 
 A name that is no field or relation of the kind is answered with where it
 does lead (`Paths::toward`): "productType" on a storing is "via

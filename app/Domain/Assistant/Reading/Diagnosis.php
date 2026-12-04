@@ -40,21 +40,20 @@ final class Diagnosis
      */
     public function of(array $where, int $count): array
     {
-        if ($count === 0 && ($hidden = $this->hidden($where)) !== []) {
-            return $hidden;
-        }
+        $hidden = $count === 0 ? $this->hidden($where) : [];
 
-        if ($where === []) {
-            return [];
+        if ($where === [] || ($hidden !== [] && self::seesNone($this->class, $this->user))) {
+            return $hidden;
         }
 
         try {
             return array_values(array_filter([
+                ...$hidden,
                 ...($count === 0 ? [...$this->whyNone($where), $this->elsewhere($where)] : [$this->whetherAll($count)]),
                 ...array_map(fn (int $index) => $this->emptyLeftOut($where, $index), array_keys($where)),
             ]));
         } catch (Refusal) {
-            return [];
+            return $hidden;
         }
     }
 
@@ -69,10 +68,17 @@ final class Diagnosis
     {
         if (self::seesNone($this->class, $this->user)) {
             return ['Deze gebruiker mag geen ' . RecordKinds::plural($this->class) . ' zien: 0 betekent hier niet zichtbaar, niet dat ze er niet zijn. '
-                . 'Zeg dat in één gewone zin, zonder rechtenadvies, en bied aan wat wel kan.'];
+                . 'Zeg dat in één gewone zin, zonder rechtenadvies, en doe meteen wat wel kan.'];
         }
 
-        $notes = [];
+        /**
+         * A monteur sees his own werkbonnen; "hoeveel bonnen heeft Bas nog open"
+         * came back 0 and was passed on as Bas having none.
+         */
+        $notes = RecordKinds::isPartlyVisible($this->class, $this->user)
+            ? ['Deze gebruiker ziet een deel van de ' . RecordKinds::plural($this->class) . ' (het eigen deel): 0 is binnen dat deel. '
+                . 'Gaat de vraag over een collega of het hele bedrijf, zeg dan in één zin dat je dat niet kunt inzien, niet dat er geen zijn.']
+            : [];
 
         foreach ($where as $condition) {
             $name = is_array($condition) ? ($condition['has'] ?? $condition['count'] ?? null) : null;
@@ -137,16 +143,23 @@ final class Diagnosis
         $notes = [];
 
         if (count($where) > 1 && count($where) <= self::MAX_PARTS) {
-            $without = [];
+            $alone = [];
+            $empty = [];
 
-            foreach (array_keys($where) as $index) {
-                $rest = array_values(array_diff_key($where, [$index => true]));
-                $without[] = 'zonder ' . preg_replace('/^waarbij /', '', $this->conditions->describeCondition($where[$index])) . ': '
-                    . $this->conditions->count($this->conditions->query($rest));
+            /** Each on its own: "zonder X: 11" was read as "with X: 11", and the one that found nothing was blamed on the other. */
+            foreach ($where as $condition) {
+                $described = preg_replace('/^waarbij /', '', $this->conditions->describeCondition($condition));
+                $count = $this->conditions->count($this->conditions->query([$condition]));
+                $alone[] = $described . ': ' . $count;
+
+                if ($count === 0) {
+                    $empty[] = $described;
+                }
             }
 
-            $notes[] = 'Geen enkele ' . RecordKinds::noun($this->class) . ' voldoet aan alles samen. Laat je één voorwaarde weg, dan zijn het er: '
-                . implode('; ', $without) . '.';
+            $notes[] = 'Geen enkele ' . RecordKinds::noun($this->class) . ' voldoet aan alles samen. Elke voorwaarde los: '
+                . implode('; ', $alone) . '.'
+                . ($empty === [] ? ' Los vinden ze elk wel iets; samen niet.' : ' Zelf al niets vindt: ' . implode('; ', $empty) . '.');
         }
 
         foreach ($where as $condition) {

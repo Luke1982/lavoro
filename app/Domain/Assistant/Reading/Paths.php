@@ -30,6 +30,9 @@ final class Paths
 
     private const MAX_ROADS = 4;
 
+    /** The most roads every() goes along at once, each one loaded per record. */
+    private const MAX_EVERY = 12;
+
     /** @var array<string, array<string, array{0: class-string<Model>, 1: bool}>> */
     private static array $steps = [];
 
@@ -40,9 +43,10 @@ final class Paths
      * @param  class-string<Model>  $to
      * @return array<int, array<int, string>>
      */
-    public static function between(string $from, string $to, User $user): array
+    public static function between(string $from, string $to, User $user, bool $every = false): array
     {
         $roads = [[$from, [], false, [$from]]];
+        $all = [];
 
         for ($length = 1; $length <= self::MAX_STEPS; $length++) {
             $found = [];
@@ -66,14 +70,62 @@ final class Paths
                 }
             }
 
-            if ($found !== []) {
+            if ($found !== [] && !$every) {
                 return array_slice($found, 0, self::MAX_ROADS);
             }
 
+            $all = [...$all, ...$found];
             $roads = $next;
         }
 
-        return [];
+        return $all;
+    }
+
+    /**
+     * Every road from one kind to another, up to three steps, the shortest
+     * first: a foto reaches a klant through its werkbon or machine in two
+     * steps, through its storing in three, and through the werkbon of its
+     * afspraak where the afspraak names no klant itself. Where the shortest
+     * roads include one that gives a single record at every step, those are
+     * the answer (a werkbon's klant, a storing's machine's or werkbon's
+     * klant). Without a road through connecting kinds, the one-record steps
+     * upward (a machine's merk is its product's). Only toward a kind that
+     * holds records (RecordKinds::HOLDERS) do the roads mean the same thing;
+     * Conditions asks this only for those.
+     *
+     * @param  class-string<Model>  $from
+     * @param  class-string<Model>  $to
+     * @return array<int, array<int, string>>
+     */
+    public static function every(string $from, string $to, User $user): array
+    {
+        $roads = self::between($from, $to, $user, true) ?: self::upward($from, $to, $user);
+        $shortest = array_filter($roads, fn (array $road) => count($road) === count($roads[0] ?? []));
+        $own = array_values(array_filter($shortest, fn (array $road) => self::givesOne($from, $road)));
+
+        return array_slice($own !== [] ? $own : $roads, 0, self::MAX_EVERY);
+    }
+
+    /**
+     * Whether a road gives one record at every step: a werkbon's klant is its
+     * own, and its afspraken's klanten are not a second answer to it.
+     *
+     * @param  class-string<Model>  $from
+     * @param  array<int, string>  $road
+     */
+    private static function givesOne(string $from, array $road): bool
+    {
+        $class = $from;
+
+        foreach ($road as $name) {
+            [$class, $to_one] = self::stepsOf($class)[$name];
+
+            if (!$to_one) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -136,6 +188,27 @@ final class Paths
      */
     private static function kindNamed(string $name): ?string
     {
+        if (($class = self::kindCalled($name)) !== null) {
+            return $class;
+        }
+
+        foreach (array_keys(RecordKinds::readable()) as $class) {
+            if (($relation = Fields::relationOf($class, $name)) !== null) {
+                return $relation->getRelated()::class;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The kind a name stands for as a kind: a Dutch noun, or a model's own
+     * name in any spelling ("assets", "productType", "customer_id").
+     *
+     * @return class-string<Model>|null
+     */
+    public static function kindCalled(string $name): ?string
+    {
         if (($class = RecordKinds::classFor($name)) !== null) {
             return $class;
         }
@@ -145,12 +218,6 @@ final class Paths
         foreach (array_keys(RecordKinds::readable()) as $class) {
             if (class_basename($class) === $base) {
                 return $class;
-            }
-        }
-
-        foreach (array_keys(RecordKinds::readable()) as $class) {
-            if (($relation = Fields::relationOf($class, $name)) !== null) {
-                return $relation->getRelated()::class;
             }
         }
 

@@ -53,6 +53,12 @@ final class Conditions
 
     private const MAX_GROUPS = 50;
 
+    /** The group of the records that reach nothing this person may see. */
+    public const NO_GROUP = '(geen, of niet zichtbaar)';
+
+    /** Between the roads of a group path that goes along several at once. */
+    private const ROAD_SEPARATOR = '|';
+
     private const MAX_MEMBERS = 10;
 
     private const MAX_ALL_MEMBERS = 60;
@@ -254,13 +260,13 @@ final class Conditions
      */
     private function roadsTo(string $name): ?array
     {
-        $target = RecordKinds::classFor($name);
+        $target = Paths::kindCalled($name);
 
         if ($target === null || !RecordKinds::isReadable($target) || !RecordKinds::mayRead($target, $this->user)) {
             return null;
         }
 
-        $roads = Paths::between($this->class, $target, $this->user);
+        $roads = $this->roadsBetween($target);
 
         if ($roads === []) {
             return null;
@@ -270,6 +276,26 @@ final class Conditions
             . implode(' of via ', array_map(fn (array $road) => Paths::inWords($this->class, $road), $roads));
 
         return $roads;
+    }
+
+    /**
+     * The roads to a kind that the whole read layer goes along, so a count per
+     * klant and the drill-down into one klant agree. To a kind that holds
+     * records (a klant, a machine, a project) every road, as each is another
+     * way the record belongs to it; to any other (a medewerker on an
+     * afspraak: monteur or eigenaar) the shortest, as each road is another
+     * meaning, named under gelezen_als.
+     *
+     * @param  class-string<Model>  $target
+     * @return array<int, array<int, string>>
+     */
+    private function roadsBetween(string $target): array
+    {
+        if (in_array($target, RecordKinds::HOLDERS, true)) {
+            return Paths::every($this->class, $target, $this->user);
+        }
+
+        return Paths::between($this->class, $target, $this->user) ?: array_slice(Paths::every($this->class, $target, $this->user), 0, 1);
     }
 
     /**
@@ -459,7 +485,7 @@ final class Conditions
         }
 
         foreach ($grouped['groups'] as $index => $group) {
-            $value = $group[$field] ?? null;
+            $value = $group[$this->groupKey($field)] ?? null;
 
             if ($value === null || $value === '') {
                 continue;
@@ -487,6 +513,16 @@ final class Conditions
     /** The records whose path reaches this target: the record at the end by key, or the value of the column there. */
     private function narrowToTarget(Builder $query, string $path, mixed $value): void
     {
+        if (str_contains($path, self::ROAD_SEPARATOR)) {
+            $query->where(function (Builder $any) use ($path, $value) {
+                foreach (explode(self::ROAD_SEPARATOR, $path) as $road) {
+                    $any->orWhere(fn (Builder $along) => $this->narrowToTarget($along, $road, $value));
+                }
+            });
+
+            return;
+        }
+
         [$relations, $column] = $this->walk($path);
 
         $query->whereHas(implode('.', $relations), fn (Builder $target) => $column === null
@@ -515,7 +551,7 @@ final class Conditions
         $more = $total > self::MAX_GROUPS;
         $rows = $rows->take(self::MAX_GROUPS);
 
-        $names = $this->namesFor($field, $rows->pluck('value')->filter(fn ($value) => $value !== null)->all());
+        $names = $this->namesFor($field, $rows->pluck('value')->filter(fn ($value) => $value !== null)->all(), pointed_at: true);
 
         $groups = $rows->map(function ($row) use ($field, $names, $sum) {
             $group = [$field => $row->value];
@@ -591,18 +627,50 @@ final class Conditions
             }
         }
 
-        $roads = $this->roadsTo($field);
+        /** A field of a kind reached along its roads: "klant.city" on uren is per plaats of the klant. */
+        [$kind, $column] = str_contains($field, '.') ? explode('.', $field, 2) : [$field, null];
 
-        if ($roads === null) {
+        if (($roads = $this->roadsTo($kind)) === null) {
             return $field;
         }
 
         array_pop($this->read_as);
-        $others = array_map(fn (array $road) => Paths::inWords($this->class, $road), array_slice($roads, 1));
-        $this->read_as[] = 'per ' . $field . ' via ' . Paths::inWords($this->class, $roads[0])
-            . ($others === [] ? '' : ' (kan ook via ' . implode(' of ', $others) . ')');
 
-        return implode('.', $roads[0]);
+        if (!in_array(Paths::kindCalled($kind), RecordKinds::HOLDERS, true)) {
+            $others = array_map(fn (array $road) => Paths::inWords($this->class, $road), array_slice($roads, 1));
+            $this->read_as[] = 'per ' . $field . ' via ' . Paths::inWords($this->class, $roads[0])
+                . ($others === [] ? '' : ' (kan ook via ' . implode(' of ', $others) . ')');
+
+            return implode('.', [...$roads[0], ...($column === null ? [] : [$column])]);
+        }
+
+        $this->read_as[] = count($roads) === 1
+            ? 'per ' . $field . ' via ' . Paths::inWords($this->class, $roads[0])
+            : 'per ' . $field . ' langs alles waar een ' . RecordKinds::noun($this->class) . ' aan hangt ('
+                . implode(', ', array_unique(array_map(fn (array $road) => explode(' → ', Paths::inWords($this->class, $road))[0], $roads)))
+                . '), één keer per ' . $field . ', en bij elke ' . $field . ' die hij zo bereikt';
+
+        return implode(self::ROAD_SEPARATOR, array_map(fn (array $road) => implode('.', [...$road, ...($column === null ? [] : [$column])]), $roads));
+    }
+
+    /**
+     * The name a group's value goes under: the path itself, or for a kind
+     * reached along several roads the kind ("klant_id"), as no one road is it.
+     */
+    private function groupKey(string $path): string
+    {
+        if (!str_contains($path, self::ROAD_SEPARATOR)) {
+            return $path;
+        }
+
+        [$relations, $column] = $this->walk(explode(self::ROAD_SEPARATOR, $path)[0]);
+        $class = $this->class;
+
+        foreach ($relations as $relation) {
+            $class = Fields::relationOf($class, $relation)->getRelated()::class;
+        }
+
+        return RecordKinds::noun($class) . ($column === null ? '_id' : '.' . $column);
     }
 
     /** Whether a field of a kind can be grouped on: readable, stored, and with values that recur. */
@@ -626,7 +694,7 @@ final class Conditions
     /** Whether a group path starts with a relation of this kind ("executingUsers", "serviceOrders.customer", "customer.city") rather than naming its own column. */
     private function leadsThroughARelation(string $path): bool
     {
-        return Fields::relationOf($this->class, explode('.', $path)[0]) !== null;
+        return Fields::relationOf($this->class, explode('.', explode(self::ROAD_SEPARATOR, $path)[0])[0]) !== null;
     }
 
     /**
@@ -643,15 +711,19 @@ final class Conditions
      */
     private function groupedThrough(Builder $query, string $path, ?string $sum): array
     {
-        [$relations, $column] = $this->walk($path);
+        $walks = array_map(fn (string $road) => $this->walk($road), explode(self::ROAD_SEPARATOR, $path));
         $model = $query->getModel();
         $keys = $this->keysOfAtMostMeasured($query, 'Per "' . $path . '" tel');
 
         $visible = fn ($relation) => RecordKinds::constrain($relation->getQuery(), $this->user);
+        $named = fn ($relation) => null;
         $loads = [];
 
-        foreach (array_keys($relations) as $step) {
-            $loads[implode('.', array_slice($relations, 0, $step + 1))] = $visible;
+        foreach ($walks as [$relations, $column]) {
+            foreach (array_keys($relations) as $step) {
+                $path = implode('.', array_slice($relations, 0, $step + 1));
+                $loads[$path] = $column === null && $this->onlyOnes($relations, $step) ? ($loads[$path] ?? $named) : $visible;
+            }
         }
 
         $records = $model->newQuery()->whereKey($keys)->with($loads)->get();
@@ -663,15 +735,24 @@ final class Conditions
         $groups = [];
 
         foreach ($records as $record) {
-            $reached = collect([$record]);
+            $targets = collect();
 
-            foreach ($relations as $relation) {
-                $reached = $reached->flatMap(fn (Model $from) => collect([$from->getRelation($relation)])->flatten()->filter());
+            foreach ($walks as [$relations, $column]) {
+                $reached = collect([$record]);
+
+                foreach ($relations as $relation) {
+                    $reached = $reached->flatMap(fn (Model $from) => collect([$from->getRelation($relation)])->flatten()->filter());
+                }
+
+                $targets = $targets->merge($reached->mapWithKeys(fn (Model $target) => $column === null
+                    ? ['k' . $target->getKey() => [$target->getKey(), $target]]
+                    : [($value = $target->getRawOriginal($column)) === null ? '' : 'v' . $value => [$value, null]]));
             }
 
-            $targets = $reached->mapWithKeys(fn (Model $target) => $column === null
-                ? ['k' . $target->getKey() => [$target->getKey(), $target]]
-                : [($value = $target->getRawOriginal($column)) === null ? '' : 'v' . $value => [$value, null]]);
+            /** Without a value along one road and with one along another, it has that value. */
+            if ($targets->count() > 1) {
+                $targets->forget('');
+            }
 
             foreach ($targets->isEmpty() ? ['' => [null, null]] : $targets->all() as $group => [$value, $target]) {
                 $groups[$group] ??= ['value' => $value, 'target' => $target, 'aantal' => 0, 'totaal' => 0.0];
@@ -684,14 +765,39 @@ final class Conditions
 
         return [
             'groups' => $sorted->take(self::MAX_GROUPS)->map(fn (array $group) => array_filter([
-                $path => $group['value'],
-                'naam' => $group['target'] === null ? ($group['value'] === null ? '(geen, of niet zichtbaar)' : null) : self::nameOf($group['target']),
+                $this->groupKey($path) => $group['value'],
+                'naam' => $group['target'] === null ? ($group['value'] === null ? self::NO_GROUP : null) : self::nameOf($group['target']),
                 'aantal' => $group['aantal'],
                 ...($sum === null ? [] : ['totaal_' . $sum => round($group['totaal'], 2)]),
             ], fn ($entry) => $entry !== null))->all(),
             'more' => $sorted->count() > self::MAX_GROUPS,
             'total' => $sorted->count(),
         ];
+    }
+
+    /**
+     * Whether every step of a path from this one on gives one record: then the
+     * group is the record its visible start names, as its screen shows it (a
+     * storing's machine's klant), and not a record the scope of that kind
+     * keeps back. A step to many is read through its own kind's visibility.
+     *
+     * @param  array<int, string>  $relations
+     */
+    private function onlyOnes(array $relations, int $from): bool
+    {
+        $class = $this->class;
+
+        foreach ($relations as $index => $name) {
+            $relation = Fields::relationOf($class, $name);
+
+            if ($index >= $from && ($relation === null || !Fields::isToOne($relation))) {
+                return false;
+            }
+
+            $class = $relation->getRelated()::class;
+        }
+
+        return true;
     }
 
     /**
@@ -712,6 +818,13 @@ final class Conditions
             $fields = new Fields($class, $this->user);
 
             if (Fields::relationOf($class, $step) === null && $index === count($steps) - 1 && $relations !== []) {
+                /** A merk's name is the merk: unique, so grouped per record and not refused as a list. */
+                if (isset($fields->columns()[$step]) && $fields->isUnique($step)) {
+                    $fields->check($step);
+
+                    return [$relations, null];
+                }
+
                 self::checkGroupable($fields, $step);
 
                 return [$relations, $step];
@@ -803,12 +916,15 @@ final class Conditions
 
     /**
      * The names of the records some foreign key values point at, for the ones
-     * this person may see; the others stay a number.
+     * this person may see; the others stay a number. With $pointed_at the ids
+     * come from records this person sees, and the name comes along as on the
+     * screen of that record: a monteur's werkbon shows its klant, though he
+     * may not open the klant. Never for ids the model typed itself.
      *
      * @param  array<int, int|string>  $ids
      * @return array<int|string, string>
      */
-    public function namesFor(string $field, array $ids): array
+    public function namesFor(string $field, array $ids, bool $pointed_at = false): array
     {
         $source = $this->fields->nameSource($field);
 
@@ -831,7 +947,7 @@ final class Conditions
 
         $owner_key = method_exists($relation, 'getOwnerKeyName') ? $relation->getOwnerKeyName() : $relation->getRelated()->getKeyName();
 
-        return RecordKinds::query($related, $this->user)
+        return self::named($related, $this->user, $pointed_at)
             ->whereIn($relation->getRelated()->qualifyColumn($owner_key), $ids)
             ->get()
             ->mapWithKeys(fn (Model $model) => [$model->getAttribute($owner_key) => (string) $model->getAttribute($display)])
@@ -839,7 +955,19 @@ final class Conditions
     }
 
     /**
-     * The names behind the foreign keys of one record, as column => name, with
+     * Where the names of a kind come from: the records this person may see, or
+     * with $pointed_at every record of a kind they may read at all, since the
+     * one asked for is named on a record they see (see namesFor).
+     *
+     * @param  class-string<Model>  $related
+     */
+    public static function named(string $related, User $user, bool $pointed_at): Builder
+    {
+        return $pointed_at ? $related::query() : RecordKinds::query($related, $user);
+    }
+
+    /**
+     * The names behind the foreign keys of one record (one this person sees), as column => name, with
      * one query per kind of record pointed at rather than one per column: a
      * werkbon's creator, closer and planner are all medewerkers.
      *
@@ -875,7 +1003,7 @@ final class Conditions
                 continue;
             }
 
-            $found = RecordKinds::query($related, $this->user)
+            $found = self::named($related, $this->user, true)
                 ->whereIn((new $related)->qualifyColumn($owner_key), array_values(array_unique($columns)))
                 ->get()
                 ->mapWithKeys(fn (Model $model) => [$model->getAttribute($owner_key) => (string) $model->getAttribute($display)]);

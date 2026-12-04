@@ -319,6 +319,14 @@ final class RecordKinds
     private static ?array $readable = null;
 
     /**
+     * Per person and kind, within one request: the prompt, a zero and a read
+     * by id each ask it, and the answer does not change in between.
+     *
+     * @var array<string, bool>
+     */
+    private static array $partly = [];
+
+    /**
      * Every kind the assistant may read, as class => noun: the nouns whose model
      * has a policy with viewAny and is not kept out in UNREADABLE.
      *
@@ -454,7 +462,29 @@ final class RecordKinds
      */
     public static function mayRead(string $class, User $user): bool
     {
-        return self::isReadable($class) && (self::hasVisibilityScope($class) || $user->can('viewAny', $class));
+        return self::isReadable($class) && (self::hasVisibilityScope($class) || $user->can('viewAny', $class) || self::seesNames($class, $user));
+    }
+
+    /**
+     * Whether this person reads only the names of this kind: the policy's
+     * seeNames lets them (a colleague's name to whoever plans, the merk of a
+     * machine to whoever sees machines) and viewAny does not. Fields then
+     * refuses every column but id and name.
+     *
+     * @param  class-string<Model>  $class
+     */
+    public static function namesOnly(string $class, User $user): bool
+    {
+        $policy = Gate::getPolicyFor($class);
+
+        return $policy !== null && method_exists($policy, 'seeNames') && !$user->can('viewAny', $class);
+    }
+
+    private static function seesNames(string $class, User $user): bool
+    {
+        $policy = Gate::getPolicyFor($class);
+
+        return $policy !== null && method_exists($policy, 'seeNames') && $user->can('seeNames', $class);
     }
 
     /** Whether the model selects the records a person may see through scopeVisibleTo(). */
@@ -482,6 +512,52 @@ final class RecordKinds
         $query->visibleTo($user);
 
         return count($query->getQuery()->wheres) !== $before || $query->getQuery()->joins !== null;
+    }
+
+    /**
+     * The kinds of which this person sees some records and not others, as
+     * class => plural: a monteur's werkbonnen, machines and afspraken are his
+     * own. A scope that only adds a condition every record meets (a foto
+     * visible with its record, for an admin who sees every record) is no
+     * part. "Hoeveel machines staan er bij de klanten waar ik kom" was
+     * answered as the company's total, and "mijn machines" asked back.
+     *
+     * @return array<class-string<Model>, string>
+     */
+    public static function partlyVisibleTo(User $user): array
+    {
+        $partly = [];
+
+        foreach (array_keys(self::readable()) as $class) {
+            if (self::isPartlyVisible($class, $user)) {
+                $partly[$class] = self::plural($class);
+            }
+        }
+
+        return $partly;
+    }
+
+    /**
+     * Whether this person sees some records of this kind and not others.
+     *
+     * @param  class-string<Model>  $class
+     */
+    public static function isPartlyVisible(string $class, User $user): bool
+    {
+        return self::$partly[$user->getKey() . '|' . $class] ??= self::findPartlyVisible($class, $user);
+    }
+
+    /** @param  class-string<Model>  $class */
+    private static function findPartlyVisible(string $class, User $user): bool
+    {
+        if (!self::mayRead($class, $user) || self::namesOnly($class, $user) || !self::narrowsFor($class, $user)) {
+            return false;
+        }
+
+        $model = new $class;
+        $visible = self::query($class, $user)->select($model->qualifyColumn($model->getKeyName()));
+
+        return self::query($class, $user)->exists() && $class::query()->whereNotIn($model->qualifyColumn($model->getKeyName()), $visible)->exists();
     }
 
     /**

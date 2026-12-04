@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 #[Concept(
-    what: 'Een blok in de agenda: wanneer er gewerkt wordt, meestal voor een werkbon, met een of meer monteurs. Elke monteur op een afspraak is een inzet. De monteurs zijn executingUsers, niet owners. Een bezoek dat doorging is een afspraak die niet geannuleerd is; "bij een klant geweest" is zo\'n afspraak in het verleden.',
+    what: 'Een blok in de agenda: wanneer er gewerkt wordt, meestal voor een werkbon, met een of meer monteurs. Elke monteur op een afspraak is een inzet. De monteurs zijn executingUsers, niet owners. Of een afspraak geweest is, nog komt of niet doorging staat in verloop (geweest, komend, geannuleerd), niet in de status en niet na te bouwen met start of end: een afspraak van vorige week op Gepland is geweest.',
     recognised_by: 'Datum en tijd, met de werkbon of klant en de monteurs.',
 )]
 class Event extends Model

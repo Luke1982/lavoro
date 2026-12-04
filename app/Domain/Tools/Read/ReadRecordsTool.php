@@ -91,12 +91,12 @@ class ReadRecordsTool implements Tool
                 ],
                 'limit' => [
                     'type' => 'integer',
-                    'description' => 'Hoeveel records met sort (1 tot 25).',
+                    'description' => 'Hoeveel records te tonen (1 tot 25).',
                 ],
                 'columns' => [
                     'type' => 'array',
                     'items' => ['type' => 'string'],
-                    'description' => 'Velden per getoond record (tot 10, of met sort), ook via een relatie: '
+                    'description' => 'Velden per getoond record (tot 10, of met limit), ook via een relatie: '
                         . '["content", "serviceOrders.description"].',
                 ],
                 'members' => [
@@ -170,8 +170,12 @@ class ReadRecordsTool implements Tool
 
             $record = app(RecordReader::class)->read($class, (int) $call->integerArgument('id'), $call->user);
 
+            /** Five machines read one by one, each "niet gevonden", where the monteur could not see any of them. */
             return $record === null
-                ? ToolResult::notFound(ucfirst($noun) . ' #' . $call->integerArgument('id'))
+                ? (RecordKinds::isPartlyVisible($class, $call->user)
+                    ? ToolResult::failed(ucfirst($noun) . ' #' . $call->integerArgument('id') . ' is niet gevonden of niet zichtbaar voor deze gebruiker. '
+                        . 'Zeg dat in één zin en zoek hem niet langs een andere weg.')
+                    : ToolResult::notFound(ucfirst($noun) . ' #' . $call->integerArgument('id')))
                 : ToolResult::ok($record, ucfirst($noun) . ' #' . $call->integerArgument('id') . ' gelezen');
         }
 
@@ -196,10 +200,21 @@ class ReadRecordsTool implements Tool
                 if ($grouped['more']) {
                     $content['opmerking'] = 'Hier staan de ' . count($grouped['groups']) . ' grootste van ' . $grouped['total'] . ' groepen.';
                 }
+
+                $without = collect($grouped['groups'])->firstWhere('naam', Conditions::NO_GROUP)['aantal'] ?? 0;
+
+                /** 35 of 36 keuringen had no merk this monteur may see, and the answer was "only Danfoss". */
+                if ($without * 2 > $content['aantal']) {
+                    $content['zonder_groep'] = $without . ' van de ' . $content['aantal'] . ' ' . RecordKinds::plural($class)
+                        . ' vallen onder ' . Conditions::NO_GROUP . '. Zeg dat in één zin; de groepen zijn alleen het deel dat wel bekend is.';
+                }
             } elseif ($sort = $call->stringArgument('sort')) {
                 $content['records'] = $this->named($class, $query, $call->user, $conditions->sortColumn($sort), max(1, min(25, (int) ($call->integerArgument('limit') ?? self::NAMED_UP_TO))), str_starts_with(trim($sort), '-'), $columns);
-            } elseif ($content['aantal'] > 0 && $content['aantal'] <= self::NAMED_UP_TO) {
-                $content['records'] = $this->named($class, $query, $call->user, columns: $columns);
+            } elseif ($call->wasGiven('limit') || ($content['aantal'] > 0 && $content['aantal'] <= self::NAMED_UP_TO)) {
+                $content['records'] = $this->named($class, $query, $call->user, up_to: max(1, min(25, (int) ($call->integerArgument('limit') ?? self::NAMED_UP_TO))), columns: $columns);
+            } elseif ($columns !== null) {
+                $content['opmerking'] = 'Kolommen staan bij de records die getoond worden: tot ' . self::NAMED_UP_TO
+                    . ' vanzelf, met limit tot 25, met sort de eerste daarvan.';
             }
         } catch (Refusal $refusal) {
             return ToolResult::failed($refusal->getMessage());
@@ -209,7 +224,7 @@ class ReadRecordsTool implements Tool
             ...$content,
             'gelezen_als' => $conditions->readAs() ?: null,
             'let_op' => (new Diagnosis($class, $call->user))->of($where, $content['aantal']) ?: null,
-            'vorm' => $this->shapeOf($content, (bool) $call->booleanArgument('members')),
+            'vorm' => $this->shapeOf($content, (bool) $call->booleanArgument('members'), $call->wasGiven('sort')),
         ], fn ($value) => $value !== null);
 
         if (!$call->booleanArgument('link')) {
@@ -244,11 +259,12 @@ class ReadRecordsTool implements Tool
      * small model kept adding a breakdown, advice and a closing question after
      * a count; next to the numbers it is the most recent thing it read.
      */
-    private function shapeOf(array $content, bool $members): string
+    private function shapeOf(array $content, bool $members, bool $sorted): string
     {
         return match (true) {
-            isset($content['groepen']) => 'Eén tabel met al deze groepen, geen top van een paar' . ($members ? ' en hun namen' : '') . ', en de link als die er is; dan stoppen.',
-            isset($content['records']) && count($content['records']) === 1 && $content['aantal'] > 1 => 'Dit ene record, met de waarde waarop geordend is; dan stoppen.',
+            isset($content['groepen']) => 'Eén tabel met ' . (count($content['groepen']) > 15 ? 'de grootste 15 groepen en hoeveel er nog zijn' : 'alle ' . count($content['groepen']) . ' groepen')
+                . ($members ? ' en hun namen' : '') . '; een top alleen als daar om gevraagd is, met wie gelijk staat met de laatste erbij. Dan de link als die er is, en stoppen.',
+            $sorted && isset($content['records']) && count($content['records']) === 1 && $content['aantal'] > 1 => 'Dit ene record, met de waarde waarop geordend is; dan stoppen.',
             isset($content['records']) => 'Het aantal, en deze records als ernaar gevraagd is; dan stoppen.',
             default => 'Het aantal, en de link als die er is; dan stoppen.',
         };
@@ -269,7 +285,6 @@ class ReadRecordsTool implements Tool
     {
         $fields = new Fields($class, $user);
         $key = (new $class)->getKeyName();
-        $name = collect(Fields::NAME_COLUMNS)->first(fn (string $column) => isset($fields->columns()[$column]) && $fields->refusal($column) === null);
 
         /** Ordered by what was asked for, the records without a value last either way: the cheapest product is not the one without a price. */
         $records = (clone $query)
@@ -281,9 +296,13 @@ class ReadRecordsTool implements Tool
             ->limit($up_to)
             ->get();
 
+        $ids = $records->pluck('customer_id')->filter()->unique()->values()->all();
         $customers = isset($fields->columns()['customer_id']) && $fields->refusal('customer_id') === null
-            ? (new Conditions($class, $user))->namesFor('customer_id', $records->pluck('customer_id')->filter()->unique()->values()->all())
+            ? (new Conditions($class, $user))->namesFor('customer_id', $ids, pointed_at: true)
             : [];
+
+        /** The klant's name comes with the record; its id, and so a link to a page that would refuse, only where it opens. */
+        $openable = $customers === [] ? [] : (new Conditions($class, $user))->namesFor('customer_id', $ids);
 
         /**
          * What was asked of each record besides its name: given only names, the
@@ -295,25 +314,13 @@ class ReadRecordsTool implements Tool
             ->map(fn (Model $record, int $index) => array_filter([
                 ...($asked[$index] ?? []),
                 'id' => $record->getKey(),
-                'naam' => $this->nameOf($record, $name),
+                'naam' => Conditions::nameOf($record),
                 ...($sort === null ? [] : [$sort => $fields->type($sort) === 'moment' && $record->getRawOriginal($sort) !== null
                     ? Clock::toLocal($record->getRawOriginal($sort))->toDateTimeString()
                     : $record->getAttribute($sort)]),
                 'klant' => $customers[$record->getAttribute('customer_id')] ?? null,
-                'klant_id' => isset($customers[$record->getAttribute('customer_id')]) ? $record->getAttribute('customer_id') : null,
+                'klant_id' => isset($openable[$record->getAttribute('customer_id')]) ? $record->getAttribute('customer_id') : null,
             ], fn ($value) => $value !== null))
             ->all();
-    }
-
-    /** How the timeline names the record, or its name column when the timeline has nothing better. */
-    private function nameOf(Model $record, ?string $name): ?string
-    {
-        $label = method_exists($record, 'historyLabel') ? $record->historyLabel() : null;
-
-        if (is_string($label) && trim($label) !== '') {
-            return $label;
-        }
-
-        return $name === null ? null : $record->getAttribute($name);
     }
 }

@@ -270,12 +270,16 @@ class ReadLayerLeakTest extends TestCase
         ]]);
     }
 
-    /** What the screens let this person open: the policy's view, or viewAny where the policy has no view. */
+    /**
+     * What the screens let this person open: the policy's view, or viewAny where
+     * the policy has no view; or the name only, where seeNames gives that.
+     */
     private function mayView(User $user, Model $record): bool
     {
         $policy = Gate::getPolicyFor($record);
 
-        return method_exists($policy, 'view') ? $user->can('view', $record) : $user->can('viewAny', $record::class);
+        return (method_exists($policy, 'view') ? $user->can('view', $record) : $user->can('viewAny', $record::class))
+            || (RecordKinds::namesOnly($record::class, $user) && RecordKinds::mayRead($record::class, $user) && !RecordKinds::hasVisibilityScope($record::class));
     }
 
     public function test_a_kind_without_a_scope_is_refused_to_somebody_without_view_any(): void
@@ -291,6 +295,17 @@ class ReadLayerLeakTest extends TestCase
 
             foreach ($this->people() as $permission => $user) {
                 if ($user->can('viewAny', $class)) {
+                    continue;
+                }
+
+                if (RecordKinds::namesOnly($class, $user)) {
+                    $read = app(RecordReader::class)->read($class, $any->getKey(), $user);
+                    $columns = array_intersect(array_keys($read['velden'] ?? []), array_keys((new Fields($class, $user))->columns()));
+
+                    if (array_diff($columns, ['id', 'name']) !== []) {
+                        $leaks[] = $noun . ' #' . $any->getKey() . ' read beyond its name by ' . $permission;
+                    }
+
                     continue;
                 }
 
@@ -611,19 +626,25 @@ class ReadLayerLeakTest extends TestCase
         $this->assertSame(1, $count($this->admin(), ['field' => 'serviceOrders.description', 'op' => '=', 'value' => 'geheim']));
     }
 
-    /** A grouping on a foreign key names the records only for somebody who may read their kind. */
-    public function test_group_names_are_withheld_for_a_kind_the_reader_may_not_read(): void
+    /**
+     * A werkbon shows its klant to whoever may open the werkbon, and so does a
+     * count per klant of those werkbonnen; the klanten themselves, as a list
+     * or one by one, stay closed.
+     */
+    public function test_group_names_follow_the_record_and_the_kind_stays_closed(): void
     {
         $customer = Customer::factory()->create(['name' => 'Naamloos BV']);
         ServiceOrder::factory()->count(2)->create(['customer_id' => $customer->id]);
         $arguments = ['kind' => 'werkbon', 'where' => [['field' => 'customer_id', 'op' => '=', 'value' => $customer->id]], 'group' => 'customer_id'];
+        $reader = $this->userWith('serviceorder.read');
 
-        $without = $this->read($this->userWith('serviceorder.read'), $arguments);
-        $this->assertFalse($without->is_error, $without->toModelContent());
-        $this->assertSame([['customer_id' => $customer->id, 'aantal' => 2]], $without->content['groepen']);
+        $grouped = $this->read($reader, $arguments);
+        $this->assertFalse($grouped->is_error, $grouped->toModelContent());
+        $this->assertSame('Naamloos BV', $grouped->content['groepen'][0]['naam'] ?? null);
 
-        $with = $this->read($this->userWithPermissions('serviceorder.read', 'customer.read'), $arguments);
-        $this->assertSame('Naamloos BV', $with->content['groepen'][0]['naam'] ?? null);
+        $listed = $this->read($reader, ['kind' => 'klant', 'where' => [['field' => 'id', 'op' => '=', 'value' => $customer->id]]]);
+        $this->assertSame(0, $listed->content['aantal'] ?? 0, $listed->toModelContent());
+        $this->assertNull(app(RecordReader::class)->read(Customer::class, $customer->id, $reader));
     }
 
     /** A gated column is as closed through a relation as it is on its own record. */

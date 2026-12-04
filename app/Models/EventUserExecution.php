@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * finished, their break and their travel time.
  */
 #[Concept(
-    what: 'Wat een monteur op een afspraak echt gewerkt heeft, met begin, eind en pauze. Bestaat pas als hij het registreert; wat hij gepland stond, staat op zijn inzet.',
+    what: 'Wat een monteur op een afspraak echt gewerkt heeft, met begin, eind en pauze. Bestaat pas als het geregistreerd is; wat gepland stond, staat op de inzet. Geschreven uren per klant, plaats of monteur tel je hier (sum op de uren, group via de afspraak).',
     recognised_by: 'De monteur, de afspraak en de dag.',
 )]
 class EventUserExecution extends Model

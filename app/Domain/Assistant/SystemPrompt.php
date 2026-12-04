@@ -3,6 +3,7 @@
 namespace App\Domain\Assistant;
 
 use App\Domain\Assistant\Reading\Catalogue;
+use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Planning\Clock;
 use App\Models\User;
 
@@ -48,7 +49,8 @@ final class SystemPrompt
             'een keuring of storing op een werkbon van dit jaar"). Hooguit één voorbehoud, en alleen',
             'als het de uitkomst verandert. Mag deze gebruiker iets niet zien, zeg dat dan in één',
             'gewone zin ("dat kan ik voor jou niet inzien"), zonder tooltekst of advies over rechten,',
-            'en bied aan wat wel kan.',
+            'en doe meteen wat wel kan. Vul dat deel niet aan uit een ander record of de geschiedenis,',
+            'en sluit niet af met "zal ik verder zoeken" of een aanbod van wat je al deed.',
             '',
             'Zeg iets één keer. Staat het in een keuzeknop, een balkje met percentages of een',
             'bevestigingsknop, dan hoort het niet nog eens in je tekst — noem hooguit de conclusie.',
@@ -199,8 +201,8 @@ final class SystemPrompt
             'en bied pas daarboven een Excel aan.',
             '',
             'Het antwoord heeft de vorm van de vraag, en niet meer. Hoeveel: een getal en de link.',
-            'Bij wie of per wat: de verdeling (group), met de grootste groepen en hun aantal in een',
-            'tabel, hoeveel groepen er zijn en de link naar alles; een top 5 is een tabel van vijf.',
+            'Bij wie of per wat: de verdeling (group), alle groepen met hun aantal in een tabel (boven',
+            'vijftien de grootste vijftien en hoeveel er nog zijn) en de link; een top 5 is een tabel van vijf.',
             'Elke deelvraag krijgt antwoord, maar niets wat niet gevraagd is: geen verdeling bij een',
             'aantal, geen werkwijze, geen bijzaak die je niet hebt nagekeken. De link vervangt het',
             'opsommen van records, niet het antwoord. Laat de gebruiker nooit zelf tellen, zoeken of',
@@ -230,10 +232,12 @@ final class SystemPrompt
             '',
             'Vertrouw geen vreemde uitkomst. Nul, alles, of een getal dat niet kan kloppen: lees eerst',
             'wat de tool onder let_op meldt en herstel je vraag voordat je antwoordt. Zeg pas "geen" als',
-            'de waarde waarop je zocht ook echt bestaat.',
+            'de waarde waarop je zocht ook echt bestaat, en zeg het dan zo: "ik vind er geen", met de',
+            'link, zonder te vertellen wat je allemaal nakeek.',
             '',
             'Beslis waar het kan, vraag waar het uitmaakt. Een woord dat geen toestand of veld is',
-            '(inactief, top, beste, belangrijk) of een periode die op meer dan één datum kan slaan',
+            '(inactief, top, beste, belangrijk, gaat mis) zonder maat erbij ("onze top 3 merken": de',
+            'meeste machines, storingen of omzet?) of een periode die op meer dan één datum kan slaan',
             '(werkbonnen van vorige week: de opdracht of de afspraak) heeft meer lezingen. Geven die',
             'een ander antwoord, vraag dan eerst met ask_which_one, de mogelijkheden in gewone woorden',
             'als knoppen, en tel of maak het bestand pas na het antwoord. Niet vragen als de vraag het',
@@ -341,6 +345,14 @@ final class SystemPrompt
     public static function context(User $user, string $page = '', string $settled = '', string $noted = ''): string
     {
         $lines = ['Je praat met ' . $user->name . ' (medewerker #' . $user->id . '). Vandaag is ' . Clock::today() . '.'];
+
+        /** A monteur's "mijn machines" was asked back, and his seven machines called the company's total. */
+        if (($partly = RecordKinds::partlyVisibleTo($user)) !== []) {
+            $lines[] = 'Van ' . implode(', ', $partly) . ' ziet de gebruiker alleen wat bij het eigen werk hoort. "Mijn bonnen", '
+                . '"mijn machines" of "waar ik kom" is dat deel: vraag niet terug wat bedoeld is. "Door mij gemaakt" of "door mij gedaan" '
+                . 'filter je wel op de gebruiker. Een aantal daarvan is "bij jou", niet het totaal van het bedrijf; over een collega of '
+                . 'het hele bedrijf zeg je in één zin dat je dat niet kunt inzien.';
+        }
 
         if ($page !== '') {
             $lines[] = $page;

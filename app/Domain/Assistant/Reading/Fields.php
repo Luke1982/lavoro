@@ -188,6 +188,11 @@ final class Fields
                 : 'Het veld "' . $column . '" van een ' . $noun . ' mag deze gebruiker niet zien.';
         }
 
+        if (!isset($this->columns()[$column]) && self::relationOf($this->class, $column) !== null) {
+            return '"' . $column . '" is een relatie van een ' . $noun . ', geen veld: gebruik {"has": "' . $column
+                . '", "where": [...]} voor een voorwaarde op die records, of "' . $column . '" in group of columns.';
+        }
+
         if (!isset($this->columns()[$column])) {
             $toward = Paths::toward($this->class, $column, $this->user);
 
@@ -195,7 +200,7 @@ final class Fields
                 . ($toward ?? 'Velden: ' . implode(', ', $this->readable()) . '.');
         }
 
-        if ($this->model instanceof User && !in_array($column, ['id', 'name'], true) && !$this->user->can('viewAny', User::class)) {
+        if (!in_array($column, ['id', 'name'], true) && RecordKinds::namesOnly($this->class, $this->user)) {
             return 'Van een ' . $noun . ' mag deze gebruiker alleen de naam zien.';
         }
 
