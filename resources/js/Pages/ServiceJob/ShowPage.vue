@@ -11,17 +11,17 @@
                 Keuring voor {{ servicejob.asset.product.brand.name }} {{ servicejob.asset.product.model }}
             </span>
         </div>
-        <div class="hidden md:flex items-center gap-2 ml-4 shrink-0">
-            <button v-if="hasPermission('servicejob.export_pdf')" @click="openPdf"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 text-xs font-semibold rounded-md hover:bg-red-50 dark:hover:bg-red-900/20">
-                <DocumentArrowDownIcon class="size-4" /> PDF Export
-            </button>
-            <button v-if="hasPermission('servicejob.mail_pdf')" @click="emailPdf" :disabled="emailing"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-green-300 dark:border-green-700 text-green-600 dark:text-green-400 text-xs font-semibold rounded-md hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50">
-                <EnvelopeIcon class="size-4" />
-                <span v-if="!emailing">Mail PDF</span>
-                <span v-else>Versturen...</span>
-            </button>
+        <div class="hidden md:block ml-4 shrink-0">
+            <ButtonGroup>
+                <PillButton v-if="hasPermission('servicejob.export_pdf')" title="PDF openen"
+                    class="hover:bg-gray-50 dark:hover:bg-slate-700" @click="openPdf">
+                    <DocumentArrowDownIcon class="size-5" /> PDF
+                </PillButton>
+                <PillButton v-if="hasPermission('servicejob.mail_pdf')" title="PDF mailen" :disabled="emailing"
+                    class="hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50" @click="emailPdf">
+                    <EnvelopeIcon class="size-5" /> {{ emailing ? 'Versturen...' : 'Mailen' }}
+                </PillButton>
+            </ButtonGroup>
         </div>
     </div>
 
@@ -312,6 +312,8 @@
 
 <script setup>
 import BoxComponent from '@/Components/BoxComponent.vue';
+import ButtonGroup from '@/Components/UI/ButtonGroup.vue';
+import PillButton from '@/Components/UI/PillButton.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import ServiceCheckInstanceComponent from '@/Components/ServiceCheckInstanceComponent.vue';
 import CheckSection from '@/Components/ServiceJob/CheckSection.vue';
