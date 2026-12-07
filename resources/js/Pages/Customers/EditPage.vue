@@ -6,88 +6,64 @@
         </div>
 
         <form @submit.prevent="submit" class="space-y-10">
-            <section
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Algemene Informatie</h2>
-                </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <TextInput v-model="form.name" label="Naam" required :has-error="!!form.errors.name"
-                        :error-message="form.errors.name" />
-                    <TextInput v-model="form.contactname" label="Contactpersoon" :has-error="!!form.errors.contactname"
-                        :error-message="form.errors.contactname" />
-                    <TextInput v-model="form.email" label="E-mail" type="email" :has-error="!!form.errors.email"
-                        :error-message="form.errors.email" />
-                    <TextInput v-model="form.phone" label="Telefoon" :has-error="!!form.errors.phone"
-                        :error-message="form.errors.phone" />
-                    <TextInput v-model="form.mobile" label="Mobiel" :has-error="!!form.errors.mobile"
-                        :error-message="form.errors.mobile" />
-                    <TextInput v-model="form.website" label="Website" :has-error="!!form.errors.website"
-                        :error-message="form.errors.website" />
-                </div>
-            </section>
+            <FormSection title="Algemene Informatie" body-class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <TextInput v-model="form.name" label="Naam" required :has-error="!!form.errors.name"
+                    :error-message="form.errors.name" />
+                <TextInput v-model="form.contactname" label="Contactpersoon" :has-error="!!form.errors.contactname"
+                    :error-message="form.errors.contactname" />
+                <TextInput v-model="form.email" label="E-mail" type="email" :has-error="!!form.errors.email"
+                    :error-message="form.errors.email" />
+                <TextInput v-model="form.phone" label="Telefoon" :has-error="!!form.errors.phone"
+                    :error-message="form.errors.phone" />
+                <TextInput v-model="form.mobile" label="Mobiel" :has-error="!!form.errors.mobile"
+                    :error-message="form.errors.mobile" />
+                <TextInput v-model="form.website" label="Website" :has-error="!!form.errors.website"
+                    :error-message="form.errors.website" />
+            </FormSection>
 
-            <section
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Bezoekadres</h2>
-                </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <TextInput v-model="form.address" label="Adres" :has-error="!!form.errors.address"
-                        :error-message="form.errors.address" />
-                    <TextInput v-model="form.postal_code" label="Postcode" :has-error="!!form.errors.postal_code"
-                        :error-message="form.errors.postal_code" />
-                    <TextInput v-model="form.city" label="Plaats" :has-error="!!form.errors.city"
-                        :error-message="form.errors.city" />
-                    <TextInput v-model="form.country" label="Land" :has-error="!!form.errors.country"
-                        :error-message="form.errors.country" />
-                </div>
-            </section>
+            <FormSection title="Bezoekadres" body-class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <TextInput v-model="form.address" label="Adres" :has-error="!!form.errors.address"
+                    :error-message="form.errors.address" />
+                <TextInput v-model="form.postal_code" label="Postcode" :has-error="!!form.errors.postal_code"
+                    :error-message="form.errors.postal_code" />
+                <TextInput v-model="form.city" label="Plaats" :has-error="!!form.errors.city"
+                    :error-message="form.errors.city" />
+                <TextInput v-model="form.country" label="Land" :has-error="!!form.errors.country"
+                    :error-message="form.errors.country" />
+            </FormSection>
 
-            <section
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Postadres</h2>
-                </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <TextInput v-model="form.postal_address" label="Postbus/adres"
-                        :has-error="!!form.errors.postal_address" :error-message="form.errors.postal_address" />
-                    <TextInput v-model="form.postal_postal_code" label="Postcode"
-                        :has-error="!!form.errors.postal_postal_code" :error-message="form.errors.postal_postal_code" />
-                    <TextInput v-model="form.postal_city" label="Plaats" :has-error="!!form.errors.postal_city"
-                        :error-message="form.errors.postal_city" />
-                    <TextInput v-model="form.postal_country" label="Land" :has-error="!!form.errors.postal_country"
-                        :error-message="form.errors.postal_country" />
-                </div>
-            </section>
+            <FormSection title="Postadres" body-class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <TextInput v-model="form.postal_address" label="Postbus/adres"
+                    :has-error="!!form.errors.postal_address" :error-message="form.errors.postal_address" />
+                <TextInput v-model="form.postal_postal_code" label="Postcode"
+                    :has-error="!!form.errors.postal_postal_code" :error-message="form.errors.postal_postal_code" />
+                <TextInput v-model="form.postal_city" label="Plaats" :has-error="!!form.errors.postal_city"
+                    :error-message="form.errors.postal_city" />
+                <TextInput v-model="form.postal_country" label="Land" :has-error="!!form.errors.postal_country"
+                    :error-message="form.errors.postal_country" />
+            </FormSection>
 
-            <section
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Financiële Informatie</h2>
-                </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <TextInput v-model="form.invoice_email" label="Factuur e-mail" type="email"
-                        :has-error="!!form.errors.invoice_email" :error-message="form.errors.invoice_email" />
-                    <TextInput v-if="hasModule('quotes')" v-model="form.quotes_email" label="Offerte e-mail" type="email"
-                        :has-error="!!form.errors.quotes_email" :error-message="form.errors.quotes_email" />
-                    <template v-if="hasPermission('customer.see_sensitive')">
-                        <TextInput v-model="form.iban" label="IBAN" :has-error="!!form.errors.iban"
-                            :error-message="form.errors.iban" />
-                        <TextInput v-model="form.vat_number" label="BTW-nummer" :has-error="!!form.errors.vat_number"
-                            :error-message="form.errors.vat_number" />
-                    </template>
-                    <TextInput v-model="form.chamber_of_commerce_number" label="KvK-nummer"
-                        :has-error="!!form.errors.chamber_of_commerce_number"
-                        :error-message="form.errors.chamber_of_commerce_number" />
-                    <ComboBox :options="customerOptions" v-model="form.billing_customer_id" label="Factuurklant"
-                        placeholder="Kies naar welke klant de factuur moet"
-                        :has-external-searching="customersUseAjax" :searching="customerSearching"
-                        @change="searchCustomers"
-                        :has-error="!!form.errors.billing_customer_id"
-                        :error-message="form.errors.billing_customer_id" />
-                </div>
-            </section>
+            <FormSection title="Financiële Informatie" body-class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <TextInput v-model="form.invoice_email" label="Factuur e-mail" type="email"
+                    :has-error="!!form.errors.invoice_email" :error-message="form.errors.invoice_email" />
+                <TextInput v-if="hasModule('quotes')" v-model="form.quotes_email" label="Offerte e-mail" type="email"
+                    :has-error="!!form.errors.quotes_email" :error-message="form.errors.quotes_email" />
+                <template v-if="hasPermission('customer.see_sensitive')">
+                    <TextInput v-model="form.iban" label="IBAN" :has-error="!!form.errors.iban"
+                        :error-message="form.errors.iban" />
+                    <TextInput v-model="form.vat_number" label="BTW-nummer" :has-error="!!form.errors.vat_number"
+                        :error-message="form.errors.vat_number" />
+                </template>
+                <TextInput v-model="form.chamber_of_commerce_number" label="KvK-nummer"
+                    :has-error="!!form.errors.chamber_of_commerce_number"
+                    :error-message="form.errors.chamber_of_commerce_number" />
+                <ComboBox :options="customerOptions" v-model="form.billing_customer_id" label="Factuurklant"
+                    placeholder="Kies naar welke klant de factuur moet"
+                    :has-external-searching="customersUseAjax" :searching="customerSearching"
+                    @change="searchCustomers"
+                    :has-error="!!form.errors.billing_customer_id"
+                    :error-message="form.errors.billing_customer_id" />
+            </FormSection>
 
             <div class="flex items-center gap-4">
                 <button type="submit" :disabled="form.processing"
@@ -109,6 +85,7 @@
 
 <script setup>
 import { useForm, Link } from '@inertiajs/vue3'
+import FormSection from '@/Components/UI/FormSection.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'

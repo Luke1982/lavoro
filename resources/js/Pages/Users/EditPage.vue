@@ -1,167 +1,135 @@
 <template>
-    <div class="max-w-5xl mx-auto py-6">
+    <div :class="['mx-auto py-6', hasTimeline ? 'max-w-7xl' : 'max-w-5xl']">
         <div class="mb-8">
-            <h1 class="text-2xl font-semibold text-gray-900 dark:text-slate-100">{{ isEdit ? 'Gebruiker' : `Nieuwe
-                gebruiker` }}</h1>
+            <h1 class="text-2xl font-semibold text-gray-900 dark:text-slate-100">{{ isEdit ? 'Gebruiker' : 'Nieuwe gebruiker' }}</h1>
             <p v-if="!isEdit" class="mt-1 text-sm text-gray-500 dark:text-slate-400">Voer de gegevens in om een
                 gebruiker toe te voegen.</p>
         </div>
 
-        <form class="space-y-10">
-            <!-- Profile Section -->
-            <section
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Profiel</h2>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-slate-400">Deze informatie kan door anderen worden
-                        gezien.</p>
-                </div>
-                <div class="p-6 space-y-6">
-                    <div class="flex items-center gap-4">
-                        <div
-                            class="h-14 w-14 rounded-full bg-gray-200 dark:bg-slate-800 flex items-center justify-center overflow-hidden text-base font-semibold text-gray-600 dark:text-slate-300 ring-1 ring-gray-300 dark:ring-slate-700">
-                            <img v-if="avatarPreview" :src="avatarPreview" class="object-cover w-full h-full" />
-                            <img v-else-if="isEdit && user?.avatar" :src="user.avatar"
-                                class="object-cover w-full h-full" />
-                            <span v-else>{{ initials(form.name) }}</span>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center gap-3">
-                                <label
-                                    class="cursor-pointer inline-flex items-center rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-slate-200 shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600">Wijzig
-                                    <input @change="onAvatarChange" ref="avatarInput" type="file" accept="image/*"
-                                        class="hidden" />
-                                </label>
-                                <button v-if="avatarFile" type="button" @click="clearAvatar"
-                                    class="text-xs text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300">Reset</button>
+        <TwoThirdsOneThird>
+            <template #main>
+                <div class="space-y-6">
+                    <form class="space-y-6" @submit.prevent="submit">
+                        <FormSection title="Profiel" subtitle="Deze informatie kan door anderen worden gezien.">
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="h-14 w-14 rounded-full bg-gray-200 dark:bg-slate-800 flex items-center justify-center overflow-hidden text-base font-semibold text-gray-600 dark:text-slate-300 ring-1 ring-gray-300 dark:ring-slate-700">
+                                    <img v-if="avatarPreview" :src="avatarPreview" class="object-cover w-full h-full" />
+                                    <img v-else-if="isEdit && user?.avatar" :src="user.avatar"
+                                        class="object-cover w-full h-full" />
+                                    <span v-else>{{ initials(form.name) }}</span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-3">
+                                        <label
+                                            class="cursor-pointer inline-flex items-center rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-slate-200 shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600">Wijzig
+                                            <input @change="onAvatarChange" ref="avatarInput" type="file" accept="image/*"
+                                                class="hidden" />
+                                        </label>
+                                        <button v-if="avatarFile" type="button" @click="clearAvatar"
+                                            class="text-xs text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300">Reset</button>
+                                    </div>
+                                    <p class="text-[11px] text-gray-400 dark:text-slate-500">PNG, JPG tot 3MB.</p>
+                                </div>
                             </div>
-                            <p class="text-[11px] text-gray-400 dark:text-slate-500">PNG, JPG tot 3MB.</p>
+                            <TextInput v-model="form.name" label="Naam"
+                                :has-error="!!form.errors.name" :error-message="form.errors.name" />
+                            <TextInput v-model="form.email" type="email" label="Email"
+                                :has-error="!!form.errors.email" :error-message="form.errors.email" />
+                            <TextInput v-model="form.password" type="password"
+                                :label="isEdit ? 'Nieuw wachtwoord (optioneel)' : 'Wachtwoord'"
+                                :has-error="!!form.errors.password" :error-message="form.errors.password" />
+                            <div v-if="occupiesSeat">
+                                <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Soort plaats</label>
+                                <div class="rounded-md ring-1 ring-inset ring-gray-300 dark:ring-slate-600 overflow-hidden bg-white dark:bg-slate-800">
+                                    <label v-for="option in seatOptions" :key="option.value"
+                                        class="flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-gray-200 dark:border-slate-700 last:border-b-0"
+                                        :class="form.seat_type === option.value ? 'bg-blue-50 dark:bg-slate-700/50' : ''">
+                                        <input type="radio" v-model="form.seat_type" :value="option.value"
+                                            class="text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600" />
+                                        <span class="text-sm text-gray-900 dark:text-white">{{ option.label }}</span>
+                                        <span v-if="option.limit !== null" class="text-xs ml-auto"
+                                            :class="option.full ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-slate-400'">
+                                            {{ option.used }} van {{ option.limit }} bezet
+                                        </span>
+                                    </label>
+                                </div>
+                                <div v-if="form.errors.seat_type" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.seat_type }}</div>
+                            </div>
+                            <div v-if="canAssignRoles">
+                                <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Rollen</label>
+                                <ComboBox v-model="form.role_ids" :options="allRoles" multiple />
+                                <div v-if="form.errors.role_ids" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.role_ids }}
+                                </div>
+                                <p v-if="refusedBySeat.length" class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                    Op een {{ seatPlace(form.seat_type) }} vervalt uit deze rollen: {{ refusedBySeat.join(', ') }}.
+                                </p>
+                            </div>
+                            <div v-if="isAdmin">
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input v-model="form.plannable" type="checkbox"
+                                        class="h-4 w-4 rounded border-gray-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600 bg-white dark:bg-slate-800" />
+                                    <span class="text-xs font-medium text-gray-700 dark:text-slate-300">Inplanbaar (zichtbaar als
+                                        rij in de planner)</span>
+                                </label>
+                                <div v-if="form.errors.plannable" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.plannable }}
+                                </div>
+                            </div>
+                        </FormSection>
+
+                        <FormSection v-if="seesHomeAddress" title="Thuisadres"
+                            subtitle="Een route op de kaart kan hier beginnen en eindigen. Alleen deze persoon en wie gebruikers beheert zien het adres; wie de route plant ziet alleen het huisje op de kaart."
+                            body-class="p-6 space-y-4">
+                            <AddressSearch label="Zoeken" placeholder="Typ straat, huisnummer en plaats…"
+                                @pick="fillHomeAddress" />
+                            <div class="grid gap-4 sm:grid-cols-6">
+                                <div class="sm:col-span-3">
+                                    <TextInput v-model="form.home_address" label="Straat en huisnummer"
+                                        :has-error="!!form.errors.home_address" :error-message="form.errors.home_address" />
+                                </div>
+                                <div class="sm:col-span-1">
+                                    <TextInput v-model="form.home_postal_code" label="Postcode"
+                                        :has-error="!!form.errors.home_postal_code"
+                                        :error-message="form.errors.home_postal_code" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <TextInput v-model="form.home_city" label="Plaats" :has-error="!!form.errors.home_city"
+                                        :error-message="form.errors.home_city" />
+                                </div>
+                            </div>
+                        </FormSection>
+
+                        <div class="flex items-center gap-3">
+                            <button type="submit" :disabled="form.processing || !canSubmit"
+                                class="inline-flex items-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-medium text-white shadow hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <svg v-if="form.processing" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="4">
+                                    <circle cx="12" cy="12" r="10" class="opacity-25" />
+                                    <path d="M4 12a8 8 0 018-8" class="opacity-75" />
+                                </svg>
+                                <span>{{ isEdit ? 'Opslaan' : 'Aanmaken' }}</span>
+                            </button>
+                            <Link :href="cancelHref"
+                                class="text-sm text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300">
+                            Annuleren</Link>
                         </div>
-                    </div>
-                    <div>
-                        <TextInput v-model="form.name" type="text" label="Naam" required :has-error="form.errors.name"
-                            :error-message="form.errors.name" />
-                    </div>
-                    <div>
-                        <TextInput v-model="form.email" type="email" label="Email" required
-                            :has-error="form.errors.email" :error-message="form.errors.email" />
-                    </div>
-                    <div v-if="!isEdit">
-                        <TextInput v-model="form.password" type="password" label="Wachtwoord" required
-                            :has-error="form.errors.password" :error-message="form.errors.password" />
-                    </div>
-                    <div v-else>
-                        <TextInput v-model="form.password" type="password" label="Nieuw wachtwoord (optioneel)"
-                            :has-error="form.errors.password" :error-message="form.errors.password" />
-                    </div>
-                    <div v-if="occupiesSeat">
-                        <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Soort plaats</label>
-                        <div class="rounded-md ring-1 ring-inset ring-gray-300 dark:ring-slate-600 overflow-hidden bg-white dark:bg-slate-800">
-                            <label v-for="option in seatOptions" :key="option.value"
-                                class="flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-gray-200 dark:border-slate-700 last:border-b-0"
-                                :class="form.seat_type === option.value ? 'bg-blue-50 dark:bg-slate-700/50' : ''">
-                                <input type="radio" v-model="form.seat_type" :value="option.value"
-                                    class="text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600" />
-                                <span class="text-sm text-gray-900 dark:text-white">{{ option.label }}</span>
-                                <span v-if="option.limit !== null" class="text-xs ml-auto"
-                                    :class="option.full ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-slate-400'">
-                                    {{ option.used }} van {{ option.limit }} bezet
-                                </span>
-                            </label>
-                        </div>
-                        <div v-if="form.errors.seat_type" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.seat_type }}</div>
-                    </div>
-                    <div v-if="canAssignRoles">
-                        <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Rollen</label>
-                        <ComboBox v-model="form.role_ids" :options="allRoles" multiple />
-                        <div v-if="form.errors.role_ids" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.role_ids }}
-                        </div>
-                        <p v-if="refusedBySeat.length" class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                            Op een {{ seatPlace(form.seat_type) }} vervalt uit deze rollen: {{ refusedBySeat.join(', ') }}.
-                        </p>
-                    </div>
-                    <div v-if="isAdmin">
-                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                            <input v-model="form.plannable" type="checkbox"
-                                class="h-4 w-4 rounded border-gray-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600 bg-white dark:bg-slate-800" />
-                            <span class="text-xs font-medium text-gray-700 dark:text-slate-300">Inplanbaar (zichtbaar als
-                                rij in de planner)</span>
-                        </label>
-                        <div v-if="form.errors.plannable" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.plannable }}
-                        </div>
-                    </div>
+                    </form>
+
+                    <GoogleCalendarSection v-if="isSelfEdit" :returned-from-google="props.returnedFromGoogle" />
+                    <TwoFactorSection v-if="props.user && props.twoFactor" :user="props.user" :two-factor="props.twoFactor" />
+                    <UserRosterWidget v-if="props.user" :user="props.user" :unavailabilities="props.unavailabilities" />
+                    <UserCertificationsWidget v-if="props.user && props.certifications" :user="props.user"
+                        :certifications="props.certifications" :all-certifications="props.allCertifications"
+                        :can-assign="props.canAssignCertifications" />
                 </div>
-            </section>
+            </template>
 
-            <section v-if="seesHomeAddress"
-                class="bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800 shadow-sm">
-                <div class="px-6 py-5 border-b border-gray-200 dark:border-slate-800">
-                    <h2 class="text-sm font-medium text-gray-900 dark:text-slate-100">Thuisadres</h2>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-slate-400">Een route op de kaart kan hier beginnen
-                        en eindigen. Alleen deze persoon en wie gebruikers beheert zien het adres; wie de route plant
-                        ziet alleen het huisje op de kaart.</p>
-                </div>
-                <div class="p-6 space-y-4">
-                    <AddressSearch label="Zoeken" placeholder="Typ straat, huisnummer en plaats…"
-                        @pick="fillHomeAddress" />
-                    <div class="grid gap-4 sm:grid-cols-6">
-                        <div class="sm:col-span-3">
-                            <TextInput v-model="form.home_address" label="Straat en huisnummer"
-                                :has-error="!!form.errors.home_address" :error-message="form.errors.home_address" />
-                        </div>
-                        <div class="sm:col-span-1">
-                            <TextInput v-model="form.home_postal_code" label="Postcode"
-                                :has-error="!!form.errors.home_postal_code"
-                                :error-message="form.errors.home_postal_code" />
-                        </div>
-                        <div class="sm:col-span-2">
-                            <TextInput v-model="form.home_city" label="Plaats" :has-error="!!form.errors.home_city"
-                                :error-message="form.errors.home_city" />
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <GoogleCalendarSection v-if="isSelfEdit" :returned-from-google="props.returnedFromGoogle" />
-
-            <div class="flex items-center gap-3">
-                <button @click="submit" :disabled="form.processing || !canSubmit"
-                    class="inline-flex items-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-medium text-white shadow hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
-                    <svg v-if="form.processing" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="4">
-                        <circle cx="12" cy="12" r="10" class="opacity-25" />
-                        <path d="M4 12a8 8 0 018-8" class="opacity-75" />
-                    </svg>
-                    <span>{{ isEdit ? 'Opslaan' : 'Aanmaken' }}</span>
-                </button>
-                <Link :href="cancelHref"
-                    class="text-sm text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300">
-                Annuleren</Link>
-            </div>
-        </form>
-
-        <TwoFactorSection v-if="props.user && props.twoFactor" :user="props.user" :two-factor="props.twoFactor"
-            class="mt-10" />
-
-        <!-- Roster -->
-        <div v-if="props.user" class="mt-8">
-            <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4">Rooster</h2>
-            <UserRosterWidget :user="props.user" :unavailabilities="props.unavailabilities" />
-        </div>
-
-        <div v-if="props.user && props.certifications" class="mt-8">
-            <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4">Certificeringen</h2>
-            <UserCertificationsWidget :user="props.user" :certifications="props.certifications"
-                :all-certifications="props.allCertifications" :can-assign="props.canAssignCertifications" />
-        </div>
-
-        <div v-if="props.user && props.activities.length" class="mt-8">
-            <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4">Tijdlijn
-                <span v-if="props.activities.length >= props.historyShown"
-                    class="ml-2 text-xs font-normal text-gray-500 dark:text-slate-400">de laatste {{ props.historyShown }} wijzigingen</span>
-            </h2>
-            <TimelineComponent :activities="props.activities" subject-type="App\Models\User" />
-        </div>
+            <template v-if="hasTimeline" #sidebar>
+                <FormSection title="Tijdlijn" :subtitle="timelineSubtitle" body-class="p-6">
+                    <TimelineComponent :activities="props.activities" subject-type="App\Models\User" />
+                </FormSection>
+            </template>
+        </TwoThirdsOneThird>
     </div>
 </template>
 <script setup>
@@ -176,6 +144,8 @@ import UserRosterWidget from '@/Components/Users/UserRosterWidget.vue'
 import UserCertificationsWidget from '@/Components/Users/UserCertificationsWidget.vue'
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
 import TwoFactorSection from '@/Components/Users/TwoFactorSection.vue'
+import FormSection from '@/Components/UI/FormSection.vue'
+import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue'
 
 const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 }, returnedFromGoogle: { type: Boolean, default: false }, certifications: { type: Array, default: null }, allCertifications: { type: Array, default: () => [] }, canAssignCertifications: { type: Boolean, default: false }, twoFactor: { type: Object, default: null } })
 
@@ -184,10 +154,13 @@ const isAdmin = computed(() => !!page.props.auth?.isAdmin)
 const canAssignRoles = computed(() => hasPermission('user.assign_roles'))
 
 const isEdit = computed(() => !!props.user)
-const isSelfEdit = computed(() =>
-    (typeof window !== 'undefined' && window.location.pathname.startsWith('/me')) ||
-    (!!props.user?.id && props.user.id === page.props.auth?.user?.id)
-)
+/** Your own profile is served under /me, which saves to /me and cancels back to the dashboard. */
+const onOwnProfile = window.location.pathname.startsWith('/me')
+const hasTimeline = computed(() => isEdit.value && props.activities.length > 0)
+const timelineSubtitle = computed(() => props.activities.length >= props.historyShown
+    ? `De laatste ${props.historyShown} wijzigingen aan dit account.`
+    : 'Alle wijzigingen aan dit account.')
+const isSelfEdit = computed(() => onOwnProfile || (isEdit.value && props.user.id === page.props.auth?.user?.id))
 
 const form = useForm({
     name: props.user?.name || '',
@@ -251,7 +224,6 @@ const refusedBySeat = computed(() => {
 
 const canSubmit = computed(() => form.name && form.email && (!isEdit.value ? form.password.length >= 8 : true))
 
-
 const avatarInput = ref(null)
 const avatarFile = ref(null)
 const avatarPreview = ref(null)
@@ -267,23 +239,20 @@ const onAvatarChange = () => {
     }
 }
 
+const clearAvatar = () => {
+    avatarFile.value = null
+    avatarPreview.value = null
+    form.avatar = null
+    avatarInput.value.value = ''
+}
+
 const submit = () => {
-    if (isEdit.value) {
-        // If editing yourself (navigated from /me/edit), the route is /me
-        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/me')) {
-            form.post('/me')
-        } else {
-            form.post(`/users/${props.user.id}`)
-        }
-    } else {
+    if (!isEdit.value) {
         form.post('/users')
+    } else {
+        form.post(onOwnProfile ? '/me' : `/users/${props.user.id}`)
     }
 }
 
-const cancelHref = computed(() => {
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/me')) {
-        return '/'
-    }
-    return '/users/'
-})
+const cancelHref = onOwnProfile ? '/' : '/users/'
 </script>

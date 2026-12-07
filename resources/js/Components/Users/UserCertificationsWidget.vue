@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <FormSection title="Certificeringen" subtitle="Waarvoor deze persoon gecertificeerd is, en tot wanneer." body-class="p-6">
         <TransitionGroup v-if="rows.length" tag="ul" name="certification-row"
             class="divide-y divide-gray-100 dark:divide-slate-700 border border-gray-200 dark:border-slate-700 rounded mb-3">
             <li v-for="row in rows" :key="row.id"
@@ -11,7 +11,7 @@
                 <template v-if="canAssign">
                     <label :for="`valid-until-${row.id}`" class="text-xs text-gray-500 dark:text-slate-400">tot</label>
                     <input :id="`valid-until-${row.id}`" type="date" :value="row.pivot.valid_until"
-                        class="rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-sm py-1 px-2"
+                        class="rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-sm py-1 px-2"
                         @change="(event) => renew(row, event.target.value)" />
                     <button type="button" aria-label="Trek deze certificering in" v-tooltip="'Trek deze certificering in'"
                         class="text-red-400 hover:text-red-600 dark:hover:text-red-400 text-base leading-none"
@@ -30,22 +30,18 @@
                 @click="toggleAdding">+ Toekennen</button>
             <FoldPanel :open="adding">
                 <form @submit.prevent="certify"
-                    class="mt-2 space-y-3 border border-gray-200 dark:border-slate-600 rounded p-3 bg-gray-50 dark:bg-slate-800/50">
-                    <div class="grid gap-3 sm:grid-cols-3">
+                    class="mt-3 space-y-4 rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-4">
+                    <div class="grid gap-4 sm:grid-cols-3">
                         <div class="sm:col-span-2">
-                            <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Certificering</label>
+                            <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300 mb-2">Certificering</label>
                             <ComboBox v-model="form.certification_id" :options="available" placeholder="Kies een certificering…" />
-                            <p v-if="form.errors.certification_id" class="text-xs text-red-500 mt-1">{{ form.errors.certification_id }}</p>
-                            <p v-else-if="!allCertifications.length" class="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            <p v-if="form.errors.certification_id" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.errors.certification_id }}</p>
+                            <p v-else-if="!allCertifications.length" class="mt-2 text-xs text-gray-500 dark:text-slate-400">
                                 Er zijn nog geen certificeringen; maak ze aan onder Gebruikers → Certificeringen.
                             </p>
                         </div>
-                        <div>
-                            <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Geldig tot (optioneel)</label>
-                            <input v-model="form.valid_until" type="date"
-                                class="block w-full rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-sm py-2 px-3" />
-                            <p v-if="form.errors.valid_until" class="text-xs text-red-500 mt-1">{{ form.errors.valid_until }}</p>
-                        </div>
+                        <TextInput v-model="form.valid_until" type="date" label="Geldig tot (optioneel)"
+                            :has-error="!!form.errors.valid_until" :error-message="form.errors.valid_until" />
                     </div>
                     <div class="flex gap-2">
                         <button type="submit" :disabled="form.processing"
@@ -60,13 +56,15 @@
                 </form>
             </FoldPanel>
         </template>
-    </div>
+    </FormSection>
 </template>
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import FoldPanel from '@/Components/UI/FoldPanel.vue'
+import FormSection from '@/Components/UI/FormSection.vue'
+import TextInput from '@/Components/UI/TextInput.vue'
 import { nlDate } from '@/Utilities/Utilities'
 import { certificationValidity } from '@/Utilities/certificationValidity'
 

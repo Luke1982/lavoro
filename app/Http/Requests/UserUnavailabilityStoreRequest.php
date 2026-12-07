@@ -37,15 +37,28 @@ class UserUnavailabilityStoreRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'label' => 'label',
+            'day_of_week' => 'dag',
             'start_time' => 'begintijd',
             'end_time' => 'eindtijd',
+            'reference_date' => 'eerste keer',
+            'date' => 'datum',
+            'end_date' => 'tot en met',
         ];
     }
 
     public function messages(): array
     {
         return [
+            'day_of_week.required_if' => 'Kies een dag.',
+            'start_time.required_if' => 'Vul een begintijd in.',
+            'end_time.required_if' => 'Vul een eindtijd in.',
+            'reference_date.required_if' => 'Kies de eerste keer.',
+            'date.required_if' => 'Kies een datum.',
+            'start_time.required_with' => 'Vul ook een begintijd in.',
+            'end_time.required_with' => 'Vul ook een eindtijd in.',
             'end_time.after' => 'Eindtijd moet later zijn dan de begintijd.',
+            'end_date.after_or_equal' => 'Tot en met kan niet voor de eerste dag liggen.',
         ];
     }
 }

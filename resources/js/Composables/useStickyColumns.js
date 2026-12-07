@@ -26,6 +26,9 @@ const SIDE_BY_SIDE = '(min-width: 768px)'
  * de browser bij elke omslag een stuk terug. De bovenkant houdt rekening met de
  * balk bovenin op een tablet, de onderkant met de balken onderin.
  *
+ * Een kolom die (nog) niet op de pagina staat telt niet mee; verschijnt hij
+ * later, dan wordt hij vanaf dan gevolgd.
+ *
  * @param {import('vue').Ref<HTMLElement|null>} first
  * @param {import('vue').Ref<HTMLElement|null>} second
  */
@@ -138,12 +141,14 @@ export function useStickyColumns(first, second) {
 
     onMounted(() => {
         observer = new ResizeObserver(choose)
-        observer.observe(first.value)
-        observer.observe(second.value)
+        watch([first, second], (elements, previous = []) => {
+            previous.forEach(element => element && observer.unobserve(element))
+            elements.forEach(element => element && observer.observe(element))
+            choose()
+        }, { immediate: true, flush: 'post' })
         window.addEventListener('scroll', onScroll, { passive: true })
         window.addEventListener('resize', choose)
         sideBySide.addEventListener('change', choose)
-        choose()
     })
 
     onBeforeUnmount(() => {
