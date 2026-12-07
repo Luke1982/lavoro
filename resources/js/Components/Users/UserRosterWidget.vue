@@ -49,14 +49,24 @@ const recurringForm = useForm({
 })
 
 const holidayForm = useForm({
-    type:     'holiday',
-    date:     '',
-    end_date: '',
-    label:    '',
+    type:       'holiday',
+    date:       '',
+    end_date:   '',
+    start_time: '',
+    end_time:   '',
+    label:      '',
 })
 
 const recurringEntries = computed(() => props.unavailabilities.filter(u => u.type === 'recurring'))
 const holidayEntries   = computed(() => props.unavailabilities.filter(u => u.type === 'holiday'))
+
+function timeRange(entry) {
+    return `${entry.start_time.slice(0, 5)} – ${entry.end_time.slice(0, 5)}`
+}
+
+function spansDays(entry) {
+    return !!entry.end_date && entry.end_date !== entry.date
+}
 
 function dayLabel(dow) {
     return DAY_OPTIONS.find(d => d.value === dow)?.title ?? String(dow)
@@ -142,7 +152,7 @@ useTour('rooster', {
                      class="flex items-center justify-between px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
                     <span>
                         {{ dayLabel(entry.day_of_week) }},
-                        {{ entry.start_time?.slice(0, 5) }} – {{ entry.end_time?.slice(0, 5) }}
+                        {{ timeRange(entry) }}
                         <span class="text-gray-400 ml-1">
                             ({{ entry.repeat === 'weekly' ? 'wekelijks' : 'om de week' }})
                         </span>
@@ -235,7 +245,8 @@ useTour('rooster', {
                      class="flex items-center justify-between px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
                     <span>
                         {{ entry.date?.slice(0, 10) }}
-                        <span v-if="entry.end_date && entry.end_date !== entry.date"> – {{ entry.end_date?.slice(0, 10) }}</span>
+                        <span v-if="spansDays(entry)"> – {{ entry.end_date.slice(0, 10) }}</span>
+                        <span v-if="entry.start_time">, {{ spansDays(entry) ? 'elke dag ' : '' }}{{ timeRange(entry) }}</span>
                         <span v-if="entry.label" class="text-gray-400 ml-1">— {{ entry.label }}</span>
                     </span>
                     <button type="button" @click="destroy(entry.id)" data-tour="roster.remove"
@@ -269,6 +280,26 @@ useTour('rooster', {
                             {{ holidayForm.errors.end_date }}
                         </p>
                     </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Begintijd (optioneel)</label>
+                        <input v-model="holidayForm.start_time" type="time"
+                               class="block w-full rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-sm py-2 px-3" />
+                        <p v-if="holidayForm.errors.start_time" class="text-xs text-red-500 mt-1">
+                            {{ holidayForm.errors.start_time }}
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Eindtijd (optioneel)</label>
+                        <input v-model="holidayForm.end_time" type="time"
+                               class="block w-full rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-sm py-2 px-3" />
+                        <p v-if="holidayForm.errors.end_time" class="text-xs text-red-500 mt-1">
+                            {{ holidayForm.errors.end_time }}
+                        </p>
+                    </div>
+                    <p class="col-span-2 text-xs text-gray-400">Zonder tijden is het de hele dag; bij een periode gelden de tijden elke dag.</p>
                 </div>
 
                 <div>

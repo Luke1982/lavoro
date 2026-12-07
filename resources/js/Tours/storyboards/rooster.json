@@ -72,7 +72,7 @@
                     "spot": "roster.holidays.form",
                     "action": "openHolidayForm",
                     "title": "Vrije dagen",
-                    "text": "Vul één datum in, of een periode met **Van** en **Tot**. Een label zoals *Vakantie* komt in het blok te staan.",
+                    "text": "Vul één datum in, of een periode met **Van** en **Tot**. Ben je maar een deel van de dag weg, vul dan ook een **Begintijd** en **Eindtijd** in. Een label zoals *Vakantie* komt in het blok te staan.",
                     "say": "Losse vrije dagen vul je hieronder in. Kies één datum of een periode. Geef het een label, zoals vakantie.",
                     "aid": {
                         "type": "typing",
