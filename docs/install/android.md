@@ -247,6 +247,11 @@ and the store updates the app by itself.
 - **Foreground service declaration** (App content). Type `location`, with a
   description and a link to a short video that shows logging in, the disclosure
   dialog, the permission prompt and the "Locatie actief" notification.
+- **Location permissions declaration** (App content > Location Permissions),
+  required for `ACCESS_FINE_LOCATION` since 27 January 2027. Use case: field
+  service dispatch. The planner sees where each mechanic is during working
+  hours and gives work to whoever is nearest, down to whether they are at the
+  customer's site, which approximate location (2–3 km) cannot tell.
 - **Data safety.** At least: precise location, name and email address, photos
   and files the user uploads, and the device token for push notifications.
   Everything is encrypted in transit. Explain how deletion is requested. Accounts
