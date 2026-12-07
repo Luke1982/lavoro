@@ -22,6 +22,7 @@ use App\Services\Invoicer;
 use App\Services\StorageQuota;
 use App\Services\TenantSubscription;
 use App\Services\TenantSuperAdmins;
+use App\Support\ModuleSchemas;
 use App\Support\Money;
 use App\Support\Tenancy;
 use Carbon\CarbonImmutable;
@@ -307,6 +308,13 @@ class TenantController extends Controller
         $invoicer->forgetSettlementsBeforeTheStart();
 
         $this->settleCancellation($tenant, $ended_on);
+
+        /**
+         * A module with tables of its own gets them now, in the customer's
+         * database. Already saved by then: when this fails, the panel says so and
+         * tenants:migrate-modules finishes the job.
+         */
+        ModuleSchemas::install($tenant);
 
         return redirect()->route('landlord.edit', $tenant->id)->with(
             'status',

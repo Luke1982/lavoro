@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Demo\DemoInstaller;
 use App\Services\ImapSentCopier;
 use App\Services\Push\FirebaseChannel;
+use App\Support\ModuleSchemas;
 use App\Support\ProvisionerConnection;
 use App\Support\WebServerFacts;
 use App\Support\WorkerHeartbeat;
@@ -489,6 +490,7 @@ class TenancyDoctor extends Command
 
             $this->filesAreWhereTheRowsSayTheyAre();
             $this->canSendMail($tenant);
+            $this->moduleTablesAreThere($tenant);
 
             tenancy()->end();
         } catch (\Throwable $e) {
@@ -1562,6 +1564,21 @@ class TenancyDoctor extends Command
      * in it is usually an oversight: a dedicated installation keeps these in
      * its .env, and importing copies a database.
      */
+    /**
+     * A module with tables of its own gets them when it is switched on and at every
+     * deploy. Should either have failed, the customer pays for a module whose
+     * pages fail and whose keuringen fail to save.
+     */
+    private function moduleTablesAreThere(Tenant $tenant): void
+    {
+        $pending = ModuleSchemas::pending($tenant);
+
+        $pending === []
+            ? $this->pass('module tables up to date')
+            : $this->bad('module tables behind: ' . implode(', ', $pending) . '. Repair with:' . "\n"
+                . "         php artisan tenants:migrate-modules --tenants={$tenant->id}");
+    }
+
     private function canSendMail(Tenant $tenant): void
     {
         if (!Schema::connection('tenant')->hasTable('general_settings')) {

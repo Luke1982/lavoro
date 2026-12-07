@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Rme\WorkingDays;
 use App\Jobs\DeleteOrphanedImagesJob;
 use App\Jobs\ExpireQuotesJob;
 use App\Jobs\FollowUpQuotesJob;
@@ -16,6 +17,7 @@ use App\Jobs\PruneLocationPingsJob;
 use App\Jobs\ReconcileStorageUsageJob;
 use App\Jobs\ReinstallDemoTenantJob;
 use App\Jobs\ReviewAssistantAnswersJob;
+use App\Jobs\Rme\RmeExchangeJob;
 use App\Jobs\SendAppointmentRemindersJob;
 use App\Models\Tenant;
 use App\Support\Tenancy;
@@ -106,6 +108,19 @@ Schedule::call(fn () => $forEachTenant(function () {
         FollowUpQuotesJob::dispatch();
     }
 }))->dailyAt('08:30')->name('quotes-follow-up')->withoutOverlapping();
+
+/**
+ * The daily round with RME, for customers with the module: yesterday's answers in,
+ * today's files out. On RME's working days only and inside the RDW's office hours
+ * (08:30 to 17:00), which is when it answers; the RDW processes files after hours,
+ * so the morning round finds the answers to the day before.
+ */
+Schedule::call(fn () => $forEachTenant(function () {
+    if (tenancy()->tenant->hasModule('rme')) {
+        RmeExchangeJob::dispatch();
+    }
+}))->weekdays()->dailyAt('09:15')->name('rme-exchange')->withoutOverlapping()
+    ->when(fn () => WorkingDays::isWorkingDay(now()));
 
 /**
  * Every five minutes, so a reminder set for an hour lands between 55 and 60

@@ -205,6 +205,10 @@
                         <CustomFieldsComponent v-if="customFields.length" model-type="customer" :model-id="customer.id"
                             :custom-fields="customFields" :can-edit="hasPermission('customfield.update')"
                             class="mt-4" />
+
+                        <BoxComponent v-if="moduleBlocks.length" class="mt-4">
+                            <ModuleBlocks :blocks="moduleBlocks" />
+                        </BoxComponent>
                     </template>
 
                     <template #sidebar>
@@ -668,6 +672,7 @@ import EventTimelineComponent from '@/Components/Timeline/EventTimelineComponent
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import AssetCreateDrawer from '@/Components/Assets/AssetCreateDrawer.vue';
 import CustomFieldsComponent from '@/Components/CustomFieldsComponent.vue';
+import ModuleBlocks from '@/Components/ModuleBlocks.vue';
 import { useComboSearch } from '@/Composables/useComboSearch';
 import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import CustomerLocationsWidget from '@/Components/Locations/CustomerLocationsWidget.vue';
@@ -709,6 +714,8 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    /** What the customer's branch modules add to this page; see ModuleBlocks. */
+    moduleBlocks: { type: Array, default: () => [] },
     bundlePartsByProduct: {
         type: Object,
         default: () => ({}),

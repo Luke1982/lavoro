@@ -5,6 +5,7 @@ namespace App\Console\Commands\Licensing;
 use App\Models\Central\Module;
 use App\Models\Tenant;
 use App\Services\TenantSubscription;
+use App\Support\ModuleSchemas;
 use Illuminate\Console\Command;
 
 class SetTenantModules extends Command
@@ -35,6 +36,7 @@ class SetTenantModules extends Command
         $modules = $modules->unique()->reject(fn ($k) => in_array($k, $this->option('remove'), true));
 
         $tenant->update(['modules' => $modules->values()->all()]);
+        ModuleSchemas::install($tenant);
         $this->line('  modules: ' . ($modules->implode(', ') ?: '-'));
 
         $this->info($tenant->name . ': ' . number_format((new TenantSubscription($tenant->refresh()))->monthlyTotalCents() / 100, 2) . ' per month');

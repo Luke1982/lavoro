@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Products\SetProductAttributeValuesAction;
+use App\Domain\ModuleFields\ModuleBlocks;
 use App\Domain\Pricing\RepricedContracts;
 use App\Domain\Signals\Signals;
 use App\Enums\DefaultMaterialPrompts;
@@ -227,6 +228,7 @@ class ProductController extends Controller
                 : collect(),
             'customersUseAjax' => $customer_count > 50,
             'customFields' => $product->allCustomFieldsWithValues(),
+            'moduleBlocks' => ModuleBlocks::for($product, $request->user()),
             'productRelations' => ProductRelation::orderBy('name')->get(['id', 'name']),
             'eligibleChildProducts' => $eligibleChildProducts,
             'childProducts' => $childProductsWithPivot,

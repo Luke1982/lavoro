@@ -139,6 +139,7 @@
                 </div>
                 <CustomFieldsComponent v-if="customFields.length" model-type="asset" :model-id="asset.id"
                     :custom-fields="customFields" :can-edit="hasPermission('customfield.update')" class="mt-6" />
+                <ModuleBlocks :blocks="moduleBlocks" class="mt-6" />
             </BoxComponent>
             <BoxComponent class="mt-5" v-auto-animate
                 v-tray-drop="{ accepts: ['ticket'], target: { type: 'asset', id: asset.id }, label: 'aan deze machine te hangen' }">
@@ -506,6 +507,7 @@ import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import { ticketStatusses, ticketPriorities } from '@/Components/data/TicketData';
 import dayjs from 'dayjs';
 import CustomFieldsComponent from '@/Components/CustomFieldsComponent.vue';
+import ModuleBlocks from '@/Components/ModuleBlocks.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import TitleValueIconComponent from '@/Components/UI/TitleValueIconComponent.vue';
 import { hasPermission, nlDate, initials, assetSerialLabel, ticketStatusDotClasses, ticketPriorityColor, maintenanceContractStatusText, maintenanceContractStatusBadgeColor } from '@/Utilities/Utilities';
@@ -533,6 +535,8 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    /** What the customer's branch modules add to this page; see ModuleBlocks. */
+    moduleBlocks: { type: Array, default: () => [] },
     eligibleChildAssets: { type: Array, default: () => [] },
     productHasChildTypes: { type: Boolean, default: false },
     productRelations: { type: Array, default: () => [] },

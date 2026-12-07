@@ -331,6 +331,7 @@ artisan tenant:adapt-import "$DB" --record
 
 step "Updating the schema"
 artisan tenants:migrate
+artisan tenants:migrate-modules
 
 # Our own accounts, written into the replaced database again now that its
 # tables are up to date. They live in the landlord database for this reason:

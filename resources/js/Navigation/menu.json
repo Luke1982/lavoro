@@ -184,6 +184,18 @@
                     "initial": "A",
                     "href": "/upcomingactivities",
                     "permission": "activitylist.read"
+                },
+                {
+                    "id": "rme",
+                    "label": "RME",
+                    "initial": "R",
+                    "href": "/rme",
+                    "permission": "rme.read",
+                    "module": "rme",
+                    "exact": true,
+                    "children": [
+                        { "id": "rme-instellingen", "label": "Instellingen", "href": "/rme/settings", "permission": "rme.manage", "module": "rme" }
+                    ]
                 }
             ]
         },

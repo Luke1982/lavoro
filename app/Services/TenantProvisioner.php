@@ -6,6 +6,7 @@ use App\Exceptions\Refusal;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\ModuleSchemas;
 use App\Support\ProvisionerConnection;
 use App\Support\QueuedWork;
 use Database\Seeders\TenantDatabaseSeeder;
@@ -152,6 +153,8 @@ class TenantProvisioner
             }
 
             $admin->roles()->attach($role->id);
+
+            ModuleSchemas::install($tenant);
         } catch (\Throwable $e) {
             tenancy()->end();
 

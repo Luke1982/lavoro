@@ -73,6 +73,33 @@ Uploaded files are never served from a public URL. They are requested through
 `/files/...` by id, behind the login, so one company cannot fetch another's
 files by guessing a path.
 
+## Tables only some customers have
+
+A module whose tables are no business of a customer without it keeps its
+migrations in `database/migrations/modules/<key>/` instead of
+`database/migrations/tenant/`. `App\Support\ModuleSchemas` runs them in the
+customer's own database when the module is switched on (the panel,
+`tenant:modules`, a new tenant), `tenants:migrate-modules` brings them forward at
+every deploy, and the doctor reports a customer whose module tables are behind.
+Switching a module off leaves its tables and their data. The first such module is
+RME, see [rme.md](rme.md).
+
+What such a module adds to the page of an ordinary record (a customer's KI-nummer,
+a product's soort meetmiddel) is a **module block**: a `ModuleBlock` in
+`app/Domain/ModuleFields`, listed in `ModuleBlocks::BLOCKS`. It says which model it
+belongs to, its fields (`ModuleField`: text, date, select, boolean), their rules, who
+may see and change it (through policies), and how to save into the module's own
+tables. The show controllers pass `moduleBlocks` (`ModuleBlocks::for($record,
+$user)`, only blocks of modules the customer has), `Components/ModuleBlocks.vue`
+draws every block alike, and each field saves through `PUT
+/module-fields/{block}/{record}` (`ModuleFieldUpdateRequest`). A page never asks
+which module a block is from: a new branch module adds blocks, not `v-if`s.
+
+A notification type that belongs to a module answers `module()` on
+`UserNotificationType`; it is only offered to customers with the module. Its signal
+implements `WordsItsNotification` and its subject `LinkedFromNotifications`, so the
+enum and `UserNotification::linkPath()` need no knowledge of the module's records.
+
 ## Three kinds of MySQL account
 
 | Account | Can reach | Used by |

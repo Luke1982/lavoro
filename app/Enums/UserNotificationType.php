@@ -20,6 +20,7 @@ use App\Domain\Signals\Tasks\TaskSigned;
 use App\Domain\Signals\Tickets\CustomerInfoUploaded;
 use App\Domain\Signals\Tickets\TicketPriorityChanged;
 use App\Domain\Signals\Tickets\TicketStatusChanged;
+use App\Domain\Signals\WordsItsNotification;
 use App\Models\Event;
 use App\Models\Project;
 use App\Models\Quote;
@@ -110,6 +111,9 @@ enum UserNotificationType: string
     case quote_viewed = 'quote.viewed';
     case quote_expires_soon = 'quote.expires_soon';
 
+    /** Branch modules: only offered to a customer with the module (see module()). */
+    case rme_report_errors = 'rme.report_errors';
+
     public function label(): string
     {
         return match ($this) {
@@ -134,6 +138,7 @@ enum UserNotificationType: string
             self::quote_changes_requested => 'Wijziging van offerte gevraagd',
             self::quote_declined => 'Offerte afgewezen',
             self::quote_viewed => 'Offerte bekeken',
+            self::rme_report_errors => 'Fouten in een verslag van RME',
             self::quote_expires_soon => 'Offerte verloopt binnenkort',
         };
     }
@@ -167,6 +172,8 @@ enum UserNotificationType: string
             self::quote_declined => 'Als een klant een offerte die jij maakte afwijst.',
             self::quote_viewed => 'Als een klant een offerte die jij maakte voor het eerst bekijkt.',
             self::quote_expires_soon => 'Als een offerte die jij maakte bijna verloopt zonder antwoord.',
+            self::rme_report_errors => 'Als RME een bestand afkeurt, er keuringen in weigert, of een verslag'
+                . ' stuurt dat Lavoro niet kan verwerken.',
         };
     }
 
@@ -216,12 +223,31 @@ enum UserNotificationType: string
         };
     }
 
+    /**
+     * The branch module a type belongs to, or null for everyone's. A customer
+     * without the module is never offered the type: its records do not exist there.
+     */
+    public function module(): ?string
+    {
+        return match ($this) {
+            self::rme_report_errors => 'rme',
+            default => null,
+        };
+    }
+
+    public function available(): bool
+    {
+        $module = $this->module();
+
+        return $module === null || (tenancy()->initialized && tenancy()->tenant->hasModule($module));
+    }
+
     /** @return array<int, self> */
     public static function subscribableCases(): array
     {
         return array_values(array_filter(
             self::cases(),
-            fn (self $case) => $case->subscribable()
+            fn (self $case) => $case->subscribable() && $case->available()
         ));
     }
 
@@ -369,6 +395,7 @@ enum UserNotificationType: string
             self::milestone_overdue => ['project.read'],
             self::quote_accepted, self::quote_changes_requested, self::quote_declined, self::quote_viewed,
             self::quote_expires_soon => ['quote.read'],
+            self::rme_report_errors => ['rme.read'],
         };
     }
 
@@ -413,6 +440,7 @@ enum UserNotificationType: string
             self::quote_declined => 'FileX',
             self::quote_viewed => 'Eye',
             self::quote_expires_soon => 'Hourglass',
+            self::rme_report_errors => 'TriangleAlert',
         };
     }
 
@@ -438,6 +466,7 @@ enum UserNotificationType: string
             self::quote_declined => 'red',
             self::quote_viewed => 'blue',
             self::quote_expires_soon => 'amber',
+            self::rme_report_errors => 'red',
         };
     }
 
@@ -472,6 +501,7 @@ enum UserNotificationType: string
             self::quote_declined => 'Offerte ' . $this->quote($signal)->number . ' afgewezen',
             self::quote_viewed => 'Offerte ' . $this->quote($signal)->number . ' bekeken',
             self::quote_expires_soon => 'Offerte ' . $this->quote($signal)->number . ' verloopt binnenkort',
+            self::rme_report_errors => $this->worded($signal)->notificationTitle(),
         };
     }
 
@@ -495,6 +525,7 @@ enum UserNotificationType: string
             self::milestone_overdue => $this->milestoneOverdueBody($signal),
             self::quote_accepted, self::quote_changes_requested, self::quote_declined, self::quote_viewed,
             self::quote_expires_soon => (string) $signal->activityDescription(),
+            self::rme_report_errors => $this->worded($signal)->notificationBody(),
         };
     }
 
@@ -623,6 +654,13 @@ enum UserNotificationType: string
         return 'Je staat op werkbon ' . $order->number
             . ($order->customer?->name ? ' voor ' . $order->customer->name : '')
             . ', door ' . $this->actor($signal);
+    }
+
+    private function worded(Signal $signal): WordsItsNotification
+    {
+        return $signal instanceof WordsItsNotification
+            ? $signal
+            : throw new \LogicException($signal::class . ' words no notification of its own.');
     }
 
     /**

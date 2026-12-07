@@ -110,6 +110,9 @@ function buildOptions() {
 
     return {
         toolbar: props.toolbar ? translateToolbarNl : false,
+        // jspreadsheet's formulas run the cell text as JavaScript: a viewer shows
+        // files and values other people wrote, so it shows "=..." as text.
+        parseFormulas: !props.readonly,
         onchange: emitChange,
         onpaste: emitChange,
         oninsertrow: emitChange,

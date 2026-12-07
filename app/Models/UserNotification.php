@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserNotificationPriority;
 use App\Enums\UserNotificationType;
+use App\Models\Contracts\LinkedFromNotifications;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -86,7 +87,9 @@ class UserNotification extends Model
             Quote::class => '/quotes/' . $this->notificationable_id,
 
             Event::class => $this->eventPath(),
-            default => null,
+            default => $this->notificationable instanceof LinkedFromNotifications
+                ? $this->notificationable->notificationPath()
+                : null,
         };
     }
 

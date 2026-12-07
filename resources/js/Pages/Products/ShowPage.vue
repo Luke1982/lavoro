@@ -159,6 +159,7 @@
                             <CustomFieldsComponent v-if="customFields.length" model-type="product"
                                 :model-id="product.id" :custom-fields="customFields"
                                 :can-edit="hasPermission('customfield.update')" class="mt-6" />
+                            <ModuleBlocks :blocks="moduleBlocks" class="mt-6" />
                             <!-- Attribute values -->
                             <div v-if="productAttributes.length" class="mt-6 border-t border-gray-100 dark:border-slate-800 pt-4">
                                 <SectionHeader :icon="TagIcon" title="Kenmerken"
@@ -618,6 +619,7 @@ import AssetListComponent from '@/Components/AssetListComponent.vue';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import AssetCreateDrawer from '@/Components/Assets/AssetCreateDrawer.vue';
 import CustomFieldsComponent from '@/Components/CustomFieldsComponent.vue';
+import ModuleBlocks from '@/Components/ModuleBlocks.vue';
 import { hasPermission, nlDate } from '@/Utilities/Utilities';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
@@ -641,6 +643,8 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    /** What the customer's branch modules add to this page; see ModuleBlocks. */
+    moduleBlocks: { type: Array, default: () => [] },
     productTypes: { type: Array, default: () => [] },
     ledgerAccounts: { type: Array, default: null },
     productRelations: { type: Array, default: () => [] },

@@ -78,6 +78,7 @@ npm ci && npm run build
 step "Migrations"
 php artisan migrate --force          # central
 php artisan tenants:migrate          # every tenant -- without this each schema stays behind
+php artisan tenants:migrate-modules  # the tables of the modules each tenant has
 
 step "Caches"
 php artisan config:cache

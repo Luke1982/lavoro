@@ -51,6 +51,7 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialSupplierController;
 use App\Http\Controllers\MaterialUsageUnitController;
 use App\Http\Controllers\MeasurementUnitController;
+use App\Http\Controllers\ModuleFieldController;
 use App\Http\Controllers\NotificationMuteController;
 use App\Http\Controllers\NotificationSubscriptionController;
 use App\Http\Controllers\PasswordResetController;
@@ -79,6 +80,8 @@ use App\Http\Controllers\QuoteResponseController;
 use App\Http\Controllers\QuoteSettingsController;
 use App\Http\Controllers\QuoteStartController;
 use App\Http\Controllers\RemarkController;
+use App\Http\Controllers\Rme\RmeController;
+use App\Http\Controllers\Rme\RmeSettingsController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\ServiceCheckController;
@@ -265,6 +268,40 @@ Route::group(
          * chapter away for a customer without it; QuotePolicy asks the same
          * question again for every path that does not come through here.
          */
+        /**
+         * The fields a branch module adds to a record's page, one route for all of
+         * them: the block named in the URL decides who may save and what is valid.
+         */
+        Route::put('module-fields/{block}/{record}', [ModuleFieldController::class, 'update'])
+            ->where('block', '[a-z0-9_.-]+')
+            ->name('module-fields.update');
+
+        /**
+         * The RME link with the RDW. Its tables only exist for a customer with the
+         * module, so nothing here is reachable without it; RmeSettingPolicy asks
+         * the same again.
+         */
+        Route::middleware('tenant.module:rme')->prefix('rme')->name('rme.')->group(function () {
+            Route::get('/', [RmeController::class, 'index'])->name('index');
+            Route::post('exchange', [RmeController::class, 'exchange'])->name('exchange');
+            Route::post('manual', [RmeController::class, 'manualExport'])->name('manual');
+            Route::post('batches/{rme_batch}/sent', [RmeController::class, 'markSent'])->name('batches.sent');
+            Route::post('reports', [RmeController::class, 'storeReport'])->name('reports.store');
+            Route::get('batches/{rme_batch}/download', [RmeController::class, 'downloadBatch'])->name('batches.download');
+            Route::get('batches/{rme_batch}/sheet', [RmeController::class, 'batchSheet'])->name('batches.sheet');
+            Route::get('reports/{rme_report}/download', [RmeController::class, 'downloadReport'])->name('reports.download');
+            Route::get('reports/{rme_report}/sheet', [RmeController::class, 'reportSheet'])->name('reports.sheet');
+            Route::post('submissions/{rme_submission}/retry', [RmeController::class, 'retry'])->name('submissions.retry');
+            Route::delete('submissions/{rme_submission}', [RmeController::class, 'destroy'])->name('submissions.destroy');
+
+            Route::get('settings', [RmeSettingsController::class, 'index'])->name('settings');
+            Route::put('settings', [RmeSettingsController::class, 'update'])->name('settings.update');
+            Route::post('certificate', [RmeSettingsController::class, 'storeCertificate'])->name('certificate.store');
+            Route::delete('certificate', [RmeSettingsController::class, 'destroyCertificate'])->name('certificate.destroy');
+            Route::post('certificate/check', [RmeSettingsController::class, 'check'])->name('certificate.check');
+            Route::put('technicians/{user}', [RmeSettingsController::class, 'updateTechnician'])->name('technicians.update');
+        });
+
         Route::middleware('tenant.module:quotes')->group(function () {
             Route::get('quote-settings', [QuoteSettingsController::class, 'index'])->name('quote-settings.index');
             Route::patch('quote-settings', [QuoteSettingsController::class, 'update'])->name('quote-settings.update');

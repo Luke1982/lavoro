@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Assets\AttachChildAssetAction;
 use App\Actions\Assets\DetachChildAssetAction;
+use App\Domain\ModuleFields\ModuleBlocks;
 use App\Enums\TicketStatusses;
 use App\Http\Requests\AssetAttachChildRequest;
 use App\Http\Requests\AssetChildStoreRequest;
@@ -265,6 +266,7 @@ class AssetController extends Controller
                 : collect($preselected_customer),
             'customersUseAjax' => $customer_count > 50,
             'customFields' => $asset->allCustomFieldsWithValues(),
+            'moduleBlocks' => ModuleBlocks::for($asset, $request->user()),
             'eligibleChildAssets' => $eligibleChildAssets,
             'productHasChildTypes' => $productHasChildTypes,
             'productRelations' => ProductRelation::orderBy('name')->get(['id', 'name']),

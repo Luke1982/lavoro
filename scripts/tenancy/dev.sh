@@ -162,7 +162,7 @@ echo "  MySQL account $(setting DB_USERNAME) ready"
 sql -e "CREATE DATABASE IF NOT EXISTS \`$(setting DB_DATABASE)\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 # Quiet when it works, the whole error when it does not: under set -e a failing
 # step would otherwise end the script without a word.
-for STEP in "migrate --force" "tenants:migrate"; do
+for STEP in "migrate --force" "tenants:migrate" "tenants:migrate-modules"; do
     if ! OUTPUT="$(artisan $STEP 2>&1)"; then
         echo "$OUTPUT" | tail -n 25 | sed 's/^/  /'
         echo "  php artisan ${STEP} failed; the error is above"
