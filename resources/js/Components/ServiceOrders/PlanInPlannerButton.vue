@@ -2,8 +2,8 @@
     <Link v-if="showButton" :href="plannerUrl" class="relative z-10 shrink-0" @click.stop
         :aria-label="`Werkbon ${serviceorder.id} inplannen in de planning`">
         <span v-if="variant === 'button'"
-            class="flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-800">
-            <CalendarDaysIcon class="size-4 shrink-0" />
+            :class="`${pill} text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700`">
+            <CalendarDaysIcon class="size-5" />
             Inplannen
         </span>
         <span v-else-if="variant === 'circle'" v-tooltip="'Inplannen in de planning'"
@@ -20,6 +20,7 @@ import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { CalendarDaysIcon } from '@heroicons/vue/24/outline'
 import { hasPermission } from '@/Utilities/Utilities'
+import { usePillButton } from '@/Composables/useButtonGroup.js'
 import { serviceOrderIsPlannable } from '@/Utilities/serviceOrders'
 
 const props = defineProps({
@@ -30,6 +31,8 @@ const props = defineProps({
 const showButton = computed(() =>
     hasPermission('serviceorder.plan') && serviceOrderIsPlannable(props.serviceorder)
 )
+
+const pill = usePillButton()
 
 const plannerUrl = computed(() => `/planner?highlightserviceorder=${props.serviceorder.id}`)
 </script>

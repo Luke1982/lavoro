@@ -7,7 +7,7 @@
                     v-if="serviceOrder.order_date"> van {{ nlDate(serviceOrder.order_date) }}</template>
                 voor {{ serviceOrder.customer.name }}</span>
         </div>
-        <div class="flex w-full sm:w-auto items-end gap-4 sm:items-stretch">
+        <div class="flex w-full sm:w-auto flex-wrap sm:justify-end items-end gap-x-4 gap-y-2 sm:items-stretch">
             <div v-if="hasPermission('serviceorder.change_type') && !serviceOrder.is_closed" class="w-full sm:w-auto"
                 data-tour="werkbon.type">
                 <span class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-2 block sm:hidden pb-2">Type werkbon</span>
@@ -16,6 +16,12 @@
             <TourButton tour="werkbon" class="shrink-0" />
             <ButtonGroup class="shrink-0">
                 <RunMacroMenu :service-order-id="serviceOrder.id" :macros="shownMacros" :locations="macroLocations" />
+                <PillButton v-if="canMakeQuotes()" title="Offerte maken"
+                    class="text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700"
+                    @click="quoteDrawerOpen = true">
+                    <FilePen class="size-5" />
+                    <span class="hidden sm:inline">Offerte maken</span>
+                </PillButton>
                 <PillButton v-if="hasPermission('serviceorder.create')" title="Werkbon kopiëren" data-tour="werkbon.copy"
                     @click="copyDialogOpen = true">
                     <CopyIcon class="size-5" />
@@ -26,6 +32,8 @@
                     <TrashIcon class="size-5" />
                 </PillButton>
             </ButtonGroup>
+            <QuoteCreateDrawer v-if="canMakeQuotes()" v-model="quoteDrawerOpen"
+                :origin="{ kind: 'serviceorder', id: serviceOrder.id }" />
         </div>
     </div>
     <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2" data-tour="werkbon.top"
@@ -46,13 +54,6 @@
                 Tijden ontbreken: {{ missingTimes.join(', ') }}
             </BadgeComponent>
             <PlanInPlannerButton :serviceorder="serviceOrder" variant="button" />
-            <template v-if="canMakeQuotes()">
-                <button type="button" @click="quoteDrawerOpen = true"
-                    class="flex shrink-0 items-center gap-1.5 rounded-md border border-gray-300 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-800">
-                    <FilePen class="size-4 shrink-0" /> Offerte maken
-                </button>
-                <QuoteCreateDrawer v-model="quoteDrawerOpen" :origin="{ kind: 'serviceorder', id: serviceOrder.id }" />
-            </template>
         </template>
         <div class="flex w-full sm:w-auto sm:ml-auto items-stretch gap-2">
             <TourButton v-if="isMonteurView" tour="werkbon" />
