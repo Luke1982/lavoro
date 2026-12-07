@@ -60,24 +60,26 @@
             </li>
         </ul>
 
-        <div v-if="!disabled" class="flex gap-x-3 items-start mt-2">
+        <!-- Narrow: the avatar gives up its column, and the side switch and the
+             send button each take a full row, so neither is clipped or wraps. -->
+        <div v-if="!disabled" class="@container flex gap-x-3 items-start mt-2">
             <div
-                class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-200 dark:bg-slate-600 flex-none">
+                class="hidden @sm:flex items-center justify-center w-10 h-10 rounded-full bg-gray-200 dark:bg-slate-600 flex-none">
                 <span class="text-sm font-medium text-gray-600 dark:text-slate-200">{{
                     initials(page.props.auth.user.name) }}</span>
             </div>
 
             <div
-                class="flex-auto rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
+                class="@container min-w-0 flex-auto rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
                 <label for="remark-input" class="sr-only">Voeg je opmerking toe</label>
                 <textarea id="remark-input" v-model="form.content" rows="2" placeholder="Plaats een opmerking..."
                     class="block w-full resize-none border-0 bg-transparent px-4 py-3 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:ring-0 focus:outline-none" />
                 <div
                     class="flex flex-wrap items-center justify-end gap-1 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 p-1">
                     <SegmentedToggle v-if="sided && !customerSideClosed" v-model="side" :options="AUDIENCES"
-                        class="mr-auto" />
+                        class="w-full @[30rem]:mr-auto @[30rem]:w-auto" />
                     <button type="button" @click="addComment"
-                        class="inline-flex items-center gap-x-1.5 rounded-lavoro-sm bg-lavoro-blue px-3 py-2 text-sm font-semibold text-white hover:bg-lavoro-blue/85 transition-colors">
+                        class="inline-flex w-full items-center justify-center gap-x-1.5 @[30rem]:w-auto rounded-lavoro-sm bg-lavoro-blue px-3 py-2 text-sm font-semibold text-white hover:bg-lavoro-blue/85 transition-colors">
                         {{ submitLabel }}
                         <PaperAirplaneIcon class="h-4 w-4" />
                     </button>

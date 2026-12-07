@@ -7,16 +7,16 @@
         <div class="p-5 @2xl:p-6">
             <SectionHeader :icon="FolderIcon" :title="title" :subtitle="resolvedSubtitle" :internal="internal"
                 chapter="documents" flush stack-actions>
-                <!-- Compact: the two buttons split the row evenly (flex-1 also gives a
-                     lone button the full width). Wide: back to natural widths. -->
+                <!-- Compact: each button grows to fill its row, and takes a row of its
+                     own once both labels no longer fit side by side. Wide: natural widths. -->
                 <template v-if="mayManageCategories || mayUpload" #actions>
                     <button v-if="mayManageCategories" type="button" @click="openCategoryModal"
-                        class="inline-flex flex-1 min-w-0 items-center justify-center gap-2 rounded-lavoro-sm border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer @3xl:flex-none">
+                        class="inline-flex flex-auto min-w-0 items-center justify-center gap-2 rounded-lavoro-sm border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer @3xl:flex-none">
                         <FolderPlusIcon class="size-5 flex-none" />
                         <span class="truncate">Categorie aanmaken</span>
                     </button>
                     <button v-if="mayUpload" type="button" @click="openFilePicker"
-                        class="inline-flex flex-1 min-w-0 items-center justify-center gap-2 rounded-lavoro-sm bg-lavoro-blue px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 transition-opacity cursor-pointer @3xl:flex-none">
+                        class="inline-flex flex-auto min-w-0 items-center justify-center gap-2 rounded-lavoro-sm bg-lavoro-blue px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 transition-opacity cursor-pointer @3xl:flex-none">
                         <PlusIcon class="size-5 flex-none" />
                         <span class="truncate">Document uploaden</span>
                     </button>
@@ -131,7 +131,7 @@
                 <thead
                     class="border-y border-gray-200 dark:border-slate-700/60 bg-lavoro-lightgray dark:bg-slate-800/60">
                     <tr class="text-sm font-medium text-gray-600 dark:text-slate-300">
-                        <th class="w-16 px-5 py-3 @2xl:w-20 @2xl:px-6">
+                        <th class="w-10 py-3 pl-5 pr-0 @2xl:w-20 @2xl:px-6">
                             <input type="checkbox" :checked="allVisibleSelected" :indeterminate="someVisibleSelected"
                                 @change="toggleSelectAll" aria-label="Alles selecteren"
                                 class="size-4 rounded border-gray-300 dark:border-slate-600 text-lavoro-blue dark:text-blue-400 focus:ring-lavoro-blue cursor-pointer" />
@@ -153,23 +153,25 @@
                                 <component :is="sortIcon('created_at')" class="size-4 text-gray-400" />
                             </button>
                         </th>
-                        <th class="w-24 px-5 py-3 text-right @2xl:px-6 @4xl:w-44">Acties</th>
+                        <th :class="['py-3 pl-0 pr-5 text-right @2xl:px-6 @4xl:w-44', mayShare ? 'w-28 @2xl:w-32' : 'w-14 @2xl:w-24']">
+                            <span class="sr-only @2xl:not-sr-only">Acties</span>
+                        </th>
                     </tr>
                 </thead>
 
                 <tbody v-auto-animate>
                     <tr v-for="doc in visibleDocuments" :key="doc.id"
                         class="border-b border-gray-100 dark:border-slate-800 last:border-0 hover:bg-gray-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                        <td class="px-5 py-3 align-top @2xl:px-6 @xl:align-middle">
+                        <td class="py-3 pl-5 pr-0 align-top @2xl:px-6 @xl:align-middle">
                             <input type="checkbox" :value="doc.id" v-model="selectedIds"
                                 :aria-label="`${doc.title || doc.name} selecteren`"
                                 class="mt-1 size-4 rounded border-gray-300 dark:border-slate-600 text-lavoro-blue dark:text-blue-400 focus:ring-lavoro-blue cursor-pointer @xl:mt-0" />
                         </td>
 
-                        <td class="px-3 py-3">
-                            <div class="flex items-start gap-3">
+                        <td class="py-3 pl-3 pr-0 @xl:px-3">
+                            <div class="flex items-start gap-2.5 @xl:gap-3">
                                 <span :class="[
-                                    'flex size-10 flex-none items-center justify-center rounded-lavoro-sm text-[10px] font-bold ring-1 ring-inset',
+                                    'flex size-8 flex-none @xl:size-10 items-center justify-center rounded-lavoro-sm text-[10px] font-bold ring-1 ring-inset',
                                     documentFileBadge(doc.name).classes
                                 ]">{{ documentFileBadge(doc.name).label }}</span>
                                 <div class="min-w-0 break-words">
@@ -260,7 +262,7 @@
                             </span>
                         </td>
 
-                        <td class="px-5 py-3 @2xl:px-6">
+                        <td class="py-3 pl-0 pr-5 align-top @2xl:px-6 @xl:align-middle">
                             <div class="flex items-center justify-end gap-2">
                                 <!-- Narrow: everything folds into the menu below, which
                                      carries the same actions at every width; sharing stays

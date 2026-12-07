@@ -24,7 +24,7 @@
                 </div>
             </div>
             <div v-if="$slots.actions"
-                :class="stackActions ? 'flex items-center gap-3 @3xl:flex-none @3xl:flex-wrap' : 'flex-none flex items-center gap-3 ml-auto'">
+                :class="stackActions ? 'flex flex-wrap items-center gap-3 @3xl:flex-none' : 'flex-none flex items-center gap-3 ml-auto'">
                 <slot name="actions" />
             </div>
         </div>
