@@ -79,7 +79,7 @@
         </div>
 
         <main
-            :class="[page.props.noPadding ? 'pb-24 lg:pb-0' : 'pt-4 pb-28 lg:pb-10', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-72', 'bg-svg menu-pad min-h-[100dvh]']">
+            :class="[page.props.noPadding ? 'pb-24 lg:pb-0' : 'pt-4 pb-28 lg:pb-[var(--page-end)]', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-72', 'bg-svg menu-pad min-h-[100dvh]']" :style="{ '--page-end': `${pageEnd}px` }">
             <div :class="[page.props.noPadding ? 'px-4 pt-4' : 'px-4 sm:px-6 lg:px-8', 'empty:hidden']">
                 <PageNotice v-if="showGoogleReconnectBanner" tone="warning" :icon="CalendarIcon"
                     title="Google Agenda-synchronisatie gepauzeerd" action-label="Opnieuw koppelen"
@@ -141,6 +141,8 @@ import PageNotice from '@/Components/UI/PageNotice.vue'
 import GoogleConnectDialog from '@/Components/GoogleConnectDialog.vue'
 import NavigatorSpotlight from '@/Components/Navigator/NavigatorSpotlight.vue'
 import TrayDock from '@/Components/Tray/TrayDock.vue'
+import { useTray } from '@/Composables/useTray.js'
+import { useBottomBars } from '@/Composables/useBottomBars.js'
 import CollisionConfirmDialog from '@/Components/Planner/CollisionConfirmDialog.vue'
 import TourLayer from '@/Components/Tour/TourLayer.vue'
 import { openNavigator } from '@/Composables/useNavigator.js'
@@ -168,6 +170,14 @@ const { init: init_deep_links } = useDeepLinks()
 
 const page = usePage()
 const { authUser, collapsed, loggingOut, setLoggingOut } = useMenu()
+
+/**
+ * Room at the end of the page on a computer: past the bars along the bottom, and
+ * past the bakje standing above them, so the last buttons scroll out from under both.
+ */
+const { state: tray } = useTray()
+const { floor } = useBottomBars()
+const pageEnd = computed(() => floor.value + (tray.items.length ? 104 : 40))
 
 const headerEl = ref(null)
 const { reveal: revealHeader } = useHeaderReveal(headerEl)
