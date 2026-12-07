@@ -90,6 +90,16 @@ The layer that keeps controllers thin. A controller, action or service does the 
 
 How it all fits together: `docs/development/multi-tenancy.md`. The original build plan, task by task: `docs/archive/plans/2026-06-09-multi-database-tenancy.md`.
 
+## Logging in
+
+After the password, an optional second step: a mailed code, an authenticator app or a passkey. Off for everyone by default; an administrator gives each user any set of methods (`two_factor_methods`), and a user with several picks one at the login. Super admins never take it. See `docs/development/logging-in.md`.
+
+-   `App\Actions\Auth\CompleteLogin` is the only place a person is logged in. Never call `Auth::login()` or `Auth::attempt()` anywhere else: a new way in goes through the second step and ends there.
+-   Between the steps nobody is logged in. Who is logging in, and in which customer, lives in the session as a `PendingLogin`, set by the server at the password check. Second-step routes take a `TwoFactorPendingRequest` and get the user from `loggingIn()`.
+-   Staying logged in follows the trusted device: the remember-me cookie lasts exactly as long as the device is trusted (30 days), and without one there is no remember-me. Don't hand out a remember-me cookie of your own. Forgetting devices goes through `TrustedDevices::forgetAll`, which also voids the remember-me cookies.
+-   Login codes go through the `landlord` mailer, never the customer's, so a broken customer mail server cannot lock their people out.
+-   `APP_ENV=local` skips the second step (`SECOND_STEP_LOCALLY=true` to try it). `tenancy:doctor` fails when local is reached under a real host name.
+
 ## Integrations
 
 Every outside system (SnelStart, e-Boekhouden, ...) goes through `app/Domain/Integrations`. See `docs/development/integrations.md`.

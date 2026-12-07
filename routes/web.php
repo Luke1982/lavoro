@@ -107,10 +107,12 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierImportController;
 use App\Http\Controllers\TechnicalManagementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserCertificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserNotificationController;
 use App\Http\Controllers\UserRoleController;
+use App\Http\Controllers\UserTwoFactorController;
 use App\Http\Controllers\UserUnavailabilityController;
 use Illuminate\Support\Facades\Route;
 
@@ -729,6 +731,19 @@ Route::group(
             ->name('users.restore')
             ->withTrashed();
 
+        Route::put('users/{user}/two-factor', [UserTwoFactorController::class, 'update'])
+            ->name('users.two-factor.update');
+        Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'reset'])
+            ->name('users.two-factor.reset');
+        Route::delete('users/{user}/passkeys/{passkey}', [UserTwoFactorController::class, 'destroyPasskey'])
+            ->name('users.passkeys.destroy')
+            ->scopeBindings();
+        Route::delete('users/{user}/trusted-devices', [UserTwoFactorController::class, 'forgetDevices'])
+            ->name('users.trusted-devices.forget');
+        Route::delete('users/{user}/trusted-devices/{trusted_device}', [UserTwoFactorController::class, 'destroyDevice'])
+            ->name('users.trusted-devices.destroy')
+            ->scopeBindings();
+
         Route::resource('userroles', UserRoleController::class)
             ->only(['index', 'store', 'update', 'destroy']);
 
@@ -843,13 +858,14 @@ Route::group(
 );
 
 /**
- * Lets Android open a tapped link to this server in the app. Every key that
+ * Lets Android open a tapped link to this server in the app, and lets the app
+ * use this site's passkeys for the second step of logging in. Every key that
  * signs an installed copy has to be listed: the Play app signing key for the
  * copies from Google Play, the debug key for a development build.
  */
 Route::get('.well-known/assetlinks.json', fn () => response()->json([
     [
-        'relation' => ['delegate_permission/common.handle_all_urls'],
+        'relation' => ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
         'target' => [
             'namespace' => 'android_app',
             'package_name' => config('services.android.package_name'),
@@ -886,6 +902,15 @@ Route::middleware(['accesstoken:quote.response', 'tenant.module:quotes', 'thrott
 Route::get('login', [AuthController::class, 'create'])->name('login');
 Route::post('login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
 Route::get('logout', [AuthController::class, 'destroy'])->name('logout');
+
+/** The second step of logging in; nobody is logged in yet, the pending login in the session decides. */
+Route::middleware('throttle:two-factor')->group(function () {
+    Route::get('login/tweede-stap', [TwoFactorController::class, 'show'])->name('two-factor.show');
+    Route::post('login/tweede-stap', [TwoFactorController::class, 'verify'])->name('two-factor.verify');
+    Route::post('login/tweede-stap/passkey', [TwoFactorController::class, 'passkey'])->name('two-factor.passkey');
+    Route::post('login/tweede-stap/opnieuw', [TwoFactorController::class, 'resend'])->name('two-factor.resend');
+    Route::post('login/tweede-stap/kies', [TwoFactorController::class, 'choose'])->name('two-factor.choose');
+});
 
 Route::get('password/forgot', [PasswordResetController::class, 'create'])->name('password.request');
 Route::post('password/forgot', [PasswordResetController::class, 'store'])->name('password.email');

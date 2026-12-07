@@ -136,6 +136,25 @@ adb shell pm get-app-links nl.lavoro.fsm                       # app.lavorofsm.n
 
 The debug key's fingerprint: `./gradlew :app:signingReport` (Variant: debug).
 
+## Passkeys
+
+The second step of logging in can be a passkey: the fingerprint, face or PIN
+of the phone. The app's WebView asks Android for it on behalf of the app
+(`WebSettingsCompat.setWebAuthenticationSupport`, `FOR_APP`, in
+`MainActivity`). Android only agrees when the same assetlinks.json also lists
+`delegate_permission/common.get_login_creds` for the app, which it does. So
+the fingerprints above are also what lets the app use passkeys: a key that is
+missing there means App Links fail *and* the passkey prompt never appears.
+
+The server accepts two origins for a passkey: the site itself, and
+`android:apk-key-hash:<base64url of the SHA-256>` for every fingerprint in
+`ANDROID_SHA256_CERT_FINGERPRINTS`, which is how the app introduces itself.
+
+It needs a WebView recent enough to support it and Google Play services on the
+phone. Without either the page has no passkeys: it says so, and offers the
+person's other methods if they have any. Passkeys do not work on an IP address, so test against a host name
+(`localhost` through `adb reverse`, not `10.0.2.2`).
+
 ## Location
 
 Users with the `location.track` permission share their location, and so do

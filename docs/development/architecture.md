@@ -227,5 +227,7 @@ repository. These are the ones people most often get wrong:
 
 - [How one installation serves several companies](multi-tenancy.md) — read this
   before changing anything that queues a job, stores a file or signs a link
+- [Logging in](logging-in.md) — read this before adding any way into the
+  application
 - [Testing](testing.md) — how the suite works and what it covers
 - [What can go wrong](risks.md) — the parts that fail without an error message

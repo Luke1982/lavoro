@@ -31,6 +31,9 @@ application, both workers and Vite together. Stop it with Ctrl-C.
 | The application | http://127.0.0.1:8199 | `demo@lavorofsm.nl` / `demo` |
 | The admin panel | http://127.0.0.1:8199/beheer | `admin@lavoro.local` / `testtest` |
 
+Locally the password is enough, also for users with the second step switched
+on; to try it here, see [logging in](logging-in.md#working-on-it-locally).
+
 If it stops with an error, it says which step failed. The usual causes are MySQL
 not running, or a PHP extension missing (`pdo_mysql`, `pcntl`, `posix`). Fix
 that and run it again; it continues from where it can.

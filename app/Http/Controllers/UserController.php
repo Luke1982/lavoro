@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\UserPasswordChanged;
+use App\Domain\TwoFactor\TrustedDevices;
+use App\Enums\TwoFactorMethod;
 use App\Http\Requests\UserDeleteRequest;
 use App\Http\Requests\UserRestoreRequest;
 use App\Http\Requests\UserStoreRequest;
@@ -75,6 +77,7 @@ class UserController extends Controller
             'activities' => $this->timeline($user),
             'historyShown' => self::HISTORY_SHOWN,
             ...$this->certifications($user),
+            'twoFactor' => $this->twoFactor($user),
         ]);
     }
 
@@ -204,6 +207,7 @@ class UserController extends Controller
             'activities' => $this->timeline($user),
             'historyShown' => self::HISTORY_SHOWN,
             ...$this->certifications($user),
+            'twoFactor' => $this->twoFactor($user),
             'returnedFromGoogle' => request()->session()->has(GoogleOAuthController::PENDING_CODE),
         ]);
     }
@@ -227,6 +231,32 @@ class UserController extends Controller
         app(UserAvatarService::class)->save($user, request()->file('avatar'));
 
         return redirect()->route('me.edit')->with('success', 'Profiel bijgewerkt');
+    }
+
+    /**
+     * The second step of logging in, for whoever may see or change it: the
+     * person themselves and the user administrators. Never a secret or key,
+     * and nothing for a super admin, who never takes the second step.
+     */
+    private function twoFactor(User $user): ?array
+    {
+        $viewer = auth()->user();
+
+        if ($user->isSuperAdmin() || !$viewer->can('manageSecondFactor', $user)) {
+            return null;
+        }
+
+        return [
+            'methods' => $user->twoFactorMethods()->map->value->all(),
+            'options' => TwoFactorMethod::comboBoxArray(),
+            'authenticatorLinked' => $user->hasLinked(TwoFactorMethod::authenticator),
+            'linkedAt' => $user->two_factor_confirmed_at,
+            'passkeys' => $user->passkeys()->orderBy('created_at')->get(['id', 'name', 'created_at', 'last_used_at']),
+            'devices' => $user->trustedDevices()->valid()->orderByDesc('last_used_at')
+                ->get(['id', 'name', 'last_used_at', 'expires_at']),
+            'canChoose' => $viewer->can('chooseSecondFactor', $user),
+            'trustDays' => TrustedDevices::DAYS,
+        ];
     }
 
     /** What happened to this person's account, as far as whoever looks may read it. */

@@ -50,6 +50,15 @@ class RecordAuthFailure
         $this->write('Login blocked after too many attempts', $guard, $request->input('email'), $request->ip());
     }
 
+    /**
+     * A wrong code or passkey at the second step. Written as a failed login,
+     * because that is what it is, so fail2ban counts it with the passwords.
+     */
+    public function secondStepFailed(Request $request, string $email): void
+    {
+        $this->write('Failed login', 'web', $email, $request->ip());
+    }
+
     private function write(string $what, ?string $guard, mixed $email, ?string $ip): void
     {
         Log::channel('auth')->warning(sprintf('%s guard=%s email="%s" ip=%s',

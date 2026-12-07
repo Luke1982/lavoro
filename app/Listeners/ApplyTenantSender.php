@@ -11,12 +11,15 @@ use Symfony\Component\Mime\Address;
  * Puts the customer's sender on the customer's post. Without this the address
  * from .env is on top of it, and that is the address of whoever happened to be
  * delivered first.
+ *
+ * Our own post keeps our sender, also when it leaves inside a customer's
+ * context: the code for logging in comes from Lavoro, not from the customer.
  */
 class ApplyTenantSender
 {
     public function handle(MessageSending $event): void
     {
-        if (!tenancy()->initialized) {
+        if (!tenancy()->initialized || ($event->data['mailer'] ?? null) === 'landlord') {
             return;
         }
 

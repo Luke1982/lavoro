@@ -40,9 +40,11 @@ There is no subdomain and no company name in the URL. Logging in decides:
 1. The login form asks for an email address. The `user_tenant_lookups` table
    says which company it belongs to. This is why one address can exist in only
    one company.
-2. The application switches to that company's database, checks the password
-   there, and stores the company id in the session. For "remember me" it also
-   goes into a long-lived cookie.
+2. The application switches to that company's database and checks the
+   password there. After the second step it stores the company id in the
+   session, and in a long-lived cookie for the remember-me login. Until then
+   the company is only in the pending login, and the second step opens its
+   database itself; see [logging in](logging-in.md).
 3. On every following request, `InitializeTenancyBySession` reads that id back,
    checks that the database can actually be opened, and switches the database
    connections, the cache prefix and the file storage over.
@@ -138,6 +140,7 @@ Each of these has caused a real problem at least once, and each now has a test:
 | `app/Support/Tenancy.php` | `within()` and `forEachReachable()`, the safe ways to switch company |
 | `app/Services/TenantProvisioner.php` | creating and deleting, including the rollback |
 | `app/Http/Middleware/InitializeTenancyBySession.php` | how a request finds its company |
+| `app/Http/Controllers/AuthController.php`, `app/Domain/TwoFactor/` | the password step and the second step, see [logging in](logging-in.md) |
 | `config/tenancy.php` | which bootstrappers run, the database prefix, the grant procedure |
 | `docs/archive/plans/2026-06-09-multi-database-tenancy.md` | the original build plan, task by task |
 

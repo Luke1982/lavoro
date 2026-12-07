@@ -51,6 +51,7 @@ class NoSilentWritesTest extends TestCase
         'app/Domain/Integrations/Sync/Webhooks.php::remove' => 'webhook lookup row in the central database, not tenant data',
         'app/Domain/Quotes/QuoteAlternatives.php::choose' => 'every caller raises the signal: UpdateQuoteLineAction (QuoteLineChanged), AcceptQuoteAction (QuoteAccepted), tidy() via QuoteLineRemoved / QuoteAlternativeChanged',
         'app/Domain/Tools/Write/BookMaterialsTool.php::execute' => 'calls MateriableService::attach (a service, not a relation), which raises MaterialAttachedToOrder',
+        'app/Domain/TwoFactor/TrustedDevices.php::forgetAll' => 'every caller has the fact on the trail: UserPasswordChanged, UserSecondFactorChanged (devices forgotten, link reset) or the two_factor_methods change in the user\'s own history; the rows are login tokens, not data',
         'app/Domain/Tools/Write/CreateProductTool.php::execute' => 'calls SyncProductAttributeTypesAction::attach (an action, not a relation), which raises ProductAttributeProductTypesChanged',
         'app/Domain/Tray/Tray.php::items' => 'drops items from a person\'s own bakje whose record is gone or out of sight: a personal clipboard',
         'app/Http/Controllers/Api/DeviceTokenController.php::destroy' => 'push device tokens: technical table',

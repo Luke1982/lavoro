@@ -105,9 +105,10 @@ fall back to the settings in `.env`.
   for company A and then for company B can use A's connection for B. That is
   what `MailerState` exists to prevent. **Not covered**, and it could be tested
   with one worker and two companies.
-- **Invoices to customers** deliberately use a separate mail connection. If a
-  customer misconfigures their own mail server, your invoices have to keep going
-  out.
+- **Invoices to customers and login codes** deliberately use a separate mail
+  connection, our own. If a customer misconfigures their own mail server, your
+  invoices have to keep going out and their people still have to be able to log
+  in. `ApplyTenantSender` leaves the sender of that mail alone.
 - **Another company's logo, or no logo.** The work order emails used to take
   their logo from the shared `public/storage/logo.png` and signed with the
   application's name, so every customer's email came from "Lavoro" with whatever
@@ -257,6 +258,29 @@ This is new code, and deleting cannot be undone.
   fine. The doctor checks the three settings this depends on and prints `APP_URL`,
   so the one thing it cannot check — whether that is really the address customers
   use — can be checked by eye.
+
+- **A way in around the second step.** `CompleteLogin` is the only place a
+  person is logged in; a new login route, an SSO callback or an impersonation
+  feature that calls `Auth::login()` itself skips the second step without any
+  error. **Not covered** by a test.
+- **`APP_ENV=local` on a server** skips the second step for everyone.
+  `tenancy:doctor` fails on it when the host name is not `localhost` or
+  `127.0.0.1`.
+- **Login codes that never arrive.** They go through our own mail server
+  (`LANDLORD_MAIL_*`). When that is down or set to `log`, every e-mail-code user
+  is locked out and the screen says the mail could not be sent. The doctor
+  checks the setting, not whether mail is actually delivered.
+- **The second step is off until an administrator switches it on**, per
+  person. Until then that person logs in on a password alone; the profile and
+  the history show which methods someone has, and nothing switches it on or
+  off for a whole customer.
+- **A domain change voids every passkey.** A passkey belongs to the host name it
+  was made on. After a move it is no longer offered, and someone with only a
+  passkey cannot log in until an administrator removes it on their profile;
+  the next login sets up a new one after a mailed code.
+- **The flow itself is not covered by tests**: stages, linking, the five-try
+  limit, trusted devices and the remember duration were checked by hand. See
+  [logging in](logging-in.md#what-is-not-covered).
 
 ## 8. Signed links and tokens
 

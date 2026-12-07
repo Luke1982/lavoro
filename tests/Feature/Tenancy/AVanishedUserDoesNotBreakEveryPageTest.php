@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Enums\TwoFactorMethod;
+use App\Mail\TwoFactorCodeMail;
 use App\Models\User;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -30,16 +33,28 @@ use Tests\TestCase;
 class AVanishedUserDoesNotBreakEveryPageTest extends TestCase
 {
     /**
-     * Logged in the way a person is, not with actingAs(): that hands the guard
-     * a user object it keeps, so the id is never looked up again and the
-     * failure cannot happen. The session has to carry the id on its own.
+     * Logged in the way a person is, password and a code by mail, not with
+     * actingAs(): that hands the guard a user object it keeps, so the id is
+     * never looked up again and the failure cannot happen. The session has to
+     * carry the id on its own.
      */
     private function logIn(): User
     {
-        $user = User::factory()->create(['password' => 'geheimgeheim']);
+        $user = User::factory()->create([
+            'password' => 'geheimgeheim',
+            'two_factor_methods' => [TwoFactorMethod::email],
+        ]);
+
+        Mail::fake();
 
         $this->post('/login', ['email' => $user->email, 'password' => 'geheimgeheim'])
-            ->assertRedirect();
+            ->assertRedirect(route('two-factor.show'));
+
+        $this->get('/login/tweede-stap')->assertOk();
+
+        $code = Mail::sent(TwoFactorCodeMail::class)->first()->code;
+
+        $this->post('/login/tweede-stap', ['code' => $code])->assertRedirect();
 
         $this->assertSame($user->id, session($this->sessionKey()), 'logging in puts the id in the session');
 

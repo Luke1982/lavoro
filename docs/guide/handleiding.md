@@ -817,6 +817,28 @@ Eén recht werkt alleen samen met een ander: **contracten aanmaken** vraagt ook 
 
 Iedereen kan op zijn eigen profielpagina zijn naam, wachtwoord en avatar wijzigen en daar zijn Google Agenda koppelen.
 
+### Inloggen in twee stappen
+
+Na het wachtwoord kan Lavoro om een tweede bevestiging vragen. Wie dan alleen het wachtwoord kent, komt er niet in. Voor iedere gebruiker staat dit eerst uit: de beheerder zet het per gebruiker aan, zodat u het stap voor stap kunt invoeren. Er zijn drie manieren, en een gebruiker kan er één, meerdere of geen hebben:
+
+- **Code per e-mail** — Lavoro mailt een code van zes cijfers naar het e-mailadres van de gebruiker. De code werkt tien minuten. Komt hij niet aan, dan stuurt **Nieuwe code sturen** een nieuwe (na een halve minuut). Er hoeft niets voor ingesteld te worden. De code komt van Lavoro zelf, niet van de mailserver van uw bedrijf, dus hij komt ook aan als de e-mailinstellingen van het bedrijf niet kloppen.
+- **Authenticator-app** — een code uit een app als Google Authenticator of Microsoft Authenticator, die elke dertig seconden verandert. Werkt ook zonder e-mail of internet op de telefoon.
+- **Vingerafdruk of gezicht (passkey)** — de telefoon of computer bevestigt met de vingerafdruk, het gezicht of de pincode van het apparaat. Dat werkt in de browser en in de Android-app. De vingerafdruk zelf verlaat het apparaat nooit: het apparaat bewaart een sleutel die alleen met jouw vingerafdruk opengaat, en Lavoro controleert die sleutel.
+
+**Aanzetten en kiezen.** Op de pagina van een gebruiker staat het blok **Inloggen in twee stappen**, met een vinkje per manier. Wie gebruikers mag bewerken zet ze daar aan of uit; elke klik is meteen bewaard en geldt vanaf de volgende keer inloggen. Niets aangevinkt betekent inloggen met alleen het wachtwoord; die gebruiker blijft dan op een apparaat dertig dagen ingelogd. De gebruiker zelf ziet zijn manieren op zijn profielpagina maar kan ze niet veranderen.
+
+**Meerdere manieren.** Heeft een gebruiker er meer dan één, dan vraagt Lavoro na het wachtwoord **Hoe wil je bevestigen?** en kiest hij er één. Zo kan een monteur in de app zijn vingerafdruk gebruiken en op de computer een code per e-mail. Op elk scherm van de tweede stap staat **Andere manier kiezen** om terug te gaan naar de lijst. Kan een apparaat geen passkeys gebruiken (een oude telefoon of browser), dan is die keuze daar grijs.
+
+**Koppelen bij de eerste keer.** Een authenticator-app of passkey stelt de gebruiker zelf in, de eerste keer dat hij die kiest bij het inloggen. Eerst krijgt hij een code per e-mail; daarna scant hij een QR-code met de app (of typt hij de sleutel eronder over), of maakt hij met één tik een passkey aan. Die e-mailcode is er zodat iemand die alleen het wachtwoord kent niet zijn eigen telefoon aan het account kan koppelen.
+
+**Apparaat onthouden.** Op het scherm van de tweede stap staat **Onthoud dit apparaat 30 dagen**, standaard aangevinkt. Dan blijf je op dat apparaat dertig dagen ingelogd, en vraagt het daarna alleen om het wachtwoord als je uitlogt; na die dertig dagen komt de tweede stap één keer terug. Zet je het vinkje uit, dan blijf je alleen ingelogd zolang je bezig bent: na twee uur niets doen log je weer in met beide stappen. Op een gedeelde tablet onthoudt Lavoro meerdere collega's naast elkaar. Onder **Onthouden apparaten** in het blok staan de apparaten, met wanneer ze voor het laatst gebruikt zijn en tot wanneer ze onthouden blijven. Met het prullenbakje vergeet je er één, met **Alles vergeten** alle. Alle apparaten worden ook vergeten als het wachtwoord verandert, en als de beheerder de manieren wijzigt.
+
+**Nieuwe of kwijtgeraakte telefoon.** Kies bij een gekoppelde authenticator-app **Koppeling wissen**, of verwijder bij een passkey het apparaat met het prullenbakje. Vergeet de kwijtgeraakte telefoon ook onder **Onthouden apparaten**, anders vraagt die tot het einde van zijn dertig dagen alleen om het wachtwoord. Bij de volgende keer inloggen wordt de koppeling opnieuw gemaakt, na een code per e-mail. Dat kan de gebruiker zelf en ook de beheerder. Een manier uitvinken wist zijn koppeling altijd.
+
+**Te vaak fout.** Na vijf verkeerde codes moet je opnieuw beginnen met het wachtwoord. Een nieuwe code aanvragen geeft geen nieuwe pogingen.
+
+Op de tijdlijn van de gebruiker staat wanneer de manieren veranderden, wanneer een authenticator-app of passkey werd gekoppeld of verwijderd, wanneer een koppeling werd gewist en wanneer een of alle onthouden apparaten werden vergeten. Dat ziet alleen wie gebruikers mag bewerken; codes en sleutels staan er nooit in.
+
 ### Grenzen aan uw abonnement
 
 Uw abonnement bepaalt hoeveel u kunt opslaan en hoeveel mensen er kunnen werken.

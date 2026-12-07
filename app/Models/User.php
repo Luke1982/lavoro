@@ -7,6 +7,7 @@ use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\NameListChange;
 use App\Domain\Signals\Users\UserPlanGroupsChanged;
 use App\Domain\Signals\Users\UserRolesChanged;
+use App\Enums\TwoFactorMethod;
 use App\Models\Central\SeatPermissionRule;
 use App\Models\Scopes\HidesSuperAdmins;
 use App\Models\Traits\HasActivities;
@@ -15,12 +16,14 @@ use App\Support\AddressFormatter;
 use App\Support\SeatPermissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 #[Concept(
@@ -68,6 +71,7 @@ class User extends Authenticatable
         'home_address' => 'Huisadres',
         'home_postal_code' => 'Postcode huisadres',
         'home_city' => 'Woonplaats',
+        'two_factor_methods' => 'Inloggen in twee stappen',
     ];
 
     /**
@@ -78,10 +82,14 @@ class User extends Authenticatable
     protected array $activity_ignore = [
         'email_verified_at',
         'user_plan_group_id',
+        'two_factor_secret',
+        'two_factor_confirmed_at',
+        'two_factor_last_step',
     ];
 
     protected array $activity_formats = [
         'seat_type' => [self::class, 'seatTypeLabel'],
+        'two_factor_methods' => [TwoFactorMethod::class, 'labelsOf'],
     ];
 
     /**
@@ -129,6 +137,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_last_step',
         /**
          * A user travels along on nearly every page -- planner rows, the people
          * on a work order, the author of a remark. The profile pages make it
@@ -157,7 +167,47 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'plannable' => 'boolean',
+            'two_factor_methods' => AsEnumCollection::of(TwoFactorMethod::class),
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
+    }
+
+    public function trustedDevices(): HasMany
+    {
+        return $this->hasMany(TrustedDevice::class);
+    }
+
+    /**
+     * The ways this person may take the second step; none means the password
+     * alone. A super admin never takes it, whatever is stored. A user made in
+     * this request has no value read back from the column default yet.
+     *
+     * @return Collection<int, TwoFactorMethod>
+     */
+    public function twoFactorMethods(): Collection
+    {
+        if ($this->isSuperAdmin()) {
+            return collect();
+        }
+
+        return $this->two_factor_methods ?? collect();
+    }
+
+    /** Whether the method has what it needs, or still has to be linked at the next login. */
+    public function hasLinked(TwoFactorMethod $method): bool
+    {
+        return match ($method) {
+            TwoFactorMethod::email => true,
+            TwoFactorMethod::authenticator => $this->two_factor_secret !== null
+                && $this->two_factor_confirmed_at !== null,
+            TwoFactorMethod::passkey => $this->passkeys()->exists(),
+        };
     }
 
     /**

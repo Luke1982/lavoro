@@ -55,7 +55,7 @@ return [
          * not hold up our invoices.
          */
         'landlord' => [
-            'transport' => 'smtp',
+            'transport' => env('LANDLORD_MAIL_MAILER', 'smtp'),
             'scheme' => env('LANDLORD_MAIL_SCHEME'),
             'url' => env('LANDLORD_MAIL_URL'),
             'host' => env('LANDLORD_MAIL_HOST', '127.0.0.1'),

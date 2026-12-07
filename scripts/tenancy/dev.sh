@@ -121,6 +121,14 @@ for KEY in ANTHROPIC_API_KEY DEEPSEEK_API_KEY ELEVENLABS_API_KEY ELEVENLABS_VOIC
     mv "${ENV_FILE}.tmp" "$ENV_FILE"
 done
 
+# Our own post -- invoices, login codes -- goes to the log here too, unless a
+# mail server of our own is filled in: then it really goes out. Added to a file
+# written before it existed, or every login asks a mail server that is not
+# there for its code.
+if ! grep -qE '^LANDLORD_MAIL_(MAILER|HOST)=.' "$ENV_FILE"; then
+    echo 'LANDLORD_MAIL_MAILER=log' >> "$ENV_FILE"
+fi
+
 # The MySQL account and the procedure that grants customer logins, once per
 # machine. Making them takes root, so this is the one step that asks for a
 # password -- and only when something is missing.
@@ -152,8 +160,15 @@ fi
 echo "  MySQL account $(setting DB_USERNAME) ready"
 
 sql -e "CREATE DATABASE IF NOT EXISTS \`$(setting DB_DATABASE)\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-artisan migrate --force >/dev/null
-artisan tenants:migrate >/dev/null
+# Quiet when it works, the whole error when it does not: under set -e a failing
+# step would otherwise end the script without a word.
+for STEP in "migrate --force" "tenants:migrate"; do
+    if ! OUTPUT="$(artisan $STEP 2>&1)"; then
+        echo "$OUTPUT" | tail -n 25 | sed 's/^/  /'
+        echo "  php artisan ${STEP} failed; the error is above"
+        exit 1
+    fi
+done
 echo "  database $(setting DB_DATABASE) up to date"
 
 if [ "$(sql -e "SELECT COUNT(*) FROM \`$(setting DB_DATABASE)\`.landlord_users")" = "0" ]; then
@@ -165,6 +180,44 @@ if [ "$(sql -e "SELECT COUNT(*) FROM \`$(setting DB_DATABASE)\`.tenants")" = "0"
     echo "  no customers yet: installing the demo (a minute or less)"
     artisan demo:install | sed 's/^/  /'
 fi
+
+# Our own login in the demo, so the codes of the second step reach a mailbox we
+# read. Never taken from another customer: an address belongs to one only.
+artisan tinker --execute='
+    $email = "info@majorlabel.nl";
+    $demo = \App\Models\Tenant::on("central")->get()->first(fn ($tenant) => $tenant->isDemo());
+    $owner = \App\Models\Central\UserTenantLookup::on("central")->find($email)?->tenant_id;
+
+    if (!$demo) {
+        return;
+    }
+
+    if ($owner && $owner !== $demo->id) {
+        echo "  {$email} belongs to " . (\App\Models\Tenant::on("central")->find($owner)?->name ?? $owner) . ", so it is not in the demo\n";
+
+        return;
+    }
+
+    \App\Support\Tenancy::within($demo, function () use ($email) {
+        $user = \App\Models\User::withTrashed()->firstOrNew(["email" => $email]);
+
+        if (!$user->exists) {
+            $template = \App\Models\User::where("email", \App\Services\Demo\DemoInstaller::LOGIN)->firstOrFail();
+            $user->forceFill([
+                "name" => "MajorLabel",
+                "password" => \App\Services\Demo\DemoInstaller::PASSWORD,
+                "seat_type" => $template->seat_type,
+            ])->save();
+            $user->roles()->sync($template->roles()->pluck("roles.id"));
+        }
+
+        if ($user->trashed()) {
+            $user->restore();
+        }
+    });
+
+    echo "  demo login {$email} ready (password " . \App\Services\Demo\DemoInstaller::PASSWORD . ")\n";
+' < /dev/null
 
 if lsof -i ":${PORT}" >/dev/null 2>&1; then
     echo "  Something is already listening on port ${PORT}. Stop it with: pkill -f 'artisan serve'"

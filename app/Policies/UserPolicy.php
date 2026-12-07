@@ -56,6 +56,25 @@ class UserPolicy
     }
 
     /**
+     * Which second step someone takes when logging in. The user
+     * administrators decide it, not the person: otherwise everyone picks the
+     * mailed code because it needs nothing linked.
+     */
+    public function chooseSecondFactor(User $user, User $model): bool
+    {
+        return $this->update($user, $model);
+    }
+
+    /**
+     * Undoing a link, removing a passkey, forgetting trusted devices: the
+     * person themselves, after a new phone, or the user administrators.
+     */
+    public function manageSecondFactor(User $user, User $model): bool
+    {
+        return $user->is($model) || $this->update($user, $model);
+    }
+
+    /**
      * Whoever hands out roles indirectly hands out every permission, so this is
      * separate from user.update.
      */

@@ -602,9 +602,8 @@ class TenancyDoctor extends Command
             : $this->bad('MAIL_MAILER is ' . config('mail.default') . ' and not "tenant". Everyone'
                 . ' verstuurt dan via dezelfde mailbox.');
 
-        filled(config('mail.mailers.landlord.host'))
-            ? $this->pass('own mail server for invoices configured')
-            : $this->bad('LANDLORD_MAIL_HOST is empty -- invoices to customers cannot be sent');
+        $this->checkOwnMail();
+        $this->checkSecondStepIsRequired();
 
         $this->checkInvoiceSentFolder();
         $this->checkRoutePlanner();
@@ -619,6 +618,50 @@ class TenancyDoctor extends Command
         $this->checkCachedConfigIsCurrent();
         $this->checkBuiltAssets();
         $this->checkNightlyBackup();
+    }
+
+    /**
+     * Our own mail server carries the invoices and every login code. Anything
+     * but SMTP is meant for a developer's machine; on a server it writes the
+     * codes to a log and nobody can log in.
+     */
+    private function checkOwnMail(): void
+    {
+        $transport = config('mail.mailers.landlord.transport');
+
+        if ($transport !== 'smtp') {
+            app()->isLocal()
+                ? $this->pass('own mail goes to "' . $transport . '" (local)')
+                : $this->bad('LANDLORD_MAIL_MAILER is "' . $transport . '" -- login codes and invoices never'
+                    . ' leave the server. Remove it from .env');
+
+            return;
+        }
+
+        filled(config('mail.mailers.landlord.host'))
+            ? $this->pass('own mail server for login codes and invoices configured')
+            : $this->bad('LANDLORD_MAIL_HOST is empty -- nobody receives a login code, and invoices to'
+                . ' customers cannot be sent');
+    }
+
+    /**
+     * APP_ENV=local skips the second step of logging in, for a developer's own
+     * machine. Reached under a real host name it lets anyone in on a password.
+     */
+    private function checkSecondStepIsRequired(): void
+    {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        if (!app()->isLocal() || config('auth.second_step_locally')) {
+            $this->pass('the second step is asked of whoever has it switched on');
+
+            return;
+        }
+
+        in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            ? $this->pass('logging in skips the second step (local, ' . $host . ')')
+            : $this->bad('APP_ENV is local on ' . $host . ' -- logging in skips the second step. Set'
+                . ' APP_ENV=production');
     }
 
     /**

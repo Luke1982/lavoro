@@ -20,6 +20,8 @@ import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.splashscreen.SplashScreenViewProvider;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
@@ -81,6 +83,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         this.bridge.setWebViewClient(new LavoroWebViewClient(this.bridge));
+        allowPasskeys(this.bridge.getWebView());
         this.bridge.addWebViewListener(new WebViewListener() {
             @Override
             public void onPageLoaded(WebView webView) {
@@ -176,6 +179,22 @@ public class MainActivity extends BridgeActivity {
         }
 
         return query == null ? path : path + "?" + query;
+    }
+
+    /**
+     * Lets the login page use a passkey -- the fingerprint or face unlock as the
+     * second step. The WebView asks Android for it on behalf of this app, and
+     * Android only agrees for a site whose assetlinks.json names this app with
+     * get_login_creds. A WebView too old for it leaves the page without
+     * passkeys, and the page says so.
+     */
+    private static void allowPasskeys(WebView web_view) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            WebSettingsCompat.setWebAuthenticationSupport(
+                web_view.getSettings(),
+                WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
+            );
+        }
     }
 
     /**

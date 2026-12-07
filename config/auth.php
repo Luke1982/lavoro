@@ -124,4 +124,11 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /**
+     * A developer's own machine (APP_ENV=local) skips the second step of
+     * logging in. Set this to true there to try it; everywhere else it is asked
+     * of whoever has it switched on.
+     */
+    'second_step_locally' => (bool) env('SECOND_STEP_LOCALLY', false),
+
 ];

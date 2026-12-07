@@ -53,6 +53,8 @@ installation serves several companies at once, each with its own database.
   together
 - [multi-tenancy.md](development/multi-tenancy.md) — how one installation serves
   several companies, and where the boundaries are
+- [logging-in.md](development/logging-in.md) — the password, the second step
+  (mailed code, authenticator app, passkey) and staying logged in
 - [testing.md](development/testing.md) — running the test suite, and what it
   covers
 - [risks.md](development/risks.md) — what can break, and how you would notice

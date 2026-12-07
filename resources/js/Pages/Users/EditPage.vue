@@ -140,6 +140,9 @@
             </div>
         </form>
 
+        <TwoFactorSection v-if="props.user && props.twoFactor" :user="props.user" :two-factor="props.twoFactor"
+            class="mt-10" />
+
         <!-- Roster -->
         <div v-if="props.user" class="mt-8">
             <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4">Rooster</h2>
@@ -172,8 +175,9 @@ import GoogleCalendarSection from '@/Components/GoogleCalendarSection.vue'
 import UserRosterWidget from '@/Components/Users/UserRosterWidget.vue'
 import UserCertificationsWidget from '@/Components/Users/UserCertificationsWidget.vue'
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
+import TwoFactorSection from '@/Components/Users/TwoFactorSection.vue'
 
-const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 }, returnedFromGoogle: { type: Boolean, default: false }, certifications: { type: Array, default: null }, allCertifications: { type: Array, default: () => [] }, canAssignCertifications: { type: Boolean, default: false } })
+const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 }, returnedFromGoogle: { type: Boolean, default: false }, certifications: { type: Array, default: null }, allCertifications: { type: Array, default: () => [] }, canAssignCertifications: { type: Boolean, default: false }, twoFactor: { type: Object, default: null } })
 
 const page = usePage()
 const isAdmin = computed(() => !!page.props.auth?.isAdmin)

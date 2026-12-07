@@ -74,12 +74,7 @@
                         </div>
                     </div>
 
-                    <!-- Remember me -->
-                    <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer select-none">
-                            <input type="checkbox" v-model="rememberMe" class="rounded accent-lavoro-blue h-4 w-4" />
-                            Onthoud mij
-                        </label>
+                    <div class="flex justify-end">
                         <a href="/password/forgot" class="text-sm text-lavoro-green hover:text-lavoro-green/80 transition-colors">
                             Wachtwoord vergeten?
                         </a>
@@ -143,9 +138,8 @@ const loginForm = useForm({
 });
 
 const showPassword = ref(false);
-const rememberMe = ref(true);
 
-const flatErrors = computed(() => Object.values(loginForm.errors || {}).flat());
+const flatErrors = computed(() => Object.values({ ...page.props.errors, ...loginForm.errors }).flat());
 
 const features = [
     {

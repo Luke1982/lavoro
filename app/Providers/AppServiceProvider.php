@@ -369,6 +369,16 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        /**
+         * The second step limits wrong answers itself, per attempt. This only
+         * keeps one address from hammering the screens: a whole office comes
+         * in at eight through one address, so it is generous.
+         */
+        RateLimiter::for('two-factor', fn (Request $request) => [
+            Limit::perMinute(20)->by('session|' . $request->session()->getId()),
+            Limit::perMinute(120)->by('ip|' . $request->ip()),
+        ]);
+
         /** Both login doors, in one file fail2ban reads. */
         Event::listen(Failed::class, [RecordAuthFailure::class, 'failed']);
 
