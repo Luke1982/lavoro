@@ -54,6 +54,7 @@ use App\Http\Controllers\MeasurementUnitController;
 use App\Http\Controllers\ModuleFieldController;
 use App\Http\Controllers\NotificationMuteController;
 use App\Http\Controllers\NotificationSubscriptionController;
+use App\Http\Controllers\PasskeyLoginController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PriceFormulaController;
@@ -939,6 +940,12 @@ Route::middleware(['accesstoken:quote.response', 'tenant.module:quotes', 'thrott
 Route::get('login', [AuthController::class, 'create'])->name('login');
 Route::post('login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
 Route::get('logout', [AuthController::class, 'destroy'])->name('logout');
+
+/** Logging in with a passkey alone, without an address or password. */
+Route::get('login/passkey', [PasskeyLoginController::class, 'options'])->name('login.passkey.options');
+Route::post('login/passkey', [PasskeyLoginController::class, 'store'])
+    ->middleware('throttle:login')
+    ->name('login.passkey');
 
 /** The second step of logging in; nobody is logged in yet, the pending login in the session decides. */
 Route::middleware('throttle:two-factor')->group(function () {

@@ -27,12 +27,14 @@ use App\Models\Company;
 use App\Models\Event as EventModel;
 use App\Models\GeneralSetting;
 use App\Models\GoogleSyncedEvent;
+use App\Models\Passkey;
 use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserUnavailability;
 use App\Observers\EventObserver;
+use App\Observers\PasskeyObserver;
 use App\Observers\PersonalAccessTokenObserver;
 use App\Observers\TicketObserver;
 use App\Observers\UserObserver;
@@ -193,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
 
         User::observe(UserObserver::class);
         PersonalAccessToken::observe(PersonalAccessTokenObserver::class);
+        Passkey::observe(PasskeyObserver::class);
 
         /**
          * No model to hang a policy on, but something to shield all the same:

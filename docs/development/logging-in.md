@@ -1,7 +1,8 @@
 # Logging in
 
-Logging in can take two steps: the password, then a second confirmation. It
-is off for everyone to begin with, so a customer can bring it in gradually: an
+Logging in can take two steps: the password, then a second confirmation. A
+passkey can also log in on its own, without the password. The second step is
+off for everyone to begin with, so a customer can bring it in gradually: an
 administrator switches it on per person, with one or more methods. There is no
 setting that switches it on or off for a whole customer. A developer's own
 machine skips it even when it is on (see
@@ -136,6 +137,32 @@ sent. Nothing biometric ever reaches the server.
   would be the same handle for different people in different customers.
 - User verification is required; attestation is not asked for.
 
+## A passkey on its own
+
+Anyone with a passkey can also log in from the login screen with it alone:
+"Inloggen met vingerafdruk of gezicht", no address, no password. That is not a
+step skipped: a passkey is two steps in one, the device that holds it and the
+fingerprint, face or PIN that unlocks it.
+
+`PasskeyLoginController` asks the device for any passkey it holds for this
+site (no `allowCredentials`), so nobody has to say who they are first. The
+answer's credential id is looked up in the central `passkey_tenant_lookups`;
+that opens the customer's database, where the passkey's owner is found and the
+signature is checked as at the second step. Then `CompleteLogin`, and the
+device is trusted like a ticked "Onthoud dit apparaat". The challenge sits in
+the session under `passkey_login` and is used once.
+
+- **The central list only points.** Whether the passkey is any good is decided
+  by its signature in the customer's own database, so a stray row lets nobody
+  in. `PasskeyObserver` writes a row on every save of a passkey (also each use
+  at the second step, which repairs a row lost to a restored backup) and
+  removes it on delete; a deleted customer takes its rows with it.
+- **Passkeys are made as resident keys** (`residentKey: required`), so the
+  device can find them without being told which. Ones made before that, and
+  security keys that cannot store one, still work at the second step.
+- A refusal is written to the auth log like a wrong code, without an address:
+  none was given. The `login` rate limiter applies.
+
 ## Staying logged in
 
 "Onthoud dit apparaat 30 dagen" on the second step, ticked by default, makes a
@@ -166,7 +193,7 @@ person trusts a device.
 - Five wrong answers in one pending login end it: the password has to be given
   again. Asking for a new code does not reset the count.
 - Each wrong answer is written to the auth log as a failed login
-  (`RecordAuthFailure::secondStepFailed`), so fail2ban counts it with the
+  (`RecordAuthFailure::wrongProof`), so fail2ban counts it with the
   passwords.
 - The `two-factor` rate limiter allows 20 requests a minute per session and 120
   per IP address. The second number is high on purpose: a whole office logs in
@@ -239,6 +266,7 @@ trail.
 | `app/Http/Controllers/AuthController.php` | the password step |
 | `app/Http/Controllers/TwoFactorController.php` | the second step: stages, linking, refusing |
 | `app/Actions/Auth/CompleteLogin.php` | the one place a person is logged in |
+| `app/Http/Controllers/PasskeyLoginController.php` | logging in with a passkey alone |
 | `app/Domain/TwoFactor/` | the pending login, each method, trusted devices, device names |
 | `app/Http/Requests/TwoFactorPendingRequest.php` | the pending login as the permission |
 | `app/Http/Controllers/UserTwoFactorController.php` | the block on the user's page |

@@ -94,7 +94,7 @@ How it all fits together: `docs/development/multi-tenancy.md`. The original buil
 
 ## Logging in
 
-After the password, an optional second step: a mailed code, an authenticator app or a passkey. Off for everyone by default; an administrator gives each user any set of methods (`two_factor_methods`), and a user with several picks one at the login. Super admins never take it. See `docs/development/logging-in.md`.
+After the password, an optional second step: a mailed code, an authenticator app or a passkey. Off for everyone by default; an administrator gives each user any set of methods (`two_factor_methods`), and a user with several picks one at the login. Super admins never take it. A passkey also logs in on its own from the login screen, found through the central `passkey_tenant_lookups`. See `docs/development/logging-in.md`.
 
 -   `App\Actions\Auth\CompleteLogin` is the only place a person is logged in. Never call `Auth::login()` or `Auth::attempt()` anywhere else: a new way in goes through the second step and ends there.
 -   Between the steps nobody is logged in. Who is logging in, and in which customer, lives in the session as a `PendingLogin`, set by the server at the password check. Second-step routes take a `TwoFactorPendingRequest` and get the user from `loggingIn()`.

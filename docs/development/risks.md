@@ -275,9 +275,10 @@ This is new code, and deleting cannot be undone.
   the history show which methods someone has, and nothing switches it on or
   off for a whole customer.
 - **A domain change voids every passkey.** A passkey belongs to the host name it
-  was made on. After a move it is no longer offered, and someone with only a
-  passkey cannot log in until an administrator removes it on their profile;
-  the next login sets up a new one after a mailed code.
+  was made on. After a move it is no longer offered, at the login screen or at
+  the second step, and someone with only a passkey cannot log in until an
+  administrator removes it on their profile; the next login sets up a new one
+  after a mailed code.
 - **The flow itself is not covered by tests**: stages, linking, the five-try
   limit, trusted devices and the remember duration were checked by hand. See
   [logging in](logging-in.md#what-is-not-covered).

@@ -173,7 +173,7 @@ const explanation = computed(() => {
         authenticator: 'Vul de code van zes cijfers in die de app nu laat zien.',
         authenticator_setup: 'Vanaf nu log je in met je wachtwoord en een code uit deze app.',
         passkey: 'Gebruik je vingerafdruk, je gezicht of de pincode van je apparaat.',
-        passkey_setup: 'Je apparaat maakt een sleutel die alleen met jouw vingerafdruk, gezicht of pincode werkt. Je wachtwoord blijft nodig; dit vervangt de code.',
+        passkey_setup: 'Je apparaat maakt een sleutel die alleen met jouw vingerafdruk, gezicht of pincode werkt. Daarna kun je ook zonder wachtwoord inloggen, met de knop op het inlogscherm.',
     }[props.stage]
 })
 

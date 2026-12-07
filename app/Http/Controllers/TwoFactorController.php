@@ -296,7 +296,7 @@ class TwoFactorController extends Controller
      */
     private function refuse(TwoFactorPendingRequest $request, User $user, string $field, string $message): never
     {
-        $this->failures->secondStepFailed($request, $user->email);
+        $this->failures->wrongProof($request, $user->email);
 
         $pending = $request->pending();
         $failures = $pending->get('failures', 0) + 1;

@@ -43,6 +43,10 @@ use Webauthn\PublicKeyCredentialUserEntity;
  * two customers for the same site. The user handle tells them apart: it is
  * derived from the customer and the user together, never the bare user id,
  * which is the same number in every customer's database.
+ *
+ * A passkey is made to be found by the device itself (a resident key), so it
+ * can also log in on its own, without the password: the device offers it, and
+ * its id tells which customer to ask.
  */
 final class Passkeys
 {
@@ -62,7 +66,7 @@ final class Passkeys
             ],
             authenticatorSelection: AuthenticatorSelectionCriteria::create(
                 userVerification: AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
-                residentKey: AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_PREFERRED,
+                residentKey: AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED,
             ),
             attestation: PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
             excludeCredentials: $this->descriptors($user),
@@ -72,12 +76,13 @@ final class Passkeys
         return $this->toJson($options);
     }
 
-    public function requestOptions(User $user, Request $request): string
+    /** For this person's passkeys, or with nobody yet for any passkey the device holds for this site. */
+    public function requestOptions(?User $user, Request $request): string
     {
         $options = PublicKeyCredentialRequestOptions::create(
             challenge: random_bytes(32),
             rpId: $request->getHost(),
-            allowCredentials: $this->descriptors($user),
+            allowCredentials: $user ? $this->descriptors($user) : [],
             userVerification: PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED,
             timeout: self::TIMEOUT_MS,
         );
@@ -114,18 +119,21 @@ final class Passkeys
         ]);
     }
 
+    /** Which passkey the device answered with, as stored; null for an answer that cannot be read. */
+    public function credentialId(string $credential_json): ?string
+    {
+        $credential = $this->answer($credential_json);
+
+        return $credential ? Base64UrlSafe::encodeUnpadded($credential->rawId) : null;
+    }
+
     /** Whether one of this person's passkeys signed the challenge in the options. */
     public function verify(User $user, string $options_json, string $credential_json, Request $request): bool
     {
-        try {
-            $credential = $this->read($credential_json, PublicKeyCredential::class);
-        } catch (Throwable) {
-            return false;
-        }
-
-        $passkey = $user->passkeys()
-            ->where('credential_id', Base64UrlSafe::encodeUnpadded($credential->rawId))
-            ->first();
+        $credential = $this->answer($credential_json);
+        $passkey = $credential
+            ? $user->passkeys()->where('credential_id', Base64UrlSafe::encodeUnpadded($credential->rawId))->first()
+            : null;
 
         if (!$passkey) {
             return false;
@@ -152,6 +160,15 @@ final class Passkeys
         $passkey->forceFill(['credential' => $this->toJson($record), 'last_used_at' => now()])->save();
 
         return true;
+    }
+
+    private function answer(string $credential_json): ?PublicKeyCredential
+    {
+        try {
+            return $this->read($credential_json, PublicKeyCredential::class);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function userHandle(User $user): string

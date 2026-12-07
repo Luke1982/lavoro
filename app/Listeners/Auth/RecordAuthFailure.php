@@ -51,10 +51,11 @@ class RecordAuthFailure
     }
 
     /**
-     * A wrong code or passkey at the second step. Written as a failed login,
+     * A wrong code or passkey, at the second step or a passkey at the login
+     * screen, where no address is known yet. Written as a failed login,
      * because that is what it is, so fail2ban counts it with the passwords.
      */
-    public function secondStepFailed(Request $request, string $email): void
+    public function wrongProof(Request $request, ?string $email): void
     {
         $this->write('Failed login', 'web', $email, $request->ip());
     }

@@ -18,6 +18,8 @@ The application uses the `stancl/tenancy` package, version 3.
   limit;
 - `user_tenant_lookups`: which email address belongs to which company. Only read
   while somebody logs in;
+- `passkey_tenant_lookups`: which company a passkey belongs to, for logging in
+  with a passkey alone (see [logging in](logging-in.md#a-passkey-on-its-own));
 - `sessions`, `cache`, `jobs` and `failed_jobs`: everything that has to be
   readable *before* it is known which company a request belongs to;
 - the price catalogue, invoices, coupons and resellers: your own business

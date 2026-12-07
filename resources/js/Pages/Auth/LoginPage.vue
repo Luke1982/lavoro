@@ -101,6 +101,23 @@
                     </button>
                 </form>
 
+                <template v-if="passkeys">
+                    <div class="my-6 flex items-center gap-3 text-xs text-gray-500">
+                        <span class="h-px flex-1 bg-white/10" />of<span class="h-px flex-1 bg-white/10" />
+                    </div>
+
+                    <button type="button" :disabled="passkeyBusy || loginForm.processing" @click="loginWithPasskey"
+                        class="w-full flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 py-3 text-sm font-semibold text-white transition-colors hover:border-lavoro-blue hover:bg-white/10 disabled:opacity-50">
+                        <svg v-if="passkeyBusy" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="3">
+                            <circle cx="12" cy="12" r="10" class="opacity-25" />
+                            <path d="M4 12a8 8 0 018-8" class="opacity-75" />
+                        </svg>
+                        <FingerPrintIcon v-else class="h-5 w-5 text-lavoro-green" />
+                        <span>Inloggen met vingerafdruk of gezicht</span>
+                    </button>
+                </template>
+
                 <p class="mt-8 text-center text-sm text-gray-600 dark:text-slate-400">
                     Nog geen account?
                     <a href="mailto:" class="text-gray-500 dark:text-slate-400 hover:text-gray-400 transition-colors">Neem contact op</a>
@@ -117,7 +134,8 @@
 </template>
 
 <script setup>
-import { useForm, usePage } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { passkeysSupported, signWithPasskey } from '@/Utilities/passkeys';
 import { ref, computed } from 'vue';
 import {
     EnvelopeIcon,
@@ -125,6 +143,7 @@ import {
     EyeIcon,
     EyeSlashIcon,
     ArrowRightIcon,
+    FingerPrintIcon,
     BoltIcon,
     ShieldCheckIcon,
     PresentationChartLineIcon,
@@ -139,7 +158,32 @@ const loginForm = useForm({
 
 const showPassword = ref(false);
 
-const flatErrors = computed(() => Object.values({ ...page.props.errors, ...loginForm.errors }).flat());
+const passkeys = passkeysSupported();
+const passkeyBusy = ref(false);
+const passkeyError = ref(null);
+
+const flatErrors = computed(() => [
+    ...Object.values({ ...page.props.errors, ...loginForm.errors }).flat(),
+    ...(passkeyError.value ? [passkeyError.value] : []),
+]);
+
+/** Asks the device for any passkey it holds for Lavoro; the server finds out whose it is. */
+async function loginWithPasskey() {
+    passkeyError.value = null;
+    passkeyBusy.value = true;
+
+    try {
+        const options = await (await fetch('/login/passkey', { headers: { Accept: 'application/json' } })).text();
+        const credential = await signWithPasskey(options);
+
+        router.post('/login/passkey', { credential }, { onFinish: () => (passkeyBusy.value = false) });
+    } catch (error) {
+        passkeyBusy.value = false;
+        passkeyError.value = error?.name === 'NotAllowedError'
+            ? 'Afgebroken, of er staat op dit apparaat geen passkey voor Lavoro.'
+            : 'Je apparaat kon de passkey niet gebruiken. Log in met je e-mailadres en wachtwoord.';
+    }
+}
 
 const features = [
     {
