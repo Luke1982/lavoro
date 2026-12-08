@@ -56,7 +56,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import dayjs from 'dayjs'
+import dayjs from '@/Utilities/dayjs'
 import { Bell, Check } from '@lucide/vue'
 import { navIcon } from '@/Navigation/icons.js'
 import { nlDate, nlTime } from '@/Utilities/Utilities'

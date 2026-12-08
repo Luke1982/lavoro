@@ -146,8 +146,8 @@ class CreateEventTool implements ChecksBeforeConfirming, Confirmable, Tool
             ->orderBy('name')
             ->pluck('name');
 
-        $when = $this->moment($call->stringArgument('starts_at'));
-        $until = $this->moment($call->stringArgument('ends_at'));
+        $when = $call->momentArgument('starts_at');
+        $until = $call->momentArgument('ends_at');
 
         /**
          * Where somebody actually has to be. A customer can have several sites and
@@ -351,8 +351,8 @@ class CreateEventTool implements ChecksBeforeConfirming, Confirmable, Tool
      */
     private function resolve(ToolCall $call): ToolResult|array
     {
-        $starts_at = $this->moment($call->stringArgument('starts_at'));
-        $ends_at = $this->moment($call->stringArgument('ends_at'));
+        $starts_at = $call->momentArgument('starts_at');
+        $ends_at = $call->momentArgument('ends_at');
 
         if ($starts_at === null || $ends_at === null) {
             return ToolResult::failed('Geef begin en eind als JJJJ-MM-DD UU:MM, bijvoorbeeld ' . Clock::toLocal(now())->format('Y-m-d H:i') . '.');
@@ -511,17 +511,5 @@ class CreateEventTool implements ChecksBeforeConfirming, Confirmable, Tool
         return 'Dit botst met wat er al staat: ' . implode('; ', $lines) . '.'
             . ($alternative === null ? '' : ' Op die dag kan het wel ' . $alternative['label'] . '.')
             . ' Kies een ander moment of andere monteurs.';
-    }
-
-    /**
-     * A time somebody said, as the moment to store.
-     *
-     * Written straight through, "morgen om 08:00" became 08:00 UTC and turned up in
-     * the planner at ten. Everything else in this application sends local time and
-     * stores UTC; this now does the same.
-     */
-    private function moment(?string $value): ?CarbonImmutable
-    {
-        return ToolCall::parseMoment($value);
     }
 }

@@ -497,7 +497,8 @@ import {
     FlagIcon, ClipboardDocumentListIcon, CalendarIcon, UserIcon, CheckIcon, ClockIcon,
     ExclamationTriangleIcon, MagnifyingGlassIcon, ArrowTopRightOnSquareIcon,
 } from '@heroicons/vue/24/outline'
-import { nlDate, nlTime, initials } from '@/Utilities/Utilities'
+import dayjs from '@/Utilities/dayjs'
+import { nlDate, nlTime, initials, todayIso } from '@/Utilities/Utilities'
 import { showContextMenu } from '@/Utilities/contextMenu'
 import { useTimelineTour } from '@/Composables/useTimelineTour'
 import { isInsideTourLayer } from '@/Tours/layer'
@@ -721,51 +722,25 @@ const spanEnd = computed(() => {
 // project data span (spanStart..spanEnd) is never clipped by the mode; switching to weeks just
 // subdivides the same span into more, narrower columns (the container grows to fit, so nothing
 // is hidden — you scroll/page to see more of it).
-function monthKey(d) {
-    return d.getFullYear() * 12 + d.getMonth()
-}
+const spanStartMonth = computed(() => dayjs(spanStart.value).startOf('month'))
+const monthsFromSpanStart = (date) => dayjs(date).startOf('month').diff(spanStartMonth.value, 'month')
+const monthCount = computed(() => monthsFromSpanStart(spanEnd.value) + 1)
 
-function startOfWeek(d) {
-    const date = new Date(d)
-    const day = (date.getDay() + 6) % 7 // Monday = 0
-    date.setDate(date.getDate() - day)
-    date.setHours(0, 0, 0, 0)
-    return date
-}
-
-// Standard ISO 8601 week number (weeks start Monday, week 1 contains the year's first Thursday).
-function isoWeekNumber(d) {
-    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-    const dayNum = (date.getUTCDay() + 6) % 7
-    date.setUTCDate(date.getUTCDate() - dayNum + 3)
-    const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4))
-    const firstThursdayDayNum = (firstThursday.getUTCDay() + 6) % 7
-    firstThursday.setUTCDate(firstThursday.getUTCDate() - firstThursdayDayNum + 3)
-    return 1 + Math.round((date - firstThursday) / (7 * 86400000))
-}
-
-const spanStartMonthIdx = computed(() => monthKey(spanStart.value))
-const spanEndMonthIdx = computed(() => monthKey(spanEnd.value))
-const monthCount = computed(() => spanEndMonthIdx.value - spanStartMonthIdx.value + 1)
-
-const weekStartBase = computed(() => startOfWeek(spanStart.value))
-const weekCount = computed(() => Math.max(1, Math.ceil((spanEnd.value - weekStartBase.value) / (7 * 86400000))))
+const weekStartBase = computed(() => dayjs(spanStart.value).startOf('isoWeek'))
+const weekCount = computed(() => Math.max(1, Math.ceil(dayjs(spanEnd.value).diff(weekStartBase.value, 'week', true))))
 
 const unitCount = computed(() => (viewMode.value === 'week' ? weekCount.value : monthCount.value))
 const colWidthPct = computed(() => 100 / unitCount.value)
 
 function pct(date) {
     if (!date) return 0
-    const d = new Date(date)
+    const d = dayjs(date)
     let raw
     if (viewMode.value === 'week') {
-        const diffDays = (d - weekStartBase.value) / 86400000
-        raw = (diffDays / 7) * colWidthPct.value
+        raw = (d.diff(weekStartBase.value, 'day', true) / 7) * colWidthPct.value
     } else {
-        const colIdx = monthKey(d) - spanStartMonthIdx.value
-        const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
-        const fraction = (d.getDate() - 1 + d.getHours() / 24 + d.getMinutes() / 1440) / daysInMonth
-        raw = (colIdx + fraction) * colWidthPct.value
+        const fraction = (d.date() - 1 + d.hour() / 24 + d.minute() / 1440) / d.daysInMonth()
+        raw = (monthsFromSpanStart(d) + fraction) * colWidthPct.value
     }
     return Math.min(100, Math.max(0, raw))
 }
@@ -776,20 +751,13 @@ const axisTicks = computed(() => {
     const ticks = []
     if (viewMode.value === 'week') {
         for (let i = 0; i < weekCount.value; i++) {
-            const d = new Date(weekStartBase.value)
-            d.setDate(d.getDate() + i * 7)
-            ticks.push({ key: 'w' + i, label: `Wk ${isoWeekNumber(d)} · ${shortDate(d)}`, pct: i * colWidthPct.value })
+            const week = weekStartBase.value.add(i, 'week')
+            ticks.push({ key: 'w' + i, label: `Wk ${week.isoWeek()} · ${shortDate(week)}`, pct: i * colWidthPct.value })
         }
     } else {
         for (let i = 0; i < monthCount.value; i++) {
-            const totalMonth = spanStartMonthIdx.value + i
-            const year = Math.floor(totalMonth / 12)
-            const month = totalMonth % 12
-            ticks.push({
-                key: `${year}-${month}`,
-                label: new Date(year, month, 1).toLocaleDateString('nl-NL', { month: 'short' }),
-                pct: i * colWidthPct.value,
-            })
+            const month = spanStartMonth.value.add(i, 'month')
+            ticks.push({ key: month.format('YYYY-MM'), label: month.format('MMM'), pct: i * colWidthPct.value })
         }
     }
     return ticks
@@ -815,7 +783,7 @@ watch(minZoomColPx, (min) => {
 
 function shortDate(d) {
     if (!d) return ''
-    return new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+    return dayjs(d).format('D MMM')
 }
 
 function soDateRangeLabel(span) {
@@ -1040,12 +1008,11 @@ const compactMonthTicks = computed(() => {
     const ticks = []
     let lastLabelledAt = -Infinity
     for (let i = 0; i < monthCount.value; i++) {
-        const totalMonth = spanStartMonthIdx.value + i
-        const firstDay = new Date(Math.floor(totalMonth / 12), totalMonth % 12, 1)
-        const at = compactAt(firstDay)
+        const firstDay = spanStartMonth.value.add(i, 'month')
+        const at = compactAt(firstDay.toDate())
         const labelled = at - lastLabelledAt >= COMPACT_LABEL_GAP_PCT && at <= 100 - COMPACT_LABEL_GAP_PCT / 2
         if (labelled) lastLabelledAt = at
-        ticks.push({ key: totalMonth, at, labelled, label: firstDay.toLocaleDateString('nl-NL', { month: 'short' }) })
+        ticks.push({ key: firstDay.format('YYYY-MM'), at, labelled, label: firstDay.format('MMM') })
     }
     return ticks
 })
@@ -1117,7 +1084,7 @@ const compactSections = computed(() => [
 function milestoneColor(ms) {
     if (ms.actual_date) return 'bg-green-600'
     if (!ms.projected_date) return 'bg-gray-400 dark:bg-slate-500'
-    const today = new Date().toISOString().substring(0, 10)
+    const today = todayIso()
     if (ms.projected_date < today) return 'bg-red-500'
     return 'bg-blue-600'
 }

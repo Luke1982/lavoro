@@ -28,7 +28,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { formatAddress, nlDate } from '@/Utilities/Utilities';
+import { daysFromToday, formatAddress, nlDate } from '@/Utilities/Utilities';
 
 const props = defineProps({
     customer: { type: Object, required: true }
@@ -44,10 +44,7 @@ const sortedAssets = computed(() => {
 const formatDate = (date) => nlDate(date);
 
 const getDateClass = (date) => {
-    const d = new Date(date);
-    const now = new Date();
-    const diffTime = d - now;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = daysFromToday(date);
 
     if (diffDays < 0) return 'text-red-600 dark:text-red-400 font-bold';
     if (diffDays <= 30) return 'text-orange-600 dark:text-orange-400 font-bold';

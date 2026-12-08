@@ -278,7 +278,7 @@ import {
     PlusIcon,
 } from '@heroicons/vue/24/outline'
 import dayjs from '@/Utilities/dayjs'
-import { hasPermission, initials, nlDayName, formatLocalDateAsISO } from '@/Utilities/Utilities'
+import { hasPermission, initials, nlDateRange, nlDayName, formatLocalDateAsISO } from '@/Utilities/Utilities'
 import { HOLIDAY_LABEL, dayHeaderClasses, plannerDays, publicHolidayOn } from '@/Utilities/publicHolidays'
 import {
     UNAVAILABLE_PATTERN,
@@ -338,10 +338,6 @@ const props = defineProps({
 const WORKDAY_START_HOUR = 7
 const WORKDAY_END_HOUR = 18
 
-const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni',
-    'juli', 'augustus', 'september', 'oktober', 'november', 'december']
-const SHORT_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-
 const page = usePage()
 const mapModalOpen = ref(false)
 const allPingsArray = computed(() =>
@@ -398,31 +394,14 @@ let todayRequested = false
 
 const weekDays = computed(() => plannerDays(weekStart.value, 7))
 
-const weekTitle = computed(() => {
-    const first = weekDays.value[0].date
-    const last = weekDays.value[6].date
-    const sameMonth = first.getMonth() === last.getMonth()
-    const sameYear = first.getFullYear() === last.getFullYear()
-    if (sameMonth && sameYear) {
-        return `${first.getDate()} – ${last.getDate()} ${MONTHS[first.getMonth()]} ${first.getFullYear()}`
-    }
-    if (sameYear) {
-        return `${first.getDate()} ${MONTHS[first.getMonth()]} – ${last.getDate()} ${MONTHS[last.getMonth()]} ${first.getFullYear()}`
-    }
-    return `${first.getDate()} ${MONTHS[first.getMonth()]} ${first.getFullYear()} – ${last.getDate()} ${MONTHS[last.getMonth()]} ${last.getFullYear()}`
-})
+const weekTitle = computed(() => nlDateRange(weekDays.value[0].date, weekDays.value[6].date))
 
 /** Past naast de monteur op één regel: zonder jaar en met de maand kort. */
 const weekTitleShort = computed(() => {
-    const first = weekDays.value[0].date
-    const last = weekDays.value[6].date
-    const lastLabel = last.getDate() + ' ' + SHORT_MONTHS[last.getMonth()]
+    const first = dayjs(weekDays.value[0].date)
+    const last = dayjs(weekDays.value[6].date)
 
-    if (first.getMonth() === last.getMonth()) {
-        return first.getDate() + ' – ' + lastLabel
-    }
-
-    return first.getDate() + ' ' + SHORT_MONTHS[first.getMonth()] + ' – ' + lastLabel
+    return first.format(first.isSame(last, 'month') ? 'D' : 'D MMM') + ' – ' + last.format('D MMM')
 })
 
 const canShiftForward = computed(() => isReachable(dayjs(weekStart.value).add(7, 'day')))

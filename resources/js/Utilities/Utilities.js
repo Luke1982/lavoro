@@ -15,9 +15,25 @@ export const WEEKDAYS = [
 ];
 
 /** "19 nov 2026": a date in a heading, where 19-11-2026 reads like a code. */
-export const nlDateMedium = (date) => (date
-    ? new Date(date).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }).replace(".", "")
-    : "");
+export const nlDateMedium = (date) => (date ? dayjs(date).format("D MMM YYYY") : "");
+
+/**
+ * "4 – 10 mei 2026", "28 april – 4 mei 2026" or "29 december 2026 – 4 januari 2027":
+ * the month and year are said once when both days share them.
+ */
+export const nlDateRange = (first, last) => {
+    const from = dayjs(first);
+    const until = dayjs(last);
+    const end = until.format("D MMMM YYYY");
+
+    if (!from.isSame(until, "year")) return `${from.format("D MMMM YYYY")} – ${end}`;
+    if (!from.isSame(until, "month")) return `${from.format("D MMMM")} – ${end}`;
+
+    return `${from.format("D")} – ${end}`;
+};
+
+/** Days between today and this date, negative when it has passed; counted in calendar days. */
+export const daysFromToday = (date) => dayjs(date).startOf("day").diff(dayjs().startOf("day"), "day");
 
 export const nlDateOrEmpty = (date) => {
     if (!date || date === "0000-00-00") return "";
@@ -408,8 +424,12 @@ export const formatProductSalePeriod = (startDate, endDate) => {
  */
 export const todayIso = () => dayjs().format("YYYY-MM-DD");
 
-const _dayNames = ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"];
-export const nlDayName = (date) => _dayNames[dayjs(date).day()];
+/** "Maandag": the weekday on its own, so it opens a sentence or a heading. */
+export const nlDayName = (date) => {
+    const name = dayjs(date).format("dddd");
+
+    return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 export const formatWbNumber = (serviceOrderId) => `WB-${String(serviceOrderId).padStart(4, "0")}`;
 
@@ -514,9 +534,7 @@ export const nextServiceIso = (product, fallbackDays = 365) => {
         product?.typical_certificate_days ??
         product?.product_type_typical_certificate_days ??
         fallbackDays;
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return dayjs().add(days, "day").format("YYYY-MM-DD");
 };
 
 /**

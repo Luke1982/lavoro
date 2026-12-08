@@ -3,6 +3,7 @@
 namespace App\Domain\Planning;
 
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidDateException;
 
 /**
  * The one place that knows datetimes are stored in UTC and spoken in local time.
@@ -35,22 +36,39 @@ final class Clock
     }
 
     /**
-     * A wall-clock time somebody said, as the moment to store.
+     * A wall-clock time somebody said, JJJJ-MM-DD UU:MM with optional seconds,
+     * as the moment to store, or nothing when it is not a time that exists on
+     * the local clock.
      *
-     * Null when it is not a time at all, so the caller decides what to say about
-     * that rather than being handed a silent today-at-midnight.
+     * Only the captured parts are read, never the whole string: handed to the
+     * parser, a trailing "Z", "+05:00" or "+2 days" is taken at its word and
+     * moves the time. createSafe refuses 30 February and 02:30 on the night the
+     * clocks go forward, where the plain parser moves both to a day or an hour
+     * nobody named.
      */
     public static function fromLocal(?string $wall): ?CarbonImmutable
     {
-        if ($wall === null || !preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $wall)) {
+        $pattern = '/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/';
+
+        if ($wall === null || !preg_match($pattern, trim($wall), $parts)) {
             return null;
         }
 
         try {
-            return CarbonImmutable::parse($wall, self::zone())->utc();
-        } catch (\Throwable) {
+            $moment = CarbonImmutable::createSafe(
+                (int) $parts[1],
+                (int) $parts[2],
+                (int) $parts[3],
+                (int) $parts[4],
+                (int) $parts[5],
+                (int) ($parts[6] ?? 0),
+                self::zone(),
+            );
+        } catch (InvalidDateException) {
             return null;
         }
+
+        return $moment->utc();
     }
 
     /**

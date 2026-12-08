@@ -576,7 +576,7 @@ import ServiceOrderList from '@/Components/ServiceOrderList.vue'
 import ProjectTimeline from '@/Components/Projects/ProjectTimeline.vue'
 import DocumentUploadComponent from '@/Components/DocumentUploadComponent.vue'
 import ImageUploadComponent from '@/Components/ImageUploadComponent.vue'
-import { formatLocalDateAsISO, formatWbNumber, nlCurrency, nlDate, nlDecimal, nlTime, mapsLinkFromCustomer, hasPermission, projectStatusClass } from '@/Utilities/Utilities'
+import { formatLocalDateAsISO, formatWbNumber, nlCurrency, nlDate, nlDecimal, nlTime, mapsLinkFromCustomer, hasPermission, projectStatusClass, todayIso } from '@/Utilities/Utilities'
 import { useFinancialNotesFreshness } from '@/Composables/useFinancialNotesFreshness'
 
 const props = defineProps({
@@ -614,7 +614,7 @@ const chapters = computed(() => canManageFinancials.value ? ['Project', 'Adminis
 function milestoneColor(ms) {
     if (ms.actual_date) return 'bg-green-600'
     if (!ms.projected_date) return 'bg-gray-400'
-    const today = new Date().toISOString().substring(0, 10)
+    const today = todayIso()
     if (ms.projected_date < today) return 'bg-red-500'
     return 'bg-blue-600'
 }

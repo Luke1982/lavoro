@@ -124,7 +124,7 @@ import { CalendarDaysIcon, HashtagIcon, TrashIcon } from '@heroicons/vue/24/outl
 import { LocateFixed } from '@lucide/vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
 import ComboBox from '@/Components/UI/ComboBox.vue';
-import { assetSerialLabel, formatAddress } from '@/Utilities/Utilities';
+import { assetSerialLabel, daysFromToday, formatAddress } from '@/Utilities/Utilities';
 
 const props = defineProps({
     assets: {
@@ -174,12 +174,7 @@ const dotClasses = (nextServiceDate) => {
         return 'bg-gray-400';
     }
 
-    const serviceDate = new Date(nextServiceDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const diffTime = serviceDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = daysFromToday(nextServiceDate);
 
     if (diffDays < 0) {
         return 'bg-purple-500 animate-pulse-shadow-purple';

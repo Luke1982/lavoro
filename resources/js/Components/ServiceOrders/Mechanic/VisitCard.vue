@@ -94,7 +94,8 @@ import { Building2, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, MapPi
 import BoxComponent from '@/Components/BoxComponent.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'
-import { eventTitle, hasPermission, locationSourceLabel, mapsLinkFromAddress, nlTime, phoneLink } from '@/Utilities/Utilities'
+import dayjs from '@/Utilities/dayjs'
+import { daysFromToday, eventTitle, hasPermission, locationSourceLabel, mapsLinkFromAddress, nlTime, phoneLink } from '@/Utilities/Utilities'
 import { useServiceOrderEvents } from '@/Composables/useServiceOrderEvents.js'
 import { useSwipe } from '@/Composables/useSwipe.js'
 
@@ -176,12 +177,9 @@ const addressReason = computed(() => locationSourceLabel(
 ))
 
 function dayLabel(date) {
-    const midnight = (value) => new Date(value).setHours(0, 0, 0, 0)
-    const days_away = Math.round((midnight(date) - midnight(Date.now())) / 86400000)
     const nearby = { '-1': 'Gisteren', 0: 'Vandaag', 1: 'Morgen' }
 
-    return nearby[days_away]
-        ?? new Date(date).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })
+    return nearby[daysFromToday(date)] ?? dayjs(date).format('dd D MMM')
 }
 
 /** "Vandaag 10:00 – 12:00", of met beide dagen erbij als de afspraak over middernacht loopt. */

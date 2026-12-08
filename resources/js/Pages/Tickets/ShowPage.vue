@@ -571,11 +571,7 @@ const serviceOrderPlanning = computed(() => {
     const upcoming = events.filter(e => e.start >= now).sort((a, b) => a.start.localeCompare(b.start));
     const event = upcoming[0] ?? events.slice().sort((a, b) => b.start.localeCompare(a.start))[0];
     if (!event) return null;
-    const start = new Date(event.start);
-    const end = new Date(event.end);
-    const pad = n => String(n).padStart(2, '0');
-    const time = t => `${pad(t.getHours())}:${pad(t.getMinutes())}`;
-    return `${nlDate(event.start)} tussen ${time(start)} - ${time(end)}`;
+    return `${nlDate(event.start)} tussen ${nlTime(event.start)} - ${nlTime(event.end)}`;
 });
 
 const deleteTicket = () => {

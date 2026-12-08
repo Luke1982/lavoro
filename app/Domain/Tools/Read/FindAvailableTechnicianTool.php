@@ -40,9 +40,6 @@ class FindAvailableTechnicianTool implements Tool
      * Not something the model may set: the schema forbids it, so reading it back
      * was a parameter that could never arrive, quietly defaulting for ever.
      */
-    /** Carbon counts Sunday as nought. */
-    private const WEEKDAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-
     private const WINDOW_DAYS = 14;
 
     /**
@@ -818,7 +815,7 @@ class FindAvailableTechnicianTool implements Tool
      */
     private function dayOf(string $date): array
     {
-        $weekday = self::WEEKDAYS[(int) CarbonImmutable::parse($date)->dayOfWeek];
+        $weekday = CarbonImmutable::parse($date)->locale('nl')->dayName;
 
         /**
          * Vandaag and morgen are said outright, for the same reason the weekday

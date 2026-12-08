@@ -505,7 +505,7 @@ import ScanSerialButton from '@/Components/UI/ScanSerialButton.vue';
 import ServiceJobsTable from '@/Components/ServiceJobs/ServiceJobsTable.vue';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import { ticketStatusses, ticketPriorities } from '@/Components/data/TicketData';
-import dayjs from 'dayjs';
+import dayjs from '@/Utilities/dayjs';
 import CustomFieldsComponent from '@/Components/CustomFieldsComponent.vue';
 import ModuleBlocks from '@/Components/ModuleBlocks.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';

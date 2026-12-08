@@ -6,6 +6,7 @@ use App\Domain\Planning\Clock;
 use App\Domain\Search\SearchTerm;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidDateException;
 
 /**
  * One invocation of a tool: what was asked for, by whom, and on whose behalf.
@@ -158,69 +159,25 @@ final class ToolCall
      * One JJJJ-MM-DD string read the way dateArgument reads it, for dates that
      * come in a list.
      *
-     * Read back and compared rather than trusted, because the parser rolls over
-     * rather than refuses: month thirteen becomes next January and 30 February
-     * becomes 2 March, a real day that nobody asked for.
+     * Built with createSafe, which refuses a day that does not exist: the plain
+     * parser rolls 30 February over to 2 March, a real day nobody asked for.
      */
     public static function parseDate(?string $value): ?CarbonImmutable
     {
-        $value = $value === null ? null : trim($value);
-
-        if ($value === null || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if ($value === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', trim($value), $parts)) {
             return null;
         }
 
         try {
-            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-        } catch (\Throwable) {
+            return CarbonImmutable::createSafe((int) $parts[1], (int) $parts[2], (int) $parts[3], 0, 0, 0);
+        } catch (InvalidDateException) {
             return null;
         }
-
-        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
-    }
-
-    /**
-     * A wall-clock time somebody said, JJJJ-MM-DD UU:MM with optional seconds,
-     * as the moment to store, or nothing when it is not a time that exists on
-     * the local clock.
-     *
-     * Only the captured parts are read, never the whole string: handed to the
-     * parser, a trailing "Z", "+05:00" or "+2 days" is taken at its word and
-     * moves the time. The parser also rolls over rather than refuses, so
-     * 2026-02-30 08:00 becomes the second of March and 02:30 on the night the
-     * clocks go forward becomes 03:30. Read back and compared with what was
-     * said, either is refused instead of put on a day or an hour nobody named.
-     */
-    public static function parseMoment(?string $value): ?CarbonImmutable
-    {
-        $value = $value === null ? null : trim($value);
-
-        if ($value === null || !preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/', $value, $parts)) {
-            return null;
-        }
-
-        if (isset($parts[4]) && (int) $parts[4] > 59) {
-            return null;
-        }
-
-        $wall = $parts[1] . ' ' . $parts[2] . ':' . $parts[3];
-
-        try {
-            $moment = CarbonImmutable::createFromFormat('!Y-m-d H:i', $wall, Clock::zone());
-        } catch (\Throwable) {
-            return null;
-        }
-
-        if ($moment === false || $moment->format('Y-m-d H:i') !== $wall) {
-            return null;
-        }
-
-        return $moment->addSeconds((int) ($parts[4] ?? 0))->utc();
     }
 
     public function momentArgument(string $key): ?CarbonImmutable
     {
-        return self::parseMoment($this->stringArgument($key));
+        return Clock::fromLocal($this->stringArgument($key));
     }
 
     /**

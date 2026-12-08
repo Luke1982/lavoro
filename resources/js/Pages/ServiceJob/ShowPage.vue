@@ -322,7 +322,7 @@ import { failedComparisonsOf, isCheckFilled } from '@/Utilities/serviceChecks';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import ScanSerialButton from '@/Components/UI/ScanSerialButton.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
-import { nlDate, hasPermission, formatLocalDateAsISO } from '@/Utilities/Utilities';
+import { nlDate, hasPermission, formatLocalDateAsISO, todayIso } from '@/Utilities/Utilities';
 import { openInNewTab } from '@/Utilities/download.js';
 import { Link, useForm, usePage, router } from '@inertiajs/vue3';
 import MissingCertificationsNotice from '@/Components/Certifications/MissingCertificationsNotice.vue';
@@ -422,12 +422,10 @@ const updating = ref(false);
 const emailing = ref(false);
 const addingMissing = ref(false);
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 const form = useForm({
     outcome: '',
     days_temporary_approval: servicejob.days_temporary_approval || 0,
-    completed_on: servicejob.completed_on ? formatLocalDateAsISO(servicejob.completed_on) : today(),
+    completed_on: servicejob.completed_on ? formatLocalDateAsISO(servicejob.completed_on) : todayIso(),
     description: servicejob.description || ''
 });
 
@@ -511,7 +509,7 @@ const addMissing = () => {
 
 const bulkOutcomeId = ref(possibleOutcomes.find(o => o.name === servicejob.outcome)?.id ?? possibleOutcomes[0]?.id);
 const bulkForm = reactive({
-    completed_on: today(),
+    completed_on: todayIso(),
     days_temporary_approval: 0,
 });
 const bulkSaving = ref(false);
@@ -535,7 +533,7 @@ const childForms = reactive(
         cj.id,
         {
             outcomeId:               possibleOutcomes.find(o => o.name === cj.outcome)?.id ?? possibleOutcomes[0]?.id,
-            completed_on:            cj.completed_on ? formatLocalDateAsISO(cj.completed_on) : today(),
+            completed_on:            cj.completed_on ? formatLocalDateAsISO(cj.completed_on) : todayIso(),
             days_temporary_approval: cj.days_temporary_approval ?? 0,
             description:             cj.description ?? '',
         },

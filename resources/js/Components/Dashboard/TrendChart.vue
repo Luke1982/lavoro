@@ -67,8 +67,6 @@ const props = defineProps({
     unit: { type: String, default: '' },
 });
 
-const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-
 const active = ref(null);
 
 const peak = computed(() => props.values.reduce((highest, value) => Math.max(highest, value), 0));
@@ -108,7 +106,7 @@ const tooltipLeft = computed(() => {
 const shortDate = (iso) => {
     const day = dayjs(iso);
 
-    return day.isValid() ? `${day.date()} ${MONTHS[day.month()]}` : '';
+    return day.isValid() ? day.format('D MMM') : '';
 };
 
 const dayLabel = (index) => {

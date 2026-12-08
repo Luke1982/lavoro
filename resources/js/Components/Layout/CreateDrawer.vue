@@ -133,7 +133,7 @@ import FieldError from '@/Components/UI/DrawerFieldError.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
 import LocationPicker from '@/Components/Locations/LocationPicker.vue'
-import { formatLocalDateAsISO, localToUtcDatetime, mapAssetForSelect, nlTime } from '@/Utilities/Utilities'
+import { formatLocalDateAsISO, localToUtcDatetime, mapAssetForSelect, nlTime, todayIso } from '@/Utilities/Utilities'
 
 /**
  * Snel iets aanmaken vanaf de knop onderin, zonder eerst naar een pagina te
@@ -232,7 +232,7 @@ watch(() => [props.modelValue, props.action?.id], async ([isOpen, id]) => {
     if (id === 'nieuwe-werkbon') customers.value = (await axios.get('/combo/customers')).data
     if (id === 'nieuwe-storing') assets.value = []
     if (id === 'nieuwe-afspraak') {
-        form.date = form.date || new Date().toISOString().slice(0, 10)
+        form.date = form.date || todayIso()
 
         /**
          * Mag deze gebruiker de lijsten niet ophalen, dan blijft het veld leeg en

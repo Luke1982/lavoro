@@ -594,7 +594,7 @@ import { examplePings, exampleDayRoute } from '@/Tours/examples'
 import { usePage, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronDoubleDownIcon, ArrowsRightLeftIcon, ArrowsPointingOutIcon, ArrowsPointingInIcon, MapIcon, EllipsisVerticalIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
-import { initials, formatLocalDateAsISO, formatUtcDatetime, nlDate, nlTime, hasPermission } from '@/Utilities/Utilities'
+import { initials, formatLocalDateAsISO, formatUtcDatetime, nlDate, nlDateRange, nlTime, hasPermission } from '@/Utilities/Utilities'
 import {
     useTray, canPaste, isTrayDrag, readTrayDrag, endTrayDrag, pasteFromTray, placeOnTray, offerToTray, offeredOver, settleOffer, withdrawOffer,
 } from '@/Composables/useTray.js'
@@ -1156,35 +1156,16 @@ function toggleAllRows() {
 
 const weekDays = computed(() => plannerDays(weekStart.value, plannerView.value === 'day' ? 1 : 7))
 
-const months = ['januari', 'februari', 'maart', 'april', 'mei', 'juni',
-    'juli', 'augustus', 'september', 'oktober', 'november', 'december']
-const dayNames = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
-
-const periodTitle = computed(() => {
-    if (plannerView.value === 'day') {
-        const d = weekDays.value[0].date
-        return `${dayNames[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`
-    }
-    const first = weekDays.value[0].date
-    const last = weekDays.value[6].date
-    const sameMonth = first.getMonth() === last.getMonth()
-    const sameYear = first.getFullYear() === last.getFullYear()
-    if (sameMonth && sameYear) {
-        return `${first.getDate()} – ${last.getDate()} ${months[first.getMonth()]} ${first.getFullYear()}`
-    }
-    if (sameYear) {
-        return `${first.getDate()} ${months[first.getMonth()]} – ${last.getDate()} ${months[last.getMonth()]} ${first.getFullYear()}`
-    }
-    return `${first.getDate()} ${months[first.getMonth()]} ${first.getFullYear()} – ${last.getDate()} ${months[last.getMonth()]} ${last.getFullYear()}`
-})
+const periodTitle = computed(() => (plannerView.value === 'day'
+    ? dayjs(weekDays.value[0].date).format('dddd D MMMM YYYY')
+    : nlDateRange(weekDays.value[0].date, weekDays.value[6].date)))
 
 function startOfWeek(date) {
     return dayjs(date).startOf('isoWeek').toDate()
 }
 
 function dayLabel(date) {
-    const days = ['ZO', 'MA', 'DI', 'WO', 'DO', 'VR', 'ZA']
-    return `${days[date.getDay()]} ${dayjs(date).format('DD-MM')}`
+    return dayjs(date).format('dd DD-MM').toUpperCase()
 }
 
 function weekNumber(date) {

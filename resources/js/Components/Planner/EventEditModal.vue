@@ -892,7 +892,7 @@ watch(() => [form.start_date, form.start_time], ([date, time]) => {
 
     const end = new Date(toLocalDateTime(form.end_date, form.end_time).getTime() + shift)
     form.end_date = formatLocalDateAsISO(end)
-    form.end_time = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
+    form.end_time = nlTime(end)
 })
 
 const TIME_SELECT_BASE = 'rounded-md border-0 py-1.5 pl-2 pr-6 text-sm text-gray-900 dark:text-white bg-white dark:bg-slate-900 ring-1 ring-inset focus:ring-2 focus:ring-inset focus:ring-indigo-600 cursor-pointer'
