@@ -1,15 +1,19 @@
 import { router, usePage } from '@inertiajs/vue3'
 import { LOCATION_SEARCH_KEYS, formatWbNumber, hasAnyPermission, hasPermission } from '@/Utilities/Utilities'
 
+const linkedLocationText = record => LOCATION_SEARCH_KEYS.map(key => record.linked_location?.[key])
+
 /**
  * Het adres zoals ServiceOrder::scopeLocationMatchesText het doorzoekt: de gekoppelde
- * locatie, het los getypte uitvoeringsadres, en alleen zonder eigen adres dat van het project.
+ * locatie, het los getypte uitvoeringsadres, het adres van elke afspraak, en alleen
+ * zonder eigen adres dat van het project.
  */
 function addressSearchText(serviceorder) {
     const has_own_address = Boolean(serviceorder.location_id || serviceorder.execution_location)
     return [
-        ...LOCATION_SEARCH_KEYS.map(key => serviceorder.linked_location?.[key]),
+        ...linkedLocationText(serviceorder),
         serviceorder.execution_location,
+        ...(serviceorder.events || []).flatMap(event => [...linkedLocationText(event), event.location]),
         has_own_address ? null : serviceorder.project?.location,
     ].join(' ')
 }

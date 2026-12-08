@@ -210,6 +210,20 @@ class Event extends Model
                 ->when($order_id !== null, fn ($iq) => $iq->orWhere('service_orders.id', $order_id)))));
     }
 
+    /**
+     * Appointments whose own address fits the term: the location picked for them
+     * or the address typed in, the way ServiceOrder::scopeLocationMatchesText
+     * matches a werkbon's.
+     *
+     * @param  string  $like  A pattern from SearchTerm::like(), wildcards already escaped.
+     */
+    public function scopeLocationMatchesText(Builder $query, string $like): Builder
+    {
+        return $query->where(fn ($q) => $q
+            ->whereHas('linkedLocation', fn ($lq) => $lq->matchesText($like))
+            ->orWhere('events.location', 'like', $like));
+    }
+
     public function eventType()
     {
         return $this->belongsTo(EventType::class);
