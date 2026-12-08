@@ -718,7 +718,7 @@
                     "spot": "planner.shared",
                     "skipIfMissing": true,
                     "title": "Samen op één afspraak",
-                    "text": "Een afspraak kan op meer monteurs staan. Hij staat dan in de rij van elk van hen, met een **stippellijn** eromheen en een **slotje**. Schuif je hem naar een andere tijd? Dan gaat hij voor iedereen mee. Naar een andere monteur slepen kan dan niet. Monteurs zet je erbij of haal je eraf met de rechtermuisknop, onder **Monteurs**. Dat kan ook in het afspraakscherm. Heeft iemand afwijkende tijden? Dan staat zijn deel op die tijden. Bij de anderen krijgt de titel dan een blauw ⇄-icoontje.",
+                    "text": "Een afspraak kan op meer monteurs staan. Hij staat dan in de rij van elk van hen, met een **stippellijn** eromheen en een **slotje**. Schuif je hem naar een andere tijd? Dan gaat hij voor iedereen mee. Sleep je hem uit de rij van een monteur naar een andere rij? Dan neemt die monteur zijn plaats in; de rest blijft erop. Monteurs zet je erbij of haal je eraf met de rechtermuisknop, onder **Monteurs**. Dat kan ook in het afspraakscherm. Heeft iemand afwijkende tijden? Dan staat zijn deel op die tijden. Bij de anderen krijgt de titel dan een blauw ⇄-icoontje.",
                     "say": "Een afspraak kan op meer monteurs tegelijk staan. Je ziet hem dan in elke rij, met een stippellijn eromheen en een slotje. Schuif je hem naar een andere tijd? Dan gaat hij voor iedereen mee. Met de rechtermuisknop zet je monteurs erbij, of haal je ze eraf.",
                     "marks": [
                         {

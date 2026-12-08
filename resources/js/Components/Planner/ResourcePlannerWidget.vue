@@ -408,7 +408,7 @@
                             </div>
 
                             <!-- Locked-event group overlays -->
-                            <div v-for="ov in lockedGroupOverlays" :key="'lock-ov-' + ov.id"
+                            <div v-for="ov in sharedGroupOverlays" :key="'shared-ov-' + ov.id"
                                 data-tour="planner.shared" :data-tour-event="ov.id"
                                 class="absolute pointer-events-none z-[6] rounded-xl border-2 border-dashed" :style="{
                                     top: (ov.top - 5 - ov.nestingLevel * 5) + 'px',
@@ -479,7 +479,7 @@
                                         :event="ev" :user-id="user.id" :day="day" :slot-minutes="slotMinutes"
                                         :day-start-hour="dayStartHour" :day-end-hour="dayEndHour"
                                         :row-height="rowHeightFor(user.id)" :event-padding-y="paddingYFor(user.id)"
-                                        :is-locked="ev.executing_user_ids.length > 1"
+                                        :is-shared="ev.executing_user_ids.length > 1"
                                         :is-being-dragged="drag.eventId === ev.id"
                                         :is-highlighted="highlightedEventId === ev.id"
                                         :user-roles="userRoles"
@@ -980,7 +980,7 @@ const visibleTracks = computed(() => {
 // Inner content height matches the rendered tracks (no inner scrolling).
 const allDayContentHeight = computed(() => (allDayState.value === 'closed' ? 0 : allDayLaneHeight.value))
 
-const lockedGroupOverlays = computed(() => {
+const sharedGroupOverlays = computed(() => {
     const totalMin = (dayEndHour.value - dayStartHour.value) * 60
     if (totalMin <= 0) return []
     const users = visibleUsers.value
@@ -1548,8 +1548,8 @@ function onEventPointerDown(e, ev, user) {
             previewStart: new Date(ev.start),
             previewEnd: new Date(ev.end),
             previewUserId: user.id,
+            fromUserId: user.id,
             ghostRect: null,
-            isLocked: ev.executing_user_ids.length > 1,
         },
     }
     e.preventDefault()
@@ -1624,7 +1624,7 @@ function updateGhost(clientX, clientY) {
         const startMin = Math.max(0, Math.min(totalMin - dur, rawStartMin))
         previewStart = dateFromDayIsoAndMinutes(info.dayIso, startMin)
         previewEnd = new Date(previewStart.getTime() + dur * 60000)
-        previewUserId = drag.value.isLocked ? ev.executing_user_ids[0] : info.userId
+        previewUserId = landingLane(ev, drag.value.fromUserId, info.userId)
     } else {
         const minutes = snapMinutes(info.minutes)
         if (drag.value.edge === 'start') {
@@ -1666,7 +1666,7 @@ function updateGhost(clientX, clientY) {
         title: ev.title,
         start: previewStart,
         end: previewEnd,
-        userName: (drag.value.mode === 'move' && targetUser && targetUser.id !== ev.executing_user_ids[0]) ? targetUser.name : null,
+        userName: (drag.value.mode === 'move' && targetUser && targetUser.id !== drag.value.fromUserId) ? targetUser.name : null,
         style: {
             left: leftPx + 'px',
             top: (topPx + padY) + 'px',
@@ -1737,20 +1737,19 @@ async function onWindowPointerUp() {
         const previewDayIso = drag.value.previewDayIso
         const movedTime = previewStart.getTime() !== ev.start.getTime() ||
             previewEnd.getTime() !== ev.end.getTime()
-        const movedUser = !drag.value.isLocked && mode === 'move' &&
-            !ev.executing_user_ids.includes(previewUserId)
+        const crewIds = mode === 'move' ? crewAfterSwap(ev, drag.value.fromUserId, previewUserId) : null
         dragGhost.value = null
         drag.value = { eventId: null, mode: null }
-        if (movedTime || movedUser) {
+        if (movedTime || crewIds) {
             suppressClickUntil = Date.now() + 300
             if (previewDayIso && isBlockedAtTime(previewUserId, previewDayIso, minutesFromDayStart(previewStart), minutesFromDayStart(previewEnd))) {
                 if (props.allowOverrideUnavailability) {
                     const blockedUsers = getBlockedUsers(previewUserId, previewDayIso, minutesFromDayStart(previewStart), minutesFromDayStart(previewEnd))
-                    requestOverride(blockedUsers, () => persistEventChange(ev, previewStart, previewEnd, movedUser ? previewUserId : null))
+                    requestOverride(blockedUsers, () => persistEventChange(ev, previewStart, previewEnd, crewIds))
                 }
                 return
             }
-            await persistEventChange(ev, previewStart, previewEnd, movedUser ? previewUserId : null)
+            await persistEventChange(ev, previewStart, previewEnd, crewIds)
         }
     }
 }
@@ -1901,7 +1900,7 @@ async function applyToggleExecutingUser(ev, user) {
     ev.executing_user_ids = next_ids
     ev.executing_users = wasAssigned
         ? ev.executing_users.filter(u => u.id !== user.id)
-        : [...ev.executing_users, { id: user.id, name: user.name, avatar: user.avatar }]
+        : [...ev.executing_users, crewMemberOf(user)]
     try {
         await axios.get('/sanctum/csrf-cookie')
         const r = await sendCheckingCollisions(
@@ -2082,15 +2081,43 @@ function shiftTimeWindow(startHhmm, endHhmm, deltaMin) {
     return [timeStringOf(startMin + delta), timeStringOf(endMin + delta)]
 }
 
+/** The diverging times of whoever on the crew has them, as the server takes them. */
+function divergingTimesOf(ev) {
+    return Object.fromEntries(ev.executing_users
+        .filter(u => u.has_diverging_times && u.diverging_start && u.diverging_end)
+        .map(u => [u.id, { has_diverging_times: true, diverging_start: u.diverging_start.slice(0, 5), diverging_end: u.diverging_end.slice(0, 5) }]))
+}
+
+/**
+ * The lane a moved afspraak lands in. Dropped in the lane of someone already
+ * on it, it only moves in time and stays in the lane it was picked up from.
+ */
+function landingLane(ev, fromUserId, laneUserId) {
+    return laneUserId !== fromUserId && ev.executing_user_ids.includes(laneUserId) ? fromUserId : laneUserId
+}
+
+/**
+ * The crew after the part picked up from one monteur's lane is dropped in
+ * another's: that monteur takes the place, everyone else stays on.
+ */
+function crewAfterSwap(ev, fromUserId, toUserId) {
+    return toUserId === fromUserId ? null : ev.executing_user_ids.map(id => id === fromUserId ? toUserId : id)
+}
+
+function crewMemberOf(user) {
+    return { id: user.id, name: user.name, avatar: user.avatar }
+}
+
 /**
  * A change of times alone is a move the server makes whole: whoever has
  * diverging times shifts along there, and the answer says where they ended
  * up. Until it comes they are shifted here by the same wall-clock amount, so
  * a move across a clock change keeps 10:00 at 10:00 as the server does.
+ * A move that also changes the crew is no plain move to the server, so then
+ * the times shifted here are sent along.
  */
-async function persistEventChange(ev, newStart, newEnd, replaceWithUserId) {
-    const isMove = !replaceWithUserId
-        && newStart.getTime() !== ev.start.getTime()
+async function persistEventChange(ev, newStart, newEnd, crewIds) {
+    const isMove = newStart.getTime() !== ev.start.getTime()
         && newStart.getTime() - ev.start.getTime() === newEnd.getTime() - ev.end.getTime()
     const wallClockDelta = isMove
         ? (newStart.getHours() * 60 + newStart.getMinutes()) - (ev.start.getHours() * 60 + ev.start.getMinutes())
@@ -2114,19 +2141,19 @@ async function persistEventChange(ev, newStart, newEnd, replaceWithUserId) {
         })
     }
 
-    if (replaceWithUserId) {
-        ev.executing_user_ids = [replaceWithUserId]
-        ev.executing_users = props.plannableUsers
-            .filter(u => u.id === replaceWithUserId)
-            .map(u => ({ id: u.id, name: u.name, avatar: u.avatar }))
+    if (crewIds) {
+        ev.executing_user_ids = crewIds
+        ev.executing_users = crewIds.map(id => ev.executing_users.find(u => u.id === id)
+            ?? crewMemberOf(props.plannableUsers.find(u => u.id === id)))
     }
     try {
         const payload = {
             start: formatUtcDatetime(newStart).slice(0, 16),
             end: formatUtcDatetime(newEnd).slice(0, 16),
         }
-        if (replaceWithUserId) {
-            payload.executing_user_ids = ev.executing_user_ids
+        if (crewIds) {
+            payload.executing_user_ids = crewIds
+            if (wallClockDelta !== 0) payload.executing_user_diverging_times = divergingTimesOf(ev)
         }
         await axios.get('/sanctum/csrf-cookie')
         const response = await sendCheckingCollisions(
@@ -2135,7 +2162,7 @@ async function persistEventChange(ev, newStart, newEnd, replaceWithUserId) {
         )
         if (response.status !== 200) throw new Error('bad response')
         takeSaved(ev, response.data)
-        page.props.flash.success = replaceWithUserId
+        page.props.flash.success = crewIds
             ? 'Afspraak verplaatst naar andere monteur'
             : 'Afspraak bijgewerkt'
     } catch (e) {
