@@ -38,6 +38,15 @@ class RmeSetting extends Model
         'trigger_outcomes' => 'Naar RME bij de uitkomst',
     ];
 
+    /**
+     * What only the settings page shows, to whoever manages RME. The environment and
+     * the last exchange are on the RME page itself, for everyone who may open it.
+     */
+    protected array $activity_permissions = [
+        'gateway' => 'rme.manage',
+        'trigger_outcomes' => 'rme.manage',
+    ];
+
     protected array $activity_ignore = ['last_exchange_at', 'last_exchange_error'];
 
     protected array $activity_formats = [

@@ -42,6 +42,7 @@ use App\Policies\AssistantPolicy;
 use App\Policies\CalendarGrantPolicy;
 use App\Policies\EventPolicy;
 use App\Policies\LetterheadPolicy;
+use App\Policies\Rme\RmePolicy;
 use App\Policies\StandardAttachmentPolicy;
 use App\Policies\StandardEmailPolicy;
 use App\Policies\UserUnavailabilityPolicy;
@@ -237,6 +238,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StandardEmail::class, StandardEmailPolicy::class);
         Gate::policy(Letterhead::class, LetterheadPolicy::class);
         Gate::policy(StandardAttachment::class, StandardAttachmentPolicy::class);
+
+        foreach (RmePolicy::MODELS as $model) {
+            Gate::policy($model, RmePolicy::class);
+        }
 
         EventModel::observe(EventObserver::class);
         Ticket::observe(TicketObserver::class);

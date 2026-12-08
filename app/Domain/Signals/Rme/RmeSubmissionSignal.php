@@ -7,22 +7,25 @@ use App\Models\Rme\RmeSubmission;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Something happened on one keuring's way to RME. Told on the machine, where
- * someone looks for "is this one in RME", and on its customer and werkbon, where
- * someone asks why the garage's meetmiddel is not in the register.
+ * Something happened on one keuring's way to RME. Told on the keuring itself (the
+ * RME page opens its history), on the machine, where someone looks for "is this one
+ * in RME", and on its customer and werkbon, where someone asks why the garage's
+ * meetmiddel is not in the register.
  *
  * Raised after the submission was saved: the status it had before is read from the
  * save, so each fact also says where the keuring went from and to.
  */
 abstract class RmeSubmissionSignal extends BaseSignal
 {
+    use ReadsStatusBefore;
+
     private ?string $from;
 
     public function __construct(public RmeSubmission $submission)
     {
         parent::__construct();
 
-        $this->from = $submission->wasRecentlyCreated ? null : ($submission->getPrevious()['status'] ?? $submission->status);
+        $this->from = self::statusBefore($submission);
     }
 
     /** What happened, as the timeline finishes the sentence: 'verstuurd naar RME'. */
@@ -47,6 +50,7 @@ abstract class RmeSubmissionSignal extends BaseSignal
     public function activityContext(): array
     {
         return array_values(array_filter([
+            $this->submission->exists ? $this->submission : null,
             $this->submission->asset?->resolvedCustomer(),
             $this->submission->serviceJob?->serviceOrder,
         ]));

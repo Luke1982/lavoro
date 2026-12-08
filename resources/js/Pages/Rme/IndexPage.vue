@@ -37,61 +37,24 @@
         </p>
     </div>
 
+    <div v-if="tab === 'accepted'" class="mb-3">
+        <input v-model="search" type="search" placeholder="Zoek op serienummer, klant of werkbon"
+            class="w-full max-w-md rounded-md border-0 px-3 py-2 text-sm ring-1 ring-gray-300 dark:bg-slate-800 dark:ring-slate-600" />
+    </div>
+
     <BoxComponent v-if="tab !== 'files'" padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
         <div v-if="shown.length" v-auto-animate>
-            <div v-for="submission in shown" :key="submission.id"
-                class="grid grid-cols-12 items-start gap-x-4 gap-y-2 p-4 text-sm border-b-2 border-b-lavoro-gray-150 dark:border-b-slate-800">
-                <div class="col-span-12 md:col-span-4">
-                    <Link v-if="submission.asset" :href="`/assets/${submission.asset.id}`" class="font-semibold hover:underline">{{ submission.asset.label }}</Link>
-                    <span v-else class="italic text-gray-400">Machine verwijderd</span>
-                    <div class="text-xs text-gray-500 dark:text-slate-400">
-                        <Link v-if="submission.customer" :href="`/customers/${submission.customer.id}`" class="hover:underline">{{ submission.customer.name }}</Link>
-                        <span v-if="submission.customer?.rdw_numbers"> · {{ submission.customer.rdw_numbers }}</span>
-                        <span v-if="submission.service_order"> · <Link :href="`/serviceorders/${submission.service_order.id}`" class="hover:underline">{{ submission.service_order.number }}</Link></span>
-                    </div>
-                </div>
-                <div class="col-span-6 md:col-span-2">
-                    <div>{{ nlDate(submission.inspected_on) }}</div>
-                    <div class="text-xs text-gray-500 dark:text-slate-400">{{ submission.technician ?? '—' }}</div>
-                </div>
-                <div class="col-span-6 md:col-span-2">
-                    <template v-if="['pending', 'held', 'rejected'].includes(submission.status)">
-                        <span :class="dueClass(submission.due_on)">uiterlijk {{ nlDate(submission.due_on) }}</span>
-                    </template>
-                    <span v-else-if="submission.resolved_at" class="text-gray-500 dark:text-slate-400">{{ nlDate(submission.resolved_at) }}</span>
-                    <div v-if="submission.process" class="text-xs text-gray-500 dark:text-slate-400">{{ submission.process }}</div>
-                </div>
-                <div class="col-span-12 md:col-span-4 space-y-2">
-                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" :class="STATUS[submission.status].classes">
-                        {{ STATUS[submission.status].label }}
-                    </span>
-                    <p v-if="submission.held_reason" class="text-xs text-orange-700 dark:text-orange-400">{{ submission.held_reason }}</p>
-                    <p v-if="submission.result_message" class="text-xs text-red-700 dark:text-red-400">RME: {{ submission.result_message }}</p>
-
-                    <div v-if="canManage && ['pending', 'held', 'rejected'].includes(submission.status)" class="flex flex-wrap items-center gap-3 text-xs">
-                        <Link v-if="submission.customer && submission.status !== 'pending'" :href="`/customers/${submission.customer.id}`"
-                            class="font-semibold text-lavoro-blue hover:underline">
-                            RME-gegevens van de klant
-                        </Link>
-                        <Link v-if="submission.asset && submission.status !== 'pending'" :href="`/assets/${submission.asset.id}`"
-                            class="font-semibold text-lavoro-blue hover:underline">
-                            RME-gegevens van de machine
-                        </Link>
-                        <button v-if="submission.status !== 'pending'" type="button" class="font-semibold text-lavoro-blue cursor-pointer" @click="retry(submission)">
-                            Opnieuw aanbieden
-                        </button>
-                        <button type="button" class="font-semibold text-red-600 cursor-pointer" @click="drop(submission)">Niet versturen</button>
-                    </div>
-                </div>
-            </div>
+            <SubmissionRow v-for="submission in shown" :key="submission.id" :submission="submission"
+                @history="openHistory({ keuring: submission.id })" />
         </div>
         <div v-else class="p-6 text-center text-sm text-gray-400">
             <GaugeIcon class="h-12 w-12 mx-auto mb-3" />
-            {{ EMPTY[tab] }}
+            {{ tab === 'accepted' && search ? 'Geen verwerkte keuring gevonden.' : EMPTY[tab] }}
         </div>
     </BoxComponent>
+    <PaginationComponent v-if="tab === 'accepted' && accepted.last_page > 1" :paginator="accepted" preserve-state class="mt-4" />
 
-    <div v-else class="space-y-4" v-auto-animate>
+    <div v-if="tab === 'files'" class="space-y-4" v-auto-animate>
         <BoxComponent v-if="canManage && settings.offers_manual">
             <SectionHeader :icon="HandIcon" title="Met de hand via WEBREB" chapter="details"
                 subtitle="Alleen als het automatisch niet lukt: maak de bestanden hier, stuur ze zelf in op bestand-diensten.rdw.nl en upload daarna het verslag van RME." />
@@ -110,10 +73,10 @@
             <p v-if="reportForm.errors.report" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ reportForm.errors.report }}</p>
         </BoxComponent>
 
-        <BoxComponent v-for="batch in batches" :key="batch.id" v-auto-animate>
+        <BoxComponent v-for="batch in batches.data" :key="batch.id" v-auto-animate>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <div class="font-semibold">{{ batch.process }} <span class="font-normal text-gray-500 dark:text-slate-400">· {{ batch.record_count }} {{ batch.record_count === 1 ? 'keuring' : 'keuringen' }}</span></div>
+                    <div class="font-semibold">{{ batch.process }} <span class="font-normal text-gray-500 dark:text-slate-400">· {{ batch.records }}</span></div>
                     <div class="text-xs text-gray-500 dark:text-slate-400">
                         {{ batch.filename }} · verwerkingscode {{ batch.reference }} · gemaakt {{ nlDateTime(batch.created_at) }}
                         <span v-if="batch.sent_at"> · verstuurd {{ nlDateTime(batch.sent_at) }}<span v-if="batch.sent_by"> door {{ batch.sent_by }}</span></span>
@@ -121,10 +84,14 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" :class="BATCH_STATUS[batch.status].classes">{{ BATCH_STATUS[batch.status].label }}</span>
+                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" :class="BATCH_CLASSES[batch.status]">{{ batch.status_label }}</span>
                     <button v-if="canManage && batch.status === 'ready'" type="button"
                         class="text-sm font-semibold text-lavoro-blue hover:underline cursor-pointer" @click="markSent(batch)">
                         Verstuurd in WEBREB
+                    </button>
+                    <button type="button" class="text-sm font-semibold text-lavoro-blue hover:underline cursor-pointer"
+                        @click="openHistory({ bestand: batch.id })">
+                        Geschiedenis
                     </button>
                     <button type="button" class="text-sm font-semibold text-lavoro-blue hover:underline cursor-pointer"
                         @click="viewBatch(batch)">
@@ -154,76 +121,116 @@
             </ul>
         </BoxComponent>
 
-        <div v-if="!batches.length && !unmatchedReports.length" class="p-6 text-center text-sm text-gray-400">
+        <PaginationComponent v-if="batches.last_page > 1" :paginator="batches" preserve-state />
+
+        <div v-if="!batches.data.length && !unmatchedReports.length" class="p-6 text-center text-sm text-gray-400">
             <FileTextIcon class="h-12 w-12 mx-auto mb-3" />
             Nog geen bestanden naar RME.
         </div>
     </div>
+
+    <RmeHistoryDrawer v-model="historyOpen" :history="history" @open="openHistory" @view-report="viewReport" @closed="closeHistory" />
 
     <SpreadsheetViewerOverlay :open="viewing !== null" :url="viewing?.url ?? ''" :title="viewing?.title ?? ''"
         :filename="viewing?.filename ?? ''" @update:open="viewing = null" />
 </template>
 <script setup>
 import BoxComponent from '@/Components/BoxComponent.vue'
+import ReportLine from '@/Components/Rme/ReportLine.vue'
+import RmeHistoryDrawer from '@/Components/Rme/RmeHistoryDrawer.vue'
+import SubmissionRow from '@/Components/Rme/SubmissionRow.vue'
+import { BATCH_CLASSES } from '@/Components/Rme/rmeStatus'
+import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
 import SectionHeader from '@/Components/UI/SectionHeader.vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
 import SpreadsheetViewerOverlay from '@/Components/UI/SpreadsheetViewerOverlay.vue'
-import { hasPermission, nlDate, nlTime } from '@/Utilities/Utilities'
+import { hasPermission, nlDateTime } from '@/Utilities/Utilities'
 import { Link, router, useForm } from '@inertiajs/vue3'
-import { FileQuestionIcon, FileTextIcon, GaugeIcon, HandIcon, TriangleAlertIcon } from '@lucide/vue'
-import { computed, h, nextTick, onMounted, ref } from 'vue'
+import { FileQuestionIcon, FileTextIcon, GaugeIcon, HandIcon } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
     settings: { type: Object, required: true },
+    /** Every keuring someone may still have to act on, or that waits for RME's answer. */
     submissions: { type: Array, default: () => [] },
-    batches: { type: Array, default: () => [] },
+    /** Every keuring RME took in, newest first, a page at a time. */
+    accepted: { type: Object, required: true },
+    search: { type: String, default: '' },
+    batches: { type: Object, required: true },
     unmatchedReports: { type: Array, default: () => [] },
+    /** The report a notification links to with ?report=, opened in the viewer. */
+    linkedReport: { type: Object, default: null },
+    /** The keuring or file whose history is open (?keuring= or ?bestand=). */
+    history: { type: Object, default: null },
 })
 
 const canManage = hasPermission('rme.manage')
-
-const STATUS = {
-    pending: { label: 'Gaat mee met het volgende bestand', classes: 'bg-sky-50 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' },
-    held: { label: 'Tegengehouden', classes: 'bg-orange-50 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
-    sent: { label: 'Bij RME, wacht op verslag', classes: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
-    accepted: { label: 'Verwerkt door RME', classes: 'bg-green-50 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
-    rejected: { label: 'Geweigerd door RME', classes: 'bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-}
-
-const BATCH_STATUS = {
-    ready: { label: 'Met de hand te versturen', classes: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
-    sent: { label: 'Wacht op verslag', classes: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
-    processed: { label: 'Verwerkt', classes: 'bg-green-50 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
-    rejected: { label: 'Afgekeurd', classes: 'bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-}
 
 const GROUPS = {
     queue: ['pending', 'held'],
     sent: ['sent'],
     rejected: ['rejected'],
-    accepted: ['accepted'],
 }
 
 const EMPTY = {
     queue: 'Niets dat op RME wacht.',
     sent: 'Niets dat bij RME op een verslag wacht.',
     rejected: 'Niets geweigerd.',
-    accepted: 'De laatste 30 dagen niets verwerkt.',
+    accepted: 'Nog niets verwerkt door RME.',
 }
 
-const count = (group) => props.submissions.filter(submission => GROUPS[group].includes(submission.status)).length
+const inGroup = (group) => props.submissions.filter(submission => GROUPS[group].includes(submission.status))
+const count = (group) => inGroup(group).length
 
 const tabs = computed(() => [
     { value: 'queue', label: 'Wachtrij', count: count('queue') },
     { value: 'sent', label: 'Bij RME', count: count('sent') },
     { value: 'rejected', label: 'Geweigerd', count: count('rejected') },
-    { value: 'accepted', label: 'Verwerkt', count: count('accepted') },
-    { value: 'files', label: 'Bestanden', count: props.batches.length },
+    { value: 'accepted', label: 'Verwerkt', count: props.accepted.total },
+    { value: 'files', label: 'Bestanden', count: props.batches.total },
 ])
 
-const linkedReport = Number(new URLSearchParams(window.location.search).get('report')) || null
+const query = new URLSearchParams(window.location.search)
 
-const tab = ref(linkedReport ? 'files' : (count('rejected') > 0 && count('queue') === 0 ? 'rejected' : 'queue'))
+function firstTab() {
+    if (query.has('report') || query.has('bestanden')) return 'files'
+    if (query.has('zoek') || query.has('verwerkt')) return 'accepted'
+    return count('rejected') > 0 && count('queue') === 0 ? 'rejected' : 'queue'
+}
+
+const tab = ref(firstTab())
+
+const shown = computed(() => {
+    if (tab.value === 'files') return []
+    if (tab.value === 'accepted') return props.accepted.data
+    return inGroup(tab.value)
+})
+
+const search = ref(props.search)
+let searchTimer = null
+
+watch(search, (value) => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+        router.reload({ only: ['accepted', 'search'], data: { zoek: value || undefined, verwerkt: undefined } })
+    }, 300)
+})
+
+/** The keuring or file whose history is open; the URL says which, so a link opens it too. */
+const historyOpen = ref(props.history !== null)
+
+function openHistory(which) {
+    router.reload({
+        only: ['history'],
+        data: { keuring: which.keuring, bestand: which.bestand },
+        onSuccess: () => { historyOpen.value = props.history !== null },
+    })
+}
+
+function closeHistory() {
+    if (historyOpen.value) return
+    router.reload({ only: ['history'], data: { keuring: undefined, bestand: undefined } })
+}
 
 /** The file open in the spreadsheet viewer: what went, or what RME answered. */
 const viewing = ref(null)
@@ -237,37 +244,10 @@ function viewReport(report) {
     viewing.value = { url: `/rme/reports/${report.id}/sheet`, title: `Verslag ${report.remote_name}`, filename: `${report.remote_name}.xlsx` }
 }
 
-/** A notification about a report lands here with ?report=ID: show it, in view. */
-onMounted(async () => {
-    if (!linkedReport) return
-    const report = [...props.batches.flatMap(batch => batch.reports), ...props.unmatchedReports].find(candidate => candidate.id === linkedReport)
-    if (!report) return
-    await nextTick()
-    document.getElementById(`report-${linkedReport}`)?.scrollIntoView({ block: 'center' })
-    viewReport(report)
+/** A notification about a report arrives here with ?report=ID: show it. */
+onMounted(() => {
+    if (props.linkedReport) viewReport(props.linkedReport)
 })
-
-const ReportLine = (properties, { emit }) => h('div', { class: 'flex flex-wrap items-center gap-2' }, [
-    h(properties.report.has_errors ? TriangleAlertIcon : FileTextIcon, { class: ['size-4', properties.report.has_errors ? 'text-red-500' : 'text-gray-400'] }),
-    h('a', { href: `/rme/reports/${properties.report.id}/download`, class: 'font-semibold hover:underline' }, properties.report.remote_name),
-    h('span', { class: 'text-gray-500 dark:text-slate-400' }, nlDateTime(properties.report.created_at)),
-    h('span', { class: properties.report.has_errors ? 'text-red-700 dark:text-red-400' : '' }, properties.report.summary),
-    h('button', { type: 'button', class: 'font-semibold text-lavoro-blue hover:underline cursor-pointer', onClick: () => emit('view') }, 'Bekijken'),
-])
-ReportLine.props = ['report']
-ReportLine.emits = ['view']
-
-const shown = computed(() => tab.value === 'files' ? [] : props.submissions.filter(submission => GROUPS[tab.value].includes(submission.status)))
-
-const nlDateTime = (value) => value ? `${nlDate(value)} ${nlTime(value)}` : ''
-
-/** Past the deadline red, within three days orange. */
-function dueClass(due) {
-    const days = (new Date(due) - new Date()) / (24 * 3600 * 1000)
-    if (days < 0) return 'font-semibold text-red-600'
-    if (days < 3) return 'font-semibold text-orange-600'
-    return ''
-}
 
 const exchanging = ref(false)
 
@@ -297,14 +277,5 @@ function uploadReport(event) {
     event.target.value = ''
     if (!reportForm.report) return
     reportForm.post('/rme/reports', { preserveScroll: true, onFinish: () => { reportForm.report = null } })
-}
-
-function retry(submission) {
-    router.post(`/rme/submissions/${submission.id}/retry`, {}, { preserveScroll: true })
-}
-
-function drop(submission) {
-    if (!confirm('Deze keuring niet naar RME sturen? Hij verdwijnt uit de lijst.')) return
-    router.delete(`/rme/submissions/${submission.id}`, { preserveScroll: true })
 }
 </script>

@@ -52,6 +52,15 @@ use App\Models\QuoteTemplate;
 use App\Models\QuoteUnit;
 use App\Models\QuoteVersion;
 use App\Models\Remark;
+use App\Models\Rme\RmeAsset;
+use App\Models\Rme\RmeBatch;
+use App\Models\Rme\RmeCertificate;
+use App\Models\Rme\RmeCustomer;
+use App\Models\Rme\RmeProduct;
+use App\Models\Rme\RmeReport;
+use App\Models\Rme\RmeSetting;
+use App\Models\Rme\RmeSubmission;
+use App\Models\Rme\RmeTechnician;
 use App\Models\Role;
 use App\Models\ServiceCheck;
 use App\Models\ServiceCheckGroup;
@@ -77,6 +86,7 @@ use App\Models\UserRole;
 use App\Models\UserUnavailability;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -166,6 +176,15 @@ final class RecordKinds
         EventAssignment::class => 'inzet',
         FaultSet::class => 'afwijkingenset',
         MeasurementUnit::class => 'meeteenheid',
+        RmeSubmission::class => 'rme-melding',
+        RmeBatch::class => 'rme-bestand',
+        RmeReport::class => 'rme-verslag',
+        RmeSetting::class => 'rme-instelling',
+        RmeCertificate::class => 'rdw-certificaat',
+        RmeCustomer::class => 'rme-klantgegevens',
+        RmeProduct::class => 'rme-productgegevens',
+        RmeAsset::class => 'rme-machinegegevens',
+        RmeTechnician::class => 'rme-keurmeester',
     ];
 
     /**
@@ -288,6 +307,7 @@ final class RecordKinds
         'servicejobs' => ['kind' => ServiceJob::class, 'screen' => 'het overzicht van periodieke controles', 'record' => true],
         'faultsets' => ['kind' => FaultSet::class, 'screen' => 'het overzicht van maximale afwijkingen', 'record' => true],
         'measurementunits' => ['kind' => MeasurementUnit::class, 'screen' => 'de lijst met eenheden'],
+        'rme' => ['kind' => RmeSubmission::class, 'screen' => 'de RME-pagina'],
     ];
 
     /**
@@ -369,7 +389,8 @@ final class RecordKinds
     }
 
     /**
-     * Every model in app/Models that has a policy, registered or discovered.
+     * Every model in app/Models and its folders (a module's models live in one)
+     * that has a policy, registered or discovered.
      * For ReadLayerCoverageTest: it loads every model, which a request has no
      * reason to pay for.
      *
@@ -379,8 +400,8 @@ final class RecordKinds
     {
         $found = [];
 
-        foreach (glob(app_path('Models/*.php')) as $file) {
-            $class = 'App\\Models\\' . basename($file, '.php');
+        foreach (File::allFiles(app_path('Models')) as $file) {
+            $class = 'App\\Models\\' . str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
 
             if (!class_exists($class) || !is_subclass_of($class, Model::class) || (new \ReflectionClass($class))->isAbstract()) {
                 continue;

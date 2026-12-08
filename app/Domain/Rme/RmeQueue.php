@@ -96,8 +96,8 @@ final class RmeQueue
     {
         return $service_job->completed_on !== null
             && $service_job->asset !== null
-            && RmeSetting::current()->reports($service_job->outcome)
-            && RmeProduct::query()->where('product_id', $service_job->asset->product_id)->exists();
+            && RmeProduct::query()->where('product_id', $service_job->asset->product_id)->exists()
+            && RmeSetting::current()->reports($service_job->outcome);
     }
 
     private function waitingFor(ServiceJob $service_job): ?RmeSubmission

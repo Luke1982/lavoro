@@ -3,6 +3,7 @@
 namespace Tests\Concerns;
 
 use App\Models\Tenant;
+use App\Support\ModuleSchemas;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -65,9 +66,11 @@ trait RefreshesTenantDatabase
                 'name' => 'Test',
                 'tenancy_db_name' => $database,
                 'package_key' => 'enterprise',
-                'modules' => ['quotes', 'invoices', 'assistant'],
+                'modules' => ['quotes', 'invoices', 'assistant', 'rme'],
                 'storage_limit_gb' => 500,
             ]);
+
+            ModuleSchemas::install(Tenant::on('central')->find('test-tenant'));
 
             static::$prepared = true;
         }

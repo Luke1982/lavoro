@@ -24,6 +24,12 @@ abstract class RmeCertificateSignal extends BaseSignal
         return $this->settings;
     }
 
+    /** The certificate's holder and validity are on the settings page only. */
+    public function requiredPermission(): ?string
+    {
+        return 'rme.manage';
+    }
+
     public function activityCategory(): string
     {
         return 'updated';

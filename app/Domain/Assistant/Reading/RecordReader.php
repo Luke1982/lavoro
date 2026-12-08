@@ -2,6 +2,7 @@
 
 namespace App\Domain\Assistant\Reading;
 
+use App\Domain\ModuleFields\ModuleBlocks;
 use App\Domain\Planning\Clock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -77,6 +78,10 @@ final class RecordReader
 
         if ($page = RecordKinds::page($class, $id)) {
             $result['link'] = $page;
+        }
+
+        if ($modules = $this->moduleBlocks($record, $user)) {
+            $result['module'] = $modules;
         }
 
         return $result;
@@ -191,6 +196,31 @@ final class RecordReader
         $policy = Gate::getPolicyFor($record);
 
         return $policy === null || !method_exists($policy, 'view') || $user->can('view', $record) || RecordKinds::namesOnly($record::class, $user);
+    }
+
+    /**
+     * What a branch module adds to this record's page (the RME block on a klant),
+     * exactly as the page shows it to this person: the same blocks, the same fields,
+     * the same check. Saved through perform_action module-fields.update with the
+     * block and the record's id.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function moduleBlocks(Model $record, User $user): array
+    {
+        $blocks = [];
+
+        foreach (ModuleBlocks::for($record, $user) as $block) {
+            $blocks[$block['title']] = [
+                'blok' => $block['key'],
+                'mag_wijzigen' => $block['editable'],
+                'velden' => collect($block['fields'])->mapWithKeys(fn (array $field) => [
+                    $field['key'] => ['label' => $field['label'], 'waarde' => $field['value']],
+                ])->all(),
+            ];
+        }
+
+        return $blocks;
     }
 
     private function shown(Fields $fields, string $column, Model $record, mixed $value, int $longest = self::LONGEST_TEXT): mixed

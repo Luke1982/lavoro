@@ -21,7 +21,7 @@ final class RmeAssetBlock extends RmeBlock
 {
     public function key(): string
     {
-        return 'rme.asset';
+        return 'rme-asset';
     }
 
     public function model(): string

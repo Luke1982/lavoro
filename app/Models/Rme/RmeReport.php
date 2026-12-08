@@ -26,6 +26,20 @@ class RmeReport extends Model implements LinkedFromNotifications
 
     protected $hidden = ['contents'];
 
+    /** The names the assistant reads these columns by. */
+    protected array $activity_labels = [
+        'rme_batch_id' => 'Bestand',
+        'kind' => 'Soort verslag',
+        'remote_name' => 'Naam bij RME',
+        'process' => 'Proces',
+        'reference' => 'Verwerkingscode',
+        'outcomes' => 'Uitkomst per keuring',
+        'summary' => 'Samenvatting',
+        'acknowledged_at' => 'Ontvangst bevestigd aan RME',
+    ];
+
+    protected array $activity_relations = ['rme_batch_id' => ['batch', 'filename']];
+
     protected $casts = [
         'process' => RmeProcess::class,
         'acknowledged_at' => 'datetime',
@@ -42,6 +56,12 @@ class RmeReport extends Model implements LinkedFromNotifications
         return $this->kind !== Report::PROCESSING
             || $this->rme_batch_id === null
             || collect($this->outcomes ?? [])->contains('accepted', false);
+    }
+
+    /** How the assistant and the timelines name it. */
+    public function historyLabel(): string
+    {
+        return 'RME-verslag ' . $this->remote_name;
     }
 
     public function batch(): BelongsTo

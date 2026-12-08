@@ -5,7 +5,7 @@ namespace App\Listeners\Rme;
 use App\Domain\Rme\RmeQueue;
 use App\Domain\Signals\ServiceOrders\ServiceJobCompleted;
 use App\Domain\Signals\ServiceOrders\ServiceJobReopened;
-use App\Policies\Rme\RmeSettingPolicy;
+use App\Policies\Rme\RmePolicy;
 
 /**
  * A finished keuring of a meetmiddel goes on RME's queue; one opened again comes
@@ -21,14 +21,14 @@ class QueueKeuringForRme
 
     public function handleCompleted(ServiceJobCompleted $signal): void
     {
-        if (RmeSettingPolicy::licensed() && $signal->isNews()) {
+        if (RmePolicy::licensed() && $signal->isNews()) {
             $this->queue->track($signal->service_job);
         }
     }
 
     public function handleReopened(ServiceJobReopened $signal): void
     {
-        if (RmeSettingPolicy::licensed()) {
+        if (RmePolicy::licensed()) {
             $this->queue->withdraw($signal->service_job);
         }
     }

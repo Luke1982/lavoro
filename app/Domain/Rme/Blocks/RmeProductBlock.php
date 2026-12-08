@@ -20,7 +20,7 @@ final class RmeProductBlock extends RmeBlock
 {
     public function key(): string
     {
-        return 'rme.product';
+        return 'rme-product';
     }
 
     public function model(): string

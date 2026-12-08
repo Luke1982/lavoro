@@ -124,10 +124,16 @@ class ConversationFiles
             . $notes->implode("\n\n");
     }
 
+    /** @return array<int, string> the files sent along in this conversation, as they were called */
+    public function names(string $conversation): array
+    {
+        return $this->files($conversation)->map($this->arrivedAs(...))->values()->all();
+    }
+
     /** What the model is told when it named a file this conversation does not have. */
     public function whichOne(string $conversation): string
     {
-        $names = $this->files($conversation)->map($this->arrivedAs(...));
+        $names = collect($this->names($conversation));
 
         return $names->isEmpty()
             ? 'Er is in dit gesprek geen bestand meegestuurd, of het is al opgeruimd.'

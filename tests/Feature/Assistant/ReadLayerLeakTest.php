@@ -5,6 +5,7 @@ namespace Tests\Feature\Assistant;
 use App\Domain\Assistant\Reading\Fields;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Assistant\Reading\RecordReader;
+use App\Domain\Rme\RmeProcess;
 use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolExecutor;
 use App\Domain\Tools\ToolResult;
@@ -37,6 +38,15 @@ use App\Models\Quote;
 use App\Models\QuoteLine;
 use App\Models\QuoteVersion;
 use App\Models\Remark;
+use App\Models\Rme\RmeAsset;
+use App\Models\Rme\RmeBatch;
+use App\Models\Rme\RmeCertificate;
+use App\Models\Rme\RmeCustomer;
+use App\Models\Rme\RmeProduct;
+use App\Models\Rme\RmeReport;
+use App\Models\Rme\RmeSetting;
+use App\Models\Rme\RmeSubmission;
+use App\Models\Rme\RmeTechnician;
 use App\Models\Role;
 use App\Models\ServiceCheck;
 use App\Models\ServiceCheckInstance;
@@ -246,6 +256,17 @@ class ReadLayerLeakTest extends TestCase
         $this->make(Contact::class, ['first_name' => 'Jan', 'last_name' => 'Jansen']);
         $this->make(InternalAnnouncement::class, ['title' => 'Nieuw', 'body' => 'Er is iets nieuws']);
         $this->make(CustomField::class, ['name' => 'Kleur', 'model_type' => Asset::class]);
+
+        /** The RME module's records, which the test tenant has like every module. */
+        $this->make(RmeSetting::class, ['gateway' => 'webreb', 'environment' => 'production', 'trigger_outcomes' => ['Goedkeur']]);
+        $this->make(RmeCertificate::class, ['filename' => 'rdw.p12', 'contents' => base64_encode('pfx'), 'password' => 'geheim', 'subject' => 'Garage', 'uploaded_by' => $user->id]);
+        $this->make(RmeCustomer::class, ['customer_id' => $customer->id, 'ki_number' => 'AB12C34']);
+        $this->make(RmeProduct::class, ['product_id' => Product::query()->firstOrFail()->id, 'instrument_kind' => 'prt']);
+        $this->make(RmeAsset::class, ['asset_id' => Asset::query()->firstOrFail()->id]);
+        $this->make(RmeTechnician::class, ['user_id' => $user->id, 'name' => 'J. Jansen']);
+        $batch = $this->make(RmeBatch::class, ['process' => RmeProcess::Register, 'gateway' => 'webreb', 'environment' => 'production', 'reference' => '20261201090000', 'filename' => 'LAVORO.TXT', 'contents' => 'regel', 'record_count' => 1, 'status' => RmeBatch::SENT]);
+        $this->make(RmeSubmission::class, ['service_job_id' => $job->id, 'asset_id' => $job->asset_id, 'status' => RmeSubmission::SENT, 'rme_batch_id' => $batch->id, 'inspected_on' => '2026-12-01', 'due_on' => '2026-12-15']);
+        $this->make(RmeReport::class, ['rme_batch_id' => $batch->id, 'kind' => 'processing', 'remote_name' => 'VERSLAG1', 'contents' => 'regel']);
 
         $missing = array_filter(array_keys(RecordKinds::readable()), fn (string $class) => !$class::query()->exists());
 

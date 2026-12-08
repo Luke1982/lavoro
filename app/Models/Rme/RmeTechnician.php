@@ -30,6 +30,12 @@ class RmeTechnician extends Model
 
     protected array $activity_relations = ['user_id' => ['user', 'name']];
 
+    /** Only on the settings page, to whoever manages RME. */
+    protected array $activity_permissions = [
+        'name' => 'rme.manage',
+        'code' => 'rme.manage',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

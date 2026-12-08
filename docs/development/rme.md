@@ -146,13 +146,24 @@ Try both on acceptance with a real certificate before a customer relies on them.
 
 ## Signals
 
-Every step of a keuring is a named signal on the machine, with its customer and
-werkbon as context (`RmeSubmissionSignal`, which also records the status from and
-to): `RmeSubmissionQueued`, `-Held` (only when the reason changes, not every
+Every step of a keuring is a named signal on the machine, with the submission
+itself, its customer and werkbon as context (`RmeSubmissionSignal`, which also
+records the status from and to, read by `ReadsStatusBefore`):
+`RmeSubmissionQueued`, `-Held` (only when the reason changes, not every
 round), `-Sent` (with the way it went), `-Exported` (a manual WEBREB file),
 `-Accepted`, `-Rejected`, `-Retried` and `-Dropped`. `RmeQueue` raises the queue's
 own, `Batcher` what it sends or holds (inside `Signals::asBatch`), `ReportApplier`
 the answers. `RmeRegistrationMarked` is the "Staat in RME" switch.
+
+Every step of a file is told on the file (`RmeBatchSignal`, status from and to):
+`RmeBatchSent` (by Lavoro, or `markSent` by hand), `RmeBatchExported` (made for
+WEBREB by hand) and `RmeBatchAnswered` (a report applied to it, with its summary).
+
+The RME page opens either history in a drawer (`Components/Rme/RmeHistoryDrawer.vue`)
+from `?keuring=<id>` or `?bestand=<id>`, so a link opens it too: the controller's
+`history` prop gives the facts, the keuringen of a file, and the record's own
+activities. Processed keuringen are all listed, 25 a page, searchable by serial
+number, customer or werkbon number (`RmeIndexRequest`); files 20 a page.
 
 `RmeSetting` has a timeline of its own (Instellingen → Tijdlijn): its columns
 through `RecordsHistory`, `RmeTechnician`'s on it and on the user, and
@@ -164,9 +175,27 @@ validity, never the file or its password.
 Module blocks (`Domain/ModuleFields`): `Blocks/RmeProductBlock` (soort meetmiddel,
 NMi number), `RmeCustomerBlock` (KI-nummer and bedrijfsnummer; the row goes when both
 are empty) and `RmeAssetBlock` (in RME or not, first inspection, own NMi number,
-volgnummer, remark; only on machines of a meetmiddel product). The show controllers
-pass `moduleBlocks`, `Components/ModuleBlocks.vue` draws them, every field saves
-through `PUT /module-fields/{block}/{record}`. No page knows RME exists.
+volgnummer, remark; only on machines of a meetmiddel product). They reach the pages
+in the shared `moduleBlocks` prop, `Components/ModuleBlocks.vue` draws them, every
+field saves through `PUT /module-fields/{block}/{record}`. No page knows RME exists.
+
+## The assistant
+
+The assistant reads and does what the screens let the person read and do, here as
+anywhere. Every RME model has `RmePolicy` (`RmePolicy::MODELS`, registered in
+`AppServiceProvider`): `viewAny` is the module plus `rme.read` or `rme.manage`, the
+rule of the RME page. What only the settings page shows (the connection, the
+outcomes, the certificate's holder and validity, the keurmeesters' names and IDs)
+is gated by `rme.manage` through `$activity_permissions`, for the read and for the
+history alike; the certificate's own signals require it too. Each has a noun in
+`RecordKinds::NOUNS` (`rme-melding`, `rme-bestand`, `rme-verslag`,
+`rme-klantgegevens`, ...), labels for its columns and a `historyLabel()`;
+`RmeSubmission` and `RmeBatch` have a `#[Concept]` that explains the status codes. Their history is searchable (`SearchActivityTool::SUBJECTS`).
+Reading a klant, product or machine also gives its module blocks as the page shows
+them (`RecordReader`, through `ModuleBlocks::for`). Every button is a route with a
+form request, so `perform_action` runs it; `files` passes a file from the chat, as
+the upload of RME's report. The certificate stays on the screen: its password is
+never taken from a chat.
 
 ## Sheets
 

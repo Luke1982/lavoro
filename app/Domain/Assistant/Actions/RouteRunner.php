@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cookie;
@@ -61,25 +62,27 @@ final class RouteRunner
     /**
      * @param  array<string, int|string>  $parameters
      * @param  array<string, mixed>  $data
+     * @param  array<string, UploadedFile>  $files  uploads, by the form's field name
      */
-    public function run(Action $action, array $parameters, array $data, User $user): Outcome
+    public function run(Action $action, array $parameters, array $data, User $user, array $files = []): Outcome
     {
-        return $this->send($action, $parameters, $data, $user);
+        return $this->send($action, $parameters, $data, $user, $files);
     }
 
     /**
      * @param  array<string, int|string>  $parameters
      * @param  array<string, mixed>  $data
+     * @param  array<string, UploadedFile>  $files  uploads, by the form's field name
      */
-    public function rehearse(Action $action, array $parameters, array $data, User $user): Outcome
+    public function rehearse(Action $action, array $parameters, array $data, User $user, array $files = []): Outcome
     {
         $held = $this->holdBackWhatLeaves();
 
         try {
-            [$outcome, $recorded, $effects, $contacted] = RolledBack::run(function () use ($action, $parameters, $data, $user, $held) {
+            [$outcome, $recorded, $effects, $contacted] = RolledBack::run(function () use ($action, $parameters, $data, $user, $held, $files) {
                 $since = (int) Activity::query()->max('id');
                 $level = DB::connection()->transactionLevel();
-                $outcome = $this->send($action, $parameters, $data, $user);
+                $outcome = $this->send($action, $parameters, $data, $user, $files);
 
                 return [
                     $outcome,
@@ -122,12 +125,13 @@ final class RouteRunner
     /**
      * @param  array<string, int|string>  $parameters
      * @param  array<string, mixed>  $data
+     * @param  array<string, UploadedFile>  $files
      */
-    private function send(Action $action, array $parameters, array $data, User $user): Outcome
+    private function send(Action $action, array $parameters, array $data, User $user, array $files): Outcome
     {
         $outer = app('request');
         $session = $this->session();
-        $request = $this->requestFor($action, $parameters, $data, $outer instanceof Request ? $outer : null, $session);
+        $request = $this->requestFor($action, $parameters, $data, $files, $outer instanceof Request ? $outer : null, $session);
 
         /** The request that goes is the action that was named, whatever was put in its parameters. */
         try {
@@ -174,14 +178,15 @@ final class RouteRunner
      *
      * @param  array<string, int|string>  $parameters
      * @param  array<string, mixed>  $data
+     * @param  array<string, UploadedFile>  $files
      */
-    private function requestFor(Action $action, array $parameters, array $data, ?Request $outer, Session $session): Request
+    private function requestFor(Action $action, array $parameters, array $data, array $files, ?Request $outer, Session $session): Request
     {
         $server = $outer === null ? [] : array_intersect_key($outer->server->all(), array_flip([
             'HTTP_HOST', 'SERVER_NAME', 'SERVER_PORT', 'HTTPS', 'REMOTE_ADDR', 'HTTP_USER_AGENT', 'HTTP_REFERER',
         ]));
 
-        return Request::create(route($action->name, $parameters, false), $action->method, $data, $this->sessionCookie($session), [], [
+        return Request::create(route($action->name, $parameters, false), $action->method, $data, $this->sessionCookie($session), $files, [
             ...$server,
             'HTTP_ACCEPT' => 'application/json',
             'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',

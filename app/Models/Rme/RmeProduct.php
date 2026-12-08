@@ -28,6 +28,8 @@ class RmeProduct extends Model
         'nmi_certificate_number' => 'NMi-certificaatnummer',
     ];
 
+    protected array $activity_relations = ['product_id' => ['product', 'display_name']];
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

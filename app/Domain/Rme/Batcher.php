@@ -4,6 +4,8 @@ namespace App\Domain\Rme;
 
 use App\Domain\Rme\Contracts\RmeGateway;
 use App\Domain\Rme\Data\RmeRecord;
+use App\Domain\Signals\Rme\RmeBatchExported;
+use App\Domain\Signals\Rme\RmeBatchSent;
 use App\Domain\Signals\Rme\RmeSubmissionExported;
 use App\Domain\Signals\Rme\RmeSubmissionHeld;
 use App\Domain\Signals\Rme\RmeSubmissionSent;
@@ -47,6 +49,8 @@ final class Batcher
 
         DB::transaction(fn () => Signals::asBatch(function () use ($batch, $by) {
             $batch->update(['status' => RmeBatch::SENT, 'sent_at' => now(), 'sent_by' => $by->id]);
+
+            Signals::dispatch(new RmeBatchSent($batch, 'met de hand via WEBREB'));
 
             foreach ($batch->submissions as $submission) {
                 Signals::dispatch(new RmeSubmissionSent($submission, 'met de hand via WEBREB'));
@@ -144,6 +148,10 @@ final class Batcher
                     ? new RmeSubmissionSent($submission, 'via ' . $gateway::label())
                     : new RmeSubmissionExported($submission));
             }
+
+            Signals::dispatch($delivery->delivered
+                ? new RmeBatchSent($batch, 'via ' . $gateway::label())
+                : new RmeBatchExported($batch));
 
             return $batch;
         });

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Assistant\Transcription\TranscriptionSetup;
+use App\Domain\ModuleFields\ModuleBlocks;
 use App\Enums\TicketStatusses;
 use App\Models\Assistant;
 use App\Models\AssistantFilter;
@@ -150,6 +151,8 @@ class HandleInertiaRequests extends Middleware
             'features' => fn () => $request->user() && tenancy()->initialized
                 ? ['ledger_accounts' => LedgerAccount::inUse()]
                 : [],
+            /** What a branch module adds to the page of the record this route is about. */
+            'moduleBlocks' => fn () => ModuleBlocks::forRoute($request),
             /** Also on a partial reload: app.js puts it in the tab after every visit. */
             'title' => Inertia::always(fn () => PageTitle::for($request)),
             /** For the link on the login screen, which Google Play requires in the app. */

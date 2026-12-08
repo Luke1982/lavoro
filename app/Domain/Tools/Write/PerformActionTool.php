@@ -5,6 +5,7 @@ namespace App\Domain\Tools\Write;
 use App\Domain\Assistant\Actions\Action;
 use App\Domain\Assistant\Actions\Outcome;
 use App\Domain\Assistant\Actions\RouteRunner;
+use App\Domain\Assistant\ConversationFiles;
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Tools\ChecksBeforeConfirming;
 use App\Domain\Tools\SealsWhatWasAgreed;
@@ -17,6 +18,7 @@ use App\Domain\Tools\Write\Concerns\ValidatesLikeTheForm;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Enum;
@@ -97,6 +99,10 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
                     'type' => 'object',
                     'description' => 'Alleen de velden die veranderen of nodig zijn, met hun veldnaam: {"service_order_stage_id": 5}.',
                 ],
+                'files' => [
+                    'type' => 'object',
+                    'description' => 'Bestand uit dit gesprek per bestandsveld: {"report": "verslag.txt"}.',
+                ],
             ],
             'required' => ['action'],
             'additionalProperties' => false,
@@ -159,7 +165,7 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
         }
 
         $forbidden = array_values(array_filter(
-            array_map('strval', array_keys(Arr::dot($this->fields($call)))),
+            array_map('strval', [...array_keys(Arr::dot($this->fields($call))), ...array_keys($this->files($call))]),
             fn (string $field) => collect(explode('.', $field))->contains(
                 fn (string $part) => str_starts_with($part, '_') || preg_match(self::NOT_FROM_A_CHAT, $part) || preg_match(ToolExecutor::SECRETS, $part),
             ),
@@ -168,6 +174,10 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
         if ($forbidden !== []) {
             return ToolResult::failed('Deze velden kun je niet via de chat geven: ' . implode(', ', $forbidden)
                 . '. Een handtekening, een akkoord van iemand anders, een wachtwoord of een sleutel geeft de gebruiker zelf, op het scherm.');
+        }
+
+        if ($missing = $this->missingFile($call)) {
+            return ToolResult::failed($missing);
         }
 
         $outcome = $this->rehearsal($call, $action, $bound);
@@ -181,7 +191,7 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
 
         return ToolResult::failedWith(
             array_filter(['actie' => $action->name, 'fout' => $outcome->complaint(), 'velden' => $reached_the_form ? $this->fieldsOf($action, $call->user, $bound) : null]),
-            ($call->wasGiven('fields') ? 'Zo lukt het niet: ' : 'Geef in fields wat je wilt opslaan; ') . $outcome->complaint(),
+            ($call->wasGiven('fields') || $call->wasGiven('files') ? 'Zo lukt het niet: ' : 'Geef in fields wat je wilt opslaan; ') . $outcome->complaint(),
         );
     }
 
@@ -230,6 +240,7 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
             $call->stringArgument('action'),
             $this->parameters($call),
             $this->fields($call),
+            array_map(fn (array $file) => md5_file($file['path']), $this->conversationFiles($call)),
             array_map(fn (Model $record) => $record->getAttribute($record->getUpdatedAtColumn() ?? 'updated_at'), $records),
             $action === null || !is_array($bound) ? [] : $this->rehearsal($call, $action, $bound)->effects,
         ]);
@@ -244,7 +255,11 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
             return ToolResult::failed(is_string($bound) ? $bound : 'Die actie bestaat niet.');
         }
 
-        $outcome = $this->runner->run($action, $this->parameters($call), $this->dataFor($action, $call, $bound), $call->user);
+        if ($missing = $this->missingFile($call)) {
+            return ToolResult::failed($missing);
+        }
+
+        $outcome = $this->runner->run($action, $this->parameters($call), $this->dataFor($action, $call, $bound), $call->user, $this->uploads($call));
 
         if (!$outcome->done) {
             return ToolResult::failed('Het is niet gelukt: ' . $outcome->complaint());
@@ -262,7 +277,9 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
     /** @param  array<string, mixed>  $bound */
     private function rehearsal(ToolCall $call, Action $action, array $bound): Outcome
     {
-        return $this->rehearsed[$call] ??= $this->runner->rehearse($action, $this->parameters($call), $this->dataFor($action, $call, $bound), $call->user);
+        return $this->rehearsed[$call] ??= $this->runner->rehearse(
+            $action, $this->parameters($call), $this->dataFor($action, $call, $bound), $call->user, $this->uploads($call),
+        );
     }
 
     /** @return array<string, mixed>|string */
@@ -497,5 +514,61 @@ class PerformActionTool implements ChecksBeforeConfirming, SealsWhatWasAgreed, T
         $fields = $call->argument('fields');
 
         return is_array($fields) ? $fields : [];
+    }
+
+    /** @return array<string, mixed> form field => the name of a file sent along in this conversation */
+    private function files(ToolCall $call): array
+    {
+        $files = $call->argument('files');
+
+        return is_array($files) ? $files : [];
+    }
+
+    /**
+     * The files named in `files` that this conversation has, by form field.
+     *
+     * @return array<string, array{path: string, name: string}>
+     */
+    private function conversationFiles(ToolCall $call): array
+    {
+        $found = [];
+
+        foreach ($this->files($call) as $field => $name) {
+            $file = is_string($name) && filled($call->conversation) ? app(ConversationFiles::class)->named($call->conversation, $name) : null;
+
+            if ($file !== null) {
+                $found[(string) $field] = $file;
+            }
+        }
+
+        return $found;
+    }
+
+    /** What to say when `files` names one this conversation does not have, and which it does. */
+    private function missingFile(ToolCall $call): ?string
+    {
+        $missing = array_diff_key($this->files($call), $this->conversationFiles($call));
+
+        if ($missing === []) {
+            return null;
+        }
+
+        $sent = blank($call->conversation) ? [] : app(ConversationFiles::class)->names($call->conversation);
+
+        return 'Het bestand voor ' . array_key_first($missing) . ' is niet in dit gesprek meegestuurd.'
+            . ($sent === [] ? ' Vraag de gebruiker het bestand in de chat te zetten.' : ' Meegestuurd zijn: ' . implode(', ', $sent) . '.');
+    }
+
+    /**
+     * Each file as the screen's file field sends it; a new one for every request.
+     *
+     * @return array<string, UploadedFile>
+     */
+    private function uploads(ToolCall $call): array
+    {
+        return array_map(
+            fn (array $file) => new UploadedFile($file['path'], $file['name'], mime_content_type($file['path']) ?: null, null, true),
+            $this->conversationFiles($call),
+        );
     }
 }

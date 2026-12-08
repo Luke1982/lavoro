@@ -17,7 +17,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 abstract class ModuleBlock
 {
-    /** Unique and stable: it is part of the route that saves the block. */
+    /**
+     * Unique and stable: it is part of the route that saves the block. Letters,
+     * digits and dashes only ('rme-customer'): the assistant's perform_action takes
+     * no other route parameter.
+     */
     abstract public function key(): string;
 
     /** The module a customer needs for this block, as in the central modules table. */

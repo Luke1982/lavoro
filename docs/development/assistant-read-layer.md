@@ -60,7 +60,15 @@ place those nouns live. A new policy therefore needs its model's noun in
 
 `tests/Feature/Assistant/ReadLayerCoverageTest` fails when a model with a policy
 is neither readable nor excluded with a reason. It finds those models by
-loading every file in `app/Models`; at runtime only `NOUNS` is walked.
+loading every file in `app/Models` and its folders, so a module's models
+(`app/Models/Rme`) are held to it like any other; at runtime only `NOUNS` is
+walked. A module's kinds are readable only for a customer with the module: their
+policy's `viewAny` asks for it, as the module's pages do.
+
+Reading one record also gives what a branch module adds to its page, under
+`module`: per block its fields and values, exactly `ModuleBlocks::for` as the page
+draws them, and whether this person may change them (through `perform_action`
+`module-fields.update`).
 
 `RecordKinds::SCREENS` is the one list of the pages the assistant knows, by
 path: the kind each shows, how the page context names it, whether
@@ -394,7 +402,10 @@ list). The model names the action (`serviceorders.update`), the route's
 parameters and the fields; the record numbers are bound by the router itself,
 and the request that runs has to match the named route (a value with a slash, an
 unknown parameter or a field starting with `_` is refused). Fields no chat can
-give, a signature, consent, a password or a key, are refused by name.
+give, a signature, consent, a password or a key, are refused by name. A field that
+takes a file gets one the person sent along in the conversation (`files`: field
+=> file name, from `ConversationFiles`), sent as the screen's upload would be; the
+seal covers the file's contents.
 
 `RouteRunner` sends the request through the HTTP kernel as the person (a fresh
 copy of them on the guard, their session cookie, its CSRF token, `Accept:

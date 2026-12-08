@@ -9,6 +9,7 @@ use App\Domain\Rme\ReportApplier;
 use App\Domain\Rme\RmeQueue;
 use App\Domain\Rme\Sheets;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Rme\RmeIndexRequest;
 use App\Http\Requests\Rme\RmeManageRequest;
 use App\Http\Requests\Rme\RmeReadRequest;
 use App\Http\Requests\Rme\RmeReportStoreRequest;
@@ -18,31 +19,40 @@ use App\Models\Rme\RmeCustomer;
 use App\Models\Rme\RmeReport;
 use App\Models\Rme\RmeSetting;
 use App\Models\Rme\RmeSubmission;
+use App\Models\ServiceOrder;
 use App\Support\Counted;
 use App\Support\Spreadsheets\XlsxDownload;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * The RME page: what is on its way, what went, and what RME said about it.
  */
 class RmeController extends Controller
 {
-    /** How long a handled keuring stays in sight. */
-    private const RECENT_DAYS = 30;
+    /** What a row of a keuring needs: its machine, customer, werkbon and who did it. */
+    private const WITH = ['asset.product.brand', 'asset.customer', 'serviceJob.serviceOrder', 'serviceJob.completedBy'];
 
-    public function index(RmeReadRequest $request)
+    public function index(RmeIndexRequest $request)
     {
         $settings = RmeSetting::current();
-        $certificate = RmeCertificate::current();
+        $search = trim((string) $request->validated('zoek'));
 
-        $submissions = RmeSubmission::query()
-            ->with(['asset.product.brand', 'asset.customer', 'serviceJob.serviceOrder', 'serviceJob.completedBy'])
-            ->where(fn ($query) => $query
-                ->whereIn('status', [...RmeSubmission::WAITING, RmeSubmission::SENT, RmeSubmission::REJECTED])
-                ->orWhere('resolved_at', '>=', now()->subDays(self::RECENT_DAYS)))
+        $open = RmeSubmission::query()->with(self::WITH)
+            ->whereIn('status', [...RmeSubmission::WAITING, RmeSubmission::SENT, RmeSubmission::REJECTED])
             ->orderBy('due_on')->orderBy('id')
             ->get();
 
-        $customers = RmeCustomer::query()->get()->keyBy('customer_id');
+        $accepted = RmeSubmission::query()->with(self::WITH)
+            ->where('status', RmeSubmission::ACCEPTED)
+            ->when($search !== '', fn (Builder $query) => $this->search($query, $search))
+            ->orderByDesc('resolved_at')->orderByDesc('id')
+            ->paginate(25, ['*'], 'verwerkt')->withQueryString();
+
+        $batches = $this->batches()->latest('id')->paginate(20, ['*'], 'bestanden')->withQueryString();
+
+        $customers = $this->rmeCustomersOf($open->concat($accepted->items()));
+        $linked = $request->validated('report') ? RmeReport::query()->find($request->validated('report')) : null;
 
         return inertia('Rme/IndexPage', [
             'settings' => [
@@ -51,32 +61,16 @@ class RmeController extends Controller
                 'environment_label' => RmeSetting::environmentName($settings->environment),
                 'last_exchange_at' => $settings->last_exchange_at,
                 'last_exchange_error' => $settings->last_exchange_error,
-                'has_certificate' => $certificate !== null,
+                'has_certificate' => RmeCertificate::current() !== null,
             ],
-            'submissions' => $submissions->map(fn (RmeSubmission $submission) => $this->submission($submission, $customers->all())),
-            'batches' => RmeBatch::query()
-                ->with(['reports' => fn ($query) => $query->latest('id'), 'sender:id,name'])
-                ->withCount(['submissions as accepted_count' => fn ($query) => $query->where('status', RmeSubmission::ACCEPTED)])
-                ->withCount(['submissions as rejected_count' => fn ($query) => $query->where('status', RmeSubmission::REJECTED)])
-                ->latest('id')->limit(50)->get()
-                ->map(fn (RmeBatch $batch) => [
-                    'id' => $batch->id,
-                    'process' => $batch->process->label(),
-                    'reference' => $batch->reference,
-                    'filename' => $batch->filename,
-                    'status' => $batch->status,
-                    'environment' => $batch->environment,
-                    'record_count' => $batch->record_count,
-                    'accepted_count' => $batch->accepted_count,
-                    'rejected_count' => $batch->rejected_count,
-                    'created_at' => $batch->created_at,
-                    'sent_at' => $batch->sent_at,
-                    'sent_by' => $batch->sender?->name,
-                    'error' => $batch->error,
-                    'reports' => $batch->reports->map(fn (RmeReport $report) => $this->report($report)),
-                ]),
+            'submissions' => $open->map(fn (RmeSubmission $submission) => $this->submission($submission, $customers)),
+            'accepted' => $accepted->through(fn (RmeSubmission $submission) => $this->submission($submission, $customers)),
+            'search' => $search,
+            'batches' => $batches->through(fn (RmeBatch $batch) => $this->batch($batch)),
             'unmatchedReports' => RmeReport::query()->whereNull('rme_batch_id')->latest('id')->limit(20)->get()
                 ->map(fn (RmeReport $report) => $this->report($report)),
+            'linkedReport' => $linked ? $this->report($linked) : null,
+            'history' => fn () => $this->history($request),
         ]);
     }
 
@@ -167,6 +161,95 @@ class RmeController extends Controller
         return back()->with('success', 'Deze keuring gaat niet naar RME.');
     }
 
+    /**
+     * The keuring or the file whose history is open (?keuring= or ?bestand=): what it
+     * is, what is in it, and everything that happened to it, newest first.
+     */
+    private function history(RmeIndexRequest $request): ?array
+    {
+        if ($id = $request->validated('keuring')) {
+            $submission = RmeSubmission::query()->with(self::WITH)->find($id);
+
+            if ($submission === null) {
+                return null;
+            }
+
+            $batch = $submission->rme_batch_id ? $this->batches()->find($submission->rme_batch_id) : null;
+
+            return [
+                'kind' => 'keuring',
+                'submission' => $this->submission($submission, $this->rmeCustomersOf(collect([$submission]))),
+                'batch' => $batch ? $this->batch($batch) : null,
+                'activities' => $this->activitiesOf($submission, $request),
+            ];
+        }
+
+        if ($id = $request->validated('bestand')) {
+            $batch = $this->batches()->find($id);
+
+            if ($batch === null) {
+                return null;
+            }
+
+            $submissions = $batch->submissions()->with(self::WITH)->orderBy('id')->get();
+            $customers = $this->rmeCustomersOf($submissions);
+
+            return [
+                'kind' => 'bestand',
+                'batch' => $this->batch($batch),
+                'submissions' => $submissions->map(fn (RmeSubmission $submission) => $this->submission($submission, $customers)),
+                'activities' => $this->activitiesOf($batch, $request),
+            ];
+        }
+
+        return null;
+    }
+
+    /** Files with what a row of one shows: RME's reports, who sent it, how many keuringen RME took in and refused. */
+    private function batches(): Builder
+    {
+        return RmeBatch::query()
+            ->with(['reports' => fn ($query) => $query->latest('id'), 'sender:id,name'])
+            ->withCount([
+                'submissions as accepted_count' => fn (Builder $query) => $query->where('status', RmeSubmission::ACCEPTED),
+                'submissions as rejected_count' => fn (Builder $query) => $query->where('status', RmeSubmission::REJECTED),
+            ]);
+    }
+
+    private function activitiesOf(RmeSubmission|RmeBatch $record, RmeIndexRequest $request): Collection
+    {
+        return $record->activities()
+            ->visibleTo($request->user())
+            ->with(['user:id,name', 'fieldChanges'])
+            ->orderByDesc('activityables.created_at')
+            ->get();
+    }
+
+    /**
+     * @param  Collection<int, RmeSubmission>  $submissions
+     * @return array<int, RmeCustomer> by customer id
+     */
+    private function rmeCustomersOf(Collection $submissions): array
+    {
+        $ids = $submissions->map(fn (RmeSubmission $submission) => $submission->asset?->resolvedCustomer()?->id)->filter()->unique();
+
+        return RmeCustomer::query()->whereIn('customer_id', $ids)->get()->keyBy('customer_id')->all();
+    }
+
+    /** A processed keuring by its machine's serial number, its customer or its werkbon. */
+    private function search(Builder $query, string $search): void
+    {
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+        $service_order_id = ServiceOrder::idFromNumber($search);
+
+        $query->where(fn (Builder $query) => $query
+            ->whereHas('asset', fn (Builder $asset) => $asset
+                ->where('serial_number', 'like', $like)
+                ->orWhereHas('customer', fn (Builder $customer) => $customer->where('name', 'like', $like)))
+            ->when($service_order_id, fn (Builder $query, int $id) => $query
+                ->orWhereHas('serviceJob', fn (Builder $job) => $job->where('service_order_id', $id))));
+    }
+
     /** @param  array<int, RmeCustomer>  $customers */
     private function submission(RmeSubmission $submission, array $customers): array
     {
@@ -178,6 +261,7 @@ class RmeController extends Controller
         return [
             'id' => $submission->id,
             'status' => $submission->status,
+            'status_label' => RmeSubmission::LABELS[$submission->status] ?? $submission->status,
             'process' => $submission->process?->label(),
             'held_reason' => $submission->held_reason,
             'result_message' => $submission->result_message,
@@ -185,6 +269,7 @@ class RmeController extends Controller
             'due_on' => $submission->due_on?->toDateString(),
             'resolved_at' => $submission->resolved_at,
             'technician' => $submission->serviceJob?->completedBy?->name,
+            'batch_id' => $submission->rme_batch_id,
             'asset' => $asset ? [
                 'id' => $asset->id,
                 'label' => $asset->historyLabel(),
@@ -195,6 +280,28 @@ class RmeController extends Controller
                 'rdw_numbers' => collect([$rme_customer?->ki_number, $rme_customer?->company_number])->filter()->implode(' · '),
             ] : null,
             'service_order' => $service_order ? ['id' => $service_order->id, 'number' => $service_order->number] : null,
+        ];
+    }
+
+    private function batch(RmeBatch $batch): array
+    {
+        return [
+            'id' => $batch->id,
+            'process' => $batch->process->label(),
+            'reference' => $batch->reference,
+            'filename' => $batch->filename,
+            'status' => $batch->status,
+            'status_label' => RmeBatch::LABELS[$batch->status] ?? $batch->status,
+            'environment' => $batch->environment,
+            'record_count' => $batch->record_count,
+            'records' => Counted::of((int) $batch->record_count, 'keuring', 'keuringen'),
+            'accepted_count' => $batch->accepted_count,
+            'rejected_count' => $batch->rejected_count,
+            'created_at' => $batch->created_at,
+            'sent_at' => $batch->sent_at,
+            'sent_by' => $batch->sender?->name,
+            'error' => $batch->error,
+            'reports' => $batch->reports->map(fn (RmeReport $report) => $this->report($report)),
         ];
     }
 

@@ -7,10 +7,13 @@ use App\Domain\Rme\Blocks\RmeCustomerBlock;
 use App\Domain\Rme\Blocks\RmeProductBlock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 /**
  * Every block a module adds to a record's page. A new branch module lists its
- * blocks here; the pages pick them up from the moduleBlocks prop.
+ * blocks here; every page whose route binds a record gets them in the shared
+ * moduleBlocks prop (HandleInertiaRequests), and a page shows them by drawing
+ * ModuleBlocks.vue. No controller passes them.
  */
 final class ModuleBlocks
 {
@@ -35,6 +38,28 @@ final class ModuleBlocks
             ->map(fn (ModuleBlock $block) => $block->toArray($record, $user))
             ->values()
             ->all();
+    }
+
+    /**
+     * The blocks for the record the current route is about: the first bound
+     * parameter any block is for, as /customers/{customer} binds a klant.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function forRoute(Request $request): array
+    {
+        $user = $request->user();
+        $models = array_map(fn (ModuleBlock $block) => $block->model(), self::active());
+
+        if ($user === null || $models === []) {
+            return [];
+        }
+
+        $record = collect($request->route()?->parameters() ?? [])->first(
+            fn (mixed $parameter) => $parameter instanceof Model && collect($models)->contains(fn (string $model) => is_a($parameter, $model)),
+        );
+
+        return $record === null ? [] : self::for($record, $user);
     }
 
     /** A block by its key, only when the customer has its module. */

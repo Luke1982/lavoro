@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Customers\CreateCustomerAction;
 use App\Domain\Integrations\Area;
-use App\Domain\ModuleFields\ModuleBlocks;
 use App\Enums\ContractInterval;
 use App\Enums\ProjectStatuses;
 use App\Http\Requests\CustomerReadRequest;
@@ -145,7 +144,6 @@ class CustomerController extends Controller
             'users' => User::canLeadProjects()->orderBy('name')->get(['id', 'name']),
             'statuses' => ProjectStatuses::comboBoxArray(),
             'customFields' => $customer->allCustomFieldsWithValues(),
-            'moduleBlocks' => ModuleBlocks::for($customer, $request->user()),
             'contractIntervalOptions' => ContractInterval::comboBoxArray(),
             'contractTemplates' => $this->templatesFor($request),
             'serviceOrderStages' => ServiceOrderStage::orderBy('order')->get(),

@@ -28,6 +28,8 @@ class RmeCustomer extends Model
         'company_number' => 'Bedrijfsnummer (RDW)',
     ];
 
+    protected array $activity_relations = ['customer_id' => ['customer', 'name']];
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

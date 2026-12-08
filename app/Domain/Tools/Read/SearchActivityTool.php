@@ -28,6 +28,9 @@ use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\Project;
 use App\Models\Quote;
+use App\Models\Rme\RmeBatch;
+use App\Models\Rme\RmeSetting;
+use App\Models\Rme\RmeSubmission;
 use App\Models\Role;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
@@ -99,6 +102,9 @@ class SearchActivityTool implements Tool
         EventType::class,
         Company::class,
         GeneralSetting::class,
+        RmeSubmission::class,
+        RmeBatch::class,
+        RmeSetting::class,
     ];
 
     /** @var array<string, class-string>|null */

@@ -279,7 +279,7 @@ Route::group(
 
         /**
          * The RME link with the RDW. Its tables only exist for a customer with the
-         * module, so nothing here is reachable without it; RmeSettingPolicy asks
+         * module, so nothing here is reachable without it; RmePolicy asks
          * the same again.
          */
         Route::middleware('tenant.module:rme')->prefix('rme')->name('rme.')->group(function () {

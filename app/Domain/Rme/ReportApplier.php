@@ -4,6 +4,7 @@ namespace App\Domain\Rme;
 
 use App\Domain\Rme\Data\RecordOutcome;
 use App\Domain\Rme\Data\Report;
+use App\Domain\Signals\Rme\RmeBatchAnswered;
 use App\Domain\Signals\Rme\RmeReportFoundErrors;
 use App\Domain\Signals\Rme\RmeSubmissionAccepted;
 use App\Domain\Signals\Rme\RmeSubmissionRejected;
@@ -65,6 +66,10 @@ final class ReportApplier
             };
 
             $stored->update(['summary' => $summary]);
+
+            if ($batch !== null && $report->kind !== Report::UNREADABLE) {
+                Signals::dispatch(new RmeBatchAnswered($batch, $stored));
+            }
 
             if ($stored->hasErrors()) {
                 Signals::dispatch(new RmeReportFoundErrors(

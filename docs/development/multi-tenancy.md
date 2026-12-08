@@ -91,8 +91,10 @@ a product's soort meetmiddel) is a **module block**: a `ModuleBlock` in
 `app/Domain/ModuleFields`, listed in `ModuleBlocks::BLOCKS`. It says which model it
 belongs to, its fields (`ModuleField`: text, date, select, boolean), their rules, who
 may see and change it (through policies), and how to save into the module's own
-tables. The show controllers pass `moduleBlocks` (`ModuleBlocks::for($record,
-$user)`, only blocks of modules the customer has), `Components/ModuleBlocks.vue`
+tables. Every page gets them in the shared `moduleBlocks` prop
+(`ModuleBlocks::forRoute`: the first record the route binds that a block is for,
+only blocks of modules the customer has and the user may see); no controller
+passes them. `Components/ModuleBlocks.vue`
 draws every block alike, and each field saves through `PUT
 /module-fields/{block}/{record}` (`ModuleFieldUpdateRequest`). A page never asks
 which module a block is from: a new branch module adds blocks, not `v-if`s.

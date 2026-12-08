@@ -19,7 +19,7 @@ final class RmeCustomerBlock extends RmeBlock
 
     public function key(): string
     {
-        return 'rme.customer';
+        return 'rme-customer';
     }
 
     public function model(): string

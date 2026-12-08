@@ -42,6 +42,8 @@ class RmeAsset extends Model
         'remark' => 'Opmerking (RME)',
     ];
 
+    protected array $activity_relations = ['asset_id' => ['asset', 'serial_number']];
+
     protected array $activity_ignore = ['registered_on', 'registered_via'];
 
     protected array $activity_dates = ['first_inspection_on'];
