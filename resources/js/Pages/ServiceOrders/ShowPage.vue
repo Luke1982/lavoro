@@ -145,10 +145,6 @@
                                                 invoer)</span>
                                         </template>
                                     </EditableTextField>
-                                    <CustomerContactField v-model="form.contact_id" label="Contactpersoon"
-                                        :contacts="contacts" :customer-contactname="serviceOrder.customer?.contactname"
-                                        :disabled="serviceOrder.is_closed || !hasPermission('serviceorder.update')"
-                                        :error="form.errors.contact_id" @revert="form.clearErrors('contact_id')" />
                                 </div>
                                 <!-- Right column -->
                                 <div class="flex flex-col gap-6 md:pl-8 md:border-l md:border-gray-200/70 dark:md:border-slate-700/70" v-auto-animate>
@@ -161,6 +157,10 @@
                                         label="Externe referentie" v-model="form.external_purchaseorder_no"
                                         @update="val => { form.external_purchaseorder_no = val; }"
                                         placeholder="Externe referentie" />
+                                    <CustomerContactField v-model="form.contact_id" label="Contactpersoon"
+                                        :contacts="contacts" :customer-contactname="serviceOrder.customer?.contactname"
+                                        :disabled="serviceOrder.is_closed || !hasPermission('serviceorder.update')"
+                                        :error="form.errors.contact_id" @revert="form.clearErrors('contact_id')" />
                                     <EditableTextField v-if="!form.location_id"
                                         :disabled="serviceOrder.is_closed || !hasPermission('serviceorder.update')"
                                         label="Uitvoeringslocatie" v-model="form.execution_location"
