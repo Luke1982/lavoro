@@ -22,6 +22,8 @@
             </div>
 
             <template v-for="day in weekDays" :key="day.iso">
+                <div :data-day-anchor="day.iso" aria-hidden="true"
+                    :style="{ scrollMarginTop: `calc(var(--planner-inset) + ${HEADER_HEIGHT}px)` }" />
                 <!-- Day header: the band scrolls with the lanes, the label stays pinned -->
                 <div
                     class="sticky z-20 border-b border-gray-200 dark:border-slate-700 backdrop-blur-sm follows-app-header"
@@ -261,4 +263,6 @@ const { pull, pullArmed, pullProgress, onTouchStart, onTouchMove, onTouchEnd } =
 })
 
 useScrollMemory('planner_phone_lanes', scrollEl, () => props.eventsReady)
+
+defineExpose({ scrollEl })
 </script>

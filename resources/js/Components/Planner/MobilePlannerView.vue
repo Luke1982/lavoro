@@ -13,7 +13,7 @@
         <div ref="barEl"
             class="absolute inset-x-0 top-(--app-header-offset,0px) z-40 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 follows-app-header">
             <div class="flex items-center gap-1.5 px-3 py-2">
-                <div class="flex items-center justify-between" :class="canSeeAll ? 'w-1/2 shrink-0' : 'min-w-0 flex-1'"
+                <div class="flex items-center justify-between" :class="canSeeAll ? 'shrink-0' : 'min-w-0 flex-1'"
                     data-tour="planner.phone.week">
                     <button class="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-slate-800" aria-label="Vorige week"
                         data-tour="planner.phone.prev-next" @click="shiftWeek(-1)">
@@ -26,18 +26,22 @@
                     </button>
                     <span v-else class="w-8 shrink-0" />
                 </div>
-                <template v-if="canSeeAll">
-                    <SelectMenuComponent v-model="selectedUserId" :options="userOptions" compact
-                        class="min-w-0 flex-1" data-tour="planner.phone.technician" @update:model-value="rememberUser">
-                        <template #sr-label>Monteur selecteren</template>
-                    </SelectMenuComponent>
-                    <button v-if="selectedUserId === null" data-tour="planner.phone.lanes" :class="barButton(laneView)"
-                        :aria-pressed="laneView" :aria-label="laneView ? 'Lijstweergave' : 'Baanweergave'"
-                        @click="laneView = !laneView">
-                        <List v-if="laneView" class="size-5" />
-                        <Columns3 v-else class="size-5" />
-                    </button>
-                </template>
+                <SelectMenuComponent v-if="canSeeAll" v-model="selectedUserId" :options="userOptions" compact
+                    class="min-w-0 flex-1" data-tour="planner.phone.technician" @update:model-value="rememberUser">
+                    <template #sr-label>Monteur selecteren</template>
+                </SelectMenuComponent>
+                <button v-if="canShowLanes" data-tour="planner.phone.lanes" :class="[barButton(laneView), 'max-xs:hidden']"
+                    :aria-pressed="laneView" :aria-label="laneToggle.label" @click="laneView = !laneView">
+                    <component :is="laneToggle.icon" class="size-5" />
+                </button>
+                <button :class="barButton(false)" aria-label="Naar vandaag" @click="goToToday">
+                    <span class="relative">
+                        <Calendar class="size-5" />
+                        <span class="absolute inset-x-0 bottom-[3px] text-center text-[8px] font-bold leading-none">
+                            {{ new Date().getDate() }}
+                        </span>
+                    </span>
+                </button>
                 <button ref="moreButtonEl" data-tour="planner.phone.more" :class="barButton(moreOpen)"
                     :aria-expanded="moreOpen" aria-label="Meer" @click="moreOpen = !moreOpen">
                     <EllipsisVerticalIcon class="size-5" />
@@ -64,8 +68,12 @@
                             </div>
                         </div>
                     </div>
-                    <button v-if="canSeeAll && allPingsArray.length > 0" data-tour="planner.phone.map"
-                        class="flex items-center gap-1.5 rounded-md border border-gray-200 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-700"
+                    <button v-if="canShowLanes" :class="[PANEL_BUTTON, 'xs:hidden']"
+                        @click="moreOpen = false; laneView = !laneView">
+                        <component :is="laneToggle.icon" class="size-4 shrink-0" />
+                        {{ laneToggle.label }}
+                    </button>
+                    <button v-if="canSeeAll && allPingsArray.length > 0" data-tour="planner.phone.map" :class="PANEL_BUTTON"
                         @click="moreOpen = false; mapModalOpen = true">
                         <MapIcon class="size-4 shrink-0" />
                         Monteurkaart
@@ -85,7 +93,7 @@
 
         <!-- Timeline -->
         <PlannerLoadingOverlay :loading="eventsLoading">
-            <MobileLaneView v-if="showLaneView" :plannable-users="plannableUsers" :week-days="weekDays"
+            <MobileLaneView v-if="showLaneView" ref="laneViewEl" :plannable-users="plannableUsers" :week-days="weekDays"
                 :events="events" :day-start-hour="WORKDAY_START_HOUR" :day-end-hour="WORKDAY_END_HOUR"
                 :allow-override-unavailability="allowOverrideUnavailability" :can-create="canCreate"
                 :can-go-forward="canShiftForward" :events-ready="eventsReady" @slot-tap="handleSlotTap"
@@ -115,6 +123,7 @@
                     </div>
 
                     <template v-for="group in groupedByDay" :key="group.dayIso">
+                        <div :data-day-anchor="group.dayIso" class="scroll-mt-(--planner-inset)" aria-hidden="true" />
                         <!-- Sticky day header -->
                         <div data-tour="planner.phone.day"
                             class="sticky top-(--planner-top) z-20 flex items-center justify-between gap-2 px-4 py-1.5 backdrop-blur-sm follows-app-header border-b border-gray-200 dark:border-slate-700 text-xs font-semibold uppercase tracking-wide"
@@ -303,7 +312,7 @@ import TechnicianMapCanvas from '@/Components/Planner/TechnicianMapCanvas.vue'
 import PlannerLoadingOverlay from '@/Components/Planner/PlannerLoadingOverlay.vue'
 import { useEventFeedback } from '@/Composables/useEventFeedback'
 import { takeJumpTarget, onJumpRequest, waitForEventElement } from '@/Composables/usePlannerJump'
-import { MapIcon, TriangleAlert, Columns3, List } from '@lucide/vue'
+import { MapIcon, TriangleAlert, Columns3, List, Calendar } from '@lucide/vue'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { useTour } from '@/Composables/useTour'
 import { useBottomBars } from '@/Composables/useBottomBars.js'
@@ -340,6 +349,8 @@ const allPingsArray = computed(() =>
 )
 
 // ── Top row ───────────────────────────────────────────────────────────────────
+
+const PANEL_BUTTON = 'flex items-center gap-1.5 rounded-md border border-gray-200 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-700'
 
 /** Een knop op de regel bovenin, ingedrukt zolang wat hij aanzet aan staat. */
 function barButton(pressed) {
@@ -382,6 +393,9 @@ function isReachable(weekStartDate) {
 
 const weekStart = ref(rememberedWeekStart())
 
+/** Vraagt de knop Naar vandaag om te scrollen zodra de huidige week geladen is. */
+let todayRequested = false
+
 const weekDays = computed(() => plannerDays(weekStart.value, 7))
 
 const weekTitle = computed(() => {
@@ -415,6 +429,7 @@ const canShiftForward = computed(() => isReachable(dayjs(weekStart.value).add(7,
 
 function shiftWeek(direction) {
     if (direction === 1 && !canShiftForward.value) return
+    todayRequested = false
     weekStart.value = dayjs(weekStart.value).add(direction * 7, 'day').toDate()
 }
 
@@ -547,6 +562,7 @@ let highlightTimer = null
 async function jumpToTarget(target) {
     if (!target) return
 
+    todayRequested = false
     weekStart.value = startOfWeek(new Date(target.start))
     laneView.value = false
 
@@ -697,9 +713,71 @@ const laneViewKey = 'lavoro_mobile_planner_lanes_' + authUserId.value
 const laneView = ref(browserStorage.get(laneViewKey) === '1')
 watch(laneView, (value) => browserStorage.set(laneViewKey, value ? '1' : '0'))
 
-const showLaneView = computed(() => showsGaps.value && selectedUserId.value === null && laneView.value)
+const canShowLanes = computed(() => showsGaps.value && selectedUserId.value === null)
+const showLaneView = computed(() => canShowLanes.value && laneView.value)
+
+/** Wat de knop doet: naar de andere weergave dan die er nu staat. */
+const laneToggle = computed(() => laneView.value
+    ? { icon: List, label: 'Lijstweergave' }
+    : { icon: Columns3, label: 'Baanweergave' })
 
 watch(showLaneView, revealAppHeader)
+
+// ── Naar vandaag ──────────────────────────────────────────────────────────────
+
+const laneViewEl = ref(null)
+
+/** Wordt de week nog geladen, dan scrolt hij zodra ze er staat. */
+async function goToToday() {
+    const thisWeek = startOfWeek(new Date())
+    if (!dayjs(weekStart.value).isSame(thisWeek, 'day')) weekStart.value = thisWeek
+
+    await nextTick()
+
+    if (eventsReady.value) {
+        scrollToToday()
+    } else {
+        todayRequested = true
+    }
+}
+
+watch(eventsReady, (ready) => {
+    if (!ready || !todayRequested) return
+
+    todayRequested = false
+    scrollToToday()
+}, { flush: 'post' })
+
+/**
+ * Zet de kop van vandaag onder de balken: elk anker zegt met scroll-margin-top
+ * hoeveel ruimte daarvoor boven hem moet staan. Een lijst zonder vandaag gaat
+ * naar de eerstvolgende dag met iets erin, of naar het eind als de week verder
+ * leeg is.
+ *
+ * Omhoog scrollen haalt de blauwe balk terug en omlaag schuift hem weg, dus
+ * omlaag hoeft zijn ruimte niet vrij te blijven.
+ */
+function scrollToToday() {
+    const scroller = showLaneView.value ? laneViewEl.value?.scrollEl : listScrollEl.value
+    if (!scroller) return
+
+    const todayIso = formatLocalDateAsISO(new Date())
+    const anchor = [...scroller.querySelectorAll('[data-day-anchor]')].find(el => el.dataset.dayAnchor >= todayIso)
+
+    if (!anchor) {
+        scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
+        return
+    }
+
+    const anchorTop = scroller.scrollTop + anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    const withAppHeader = anchorTop - parseFloat(getComputedStyle(anchor).scrollMarginTop)
+    const appHeaderHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-header-height')) || 0
+
+    scroller.scrollTo({
+        top: withAppHeader < scroller.scrollTop ? withAppHeader : withAppHeader + appHeaderHeight,
+        behavior: 'smooth',
+    })
+}
 
 // Breaktime comes off the mechanic's own clock, so an event's shown duration is
 // not simply end - start.
