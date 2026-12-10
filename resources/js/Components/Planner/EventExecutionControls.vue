@@ -66,7 +66,9 @@
                 class="mt-3 flex gap-2 rounded-lavoro-sm bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
                 <Camera class="size-4 shrink-0" />
                 <div>
-                    <p v-for="line in missingPhotos" :key="line">{{ line }}</p>
+                    <p v-for="short in missingPhotos" :key="short.service_order_id">
+                        {{ short.label }} mist voor {{ nlDate(short.day) }} nog {{ short.missing === 1 ? '1 foto' : short.missing + " foto's" }}.
+                    </p>
                     <p class="mt-1">Zet de foto's op de werkbon en rond dan af. Is de dag al voorbij? Bij het uploaden kies je per foto voor welke dag hij is.</p>
                 </div>
             </div>
@@ -82,7 +84,7 @@ import ExecutionModal from '@/Components/Planner/ExecutionModal.vue'
 import { requestFailureMessage } from '@/Utilities/requestFailure.js'
 import TextInput from '@/Components/UI/TextInput.vue'
 import { Clock, Check, X, Ban, RotateCcw, UserPen, Camera } from '@lucide/vue'
-import { nlTime, formatLocalDateAsISO, localToUtcDatetime, hasPermission } from '@/Utilities/Utilities'
+import { nlDate, nlTime, formatLocalDateAsISO, localToUtcDatetime, hasPermission } from '@/Utilities/Utilities'
 import { isCancelledForUser, isClosedForUser } from '@/Utilities/plannerOverlaps'
 
 const props = defineProps({
@@ -113,8 +115,8 @@ const targetUserId = ref(null)
 const targetUserName = ref('')
 
 /**
- * What the werkbonnen of this appointment still miss in photos for its day, as the server
- * words it. Saving one's own times waits for them; times for a colleague do not.
+ * What the werkbonnen of this appointment still miss in photos for its day, per werkbon.
+ * Saving one's own times waits for them; times for a colleague do not.
  */
 const missingPhotos = ref([])
 

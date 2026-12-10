@@ -76,6 +76,7 @@ class NoSilentWritesTest extends TestCase
         'app/Http/Controllers/UserPlanGroupController.php::reorder' => 'only sort_order, which UserPlanGroup\'s history ignores as noise',
         'app/Jobs/DeleteOrphanedImagesJob.php::deleteOrphanedLinksOf' => 'image links whose record no longer exists: nothing is left to tell',
         'app/Jobs/PruneLocationPingsJob.php::handle' => 'prunes location pings: technical table',
+        'app/Jobs/PruneOfflineSavesJob.php::handle' => 'prunes the ids of saves sent from phones: technical table',
         'app/Listeners/Auth/ForgetDeviceToken.php::handle' => 'device token of a device that logged out: technical table',
         'app/Listeners/Integrations/ForgetLinksOfDeletedRecords.php::handle' => 'integration links of a record just deleted; the deletion is the ModelChanged it listens to',
         'app/Listeners/NotifySubscribers.php::dropSuperseded' => 'reminder bookkeeping: unread reminders a newer notification replaces',

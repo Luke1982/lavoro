@@ -177,9 +177,12 @@ function serviceOrderOf(a) {
 const NAMED_ACTORS = ['user', 'customer'];
 
 /**
- * Who did it and, when it came off the bakje, how: "Sanne de Vries · via het
- * bakje". An ordinary entry by a person shows no line when their name is gone.
+ * Who did it and, when it came off the bakje or was saved without internet, how:
+ * "Sanne de Vries · via het bakje". An ordinary entry by a person shows no line
+ * when their name is gone.
  */
+const VIA_LABELS = { tray: 'via het bakje', offline: 'zonder internet' };
+
 const byline = (a) => {
     const actorType = a.actor_type ?? 'user';
     const actorName = a.actor_name ?? a.user?.name ?? null;
@@ -187,7 +190,7 @@ const byline = (a) => {
         ? (NAMED_ACTORS.includes(actorType) ? actorName : 'Systeem')
         : null;
 
-    return [actor, a.via === 'tray' ? 'via het bakje' : null].filter(Boolean).join(' · ');
+    return [actor, VIA_LABELS[a.via] ?? null].filter(Boolean).join(' · ');
 };
 
 const CATEGORY_MAP = {
@@ -233,7 +236,10 @@ const summarise = (a) => {
     return changes.map(c => c.label).join(', ') + ' gewijzigd';
 };
 
-const raw = computed(() => props.activities.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+/** When it happened: a save made without internet arrives later than it was made. */
+const happenedAt = (a) => a.occurred_at ?? a.created_at;
+
+const raw = computed(() => props.activities.slice().sort((a, b) => new Date(happenedAt(b)) - new Date(happenedAt(a))));
 const expanded = ref(false);
 const showToggle = computed(() => raw.value.length > props.limit);
 const visibleItems = computed(() => (expanded.value ? raw.value : raw.value.slice(0, props.limit)).map(a => {
@@ -252,8 +258,8 @@ const visibleItems = computed(() => (expanded.value ? raw.value : raw.value.slic
         thumbnailImageId: a.metadata?.thumbnail_image_id ?? null,
         is_event: a.category === 'event',
         completed: typeof a.status === 'string' ? a.status === 'Afgerond' : false,
-        date: formatDate(a.created_at),
-        datetime: a.created_at,
+        date: formatDate(happenedAt(a)),
+        datetime: happenedAt(a),
         serviceOrder,
         about: aboutOf(a, serviceOrder),
     };

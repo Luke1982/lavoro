@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureTenantHasModule;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\InitializeTenancyBySession;
+use App\Http\Middleware\ReplaysOfflineSaves;
 use App\Http\Middleware\ResolveAccessToken;
 use App\Http\Middleware\UseLandlordGuard;
 use App\Support\DatabaseErrorMessage;
@@ -44,6 +45,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             InitializeTenancyBySession::class,
             HandleInertiaRequests::class,
+            ReplaysOfflineSaves::class,
+        ]);
+
+        $middleware->api(append: [
+            ReplaysOfflineSaves::class,
         ]);
 
         $middleware->priority([
@@ -55,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
             UseLandlordGuard::class,
             ShareErrorsFromSession::class,
             AuthenticatesRequests::class,
+            ReplaysOfflineSaves::class,
             ThrottleRequests::class,
             ThrottleRequestsWithRedis::class,
             AuthenticatesSessions::class,

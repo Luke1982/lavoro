@@ -22,6 +22,16 @@ class EventPolicy
         return Event::query()->visibleTo($user)->whereKey($event->id)->exists();
     }
 
+    /**
+     * Downloading one's own planned day to work on without internet. Open to
+     * everybody who is logged in: the list holds only appointments they execute
+     * themselves, and every page on it is fetched and checked on its own.
+     */
+    public function downloadOwnDay(User $user): bool
+    {
+        return true;
+    }
+
     /** Seeing everybody's appointments, the planner's other rows included. */
     public function seeAll(User $user): bool
     {

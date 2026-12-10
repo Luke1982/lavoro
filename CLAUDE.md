@@ -103,6 +103,15 @@ After the password, an optional second step: a mailed code, an authenticator app
 -   Login codes go through the `landlord` mailer, never the customer's, so a broken customer mail server cannot lock their people out.
 -   `APP_ENV=local` skips the second step (`SECOND_STEP_LOCALLY=true` to try it). `tenancy:doctor` fails when local is reached under a real host name.
 
+## Working without internet
+
+Mechanics' screens keep working offline through one layer in `resources/js/Offline/`, under the screens. See `docs/development/offline.md`.
+
+-   A screen becomes offline-capable by listing its address in `KEPT_PAGES` and each of its saves in `OFFLINE_ROUTES` (`Offline/routes.js`), with a `page()` that changes the props as the server would. The screen itself does not change. Never write IndexedDB code anywhere else.
+-   A save on a listed route goes to the same route, Form Request and controller when it is sent later. `ReplaysOfflineSaves` carries out each `X-Offline-Save` id once. Refusals must be exceptions or validation errors (4xx), never `back()->with('error')`, or the phone counts the refusal as delivered.
+-   Code that stamps "now" on a save a mechanic made reads `app(OfflineContext::class)->now()`, so a save sent hours later is dated when the button was pressed.
+-   The phone's storage is per login (`offlineStore`, an HMAC of tenant and user), never per tenant id.
+
 ## Integrations
 
 Every outside system (SnelStart, e-Boekhouden, ...) goes through `app/Domain/Integrations`. See `docs/development/integrations.md`.

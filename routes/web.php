@@ -54,6 +54,7 @@ use App\Http\Controllers\MeasurementUnitController;
 use App\Http\Controllers\ModuleFieldController;
 use App\Http\Controllers\NotificationMuteController;
 use App\Http\Controllers\NotificationSubscriptionController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\PasskeyLoginController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlannerController;
@@ -123,6 +124,8 @@ use Illuminate\Support\Facades\Route;
 Route::group(
     ['middleware' => 'auth'],
     function () {
+
+        Route::get('offline/day', [OfflineController::class, 'day'])->name('offline.day');
 
         Route::get('files/images/{image}', [FileController::class, 'image'])->name('files.image');
         Route::get('files/images/{image}/original', [FileController::class, 'imageOriginal'])->name('files.imageOriginal');
@@ -940,6 +943,9 @@ Route::middleware(['accesstoken:quote.response', 'tenant.module:quotes', 'thrott
 Route::get('login', [AuthController::class, 'create'])->name('login');
 Route::post('login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
 Route::get('logout', [AuthController::class, 'destroy'])->name('logout');
+
+/** The app without anybody's data, which the service worker keeps for starting without internet. */
+Route::get('offline-shell', [OfflineController::class, 'shell'])->name('offline.shell');
 
 /** Logging in with a passkey alone, without an address or password. */
 Route::get('login/passkey', [PasskeyLoginController::class, 'options'])->name('login.passkey.options');

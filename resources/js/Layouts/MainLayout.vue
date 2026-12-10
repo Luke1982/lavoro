@@ -1,5 +1,4 @@
 <template>
-    <OfflineBanner />
     <PushPermissionBanner v-if="page.props.auth?.user" />
     <div class="min-h-dvh bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 transition-colors">
         <TransitionRoot as="template" :show="sidebarOpen">
@@ -70,6 +69,7 @@
             <div class="flex items-center gap-x-1">
                 <!-- Een pagina zet hier met <Teleport defer to="#app-header-actions"> wat in deze balk hoort. -->
                 <div id="app-header-actions" class="flex items-center empty:hidden"></div>
+                <ConnectionIndicator v-if="page.props.auth?.user" />
                 <button type="button" class="p-2 text-sidebar-muted hover:text-lavoro-green" @click="openNavigator">
                     <span class="sr-only">Zoeken</span>
                     <MagnifyingGlassIcon class="size-6" aria-hidden="true" />
@@ -81,6 +81,7 @@
         <main
             :class="[page.props.noPadding ? 'pb-24 lg:pb-0' : 'pt-4 pb-28 lg:pb-[var(--page-end)]', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-72', 'bg-svg menu-pad min-h-[100dvh]']" :style="{ '--page-end': `${pageEnd}px` }">
             <div :class="[page.props.noPadding ? 'px-4 pt-4' : 'px-4 sm:px-6 lg:px-8', 'empty:hidden']">
+                <OfflineNotices />
                 <PageNotice v-if="showGoogleReconnectBanner" tone="warning" :icon="CalendarIcon"
                     title="Google Agenda-synchronisatie gepauzeerd" action-label="Opnieuw koppelen"
                     dismissible @action="reconnectingGoogle = true" @dismiss="dismissGoogleBanner"
@@ -97,6 +98,7 @@
     <GlobalNotification />
     <InternalAnnouncementBar v-if="page.props.auth?.user" />
     <LogoutOverlay />
+    <OutboxDrawer v-if="page.props.auth?.user" />
 
         <!--
             Mounted once for the whole application: the shortcut has to work on
@@ -130,7 +132,10 @@ import { useMenu } from '@/Composables/useMenu.js'
 import MenuSidebar from '@/Components/Layout/MenuSidebar.vue'
 import GlobalNotification from '@/Components/GlobalNotification.vue'
 import InternalAnnouncementBar from '@/Components/InternalAnnouncementBar.vue'
-import OfflineBanner from '@/Components/UI/OfflineBanner.vue'
+import ConnectionIndicator from '@/Components/Offline/ConnectionIndicator.vue'
+import OfflineNotices from '@/Components/Offline/OfflineNotices.vue'
+import OutboxDrawer from '@/Components/Offline/OutboxDrawer.vue'
+import { prepareLogout } from '@/Offline/index.js'
 import PushPermissionBanner from '@/Components/UI/PushPermissionBanner.vue'
 import LogoutOverlay from '@/Components/UI/LogoutOverlay.vue'
 import NotificationBell from '@/Components/Notifications/NotificationBell.vue'
@@ -246,7 +251,8 @@ const LOGOUT_PATH = '/logout'
  * Zonder terugkoppeling lijkt de knop kapot en drukt iedereen twee keer, dus de
  * stand gaat aan voordat het eerste trage stuk begint.
  *
- * Eerst mag de open pagina zeggen of er werk verloren gaat. Daarna pas het
+ * Eerst mag de open pagina zeggen of er werk verloren gaat, en daarna de
+ * wachtrij van wat zonder internet werd opgeslagen. Daarna pas het
  * afbreken: wie dan nog blijft, zou ingelogd zijn zonder locatie, meldingen of
  * service worker. Een ja geldt ook voor het bezoek aan /logout zelf, dus de
  * vraag komt niet twee keer. Lukt het afmelden toch niet, dan staan we nog op
@@ -254,6 +260,7 @@ const LOGOUT_PATH = '/logout'
  */
 const logout = async () => {
     if (loggingOut.value || !confirmLeaving(LOGOUT_PATH)) return
+    if (!(await prepareLogout())) return
 
     setLoggingOut(true)
 

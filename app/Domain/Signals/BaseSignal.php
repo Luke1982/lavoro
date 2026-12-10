@@ -3,6 +3,7 @@
 namespace App\Domain\Signals;
 
 use App\Domain\Assistant\AssistantContext;
+use App\Domain\Offline\OfflineContext;
 use App\Domain\Tray\TrayContext;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -66,8 +67,14 @@ abstract class BaseSignal implements Signal
             $user !== null => 'user',
             default => 'system',
         };
-        $this->occurred_at = new \DateTimeImmutable;
-        $this->via = app(TrayContext::class)->isActive() ? TrayContext::VIA : null;
+        $offline = app(OfflineContext::class);
+
+        $this->occurred_at = $offline->performedAt() ?? new \DateTimeImmutable;
+        $this->via = match (true) {
+            app(TrayContext::class)->isActive() => TrayContext::VIA,
+            $offline->isActive() => OfflineContext::VIA,
+            default => null,
+        };
     }
 
     /**

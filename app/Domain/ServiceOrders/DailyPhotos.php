@@ -61,12 +61,13 @@ final class DailyPhotos
     }
 
     /**
-     * What the werkbonnen of this appointment still miss for its day, one
-     * sentence per werkbon that holds this monteur back from signing off.
+     * What the werkbonnen of this appointment still miss for its day, per
+     * werkbon that holds this monteur back from signing off. As data: the phone
+     * counts photos it has not sent yet against it while there is no internet.
      *
-     * @return list<string>
+     * @return list<array{service_order_id: int, label: string, day: string, missing: int}>
      */
-    public static function missingFor(Event $event, User $user): array
+    public static function shortfallFor(Event $event, User $user): array
     {
         $minimum = self::minimum();
 
@@ -74,33 +75,46 @@ final class DailyPhotos
             return [];
         }
 
-        $day = Clock::toLocal($event->start);
+        $day = Clock::toLocal($event->start)->toDateString();
         $lead_only = self::enforcement() === DailyPhotosEnforcement::lead;
-        $missing = [];
+        $shortfall = [];
 
         foreach ($event->serviceOrders as $service_order) {
             if ($lead_only && $service_order->lead()?->id !== $user->id) {
                 continue;
             }
 
-            $short = $minimum - (self::countedDays($service_order)[$day->toDateString()] ?? 0);
+            $missing = $minimum - (self::countedDays($service_order)[$day] ?? 0);
 
-            if ($short > 0) {
-                $missing[] = $service_order->historyLabel() . ' mist voor ' . $day->format('d-m-Y') . ' nog '
-                    . ($short === 1 ? '1 foto' : $short . " foto's") . '.';
+            if ($missing > 0) {
+                $shortfall[] = [
+                    'service_order_id' => $service_order->id,
+                    'label' => $service_order->historyLabel(),
+                    'day' => $day,
+                    'missing' => $missing,
+                ];
             }
         }
 
-        return $missing;
+        return $shortfall;
     }
 
     public static function refuseUnlessEnough(Event $event, User $user): void
     {
-        $missing = self::missingFor($event, $user);
+        $shortfall = self::shortfallFor($event, $user);
 
-        if ($missing !== []) {
-            throw new Refusal(implode(' ', $missing) . " Zet de foto's op de werkbon voordat je je tijden afrondt.");
+        if ($shortfall !== []) {
+            $sentences = array_map(fn (array $short) => self::sentence($short), $shortfall);
+
+            throw new Refusal(implode(' ', $sentences) . " Zet de foto's op de werkbon voordat je je tijden afrondt.");
         }
+    }
+
+    /** @param  array{label: string, day: string, missing: int}  $short */
+    private static function sentence(array $short): string
+    {
+        return $short['label'] . ' mist voor ' . CarbonImmutable::parse($short['day'])->format('d-m-Y') . ' nog '
+            . ($short['missing'] === 1 ? '1 foto' : $short['missing'] . " foto's") . '.';
     }
 
     /**

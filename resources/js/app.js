@@ -9,6 +9,7 @@ import "@imengyu/vue3-context-menu/lib/vue3-context-menu.css";
 import axios from "axios";
 import { refreshRestoredPages } from "@/Utilities/refreshRestoredPages";
 import { installHistoryGuard } from "@/Utilities/historyGuard";
+import { afterFirstPage, startOffline } from "@/Offline/index.js";
 
 /**
  * Een verlopen sessie: de server weigert een opslag met 419, omdat het
@@ -62,6 +63,7 @@ function startTooltipApp() {
 
 installHistoryGuard();
 startTooltipApp();
+startOffline();
 
 createInertiaApp({
     title: (title) => title || currentTitle,
@@ -84,5 +86,7 @@ createInertiaApp({
             .use(autoAnimatePlugin)
             .use(ContextMenu)
             .mount(el);
+
+        afterFirstPage();
     },
 });

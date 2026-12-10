@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Assistant\Transcription\TranscriptionSetup;
 use App\Domain\ModuleFields\ModuleBlocks;
+use App\Domain\Offline\OfflineDay;
 use App\Enums\TicketStatusses;
 use App\Models\Assistant;
 use App\Models\AssistantFilter;
@@ -155,6 +156,12 @@ class HandleInertiaRequests extends Middleware
             'moduleBlocks' => fn () => ModuleBlocks::forRoute($request),
             /** Also on a partial reload: app.js puts it in the tab after every visit. */
             'title' => Inertia::always(fn () => PageTitle::for($request)),
+            /**
+             * The name of this login's corner of the phone's storage, where the
+             * day's werkbonnen and the saves made without internet are kept.
+             * Derived from the customer and the person, never either id itself.
+             */
+            'offlineStore' => fn () => $request->user() ? OfflineDay::storeKey($request->user()) : null,
             /** For the link on the login screen, which Google Play requires in the app. */
             'privacy_url' => config('app.privacy_url'),
             /** The package this customer subscribes to, for the licence card in the menu. */

@@ -6,7 +6,7 @@
         hem openklapt.
     -->
     <div class="mb-4 flex items-start gap-3 rounded-lavoro-sm border-lavoro-box bg-white p-3 shadow-lavoro-box dark:bg-slate-900"
-        :role="tone === 'warning' ? 'alert' : 'status'">
+        :role="tone === 'assistant' ? 'status' : 'alert'">
         <div :class="['flex size-9 flex-none items-center justify-center rounded-lavoro-sm', toneClasses]">
             <component :is="icon" class="size-5 stroke-2" aria-hidden="true" />
         </div>
@@ -46,7 +46,7 @@ import { XMarkIcon } from '@heroicons/vue/24/outline'
 const props = defineProps({
     title: { type: String, required: true },
     icon: { type: [Object, Function], required: true },
-    /** assistant: wat de assistent deed; warning: iets dat aandacht vraagt. */
+    /** assistant: wat de assistent deed; warning: iets dat aandacht vraagt; danger: iets dat mislukte. */
     tone: { type: String, default: 'assistant' },
     /** De ene knop rechts: een gewone link met actionHref, anders meldt hij 'action'. */
     actionLabel: { type: String, default: null },
@@ -60,6 +60,7 @@ defineEmits(['action', 'dismiss'])
 const toneClasses = computed(() => ({
     assistant: 'bg-lavoro-green/40 text-slate-900 dark:bg-lavoro-green/15 dark:text-lavoro-green',
     warning: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+    danger: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
 }[props.tone]))
 
 const body = useTemplateRef('body')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Appointments\ExecutionTimes;
 use App\Actions\Appointments\RegisterExecutionTimesAction;
+use App\Domain\Offline\OfflineContext;
 use App\Domain\Planning\Clock;
 use App\Domain\ServiceOrders\DailyPhotos;
 use App\Domain\Signals\Appointments\ExecutionCancelled;
@@ -41,7 +42,7 @@ class EventExecutionController extends Controller
     {
         return response()->json([
             ...$this->details($event, Auth::id()),
-            'missing_photos' => DailyPhotos::missingFor($event, Auth::user()),
+            'missing_photos' => DailyPhotos::shortfallFor($event, Auth::user()),
         ]);
     }
 
@@ -51,13 +52,15 @@ class EventExecutionController extends Controller
         $execution = $event->executionFor(Auth::id());
         $before = $execution->snapshot();
 
+        $moment = app(OfflineContext::class)->now();
+
         if ($status === EventCompletionStatus::ongoing->value) {
-            $execution->actual_start = now();
+            $execution->actual_start = $moment;
         }
 
         if ($status === EventCompletionStatus::completed->value) {
             DailyPhotos::refuseUnlessEnough($event, $request->user());
-            $execution->actual_end = now();
+            $execution->actual_end = $moment;
             $execution->signature_base64 = $request->validated('signature_base64');
         }
 

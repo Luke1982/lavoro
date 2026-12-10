@@ -14,6 +14,7 @@ use App\Jobs\NotifyOverdueMilestonesJob;
 use App\Jobs\PruneAssistantFiltersJob;
 use App\Jobs\PruneAssistantQuestionsJob;
 use App\Jobs\PruneLocationPingsJob;
+use App\Jobs\PruneOfflineSavesJob;
 use App\Jobs\ReconcileStorageUsageJob;
 use App\Jobs\ReinstallDemoTenantJob;
 use App\Jobs\ReviewAssistantAnswersJob;
@@ -50,6 +51,9 @@ Schedule::call(fn () => $forEachTenant(fn () => RenewWatchChannelsJob::dispatch(
 
 Schedule::call(fn () => $forEachTenant(fn () => PruneLocationPingsJob::dispatch()))
     ->hourly()->name('prune-location-pings')->withoutOverlapping();
+
+Schedule::call(fn () => $forEachTenant(fn () => PruneOfflineSavesJob::dispatch()))
+    ->dailyAt('03:27')->name('prune-offline-saves')->withoutOverlapping();
 
 Schedule::call(fn () => $forEachTenant(fn () => GenerateMaintenanceContractServiceOrdersJob::dispatch()))
     ->hourly()->name('maintenancecontracts-generate-serviceorders')->withoutOverlapping();
