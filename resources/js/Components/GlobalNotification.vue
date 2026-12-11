@@ -62,7 +62,8 @@ const type = ref('success')
 const title = ref('')
 let notificationTimer = null
 
-watch([flashSuccess, flashError, flashWarning], ([newSuccess, newError, newWarning]) => {
+watch([flashSuccess, flashError, flashWarning], (current, previous) => {
+    const [newSuccess, newError, newWarning] = current.map((message, i) => message !== previous[i] ? message : null)
     clearTimeout(notificationTimer)
 
     if (newWarning) {

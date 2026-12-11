@@ -481,7 +481,7 @@
                                         :row-height="rowHeightFor(user.id)" :event-padding-y="paddingYFor(user.id)"
                                         :is-shared="ev.executing_user_ids.length > 1"
                                         :is-being-dragged="drag.eventId === ev.id"
-                                        :is-highlighted="highlightedEventId === ev.id"
+                                        :is-highlighted="highlightedEventId === ev.id || linkingEventId === ev.id"
                                         :user-roles="userRoles"
                                         :leading-color="leadingColorRole ? 'role' : 'event'"
                                         :render-start-min="clipFor(user.id, day.iso, ev.id)?.startMin ?? null"
@@ -524,7 +524,7 @@
                                 <div class="text-[11px]">
                                     {{ formatTimeFromDate(dragGhost.start) }} – {{ formatTimeFromDate(dragGhost.end) }}
                                 </div>
-                                <div v-if="dragGhost.userName" class="text-[10px] opacity-75">→ {{ dragGhost.userName }}
+                                <div v-if="dragGhost.caption" class="text-[10px] opacity-75">{{ dragGhost.caption }}
                                 </div>
                             </div>
                     </div>
@@ -1200,6 +1200,8 @@ onMounted(() => {
     window.addEventListener('dragend', onPlannerDragEnd)
     window.addEventListener('pointermove', onPointerMoveOutside)
     window.addEventListener('pointerup', onPointerUpOutside)
+    window.addEventListener('keyup', onLinkKeyUp)
+    window.addEventListener('blur', stopLinking)
 })
 onUnmounted(() => {
     if (nowInterval) clearInterval(nowInterval)
@@ -1207,6 +1209,8 @@ onUnmounted(() => {
     window.removeEventListener('dragend', onPlannerDragEnd)
     window.removeEventListener('pointermove', onPointerMoveOutside)
     window.removeEventListener('pointerup', onPointerUpOutside)
+    window.removeEventListener('keyup', onLinkKeyUp)
+    window.removeEventListener('blur', stopLinking)
     stopDragAutoScroll()
     clearTimeout(highlightTimer)
 })
@@ -1262,6 +1266,27 @@ const eventSearchOptions = ref([])
 const eventSearching = ref(false)
 const eventSearchSelection = ref(null)
 const highlightedEventId = ref(null)
+
+/**
+ * Ctrl + clicking an afspraak picks it up for linking while Ctrl stays down:
+ * a Ctrl + click in another monteur's lane puts that monteur on it, a Ctrl +
+ * click on one of its own parts takes the monteur of that lane off, and a
+ * Ctrl + click on another afspraak picks that one up instead.
+ */
+const linkingEventId = ref(null)
+const linkingEvent = computed(() => events.value.find(ev => ev.id === linkingEventId.value) ?? null)
+
+function isLinkClick(e) {
+    return e.button === 0 && (e.ctrlKey || e.metaKey)
+}
+
+function onLinkKeyUp(e) {
+    if (e.key === 'Control' || e.key === 'Meta') linkingEventId.value = null
+}
+
+function stopLinking() {
+    linkingEventId.value = null
+}
 let highlightTimer = null
 let searchRequestId = 0
 
@@ -1475,6 +1500,11 @@ function cellInfoFromPoint(clientX, clientY) {
 }
 
 function onCellPointerDown(e, user, day) {
+    if (linkingEvent.value && isLinkClick(e)) {
+        e.preventDefault()
+        if (!linkingEvent.value.executing_user_ids.includes(user.id)) addExecutingUsers(linkingEvent.value, [user])
+        return
+    }
     if (!hasPermission('event.create')) return
     if (e.target.closest('[data-planner-event]')) return
     if (e.button !== 0) return
@@ -1514,6 +1544,22 @@ function onCellPointerDown(e, user, day) {
 function onEventPointerDown(e, ev, user) {
     if (e.button !== 0) return
     if (!ev.can_update) return
+    if (isLinkClick(e)) {
+        e.preventDefault()
+        suppressClickUntil = Date.now() + 300
+        if (linkingEventId.value === ev.id) removeExecutingUsers(ev, [user])
+        else linkingEventId.value = ev.id
+        return
+    }
+    if (e.shiftKey) {
+        pendingMove = {
+            originX: e.clientX,
+            originY: e.clientY,
+            drag: { mode: 'crew', originalEvent: ev, fromUserId: user.id, add: [], remove: [] },
+        }
+        e.preventDefault()
+        return
+    }
     const info = cellInfoFromPoint(e.clientX, e.clientY)
     if (!info) return
     const startMin = minutesFromDayStart(ev.start)
@@ -1568,9 +1614,13 @@ function onWindowPointerMove(e) {
         if (dx < MOVE_THRESHOLD_PX && dy < MOVE_THRESHOLD_PX) return
         drag.value = pendingMove.drag
         pendingMove = null
-        if (canPaste('event', 'planner')) offerToTray('event', [drag.value.eventId])
+        if (drag.value.mode === 'move' && canPaste('event', 'planner')) offerToTray('event', [drag.value.eventId])
     }
     if (!drag.value.mode) return
+    if (drag.value.mode === 'crew') {
+        updateCrewGhost(e.clientX, e.clientY)
+        return
+    }
     if (drag.value.mode === 'select') {
         const info = cellInfoFromPoint(e.clientX, e.clientY)
         if (!info) return
@@ -1627,35 +1677,98 @@ function updateGhost(clientX, clientY) {
     drag.value.previewDayIso = dayIso
 
     const targetUser = props.plannableUsers.find(u => u.id === previewUserId)
-    const targetCell = document.querySelector(
-        `[data-user-id="${previewUserId}"][data-day-iso="${dayIso}"]`
-    )
-    if (!targetCell || !bodyRef.value) {
-        dragGhost.value = null
-        return
-    }
-    const cellRect = targetCell.getBoundingClientRect()
-    const bodyRect = bodyRef.value.getBoundingClientRect()
     const startMin = minutesFromDayStart(previewStart)
-    const totalMin = info.totalMin
-    const padY = paddingYFor(previewUserId)
-    const leftPx = (cellRect.left - bodyRect.left) + (startMin / totalMin) * cellRect.width
-    const topPx = cellRect.top - bodyRect.top
-    const widthPx = ((previewEnd - previewStart) / 60000 / totalMin) * cellRect.width
-
-    dragGhost.value = {
+    const style = ghostStyle({
+        topUserId: previewUserId,
+        dayIso,
+        startMin,
+        endMin: startMin + (previewEnd - previewStart) / 60000,
+        color: ev.color || '#3b82f6',
+    })
+    dragGhost.value = style && {
         title: ev.title,
         start: previewStart,
         end: previewEnd,
-        userName: (drag.value.mode === 'move' && targetUser && targetUser.id !== drag.value.fromUserId) ? targetUser.name : null,
-        style: {
-            left: leftPx + 'px',
-            top: (topPx + padY) + 'px',
-            width: Math.max(40, widthPx) + 'px',
-            height: (rowHeightFor(previewUserId) - 2 * padY) + 'px',
-            borderColor: ev.color || '#3b82f6',
-            color: ev.color || '#3b82f6',
-        },
+        caption: (drag.value.mode === 'move' && targetUser && targetUser.id !== drag.value.fromUserId) ? '→ ' + targetUser.name : null,
+        style,
+    }
+}
+
+/**
+ * Where a floating preview goes: from startMin to endMin on one day, over the
+ * lane of one monteur or down to the lane of another.
+ */
+function ghostStyle({ topUserId, bottomUserId = topUserId, dayIso, startMin, endMin, color }) {
+    const topCell = document.querySelector(`[data-user-id="${topUserId}"][data-day-iso="${dayIso}"]`)
+    const bottomCell = document.querySelector(`[data-user-id="${bottomUserId}"][data-day-iso="${dayIso}"]`)
+    if (!topCell || !bottomCell || !bodyRef.value) return null
+    const topRect = topCell.getBoundingClientRect()
+    const bodyRect = bodyRef.value.getBoundingClientRect()
+    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const topPad = paddingYFor(topUserId)
+    return {
+        left: (topRect.left - bodyRect.left) + (startMin / totalMin) * topRect.width + 'px',
+        top: (topRect.top - bodyRect.top + topPad) + 'px',
+        width: Math.max(40, ((endMin - startMin) / totalMin) * topRect.width) + 'px',
+        height: (bottomCell.getBoundingClientRect().bottom - topRect.top - topPad - paddingYFor(bottomUserId)) + 'px',
+        borderColor: color,
+        color,
+    }
+}
+
+/**
+ * Shift + dragging an afspraak up or down stretches it over the lanes it is
+ * pulled across: everyone in those lanes who is not on it yet comes along.
+ * Picked up in the top or bottom lane of its crew and pulled back towards the
+ * others, the edge goes back with it: whoever is left behind comes off.
+ */
+function crewStretch(ev, users, fromIdx, toIdx) {
+    const crewIdx = users.flatMap((u, i) => ev.executing_user_ids.includes(u.id) ? [i] : [])
+    const firstIdx = crewIdx[0]
+    const lastIdx = crewIdx[crewIdx.length - 1]
+    if (crewIdx.length > 1 && fromIdx === lastIdx && toIdx < fromIdx) {
+        const edgeIdx = Math.max(toIdx, firstIdx)
+        return { add: [], remove: crewIdx.filter(i => i > edgeIdx).map(i => users[i]), topIdx: firstIdx, bottomIdx: edgeIdx }
+    }
+    if (crewIdx.length > 1 && fromIdx === firstIdx && toIdx > fromIdx) {
+        const edgeIdx = Math.min(toIdx, lastIdx)
+        return { add: [], remove: crewIdx.filter(i => i < edgeIdx).map(i => users[i]), topIdx: edgeIdx, bottomIdx: lastIdx }
+    }
+    const topIdx = Math.min(fromIdx, toIdx)
+    const bottomIdx = Math.max(fromIdx, toIdx)
+    const add = users.slice(topIdx, bottomIdx + 1).filter(u => !ev.executing_user_ids.includes(u.id))
+    return { add, remove: [], topIdx, bottomIdx }
+}
+
+function updateCrewGhost(clientX, clientY) {
+    const info = cellInfoFromPoint(clientX, clientY)
+    if (!info) return
+    const ev = drag.value.originalEvent
+    const users = visibleUsers.value
+    const fromIdx = users.findIndex(u => u.id === drag.value.fromUserId)
+    const toIdx = users.findIndex(u => u.id === info.userId)
+    if (fromIdx === -1 || toIdx === -1) return
+    const { add, remove, topIdx, bottomIdx } = crewStretch(ev, users, fromIdx, toIdx)
+    drag.value.add = add
+    drag.value.remove = remove
+    if (!add.length && !remove.length) {
+        dragGhost.value = null
+        return
+    }
+    const style = ghostStyle({
+        topUserId: users[topIdx].id,
+        bottomUserId: users[bottomIdx].id,
+        dayIso: formatLocalDateAsISO(ev.start),
+        startMin: Math.max(0, minutesFromDayStart(ev.start)),
+        endMin: Math.min(info.totalMin, minutesFromDayStart(ev.end)),
+        color: ev.color || '#3b82f6',
+    })
+    dragGhost.value = style && {
+        title: ev.title,
+        start: ev.start,
+        end: ev.end,
+        caption: add.length ? '+ ' + namesOf(add) : '− ' + namesOf(remove),
+        style,
     }
 }
 
@@ -1687,6 +1800,15 @@ async function onWindowPointerUp() {
         const { userId, eventIds } = drag.value
         drag.value = { eventId: null, mode: null }
         overlapPick.value = { open: true, userId, eventIds }
+        return
+    }
+    if (mode === 'crew') {
+        const { originalEvent: ev, add, remove } = drag.value
+        dragGhost.value = null
+        drag.value = { eventId: null, mode: null }
+        suppressClickUntil = Date.now() + 300
+        if (add.length) addExecutingUsers(ev, add)
+        if (remove.length) removeExecutingUsers(ev, remove)
         return
     }
     if (mode === 'select') {
@@ -1851,37 +1973,44 @@ function injectTypeColorStyles() {
     document.head.appendChild(typeStyleEl)
 }
 
-async function toggleExecutingUser(ev, user) {
-    const wasAssigned = ev.executing_user_ids.includes(user.id)
-    if (!wasAssigned) {
-        const dayIso = formatLocalDateAsISO(ev.start)
-        const startMin = minutesFromDayStart(ev.start)
-        const endMin = minutesFromDayStart(ev.end)
-        if (isBlockedAtTime(user.id, dayIso, startMin, endMin)) {
-            if (props.allowOverrideUnavailability) {
-                const blockedUsers = getBlockedUsers(user.id, dayIso, startMin, endMin)
-                requestOverride(blockedUsers, () => applyToggleExecutingUser(ev, user))
-            }
-            return
-        }
-    }
-    applyToggleExecutingUser(ev, user)
+function toggleExecutingUser(ev, user) {
+    return ev.executing_user_ids.includes(user.id)
+        ? removeExecutingUsers(ev, [user])
+        : addExecutingUsers(ev, [user])
 }
 
-async function applyToggleExecutingUser(ev, user) {
-    const wasAssigned = ev.executing_user_ids.includes(user.id)
+function addExecutingUsers(ev, users) {
+    const dayIso = formatLocalDateAsISO(ev.start)
+    const startMin = minutesFromDayStart(ev.start)
+    const endMin = minutesFromDayStart(ev.end)
+    const blockedUsers = users.flatMap(u => getBlockedUsers(u.id, dayIso, startMin, endMin))
+    const add = () => saveCrew(ev, [...ev.executing_users, ...users.map(crewMemberOf)], namesOf(users) + ' toegevoegd aan afspraak')
+    if (!blockedUsers.length) return add()
+    if (props.allowOverrideUnavailability) requestOverride(blockedUsers, add)
+}
+
+function removeExecutingUsers(ev, users) {
+    const ids = users.map(u => u.id)
+    const crew = ev.executing_users.filter(u => !ids.includes(u.id))
+    if (!crew.length) {
+        page.props.flash.error = 'De laatste monteur kan niet van de afspraak af'
+        return
+    }
+    return saveCrew(ev, crew, namesOf(users) + ' verwijderd van afspraak')
+}
+
+function namesOf(users) {
+    return users.map(u => u.name).join(', ')
+}
+
+async function saveCrew(ev, crew, successMessage) {
     const original = {
         ids: [...ev.executing_user_ids],
         users: [...ev.executing_users],
     }
-    const next_ids = wasAssigned
-        ? ev.executing_user_ids.filter(id => id !== user.id)
-        : [...ev.executing_user_ids, user.id]
-    if (next_ids.length === 0) return
+    const next_ids = crew.map(u => u.id)
     ev.executing_user_ids = next_ids
-    ev.executing_users = wasAssigned
-        ? ev.executing_users.filter(u => u.id !== user.id)
-        : [...ev.executing_users, crewMemberOf(user)]
+    ev.executing_users = crew
     try {
         await axios.get('/sanctum/csrf-cookie')
         const r = await sendCheckingCollisions(
@@ -1890,9 +2019,7 @@ async function applyToggleExecutingUser(ev, user) {
         )
         if (r.status !== 200) throw new Error('bad response')
         takeSaved(ev, r.data)
-        page.props.flash.success = wasAssigned
-            ? `${user.name} verwijderd van afspraak`
-            : `${user.name} toegevoegd aan afspraak`
+        page.props.flash.success = successMessage
     } catch (e) {
         ev.executing_user_ids = original.ids
         ev.executing_users = original.users
@@ -2319,32 +2446,13 @@ function updateExternalDropGhost(clientX, clientY, minutes, title) {
     const start = dateFromDayIsoAndMinutes(info.dayIso, startMin)
     const end = new Date(start.getTime() + minutes * 60000)
     const targetUser = props.plannableUsers.find(u => u.id === info.userId)
-    const targetCell = document.querySelector(
-        `[data-user-id="${info.userId}"][data-day-iso="${info.dayIso}"]`
-    )
-    if (!targetCell) {
-        dragGhost.value = null
-        return
-    }
-    const cellRect = targetCell.getBoundingClientRect()
-    const bodyRect = bodyRef.value.getBoundingClientRect()
-    const padY = paddingYFor(info.userId)
-    const leftPx = (cellRect.left - bodyRect.left) + (startMin / info.totalMin) * cellRect.width
-    const topPx = cellRect.top - bodyRect.top
-    const widthPx = (minutes / info.totalMin) * cellRect.width
-    dragGhost.value = {
+    const style = ghostStyle({ topUserId: info.userId, dayIso: info.dayIso, startMin, endMin: startMin + minutes, color: '#2563ff' })
+    dragGhost.value = style && {
         title: title ?? `Nieuwe afspraak (${minutes} min)`,
         start,
         end,
-        userName: targetUser?.name || null,
-        style: {
-            left: leftPx + 'px',
-            top: (topPx + padY) + 'px',
-            width: Math.max(40, widthPx) + 'px',
-            height: (rowHeightFor(info.userId) - 2 * padY) + 'px',
-            borderColor: '#2563ff',
-            color: '#2563ff',
-        },
+        caption: targetUser ? '→ ' + targetUser.name : null,
+        style,
     }
 }
 
