@@ -98,15 +98,15 @@
                 </div>
                 <p v-else class="text-sm text-gray-400 dark:text-slate-500">Deze werkbon is niet ondertekend.</p>
             </SignoffSection>
-        </div>
 
-        <div v-if="plannedAfterToday && !serviceOrder.is_closed"
-            class="mt-4 flex items-start gap-3 rounded-md bg-orange-50 p-3 ring-1 ring-orange-300 dark:bg-orange-950/40 dark:ring-orange-800">
-            <TriangleAlert class="size-5 shrink-0 text-orange-500" aria-hidden="true" />
-            <p class="text-sm text-gray-800 dark:text-orange-100">
-                <span class="font-semibold">Let op, deze bon is in de toekomst nog ingepland.</span>
-                Er staat nog een afspraak op een latere dag, dus het werk is mogelijk nog niet klaar.
-            </p>
+            <div v-if="plannedAfterToday && !serviceOrder.is_closed"
+                class="flex items-start gap-3 rounded-md bg-orange-50 p-3 ring-1 ring-orange-300 dark:bg-orange-950/40 dark:ring-orange-800">
+                <TriangleAlert class="size-5 shrink-0 text-orange-500" aria-hidden="true" />
+                <p class="text-sm text-gray-800 dark:text-orange-100">
+                    <span class="font-semibold">Let op, deze bon is in de toekomst nog ingepland.</span>
+                    Er staat nog een afspraak op een latere dag, dus het werk is mogelijk nog niet klaar.
+                </p>
+            </div>
         </div>
 
         <template #footer>
