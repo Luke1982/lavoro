@@ -11,6 +11,29 @@
                 <TaskInstancesSummary :instances="allTaskInstances" />
             </SignoffSection>
 
+            <SignoffSection v-if="tickets.length > 0" title="Storingen" :count="tickets.length">
+                <ul
+                    class="divide-y divide-gray-100 rounded-lavoro-sm border border-gray-200 dark:divide-slate-800 dark:border-slate-700">
+                    <li v-for="ticket in tickets" :key="ticket.id"
+                        class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
+                        <div class="min-w-0">
+                            <p class="text-gray-800 dark:text-slate-200">{{ ticket.subject }}</p>
+                            <p v-if="ticket.asset?.product" class="mt-0.5 text-gray-500 dark:text-slate-400">
+                                {{ ticket.asset.product.product_type.name }}: {{ ticket.asset.product.brand.name }}
+                                {{ ticket.asset.product.model }}
+                                <span v-if="ticket.asset.serial_number">({{ ticket.asset.serial_number }})</span>
+                            </p>
+                        </div>
+                        <span :class="[isSolved(ticket)
+                            ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-950/40 dark:text-green-400 dark:ring-green-800'
+                            : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/40 dark:text-amber-400 dark:ring-amber-800',
+                            'inline-flex flex-none items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset']">
+                            {{ isSolved(ticket) ? 'Opgelost' : ticket.status }}
+                        </span>
+                    </li>
+                </ul>
+            </SignoffSection>
+
             <SignoffSection title="Materialen" :count="materialRows.length">
                 <ul v-if="materialRows.length > 0"
                     class="divide-y divide-gray-100 rounded-lavoro-sm border border-gray-200 dark:divide-slate-800 dark:border-slate-700">
@@ -164,6 +187,12 @@ const missingForConfirm = computed(() => {
 });
 
 const description = computed(() => (props.serviceOrder.description ?? '').trim());
+
+const tickets = computed(() => props.serviceOrder.tickets ?? []);
+
+function isSolved(ticket) {
+    return (ticket.status ?? '').toLowerCase() === 'gesloten';
+}
 
 const materialRows = computed(() => [
     ...props.materials.map(material => ({
