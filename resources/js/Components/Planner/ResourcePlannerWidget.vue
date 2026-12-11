@@ -429,6 +429,7 @@
                                     :class="day.holiday ? HOLIDAY_TINT : ''"
                                     :data-user-id="user.id" :data-day-iso="day.iso"
                                     @pointerdown="onCellPointerDown($event, user, day)"
+                                    @contextmenu="swallowLinkContextMenu"
                                     @dragover.prevent="onDragOver($event, user, day)"
                                     @drop.prevent="onExternalDrop($event, user, day)">
                                     <!-- Hour grid lines -->
@@ -757,6 +758,7 @@ function loadInt(key, fallback) {
 const slotMinutes = ref(loadInt(SLOT_STORAGE_KEY, props.defaultSlotMinutes))
 const dayStartHour = ref(loadInt(DAY_START_STORAGE_KEY, props.defaultDayStartHour))
 const dayEndHour = ref(loadInt(DAY_END_STORAGE_KEY, props.defaultDayEndHour))
+const gridMinutes = computed(() => (dayEndHour.value - dayStartHour.value) * 60)
 
 const leadingColorRole = ref(props.defaultLeadingColor === 'role')
 
@@ -825,6 +827,32 @@ let suppressClickUntil = 0
 // onto another user, which never moves sideways.
 const MOVE_THRESHOLD_PX = 12
 let pendingMove = null
+
+/**
+ * Ctrl + clicking an afspraak picks it up for linking while Ctrl stays down:
+ * a Ctrl + click in another monteur's lane puts that monteur on it, a Ctrl +
+ * click on one of its own parts takes the monteur of that lane off, and a
+ * Ctrl + click on another afspraak picks that one up instead.
+ */
+const linkingEventId = ref(null)
+const linkingEvent = computed(() => events.value.find(ev => ev.id === linkingEventId.value) ?? null)
+
+function isLinkClick(e) {
+    return e.button === 0 && (e.ctrlKey || e.metaKey)
+}
+
+function stopLinking() {
+    linkingEventId.value = null
+}
+
+function onLinkKeyUp(e) {
+    if (e.key === 'Control' || e.key === 'Meta') stopLinking()
+}
+
+/** On a Mac Ctrl + click also asks for the context menu; while linking it is the click alone. */
+function swallowLinkContextMenu(e) {
+    if (linkingEventId.value) e.preventDefault()
+}
 
 const HOUR_PX_MIN = 60
 const SLOT_PX_MIN = 56
@@ -981,7 +1009,7 @@ const visibleTracks = computed(() => {
 const allDayContentHeight = computed(() => (allDayState.value === 'closed' ? 0 : allDayLaneHeight.value))
 
 const sharedGroupOverlays = computed(() => {
-    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const totalMin = gridMinutes.value
     if (totalMin <= 0) return []
     const users = visibleUsers.value
     const days = weekDays.value
@@ -1073,7 +1101,7 @@ const MIN_STACK_SLOT_H = 30
 const laneOverlaps = computed(() => {
     const map = new Map()
     const leading = leadingColorRole.value ? 'role' : 'event'
-    const minClipMinutes = (dayEndHour.value - dayStartHour.value) * 60 * MIN_CARD_WIDTH_RATIO
+    const minClipMinutes = gridMinutes.value * MIN_CARD_WIDTH_RATIO
 
     for (const user of visibleUsers.value) {
         for (const day of weekDays.value) {
@@ -1266,27 +1294,6 @@ const eventSearchOptions = ref([])
 const eventSearching = ref(false)
 const eventSearchSelection = ref(null)
 const highlightedEventId = ref(null)
-
-/**
- * Ctrl + clicking an afspraak picks it up for linking while Ctrl stays down:
- * a Ctrl + click in another monteur's lane puts that monteur on it, a Ctrl +
- * click on one of its own parts takes the monteur of that lane off, and a
- * Ctrl + click on another afspraak picks that one up instead.
- */
-const linkingEventId = ref(null)
-const linkingEvent = computed(() => events.value.find(ev => ev.id === linkingEventId.value) ?? null)
-
-function isLinkClick(e) {
-    return e.button === 0 && (e.ctrlKey || e.metaKey)
-}
-
-function onLinkKeyUp(e) {
-    if (e.key === 'Control' || e.key === 'Meta') linkingEventId.value = null
-}
-
-function stopLinking() {
-    linkingEventId.value = null
-}
 let highlightTimer = null
 let searchRequestId = 0
 
@@ -1411,7 +1418,7 @@ function isBlockedAtTime(userId, dayIso, startMin, endMin) {
 }
 
 function getBlockOverlays(userId, dayIso) {
-    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const totalMin = gridMinutes.value
     return unavailabilityBandsFor(props.plannableUsers, userId, dayIso)
         .map(band => {
             const clampedStart = Math.max(0, band.startMin - dayStartHour.value * 60)
@@ -1493,7 +1500,7 @@ function cellInfoFromPoint(clientX, clientY) {
     if (!cell) return null
     const rect = cell.getBoundingClientRect()
     const xPct = (clientX - rect.left) / rect.width
-    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const totalMin = gridMinutes.value
     const minutes = Math.max(0, Math.min(totalMin, Math.round(xPct * totalMin)))
     const userId = parseInt(cell.dataset.userId, 10)
     return { cell, rect, userId, dayIso: cell.dataset.dayIso, minutes, totalMin }
@@ -1695,8 +1702,8 @@ function updateGhost(clientX, clientY) {
 }
 
 /**
- * Where a floating preview goes: from startMin to endMin on one day, over the
- * lane of one monteur or down to the lane of another.
+ * Where a floating preview goes: from startMin to endMin on one day, cut off
+ * at the visible hours, over the lane of one monteur or down to another's.
  */
 function ghostStyle({ topUserId, bottomUserId = topUserId, dayIso, startMin, endMin, color }) {
     const topCell = document.querySelector(`[data-user-id="${topUserId}"][data-day-iso="${dayIso}"]`)
@@ -1704,12 +1711,14 @@ function ghostStyle({ topUserId, bottomUserId = topUserId, dayIso, startMin, end
     if (!topCell || !bottomCell || !bodyRef.value) return null
     const topRect = topCell.getBoundingClientRect()
     const bodyRect = bodyRef.value.getBoundingClientRect()
-    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const totalMin = gridMinutes.value
+    const fromMin = Math.max(0, startMin)
+    const toMin = Math.min(totalMin, endMin)
     const topPad = paddingYFor(topUserId)
     return {
-        left: (topRect.left - bodyRect.left) + (startMin / totalMin) * topRect.width + 'px',
+        left: (topRect.left - bodyRect.left) + (fromMin / totalMin) * topRect.width + 'px',
         top: (topRect.top - bodyRect.top + topPad) + 'px',
-        width: Math.max(40, ((endMin - startMin) / totalMin) * topRect.width) + 'px',
+        width: Math.max(40, ((toMin - fromMin) / totalMin) * topRect.width) + 'px',
         height: (bottomCell.getBoundingClientRect().bottom - topRect.top - topPad - paddingYFor(bottomUserId)) + 'px',
         borderColor: color,
         color,
@@ -1759,8 +1768,8 @@ function updateCrewGhost(clientX, clientY) {
         topUserId: users[topIdx].id,
         bottomUserId: users[bottomIdx].id,
         dayIso: formatLocalDateAsISO(ev.start),
-        startMin: Math.max(0, minutesFromDayStart(ev.start)),
-        endMin: Math.min(info.totalMin, minutesFromDayStart(ev.end)),
+        startMin: minutesFromDayStart(ev.start),
+        endMin: minutesFromDayStart(ev.end),
         color: ev.color || '#3b82f6',
     })
     dragGhost.value = style && {
@@ -1781,9 +1790,18 @@ function onPointerMoveOutside(e) {
     if (drag.value.mode === 'move' && offeredOver(e.clientX, e.clientY)) dragGhost.value = null
 }
 
+/**
+ * Let go on the planner, the planner has already ended the drag by the time the
+ * window hears it. Anything still held was let go elsewhere: an afspraak over
+ * the bakje goes on it, and every other drag is dropped, or it would land at
+ * the next click on the planner.
+ */
 function onPointerUpOutside() {
-    if (drag.value.mode !== 'move' || !settleOffer()) return
+    pendingMove = null
+    if (!drag.value.mode) return
+    if (drag.value.mode === 'move') settleOffer()
     dragGhost.value = null
+    selectRect.value = null
     drag.value = { eventId: null, mode: null }
     suppressClickUntil = Date.now() + 300
 }
@@ -1880,6 +1898,7 @@ function handleEventClick(ev) {
 }
 
 async function onEventContextMenu(e, ev, executionItems) {
+    if (linkingEventId.value) return
     const standardEmails = ev.can_send_standard_email ? await menuStandardEmails(ev.id) : []
     drag.value = { eventId: null, mode: null }
     dragGhost.value = null
@@ -2306,7 +2325,7 @@ const gapSegmentsByLane = computed(() => {
     const byLane = new Map()
     if (!highlightGaps.value) return byLane
     const dayStartMin = dayStartHour.value * 60
-    const totalMin = (dayEndHour.value - dayStartHour.value) * 60
+    const totalMin = gridMinutes.value
     for (const day of weekDays.value) {
         for (const user of visibleUsers.value) {
             const segments = daySegmentsFor({
