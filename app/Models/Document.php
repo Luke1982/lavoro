@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Traits\HangsOffARecord;
 use App\Models\Traits\Shareable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -38,6 +39,12 @@ class Document extends Model
     protected $casts = [
         'size' => 'integer',
     ];
+
+    /** A document shared from a project is read on its werkbonnen too. */
+    protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void
+    {
+        self::orSharedOntoVisibleWerkbonnen($query, $user);
+    }
 
     public function category()
     {

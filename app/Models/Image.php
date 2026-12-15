@@ -100,14 +100,7 @@ class Image extends Model
      */
     protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void
     {
-        $query->orWhereExists(fn (QueryBuilder $shares) => $shares->from('shares')
-            ->whereColumn('shares.shareable_id', 'images.id')
-            ->where('shares.shareable_type', (new self)->getMorphClass())
-            ->where('shares.source_type', (new Project)->getMorphClass())
-            ->whereIn(
-                'shares.source_id',
-                ServiceOrder::visibleTo($user)->whereNotNull('service_orders.project_id')->select('service_orders.project_id')
-            ));
+        self::orSharedOntoVisibleWerkbonnen($query, $user);
 
         if ($user->can('viewAny', Quote::class)) {
             foreach ([Product::class, Material::class] as $item) {

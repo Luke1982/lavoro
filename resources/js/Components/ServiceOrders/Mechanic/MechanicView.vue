@@ -19,7 +19,7 @@
 
         <ServiceOrderPhotosBox data-tour="mechanic.photos" :service-order="serviceOrder" />
 
-        <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
+        <DocumentUploadComponent :existing="serviceOrder.documents" :shared="serviceOrder.shared_documents" :documentable-id="serviceOrder.id"
             documentable-type="\App\Models\ServiceOrder" />
 
         <div v-if="finish" class="h-20" aria-hidden="true" />

@@ -18,7 +18,8 @@ class DocumentPolicy
 
     /**
      * This one document: with the right to see documents, on a record this person
-     * may read (Document::scopeVisibleTo). Downloading and previewing ask this.
+     * may read or shared onto one (Document::scopeVisibleTo). Downloading and
+     * previewing ask this.
      */
     public function view(User $user, Document $document): bool
     {
@@ -33,10 +34,10 @@ class DocumentPolicy
         return $user->hasPermission('document.upload');
     }
 
-    /** Changing one this person may open (view). */
+    /** Changing one on a record this person may read; one only shared onto it stays as it is. */
     public function update(User $user, Document $document): bool
     {
-        return $this->updateAny($user) && $this->view($user, $document);
+        return $this->updateAny($user) && $this->visibleWhereItHangs($user, $document);
     }
 
     /**
@@ -48,10 +49,10 @@ class DocumentPolicy
         return $this->update($user, $document) && Share::mayShareFrom($user, $document->attachedRecord());
     }
 
-    /** Removing one this person may open (view). */
+    /** Removing one on a record this person may read; one only shared onto it stays. */
     public function delete(User $user, Document $document): bool
     {
-        return $this->deleteAny($user) && $this->view($user, $document);
+        return $this->deleteAny($user) && $this->visibleWhereItHangs($user, $document);
     }
 
     /**
@@ -70,5 +71,10 @@ class DocumentPolicy
     public function deleteAny(User $user): bool
     {
         return $user->hasPermission('document.delete');
+    }
+
+    private function visibleWhereItHangs(User $user, Document $document): bool
+    {
+        return Document::visibleWhereTheyHang($user)->whereKey($document->id)->exists();
     }
 }

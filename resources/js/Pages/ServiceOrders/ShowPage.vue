@@ -337,7 +337,7 @@
                         </BoxComponent>
                         <CrewWidget v-if="crew" class="mt-6" :service-order-id="serviceOrder.id" :crew="crew" />
                         <ServiceOrderRemarksBox class="mt-6" data-tour="werkbon.remarks" :service-order="serviceOrder" />
-                        <DocumentUploadComponent :existing="serviceOrder.documents" :documentable-id="serviceOrder.id"
+                        <DocumentUploadComponent :existing="serviceOrder.documents" :shared="serviceOrder.shared_documents" :documentable-id="serviceOrder.id"
                             documentable-type="\App\Models\ServiceOrder" class="mt-6" data-tour="werkbon.documents" />
                         <ServiceOrderPhotosBox class="mt-6" data-tour="werkbon.images" :service-order="serviceOrder" />
                         <BoxComponent class="mt-6" data-tour="werkbon.signoff">

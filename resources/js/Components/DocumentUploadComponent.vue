@@ -24,7 +24,7 @@
             </SectionHeader>
         </div>
 
-        <div v-if="maySee && existing.length > 0"
+        <div v-if="maySee && documents.length > 0"
             class="flex flex-col gap-3 px-5 pb-5 @2xl:px-6 @2xl:pb-6 @3xl:flex-row @3xl:items-center @3xl:justify-between">
             <!-- Narrow: six wrapping pills eat four rows before the first document
                  shows, so the same filter collapses into a select. -->
@@ -46,7 +46,7 @@
                         activeCategoryId === null
                             ? 'bg-lavoro-blue text-white'
                             : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
-                    ]">{{ existing.length }}</span>
+                    ]">{{ documents.length }}</span>
                 </button>
 
                 <button v-for="category in categories" :key="category.id" type="button"
@@ -126,13 +126,13 @@
              filename, a category pill) sets the column width and pushes the table
              past the widget. Every column but Naam declares a width, so Naam
              absorbs whatever is left and the table can never outgrow its box. -->
-        <div v-if="maySee && existing.length > 0">
+        <div v-if="maySee && documents.length > 0">
             <table class="w-full table-fixed border-collapse text-left">
                 <thead
                     class="border-y border-gray-200 dark:border-slate-700/60 bg-lavoro-lightgray dark:bg-slate-800/60">
                     <tr class="text-sm font-medium text-gray-600 dark:text-slate-300">
                         <th class="w-10 py-3 pl-5 pr-0 @2xl:w-20 @2xl:px-6">
-                            <input type="checkbox" :checked="allVisibleSelected" :indeterminate="someVisibleSelected"
+                            <input v-if="selectableIds.length > 0" type="checkbox" :checked="allVisibleSelected" :indeterminate="someVisibleSelected"
                                 @change="toggleSelectAll" aria-label="Alles selecteren"
                                 class="size-4 rounded border-gray-300 dark:border-slate-600 text-lavoro-blue dark:text-blue-400 focus:ring-lavoro-blue cursor-pointer" />
                         </th>
@@ -160,10 +160,10 @@
                 </thead>
 
                 <tbody v-auto-animate>
-                    <tr v-for="doc in visibleDocuments" :key="doc.id"
+                    <tr v-for="doc in visibleDocuments" :key="`${doc.received ? 'shared' : 'own'}-${doc.id}`"
                         class="border-b border-gray-100 dark:border-slate-800 last:border-0 hover:bg-gray-50/70 dark:hover:bg-slate-800/40 transition-colors">
                         <td class="py-3 pl-5 pr-0 align-top @2xl:px-6 @xl:align-middle">
-                            <input type="checkbox" :value="doc.id" v-model="selectedIds"
+                            <input v-if="isOwn(doc)" type="checkbox" :value="doc.id" v-model="selectedIds"
                                 :aria-label="`${doc.title || doc.name} selecteren`"
                                 class="mt-1 size-4 rounded border-gray-300 dark:border-slate-600 text-lavoro-blue dark:text-blue-400 focus:ring-lavoro-blue cursor-pointer @xl:mt-0" />
                         </td>
@@ -175,7 +175,7 @@
                                     documentFileBadge(doc.name).classes
                                 ]">{{ documentFileBadge(doc.name).label }}</span>
                                 <div class="min-w-0 break-words">
-                                    <EditableTextField v-if="mayUpdate" :modelValue="doc.title" placeholder="Geen titel"
+                                    <EditableTextField v-if="mayChange(doc)" :modelValue="doc.title" placeholder="Geen titel"
                                         @update:modelValue="updateTitle(doc.id, $event)" />
                                     <button v-else type="button" @click="openDocument(doc)"
                                         class="block w-full truncate text-left text-sm font-semibold text-gray-900 dark:text-slate-100 hover:text-lavoro-blue dark:hover:text-blue-400 cursor-pointer">
@@ -185,10 +185,10 @@
                                          from the width where its own column disappears. -->
                                     <span class="mt-1 block truncate text-xs text-gray-500 dark:text-slate-400 @6xl:hidden"
                                         :title="doc.name">{{ doc.name }}</span>
-                                    <span v-if="audience && doc.is_shared"
+                                    <span v-if="shareBadge(doc)"
                                         class="mt-1 inline-flex items-center gap-1 rounded-full bg-lavoro-lightblue px-2 py-0.5 text-xs font-medium text-lavoro-blue dark:bg-lavoro-blue/20 dark:text-blue-300">
                                         <ShareIconSolid class="size-3" />
-                                        Gedeeld met {{ audience }}
+                                        {{ shareBadge(doc) }}
                                     </span>
                                     <p v-if="doc.category || doc.size"
                                         class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-slate-400 @4xl:hidden">
@@ -202,7 +202,7 @@
                         </td>
 
                         <td class="hidden px-3 py-3 @xl:table-cell">
-                            <DropdownMenu v-if="mayUpdate" placement="bottom-start" width-class="w-52"
+                            <DropdownMenu v-if="mayChange(doc)" placement="bottom-start" width-class="w-52"
                                 button-class="max-w-full cursor-pointer">
                                 <template #button>
                                     <span v-if="doc.category" :class="[
@@ -272,7 +272,7 @@
                                     class="hidden size-9 items-center justify-center rounded-lavoro-sm border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer transition-colors @4xl:flex">
                                     <EyeIcon class="size-5" />
                                 </button>
-                                <button v-if="mayShare" type="button" @click="toggleShared(doc)"
+                                <button v-if="mayShareOwn(doc)" type="button" @click="toggleShared(doc)"
                                     :title="shareLabel(doc.is_shared, audience)"
                                     :class="['flex size-9 items-center justify-center rounded-lavoro-sm border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer', doc.is_shared ? 'text-lavoro-blue dark:text-blue-400' : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200']">
                                     <ShareIconSolid v-if="doc.is_shared" class="size-5" />
@@ -301,7 +301,7 @@
                                         Downloaden
                                     </button>
                                     </MenuItem>
-                                    <MenuItem v-if="mayShare" v-slot="{ active }">
+                                    <MenuItem v-if="mayShareOwn(doc)" v-slot="{ active }">
                                     <button type="button" @click="toggleShared(doc)"
                                         :class="['flex w-full items-center gap-2 px-3 py-2 text-left text-sm cursor-pointer', active ? 'bg-gray-50 dark:bg-slate-700' : '']">
                                         <ShareIcon class="size-4 text-gray-400" />
@@ -318,7 +318,7 @@
                                         Openen in nieuw tabblad
                                     </a>
                                     </MenuItem>
-                                    <MenuItem v-if="mayDelete" v-slot="{ active }">
+                                    <MenuItem v-if="mayRemove(doc)" v-slot="{ active }">
                                     <button type="button" @click="confirmDelete(doc)"
                                         :class="['flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 cursor-pointer', active ? 'bg-red-50 dark:bg-red-900/20' : '']">
                                         <TrashIcon class="size-4" />
@@ -574,12 +574,17 @@ const props = defineProps({
     documentableId: { type: Number, required: true },
     documentableType: { type: String, required: true },
     existing: { type: Array, default: () => [] },
+    /** Documents shared here from elsewhere (a project's, on its werkbonnen): listed with the own ones, to look at only. */
+    shared: { type: Array, default: () => [] },
     internal: { type: Boolean, default: false },
     title: { type: String, default: 'Documenten' },
     /** Overrides the subject phrase derived from documentableType. */
     subtitle: { type: String, default: '' },
-    /** Whether documents may be shared from here; only where sharing goes somewhere (shareAudience). */
-    canShare: { type: Boolean, default: false },
+    /**
+     * Whether documents may be shared from here, where the record decides more than the
+     * right to change documents does (a quote); only where sharing goes somewhere (shareAudience).
+     */
+    canShare: { type: [Boolean, null], default: null },
 });
 
 const resolvedSubtitle = computed(() => props.subtitle || subjectSubtitle(
@@ -614,8 +619,26 @@ const mayUpdate = computed(() => hasPermission('document.update'));
 const mayDelete = computed(() => hasPermission('document.delete'));
 const mayManageCategories = computed(() => hasPermission('documentcategory.manage'));
 const audience = computed(() => shareAudience(props.documentableType));
-const mayShare = computed(() => props.canShare && audience.value !== null);
-const mayShow = computed(() => (maySee.value && props.existing.length > 0) || mayUpload.value);
+const mayShare = computed(() => audience.value !== null && (props.canShare ?? mayUpdate.value));
+
+const documents = computed(() => [
+    ...props.existing,
+    ...props.shared.map((doc) => ({ ...doc, received: true })),
+]);
+
+const mayShow = computed(() => (maySee.value && documents.value.length > 0) || mayUpload.value);
+
+/** One shared here from elsewhere is opened here, but selected, changed and removed only where it hangs. */
+const isOwn = (doc) => !doc.received;
+const mayChange = (doc) => mayUpdate.value && isOwn(doc);
+const mayShareOwn = (doc) => mayShare.value && isOwn(doc);
+const mayRemove = (doc) => mayDelete.value && isOwn(doc);
+
+const shareBadge = (doc) => {
+    if (doc.received) return 'Gedeeld vanuit het project';
+
+    return audience.value && doc.is_shared ? `Gedeeld met ${audience.value}` : null;
+};
 
 const categories = computed(() => page.props.documentCategories ?? []);
 
@@ -637,7 +660,7 @@ const fileInput = ref(null);
 const categoryCounts = computed(() => {
     const counts = new Map();
 
-    props.existing.forEach((doc) => {
+    documents.value.forEach((doc) => {
         const key = doc.category?.id ?? UNCATEGORIZED;
         counts.set(key, (counts.get(key) ?? 0) + 1);
     });
@@ -649,7 +672,7 @@ const countFor = (categoryId) => categoryCounts.value.get(categoryId) ?? 0;
 
 /** The pill row's narrow counterpart — same entries, same null-is-everything. */
 const categoryOptions = computed(() => {
-    const options = [{ value: null, title: `Alle documenten (${props.existing.length})` }];
+    const options = [{ value: null, title: `Alle documenten (${documents.value.length})` }];
 
     categories.value.forEach((category) => {
         options.push({ value: category.id, title: `${category.name} (${countFor(category.id)})` });
@@ -693,7 +716,7 @@ const sortValue = (doc) => (
 const visibleDocuments = computed(() => {
     const term = search.value.trim().toLowerCase();
 
-    const filtered = props.existing.filter((doc) => {
+    const filtered = documents.value.filter((doc) => {
         if (activeCategoryId.value === UNCATEGORIZED && doc.category) return false;
         if (activeCategoryId.value !== null && activeCategoryId.value !== UNCATEGORIZED
             && doc.category?.id !== activeCategoryId.value) return false;
@@ -712,19 +735,19 @@ const visibleDocuments = computed(() => {
     });
 });
 
-const visibleIds = computed(() => visibleDocuments.value.map((doc) => doc.id));
+const selectableIds = computed(() => visibleDocuments.value.filter(isOwn).map((doc) => doc.id));
 const allVisibleSelected = computed(() => (
-    visibleIds.value.length > 0 && visibleIds.value.every((id) => selectedIds.value.includes(id))
+    selectableIds.value.length > 0 && selectableIds.value.every((id) => selectedIds.value.includes(id))
 ));
 const someVisibleSelected = computed(() => selectedIds.value.length > 0 && !allVisibleSelected.value);
 
 function toggleSelectAll() {
-    selectedIds.value = allVisibleSelected.value ? [] : [...visibleIds.value];
+    selectedIds.value = allVisibleSelected.value ? [] : [...selectableIds.value];
 }
 
 // A row that scrolled out of the filter can't be acted on, so drop it from the
 // selection instead of silently deleting something the user can no longer see.
-watch(visibleIds, (ids) => {
+watch(selectableIds, (ids) => {
     selectedIds.value = selectedIds.value.filter((id) => ids.includes(id));
 });
 

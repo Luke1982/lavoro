@@ -224,6 +224,8 @@ class ServiceOrderController extends Controller
             'images',
             'internalImages',
             'sharedImages',
+            'sharedDocuments.category',
+            'sharedDocuments.user:id,name',
         ])->findOrFail($id);
 
         $service_order->setRelation('appointmentImages', $service_order->appointmentImages()->get());

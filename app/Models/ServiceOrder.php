@@ -604,17 +604,31 @@ class ServiceOrder extends Model
             ->select('event_id');
     }
 
-    /**
-     * Photos shared from the project this work order falls under, in the order they
-     * were shared. They are found through the project, not linked to the work
-     * order, so a work order made after the share sees them too. The share row
-     * comes along as `share`, with what this side may do with the photo.
-     */
+    /** Photos shared from the project this work order falls under (sharedFromProject). */
     public function sharedImages(): BelongsToMany
     {
-        return $this->belongsToMany(Image::class, 'shares', 'source_id', 'shareable_id', 'project_id')
+        return $this->sharedFromProject(Image::class);
+    }
+
+    /** Documents shared from the project this work order falls under (sharedFromProject). */
+    public function sharedDocuments(): BelongsToMany
+    {
+        return $this->sharedFromProject(Document::class);
+    }
+
+    /**
+     * What was shared from the project this work order falls under, in the order it
+     * was shared. Found through the project, not linked to the work order, so a work
+     * order made after the share sees it too. The share row comes along as `share`,
+     * with what this side may do with it.
+     *
+     * @param  class-string<Model>  $class
+     */
+    private function sharedFromProject(string $class): BelongsToMany
+    {
+        return $this->belongsToMany($class, 'shares', 'source_id', 'shareable_id', 'project_id')
             ->wherePivot('source_type', Project::class)
-            ->wherePivot('shareable_type', Image::class)
+            ->wherePivot('shareable_type', $class)
             ->using(Share::class)
             ->as('share')
             ->withPivot('access')

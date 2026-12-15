@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A document was shared from the record it is on, or no longer is: from a
+ * project with its work orders, where it shows among their own documents, from a
  * quote with the customer, who gets it with the mail that sends the quote. The
  * document itself stays where it is either way.
  */

@@ -65,8 +65,7 @@ class ProjectController extends Controller
             'linkedLocation',
             'milestones.assignedUser',
             ...ServiceOrderCards::relations('serviceOrders', $request->user()),
-            'documents.category',
-            'documents.user:id,name',
+            'documents' => fn ($query) => $query->withExists('shares as is_shared')->with(['category', 'user:id,name']),
             'images' => fn ($query) => $query->withExists('shares as is_shared'),
             'activities' => fn ($query) => $query->visibleTo($request->user())
                 ->with(['user:id,name', 'fieldChanges'])
