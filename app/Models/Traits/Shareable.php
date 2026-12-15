@@ -30,9 +30,9 @@ trait Shareable
     }
 
     /**
-     * Adds, as an orWhere(), the ones shared from a project onto a werkbon this
-     * person may open: shared onto every werkbon of the project, they are read there
-     * by whoever may open one, project or not (ServiceOrder::sharedImages, sharedDocuments).
+     * Adds, as an orWhere(), the ones a project shared onto a werkbon this person
+     * may open: they are read there, project or not (ServiceOrder::sharedImages,
+     * sharedDocuments).
      */
     protected static function orSharedOntoVisibleWerkbonnen(EloquentBuilder $query, User $user): void
     {
