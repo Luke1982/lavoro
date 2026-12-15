@@ -98,6 +98,7 @@ class NoSilentWritesTest extends TestCase
         'app/Models/Traits/HasOwner.php::bootHasOwner' => 'the creator becomes owner as the record is created; its "created" entry names the same person',
         'app/Models/Traits/Shareable.php::bootShareable' => 'share rows of a record just deleted, whose deletion has its own entry',
         'app/Services/AppointmentReminders.php::acknowledgePast' => 'reminder notifications: technical table',
+        'app/Services/AppointmentReminders.php::remind' => 'reminder bookkeeping: claims one reminder per appointment start and person, so two overlapping runs cannot both send it',
         'app/Services/AppointmentReminders.php::tidy' => 'reminder claims: technical table',
         'app/Services/AppointmentReminders.php::withdrawOutdated' => 'reminder notifications: technical table',
         'app/Services/CustomerUploadIntake.php::receiveDocument' => 'its caller, CustomerUploadController::store, raises CustomerInfoUploaded once for the whole submission',
@@ -122,7 +123,7 @@ class NoSilentWritesTest extends TestCase
      */
     private const PATTERNS = [
         'a relation write' => '/^(?!.*\bHttp::).*->(attach|detach|sync|syncWithoutDetaching|syncWithPivotValues|toggle|updateExistingPivot)\(/',
-        'a query-builder write' => '/\b(?!DB::)[A-Z]\w*::(insert|insertOrIgnore|insertGetId|upsert|updateOrInsert|truncate)\(|(\b[A-Z]\w*::(query|where\w*|whereKey)\(|->(?!(get|first|firstOrFail|sole|pluck|exists|count|each|map|fresh|refresh)\()\w+\(\)\s*(?=->))(?!.*->(get|first|firstOrFail|sole|pluck|exists|count|each|map|fresh|refresh)\().*->(update|delete|increment|decrement|forceDelete|upsert|insert)\(/',
+        'a query-builder write' => '/\b(?!DB::)[A-Z]\w*::(insert|insertOrIgnore|insertGetId|upsert|updateOrInsert|truncate)\(|(\b[A-Z]\w*::(query|where\w*|whereKey)\(|->(?!(get|first|firstOrFail|sole|pluck|exists|count|each|map|fresh|refresh)\()\w+\(\)\s*(?=->))(?!.*->(get|first|firstOrFail|sole|pluck|exists|count|each|map|fresh|refresh)\().*->(update|delete|increment|decrement|forceDelete|upsert|insert|insertGetId|insertOrIgnore)\(/',
         'a DB::table() write' => '/DB::table\(.*->(update|insert|delete|upsert|increment|decrement|insertOrIgnore|updateOrInsert)\(/',
         'a write without events' => '/(saveQuietly|updateQuietly|deleteQuietly|createQuietly|withoutEvents)\(/',
     ];

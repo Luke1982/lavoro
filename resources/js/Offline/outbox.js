@@ -139,16 +139,15 @@ export async function enqueue({ method, url, data, save_id }) {
         return made_here
     }
 
-    const real_id = real_ids.get(target)
     const id = save_id ?? crypto.randomUUID()
     const page = usePage()
     const entry = {
         id,
         store: state.store,
         method: verb,
-        url: addressOf(real_id ? url.replace(target, real_id) : url),
+        url: addressOf(withRealIds(url)),
         path: match.route.path,
-        params: real_id ? { ...match.params, id: real_id } : match.params,
+        params: realParams(match.params),
         label: match.route.label,
         body: change,
         about: await aboutSave(match),
@@ -204,9 +203,42 @@ export function answerFor(entry) {
     return routeOf(entry)?.answer?.(readable(entry)) ?? {}
 }
 
+/**
+ * Throws a save away, and with it every save about what it made: without it
+ * those can never be carried out.
+ */
 export async function discard(entry) {
+    for (const dependent of state.entries.filter((candidate) => dependsOn(candidate, entry))) await discard(dependent)
+
+    await drop(entry)
+}
+
+async function drop(entry) {
     state.entries = state.entries.filter((candidate) => candidate.id !== entry.id)
     await remove('outbox', entry.id)
+}
+
+/** Whether this save names something another save in the list makes. */
+const dependsOn = (entry, maker) => entry.id !== maker.id && entry.url.includes(maker.temp_id)
+
+/**
+ * Whether a save to this address has to wait in the list even with internet:
+ * it names something made offline whose save is still in the list, so the
+ * server does not know it yet.
+ */
+export function namesSomethingWaiting(url) {
+    return state.entries.some((entry) => String(url).includes(entry.temp_id))
+}
+
+/**
+ * The first save that may go now, in the order they were made: waiting, and
+ * not about something whose own save is still in the list. Looked up again
+ * after every save, so one made while the list is being sent goes too, and one
+ * about something made offline goes once that has its real id.
+ */
+function nextToSend() {
+    return state.entries.find((entry) => entry.status === 'waiting'
+        && !state.entries.some((maker) => dependsOn(entry, maker)))
 }
 
 export async function retry(entry) {
@@ -321,15 +353,23 @@ async function send(entry, after_new_token = false) {
     return 'refused'
 }
 
+/** The address with every temporary id the server has given a real one since replaced by that. */
+export function withRealIds(url) {
+    let address = String(url)
+    for (const [temp_id, real_id] of real_ids) address = address.replaceAll(temp_id, real_id)
+
+    return address
+}
+
+const realParams = (params) => Object.fromEntries(Object.entries(params).map(([name, value]) => [name, real_ids.get(value) ?? value]))
+
 /** Something made offline got its real id: saves about it, waiting or still to come, use that one. */
 async function replaceTemporaryId(temp_id, real_id) {
     real_ids.set(temp_id, String(real_id))
 
     for (const entry of state.entries.filter((candidate) => candidate.url.includes(temp_id))) {
-        entry.url = entry.url.replace(temp_id, real_id)
-        for (const [name, value] of Object.entries(entry.params)) {
-            if (value === temp_id) entry.params[name] = String(real_id)
-        }
+        entry.url = withRealIds(entry.url)
+        entry.params = realParams(entry.params)
         await put('outbox', toRaw(entry))
     }
 }
@@ -343,13 +383,13 @@ export async function flush() {
     let sent = 0
 
     try {
-        for (const entry of state.entries.filter((candidate) => candidate.status === 'waiting')) {
+        for (let entry = nextToSend(); entry; entry = nextToSend()) {
             entry.status = 'sending'
             const result = await send(entry).catch(() => 'later')
 
             if (result === 'done') {
-                await discard(entry)
                 if (entry.answer?.id) await replaceTemporaryId(entry.temp_id, entry.answer.id)
+                await drop(entry)
                 sent++
                 continue
             }

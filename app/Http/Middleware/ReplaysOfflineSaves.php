@@ -6,6 +6,7 @@ use App\Domain\Offline\OfflineContext;
 use Closure;
 use DateTimeImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,8 +19,10 @@ use Throwable;
  * The phone names each one with X-Offline-Save, an id it made itself, already on
  * the first attempt. The same id twice is carried out once: a phone that lost
  * the connection while the answer was on its way keeps the save and sends it
- * again later, and the second answer then says it was already done. A save that
- * is refused forgets its id, so it can be tried again after the cause is fixed.
+ * again later, and the second answer then says it was already done: the first
+ * answer again when that was JSON, so the id of what the save made is not lost
+ * with it. A save that is refused forgets its id, so it can be tried again
+ * after the cause is fixed.
  *
  * Only a save that waited on the phone also carries X-Offline-Performed-At, the
  * moment it was made. That moment then dates what it records (OfflineContext),
@@ -35,6 +38,8 @@ class ReplaysOfflineSaves
     public const PERFORMED_AT_HEADER = 'X-Offline-Performed-At';
 
     public const ABANDONED_AFTER_MINUTES = 10;
+
+    private const KEPT_ANSWER_BYTES = 16384;
 
     public function __construct(private OfflineContext $context) {}
 
@@ -63,7 +68,10 @@ class ReplaysOfflineSaves
         }
 
         if ($this->succeeded($request, $response)) {
-            DB::table('offline_saves')->where('save_id', $save_id)->update(['finished_at' => now()]);
+            DB::table('offline_saves')->where('save_id', $save_id)->update([
+                'finished_at' => now(),
+                'answer' => $this->answerToKeep($response),
+            ]);
         } else {
             $this->forget($save_id);
         }
@@ -119,17 +127,34 @@ class ReplaysOfflineSaves
     }
 
     /**
-     * Done already: the phone may forget it. Still under way, from a first
-     * attempt whose answer never arrived: the phone asks again later, because
-     * that attempt can still fail.
+     * Done already: the phone may forget it, and gets the first attempt's answer
+     * again when there was one to keep (the id of what it made). Still under
+     * way, from a first attempt whose answer never arrived: the phone asks again
+     * later, because that attempt can still fail.
      */
     private function alreadyReceived(string $save_id): Response
     {
-        $finished = DB::table('offline_saves')->where('save_id', $save_id)->value('finished_at') !== null;
+        $save = DB::table('offline_saves')->where('save_id', $save_id)->first(['finished_at', 'answer']);
 
-        return $finished
+        if ($save?->finished_at === null) {
+            return response()->json(['message' => 'Deze wijziging wordt nog verwerkt.'], 409);
+        }
+
+        return $save->answer === null
             ? response()->json(['already_received' => true])
-            : response()->json(['message' => 'Deze wijziging wordt nog verwerkt.'], 409);
+            : response($save->answer, 200, ['Content-Type' => 'application/json']);
+    }
+
+    /** A JSON answer small enough to keep; a redirect or a page is not needed again. */
+    private function answerToKeep(Response $response): ?string
+    {
+        if (!$response instanceof JsonResponse) {
+            return null;
+        }
+
+        $content = $response->getContent();
+
+        return strlen($content) <= self::KEPT_ANSWER_BYTES ? $content : null;
     }
 
     /**

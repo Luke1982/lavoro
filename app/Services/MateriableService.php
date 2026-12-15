@@ -19,6 +19,7 @@ use App\Models\Material;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderTaskInstance;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,13 +35,23 @@ use Illuminate\Support\Facades\DB;
  */
 class MateriableService
 {
-    public function attach(Model $owner, Material $material, array $attributes): void
+    /**
+     * @return int the id of the new line, which its changes and its removal name
+     */
+    public function attach(Model $owner, Material $material, array $attributes): int
     {
         $this->refuseWhenLocked($owner);
 
-        $owner->materials()->attach($material, [
+        $materials = $owner->materials();
+        $now = $owner->freshTimestamp();
+        $materiable_id = $materials->newPivotStatement()->insertGetId([
+            $materials->getForeignPivotKeyName() => $owner->getKey(),
+            $materials->getMorphType() => $materials->getMorphClass(),
+            $materials->getRelatedPivotKeyName() => $material->getKey(),
             'quantity' => $attributes['quantity'],
             'unforseen' => $attributes['unforseen'] ?? false,
+            'created_at' => $now,
+            'updated_at' => $now,
         ]);
         [$stock_before, $stock_after] = $this->moveStock($material, -(float) $attributes['quantity']);
 
@@ -53,6 +64,8 @@ class MateriableService
             $stock_before,
             $stock_after,
         ));
+
+        return $materiable_id;
     }
 
     public function detach(Model $owner, string $materiable_id): void
@@ -63,9 +76,9 @@ class MateriableService
             ->newPivotQuery()
             ->where('materiables.id', $materiable_id);
 
-        $record = $pivot_query->first();
-        $material = $record ? Material::find($record->material_id) : null;
-        $quantity = $record ? (float) $record->quantity : 0;
+        $record = $this->lineOf($pivot_query);
+        $material = Material::find($record->material_id);
+        $quantity = (float) $record->quantity;
 
         $pivot_query->delete();
 
@@ -94,8 +107,8 @@ class MateriableService
             ->newPivotQuery()
             ->where('materiables.id', $materiable_id);
 
-        $record = $pivot_query->first();
-        $material = $record ? Material::find($record->material_id) : null;
+        $record = $this->lineOf($pivot_query);
+        $material = Material::find($record->material_id);
 
         $pivot_query->update($attributes);
 
@@ -314,6 +327,16 @@ class MateriableService
         }
 
         Signals::dispatch($build($service_order, $this->taskTitle($owner)));
+    }
+
+    /**
+     * The line a change or removal names, or a refusal: a line made offline and
+     * named by its temporary id, or one somebody else removed meanwhile, must not
+     * be answered with a success that changed nothing.
+     */
+    private function lineOf(Builder $pivot_query): object
+    {
+        return $pivot_query->first() ?? throw new Refusal('Deze materiaalregel bestaat niet meer. Laad de pagina opnieuw.');
     }
 
     private function refuseWhenLocked(Model $owner): void

@@ -26,9 +26,9 @@ class ServiceOrderTaskInstanceMaterialController extends Controller
         Material $material,
         MateriableService $materiables
     ) {
-        $materiables->attach($serviceordertaskinstance, $material, $request->validated());
+        $materiable_id = $materiables->attach($serviceordertaskinstance, $material, $request->validated());
 
-        return redirect()->back()->with('success', 'Materiaal succesvol gekoppeld aan de taak.');
+        return $this->created($request, $materiable_id, 'Materiaal succesvol gekoppeld aan de taak.');
     }
 
     public function update(
@@ -58,9 +58,9 @@ class ServiceOrderTaskInstanceMaterialController extends Controller
         ServiceOrderTaskInstance $serviceordertaskinstance,
         MateriableService $materiables
     ) {
-        $materiables->createFreeform($serviceordertaskinstance, $request->validated());
+        $freeform = $materiables->createFreeform($serviceordertaskinstance, $request->validated());
 
-        return redirect()->back()->with('success', 'Vrije materiaalregel toegevoegd.');
+        return $this->created($request, $freeform->id, 'Vrije materiaalregel toegevoegd.');
     }
 
     public function updateFreeform(

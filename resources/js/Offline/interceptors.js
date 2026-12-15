@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { router, usePage } from '@inertiajs/vue3'
 import { isOnline, markReachable, markUnreachable } from '@/Composables/useNetworkStatus.js'
-import { answerFor, enqueue, outbox, overlayPage, overlayResponse } from './outbox.js'
+import { answerFor, enqueue, flush, namesSomethingWaiting, outbox, overlayPage, overlayResponse, withRealIds } from './outbox.js'
 import { isKeptPage, isKeptResponse, offlineRouteFor, pathOf, verbOf } from './routes.js'
 import { addressOf, keepPage, keepResponse, storedPage, storedResponse } from './snapshots.js'
 import { showError } from '@/Utilities/notification.js'
@@ -19,7 +19,12 @@ import { showError } from '@/Utilities/notification.js'
  *
  * With internet nothing changes, except that a save that may wait carries an id
  * from its first attempt on (X-Offline-Save): if the connection drops while it
- * is under way it is kept, and sending it again cannot carry it out twice.
+ * is under way it is kept, and sending it again cannot carry it out twice. And
+ * a save about something made offline whose own save is still in the outbox
+ * goes into the outbox too, behind it: the server does not know that thing yet,
+ * and the outbox gives the save its real id once it does. Until the page is
+ * loaded again a screen may still show the temporary id of something that has
+ * arrived: a save naming it goes to the real id.
  */
 const SAVE_HEADER = 'X-Offline-Save'
 
@@ -71,6 +76,7 @@ async function enqueueRequest(config) {
         save_id: config.headers.get(SAVE_HEADER),
     })
     if (!entry) throw networkError(config, NEEDS_INTERNET)
+    if (isOnline()) flush()
 
     return entry
 }
@@ -137,9 +143,13 @@ function fromPhone(config) {
 function onAxiosRequest(config) {
     const method = verbOf(config.method)
 
-    if (method !== 'get' && offlineRouteFor(method, config.url)) config.headers.set(SAVE_HEADER, crypto.randomUUID())
+    const may_wait = method !== 'get' && !!offlineRouteFor(method, config.url)
+    if (may_wait) {
+        config.url = withRealIds(config.url)
+        config.headers.set(SAVE_HEADER, crypto.randomUUID())
+    }
 
-    if (!isOnline()) {
+    if (!isOnline() || (may_wait && namesSomethingWaiting(config.url))) {
         const from_phone = fromPhone(config)
         if (from_phone) config.adapter = from_phone
     }

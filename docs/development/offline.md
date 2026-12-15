@@ -23,7 +23,7 @@ Mechanics keep working when the phone has no connection: the pages they need are
 
 ## A request, step by step
 
-**Online, a save on a listed route.** The request interceptor adds `X-Offline-Save: <uuid>`. The middleware inserts that id into `offline_saves` before the controller runs, and sets `finished_at` after a response below 400. If the connection drops while the request is under way, the error interceptor puts the save in the outbox *with the same id*. When it is sent again, the middleware finds the id and answers `{"already_received": true}` without running the controller. If the first attempt is still running it answers 409, and the phone tries again later. An attempt the server never finished (a time limit, out of memory) gives up its id after ten minutes. `PruneOfflineSavesJob` forgets finished ids after 30 days, every night.
+**Online, a save on a listed route.** The request interceptor adds `X-Offline-Save: <uuid>`. The middleware inserts that id into `offline_saves` before the controller runs, and sets `finished_at` after a response below 400. If the connection drops while the request is under way, the error interceptor puts the save in the outbox *with the same id*. When it is sent again, the middleware finds the id and does not run the controller again: it answers with the JSON the first attempt answered, kept in `offline_saves.answer` (up to 16 KB), so the phone still learns the id of what that save made; `{"already_received": true}` when the first answer was a redirect or a page. If the first attempt is still running it answers 409, and the phone tries again later. An attempt the server never finished (a time limit, out of memory) gives up its id after ten minutes. `PruneOfflineSavesJob` forgets finished ids after 30 days, every night.
 
 **Offline, a save on a listed route.** The request interceptor replaces axios's adapter, so nothing goes over the network:
 - For an Inertia visit, the adapter answers with a made-up Inertia response (`x-inertia: true`). It contains the stored copy of the current page, or the page on screen if there is no copy, with every waiting save laid over it. Inertia handles it like a normal redirect-back: `onSuccess` runs, forms reset, drawers close.
@@ -77,7 +77,9 @@ Booking, changing and removing a material line, on the werkbon and on a task, ca
 
 A booking sends only the material's id. Its name, code and unit come from the route's `about(params)`, asked once when the save is kept: from the list on the phone, or from the page. It is kept on the save as `entry.about`.
 
-Changing a line whose booking still waits changes that booking (`enqueue`): the server never saw the temporary id, so a second save naming it would be refused with a 404. Removing it throws the booking away, as for anything made offline.
+Changing a line whose booking still waits changes that booking (`enqueue`): the server never saw the temporary id, so a second save naming it would be refused. Removing it throws the booking away, as for anything made offline. The four booking routes answer a JSON request with the new line's id and the message (`Controller::created`), so the outbox can put the real id in place of the temporary one in what still waits; a screen still gets its redirect. A save about a line whose booking is still in the outbox waits behind it, also with internet, and a screen that still shows the temporary id after the booking arrived sends to the real one (`withRealIds`). Throwing a booking away throws away what waits behind it. A change or removal of a line that does not exist is refused (`MateriableService::lineOf`), never answered with a success that changed nothing.
+
+The count in stock stays as it was on the phone: others book from the same stock, so only the server knows it.
 
 Without internet the material field searches the list on the phone by name and code (`useComboSearch`'s `whenUnreachable`, `searchMaterials`).
 
@@ -88,11 +90,12 @@ Without internet the material field searches the list on the phone by name and c
 3. If a record kind sits under a new prop name, add the name to `RECORD_KEYS`.
 4. If the screen should be on the phone before it is opened, list it in `OfflineDay::for`.
 5. Saves that stamp "now" read `app(OfflineContext::class)->now()` (see `EventExecutionController::transition`). That includes a date a rule counts by: a photo sent the next morning is attached with `created_at` set to when it was taken (`ImageController::store`), or `DailyPhotos` counts it for the wrong day and refuses the times signed after it.
+6. A save that makes a record the mechanic can change or remove again offline answers the new id when the request asks for JSON: `return $this->created($request, $record->id, 'message')` (`Controller::created`), as the four material bookings do. The phone shows the record under a temporary id; a later save about it waits in the outbox until the save that makes it has gone, and then goes to the real id. Without the id the later save goes to `.../offline-…` and the server refuses it.
 
 Nothing in the screen itself changes. Don't write IndexedDB code anywhere else.
 
 ## Known limits
 
 - Locally (`APP_ENV=local`) the service worker is not registered, so starting the app without internet and offline photos only work in a build. To check them locally, copy `resources/service-worker.js` to `public/service-worker.js`, register it from the console, and in Playwright set `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1` so `context.route` can cut off the worker's requests too.
-- A temporary id (`offline-…`) is only replaced by the real one when the server's answer contains an `id` (the axios remark API). Removing something made offline while its save still waits takes the save out instead; a later save about something made offline through an Inertia form, once that was sent, is refused with a 404.
+- A temporary id (`offline-…`) is only replaced by the real one when the server's answer contains an `id`: the axios remark API, and the material bookings (`Controller::created`). Removing something made offline while its save still waits takes the save out instead. A save that makes something and answers without an id leaves a later save about it on the temporary id, and the server refuses that one.
 - A material line that waits shows no price unless the page already had that material's price (the list on the phone holds none). The price comes with the server's page once the save is sent.

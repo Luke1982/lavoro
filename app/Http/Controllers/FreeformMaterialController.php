@@ -16,9 +16,9 @@ class FreeformMaterialController extends Controller
         ServiceOrder $serviceorder,
         MateriableService $materiables
     ) {
-        $materiables->createFreeform($serviceorder, $request->validated());
+        $freeform = $materiables->createFreeform($serviceorder, $request->validated());
 
-        return redirect()->back()->with('success', 'Vrije materiaalregel toegevoegd.');
+        return $this->created($request, $freeform->id, 'Vrije materiaalregel toegevoegd.');
     }
 
     public function update(
