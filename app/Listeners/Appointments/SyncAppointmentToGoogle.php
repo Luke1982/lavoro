@@ -8,11 +8,13 @@ use App\Domain\Signals\Appointments\AppointmentCustomerChanged;
 use App\Domain\Signals\Appointments\AppointmentServiceOrderChanged;
 use App\Domain\Signals\Appointments\AppointmentSignal;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
+use App\Domain\Signals\ServiceOrders\ServiceOrderLocationChanged;
 use App\Jobs\Google\DeleteEventFromGoogleJob;
 use App\Jobs\Google\PushEventJob;
 use App\Models\Event;
 use App\Models\GoogleSyncedEvent;
 use App\Models\Scopes\HidesSuperAdmins;
+use App\Models\ServiceOrder;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
 /**
@@ -88,7 +90,21 @@ class SyncAppointmentToGoogle implements ShouldHandleEventsAfterCommit
      */
     public function handleServiceOrderCustomerChanged(ServiceOrderCustomerChanged $signal): void
     {
-        $signal->service_order->events()->pluck('events.id')
+        $this->pushEveryAppointmentOf($signal->service_order);
+    }
+
+    /**
+     * An appointment without a place of its own is at its werkbon's in Google,
+     * so the werkbon's other appointments go out again with the new address.
+     */
+    public function handleServiceOrderLocationChanged(ServiceOrderLocationChanged $signal): void
+    {
+        $this->pushEveryAppointmentOf($signal->service_order);
+    }
+
+    private function pushEveryAppointmentOf(ServiceOrder $service_order): void
+    {
+        $service_order->events()->pluck('events.id')
             ->each(fn ($event_id) => PushEventJob::dispatch((int) $event_id));
     }
 

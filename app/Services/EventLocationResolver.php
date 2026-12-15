@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Model;
  *   5. the project's location: the customer location picked for it, else its free text
  *   6. the customer's own address
  *
- * Explicit links always beat free text.
+ * Explicit links always beat free text. Rungs 2, 4 and 5 are the werkbon's own
+ * ladder, ServiceOrder::locationWithSource(), asked rather than copied, so the
+ * werkbon screen and the planner can never disagree about where a werkbon is.
  */
 class EventLocationResolver
 {
@@ -64,22 +66,16 @@ class EventLocationResolver
             return $this->rung($event->linkedLocation?->addressLine(), 'event_location');
         }
 
-        $order = $event->serviceOrders->first();
-
-        if ($order?->location_id) {
-            return $this->rung($order->linkedLocation?->addressLine(), 'location');
-        }
-
         $inherited = $this->inheritedWithSource($event);
 
-        if (!empty($event->location)) {
-            return [
-                'address' => $event->location,
-                'source' => $this->deviatesFromInherited($event) ? 'event_text' : $inherited['source'],
-            ];
+        if ($inherited['source'] === 'location' || empty($event->location)) {
+            return $inherited;
         }
 
-        return $inherited;
+        return [
+            'address' => $event->location,
+            'source' => $this->deviatesFromInherited($event) ? 'event_text' : $inherited['source'],
+        ];
     }
 
     /**
@@ -104,27 +100,12 @@ class EventLocationResolver
 
         $order = $event->serviceOrders->first();
 
-        if ($order?->location_id) {
-            return $this->withCoordinates($order->linkedLocation);
-        }
-
-        if (!empty($event->location) && $this->deviatesFromInherited($event)) {
-            return null;
-        }
-
-        if (!empty($order?->execution_location)) {
-            return null;
-        }
-
-        if ($order?->project?->linkedLocation) {
-            return $this->withCoordinates($order->project->linkedLocation);
-        }
-
-        if (!empty($order?->project?->location)) {
-            return null;
-        }
-
-        return $this->withCoordinates($event->primaryCustomer());
+        return $this->withCoordinates(match ($this->resolveWithSource($event)['source']) {
+            'location' => $order?->linkedLocation,
+            'project' => $order?->project?->linkedLocation,
+            'customer' => $event->primaryCustomer(),
+            default => null,
+        });
     }
 
     private function withCoordinates(?Model $place): ?Model
@@ -146,21 +127,11 @@ class EventLocationResolver
      */
     private function inheritedWithSource(Event $event): array
     {
-        $order = $event->serviceOrders->first();
+        $place = $event->serviceOrders->first()?->loadMissing('project')->locationWithSource();
 
-        if ($order?->location_id) {
-            return $this->rung($order->linkedLocation?->addressLine(), 'location');
-        }
-
-        if (!empty($order?->execution_location)) {
-            return $this->rung($order->execution_location, 'execution_location');
-        }
-
-        if (filled($order?->project?->addressLine())) {
-            return $this->rung($order->project->addressLine(), 'project');
-        }
-
-        return $this->rung($this->customerAddress($event), 'customer');
+        return filled($place['address'] ?? null)
+            ? $place
+            : $this->rung($this->customerAddress($event), 'customer');
     }
 
     /**
@@ -182,20 +153,44 @@ class EventLocationResolver
      */
     public function deviatesFromInherited(Event $event): bool
     {
-        $own = $event->location_id
-            ? $event->linkedLocation?->addressLine()
-            : $event->location;
+        $own = $event->resolved_location;
 
-        if (empty($own)) {
+        return !empty($own) && !AddressFormatter::same($own, $this->inherited($event));
+    }
+
+    /**
+     * Whether the appointment holds a place of its own that is not where its
+     * werkbon says the work is. Narrower than deviatesFromInherited(): only a
+     * werkbon that names a place counts (its own location, its free text or its
+     * project's), never the customer's address it would fall back to. Two
+     * picked locations differ by which location they are, anything else by its
+     * address.
+     */
+    public function differsFromServiceOrder(Event $event): bool
+    {
+        $own = $event->resolved_location;
+        $place = $this->serviceOrderPlace($event);
+
+        if (empty($own) || $place === null) {
             return false;
         }
 
-        return $this->comparable($own) !== $this->comparable($this->inherited($event));
+        if ($event->location_id && $place['location_id']) {
+            return (int) $event->location_id !== (int) $place['location_id'];
+        }
+
+        return !AddressFormatter::same($own, $place['address']);
     }
 
-    private function comparable(?string $address): string
+    /**
+     * Where the appointment's werkbon says the work is, or null when it has no
+     * werkbon or the werkbon names no place: see ServiceOrder::place().
+     *
+     * @return array{location_id: ?int, name: string, address: string, source: string}|null
+     */
+    public function serviceOrderPlace(Event $event): ?array
     {
-        return preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $address)));
+        return $event->serviceOrders->first()?->place();
     }
 
     private function customerAddress(Event $event): ?string

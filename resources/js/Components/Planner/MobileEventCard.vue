@@ -66,6 +66,10 @@
             <div v-if="event.location" class="text-xs text-gray-500 dark:text-slate-400 leading-snug">
                 {{ event.location }}
             </div>
+            <div v-if="event.location_differs_from_service_order"
+                class="text-xs text-amber-600 dark:text-amber-500 leading-snug">
+                Andere locatie dan de werkbon
+            </div>
 
             <div v-if="event.description"
                 class="text-xs text-gray-500 dark:text-slate-400 mt-1 leading-snug whitespace-pre-line">

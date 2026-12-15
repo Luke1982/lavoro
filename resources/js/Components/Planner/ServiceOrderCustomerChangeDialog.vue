@@ -1,11 +1,5 @@
 <template>
     <TransitionRoot as="template" :show="open">
-        <!--
-            Dialog portals itself to body, so this sits beside the event modal
-            rather than inside it. It has to outrank that modal's own z-50: DOM
-            order alone would decide it, and the shared headlessui portal root
-            is created once and reused, so that order is not ours to rely on.
-        -->
         <Dialog class="relative z-[60]" @close="$emit('cancel')">
             <TransitionChild as="template"
                 enter="ease-out duration-300" enter-from="opacity-0" enter-to="opacity-100"
@@ -73,6 +67,16 @@
 <script setup>
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { AlertTriangle } from '@lucide/vue'
+
+/**
+ * Dialog portals itself to body, so this sits beside the event modal rather
+ * than inside it. It has to outrank that modal's own z-50: DOM order alone
+ * would decide it, and the shared headlessui portal root is created once and
+ * reused, so that order is not ours to rely on.
+ *
+ * No comment may sit inside TransitionRoot: it renders a template and needs
+ * exactly one child, or the dialog throws while opening in development.
+ */
 
 defineProps({
     open: { type: Boolean, required: true },

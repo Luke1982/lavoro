@@ -5,12 +5,14 @@ namespace App\Http\Requests;
 use App\Actions\Appointments\MoveAppointmentAction;
 use App\Domain\Planning\Clock;
 use App\Domain\Planning\Placement;
+use App\Enums\ServiceOrderLocationAnswer;
 use App\Http\Requests\Concerns\AuthorizesServiceOrderAlongside;
 use App\Http\Requests\Concerns\ResolvesEventLocation;
 use App\Http\Requests\Concerns\WarnsAboutCollisions;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class EventUpdateRequest extends FormRequest
 {
@@ -25,6 +27,7 @@ class EventUpdateRequest extends FormRequest
 
         return $user && $event
             && $this->mayCreateServiceOrderAlongside($user)
+            && $this->mayChangeServiceOrderLocationAlongside($user)
             && $user->can('update', $event);
     }
 
@@ -57,6 +60,7 @@ class EventUpdateRequest extends FormRequest
             'breaktime' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'customer_id' => ['sometimes', 'required_if:create_service_order,true', 'nullable', 'exists:customers,id'],
             'service_order_customer_action' => ['sometimes', 'nullable', 'in:move'],
+            'service_order_location_action' => ['sometimes', 'nullable', Rule::enum(ServiceOrderLocationAnswer::class)],
         ];
     }
 

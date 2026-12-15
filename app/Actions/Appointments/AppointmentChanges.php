@@ -2,6 +2,8 @@
 
 namespace App\Actions\Appointments;
 
+use App\Enums\ServiceOrderLocationAnswer;
+
 /**
  * A change to an existing appointment.
  *
@@ -19,6 +21,10 @@ namespace App\Actions\Appointments;
  *
  * A null `assignment` means the caller said nothing about who is executing,
  * which is not the same as saying nobody.
+ *
+ * `location_answer` is what the planner answered when the appointment and its
+ * werkbon came to stand on different places; null when nobody was asked or the
+ * answer was to leave both as they are.
  */
 final class AppointmentChanges
 {
@@ -35,6 +41,7 @@ final class AppointmentChanges
         public readonly ?int $eventable_id = null,
         public readonly bool $eventable_provided = false,
         public readonly ?AppointmentAssignment $assignment = null,
+        public readonly ?ServiceOrderLocationAnswer $location_answer = null,
     ) {}
 
     /**
@@ -46,6 +53,7 @@ final class AppointmentChanges
         $customer_id = $payload['customer_id'] ?? null;
         $customer_provided = array_key_exists('customer_id', $payload);
         $service_order_customer_action = $payload['service_order_customer_action'] ?? null;
+        $location_answer = ServiceOrderLocationAnswer::tryFrom($payload['service_order_location_action'] ?? '');
 
         unset(
             $payload['executing_user_ids'],
@@ -55,6 +63,7 @@ final class AppointmentChanges
             $payload['customer_id'],
             $payload['create_service_order'],
             $payload['service_order_customer_action'],
+            $payload['service_order_location_action'],
         );
 
         $eventable_id = $context['eventable_id'] ?? null;
@@ -69,6 +78,7 @@ final class AppointmentChanges
             eventable_id: $eventable_id === null ? null : (int) $eventable_id,
             eventable_provided: (bool) ($context['eventable_provided'] ?? false),
             assignment: AppointmentAssignment::fromPayload($context),
+            location_answer: $location_answer,
         );
     }
 }

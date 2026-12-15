@@ -2699,6 +2699,8 @@ function openEdit(ev) {
         location_id: ev.location_id ?? null,
         inherited_location: ev.inherited_location || '',
         has_deviating_location: ev.has_deviating_location || false,
+        location_differs_from_service_order: ev.location_differs_from_service_order || false,
+        service_order_place: ev.service_order_place || null,
         executing_user_ids: [...ev.executing_user_ids],
         executing_users: [...(ev.executing_users || [])],
         can_delete: ev.can_delete === true,

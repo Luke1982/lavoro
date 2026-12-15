@@ -2,13 +2,17 @@
 
 namespace App\Actions\Appointments;
 
+use App\Enums\ServiceOrderLocationAnswer;
+
 /**
  * Everything needed to schedule an appointment, independent of how the request
  * arrived. The web form, the planner drag and a tool call all describe the same
  * intent, so they all describe it with this.
  *
  * `attributes` holds the event's own columns; the rest describes what the
- * appointment is attached to and who is executing it.
+ * appointment is attached to and who is executing it. `location_answer` says
+ * whether an existing werkbon takes the appointment's location; a werkbon made
+ * with the appointment takes it without being asked.
  */
 final class NewAppointment
 {
@@ -24,6 +28,7 @@ final class NewAppointment
         public readonly ?int $customer_id = null,
         public readonly ?AppointmentAssignment $assignment = null,
         public readonly ?string $service_order_description = null,
+        public readonly ?ServiceOrderLocationAnswer $location_answer = null,
     ) {}
 
     /**
@@ -39,6 +44,7 @@ final class NewAppointment
             $payload['executing_user_diverging_times'],
             $payload['create_service_order'],
             $payload['customer_id'],
+            $payload['service_order_location_action'],
         );
 
         $customer_id = $context['customer_id'] ?? null;
@@ -52,6 +58,7 @@ final class NewAppointment
             customer_id: $customer_id === null ? null : (int) $customer_id,
             assignment: AppointmentAssignment::fromPayload($context),
             service_order_description: $context['service_order_description'] ?? null,
+            location_answer: ServiceOrderLocationAnswer::tryFrom($context['service_order_location_action'] ?? ''),
         );
     }
 }

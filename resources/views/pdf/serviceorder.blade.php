@@ -112,23 +112,35 @@
 
 @section('content')
     @if (($executingUsers ?? collect())->isNotEmpty())
+        @php
+            $showLocations = $executingUsers->contains('location_differs', true);
+            $widths = $showLocations
+                ? ['name' => 15, 'date' => 11, 'start' => 9, 'end' => 9, 'travel' => 9, 'break' => 8, 'hours' => 11]
+                : ['name' => 22, 'date' => 13, 'start' => 12, 'end' => 12, 'travel' => 13, 'break' => 12, 'hours' => 16];
+        @endphp
         <h2 class="section">Uitvoerders</h2>
         <table class="table small compact">
             <thead>
                 <tr>
-                    <th style="width:22%">Naam</th>
-                    <th style="width:13%">Datum</th>
-                    <th style="width:12%">Starttijd</th>
-                    <th style="width:12%">Eindtijd</th>
-                    <th style="width:13%">Reistijd</th>
-                    <th style="width:12%">Pauze</th>
-                    <th style="width:16%">Uren</th>
+                    <th style="width:{{ $widths['name'] }}%">Naam</th>
+                    @if ($showLocations)
+                        <th>Locatie</th>
+                    @endif
+                    <th style="width:{{ $widths['date'] }}%">Datum</th>
+                    <th style="width:{{ $widths['start'] }}%">Starttijd</th>
+                    <th style="width:{{ $widths['end'] }}%">Eindtijd</th>
+                    <th style="width:{{ $widths['travel'] }}%">Reistijd</th>
+                    <th style="width:{{ $widths['break'] }}%">Pauze</th>
+                    <th style="width:{{ $widths['hours'] }}%">Uren</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($executingUsers as $executor)
                     <tr>
                         <td>{{ $executor['name'] }}</td>
+                        @if ($showLocations)
+                            <td>{{ $executor['location'] ?? '—' }}</td>
+                        @endif
                         <td>{{ optional($executor['date'])->format('d-m-Y') ?? '—' }}</td>
                         @if ($executor['actual_start'] || $executor['actual_end'])
                             <td>{{ optional($executor['actual_start'])->format('H:i') ?? '—' }}</td>

@@ -122,6 +122,7 @@ class ServiceOrderEventWidget
             'end' => $event->end,
             'location' => $location['address'],
             'location_source' => $location['source'],
+            'location_differs_from_service_order' => $this->locations->differsFromServiceOrder($event),
             'event_type' => $event->eventType ? [
                 'id' => $event->eventType->id,
                 'name' => $event->eventType->name,

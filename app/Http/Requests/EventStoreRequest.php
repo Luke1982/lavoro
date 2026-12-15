@@ -4,11 +4,13 @@ namespace App\Http\Requests;
 
 use App\Domain\Planning\Clock;
 use App\Domain\Planning\Placement;
+use App\Enums\ServiceOrderLocationAnswer;
 use App\Http\Requests\Concerns\AuthorizesServiceOrderAlongside;
 use App\Http\Requests\Concerns\ResolvesEventLocation;
 use App\Http\Requests\Concerns\WarnsAboutCollisions;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Class EventStoreRequest
@@ -37,6 +39,7 @@ class EventStoreRequest extends FormRequest
 
         return $user
             && $this->mayCreateServiceOrderAlongside($user)
+            && $this->mayChangeServiceOrderLocationAlongside($user)
             && ($user->isAdmin() || $user->hasPermission('event.create'));
     }
 
@@ -62,6 +65,7 @@ class EventStoreRequest extends FormRequest
             'no_service_order' => 'nullable|boolean',
             'create_service_order' => 'nullable|boolean',
             'customer_id' => 'required_if:create_service_order,true|nullable|exists:customers,id',
+            'service_order_location_action' => ['nullable', Rule::enum(ServiceOrderLocationAnswer::class)->only([ServiceOrderLocationAnswer::Apply])],
             'executing_user_ids' => 'required|array|min:1',
             'executing_user_ids.*' => 'exists:users,id',
             'executing_user_breaktimes' => 'nullable|array',

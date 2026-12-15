@@ -64,9 +64,7 @@ final class ServiceOrderSheet implements LetterheadDocument
             'planned_date' => $planned_date?->format('d-m-Y'),
             'start_time' => $this->order->actual_start_time ? substr($this->order->actual_start_time, 0, 5) : null,
             'end_time' => $this->order->actual_end_time ? substr($this->order->actual_end_time, 0, 5) : null,
-            'execution_location' => $this->order->location_id
-                ? $this->order->resolved_location
-                : ($first_event?->location ?: $this->order->resolved_location),
+            'execution_location' => $this->order->resolved_location,
         ];
     }
 }

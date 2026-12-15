@@ -273,6 +273,27 @@ class Event extends Model
     }
 
     /**
+     * Whether this appointment stands on another place than its werkbon names:
+     * the planner warns about it. Append it alongside display_location; same
+     * relations, same caveat.
+     */
+    public function getLocationDiffersFromServiceOrderAttribute(): bool
+    {
+        return app(EventLocationResolver::class)->differsFromServiceOrder($this);
+    }
+
+    /**
+     * Where this appointment's werkbon says the work is, for the planner dialog
+     * to offer when the werkbon is taken off. Same relations, same caveat.
+     *
+     * @return array{location_id: ?int, name: string, address: string, source: string}|null
+     */
+    public function getServiceOrderPlaceAttribute(): ?array
+    {
+        return app(EventLocationResolver::class)->serviceOrderPlace($this);
+    }
+
+    /**
      * Where this appointment would happen without an address of its own — what
      * the planner dialog offers as the placeholder behind an empty field.
      */

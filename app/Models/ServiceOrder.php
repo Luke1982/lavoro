@@ -468,6 +468,37 @@ class ServiceOrder extends Model
     }
 
     /**
+     * The same rung as locationWithSource(), told the way an appointment would
+     * hold it: the customer location behind it when there is one (the werkbon's
+     * own, or its project's), a name to say it by, and the address. What the
+     * planner offers to copy between an appointment and this werkbon; null when
+     * the werkbon names no place at all.
+     *
+     * @return array{location_id: ?int, name: string, address: string, source: string}|null
+     */
+    public function place(): ?array
+    {
+        ['address' => $address, 'source' => $source] = $this->loadMissing('project')->locationWithSource();
+
+        if (blank($address)) {
+            return null;
+        }
+
+        $location = match ($source) {
+            'location' => $this->linkedLocation,
+            'project' => $this->project?->linkedLocation,
+            default => null,
+        };
+
+        return [
+            'location_id' => $location?->id,
+            'name' => $location?->displayName() ?? $address,
+            'address' => $address,
+            'source' => $source,
+        ];
+    }
+
+    /**
      * Its creation and removal are news on the customer's timeline; every edit
      * after that stays on its own.
      */

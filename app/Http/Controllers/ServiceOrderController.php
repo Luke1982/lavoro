@@ -58,6 +58,7 @@ use App\Models\ServiceOrderTaskChecklist;
 use App\Models\Ticket;
 use App\Models\UserRole;
 use App\Services\AssetTransferService;
+use App\Services\EventLocationResolver;
 use App\Services\MateriableService;
 use App\Services\ProductableService;
 use App\Services\ServiceOrderEventWidget;
@@ -592,6 +593,7 @@ class ServiceOrderController extends Controller
             'events',
             'events.executingUsers',
             'events.executions',
+            ...EventLocationResolver::relations('events.'),
             'serviceJobs.asset.product.brand',
             'serviceJobs.asset.product.productType',
             'tickets.asset.product.brand',
@@ -610,22 +612,30 @@ class ServiceOrderController extends Controller
         $description_text = trim((string) ($serviceorder->description ?? ''));
         $display_timezone = config('app.display_timezone');
 
+        $locations = app(EventLocationResolver::class);
         $executing_users = $serviceorder->events
             ->sortBy('start')
-            ->flatMap(fn ($event) => $event->executingUsers->map(function ($user) use ($event, $display_timezone) {
-                $execution = $event->executions->firstWhere('user_id', $user->id) ?? new EventUserExecution;
-                $planned_break_minutes = (int) $user->pivot->breaktime;
+            ->flatMap(function ($event) use ($display_timezone, $locations) {
+                $location = $locations->resolve($event);
+                $location_differs = $locations->differsFromServiceOrder($event);
 
-                return [
-                    'name' => $user->name,
-                    'date' => $event->start->copy()->setTimezone($display_timezone),
-                    'actual_start' => $execution->actual_start?->copy()->setTimezone($display_timezone),
-                    'actual_end' => $execution->actual_end?->copy()->setTimezone($display_timezone),
-                    'travel_time_minutes' => (int) $execution->travel_time_minutes,
-                    'breaktime' => $execution->breakMinutes($planned_break_minutes),
-                    'hours' => $execution->hoursWorked($planned_break_minutes),
-                ];
-            }))
+                return $event->executingUsers->map(function ($user) use ($event, $display_timezone, $location, $location_differs) {
+                    $execution = $event->executions->firstWhere('user_id', $user->id) ?? new EventUserExecution;
+                    $planned_break_minutes = (int) $user->pivot->breaktime;
+
+                    return [
+                        'name' => $user->name,
+                        'location' => $location,
+                        'location_differs' => $location_differs,
+                        'date' => $event->start->copy()->setTimezone($display_timezone),
+                        'actual_start' => $execution->actual_start?->copy()->setTimezone($display_timezone),
+                        'actual_end' => $execution->actual_end?->copy()->setTimezone($display_timezone),
+                        'travel_time_minutes' => (int) $execution->travel_time_minutes,
+                        'breaktime' => $execution->breakMinutes($planned_break_minutes),
+                        'hours' => $execution->hoursWorked($planned_break_minutes),
+                    ];
+                });
+            })
             ->values();
 
         $used_for = fn ($line) => $line->task_instance

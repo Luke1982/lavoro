@@ -21,6 +21,7 @@ use App\Models\EventType;
 use App\Models\Location;
 use App\Models\Material;
 use App\Models\Product;
+use App\Models\Project;
 use App\Models\ServiceOrder;
 use App\Models\Supplier;
 use App\Models\User;
@@ -164,7 +165,9 @@ class ComboSearchController extends Controller
      * first. The planner stays open for hours while orders are made elsewhere,
      * so its picker asks again on every use and leaves all matching to this
      * query: the number in any form it is written, the date as the picker shows
-     * it, the description and the customer's own order number.
+     * it, the description and the customer's own order number. Each comes with
+     * where it says the work is, so the planner can tell when an appointment
+     * would stand somewhere else.
      */
     public function serviceOrders(ServiceOrderSearchRequest $request): JsonResponse
     {
@@ -195,7 +198,13 @@ class ComboSearchController extends Controller
             ->orderByDesc('order_date')
             ->orderByDesc('id')
             ->limit(50)
-            ->get(['id', 'order_date']);
+            ->with(Project::relationsForAddress('project'))
+            ->get(['id', 'order_date', 'location_id', 'execution_location', 'project_id'])
+            ->map(fn (ServiceOrder $order) => [
+                'id' => $order->id,
+                'order_date' => $order->order_date?->format('Y-m-d'),
+                'place' => $order->place(),
+            ]);
 
         return response()->json($results);
     }

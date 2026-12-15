@@ -34,6 +34,8 @@
                 <div v-if="!isCompact && event.location" class="text-[11px] text-gray-500 dark:text-slate-400 flex items-center gap-1 min-w-0">
                     <MapPinIcon class="size-3 shrink-0" />
                     <span class="truncate">{{ event.location }}</span>
+                    <ExclamationTriangleIcon v-if="event.location_differs_from_service_order"
+                        class="size-3 shrink-0 text-amber-500" v-tooltip="'Andere locatie dan de werkbon'" />
                 </div>
                 <div v-if="showsDetails && !event.eventable_id && event.description"
                     class="text-[11px] text-gray-600 dark:text-slate-400 mt-0.5 line-clamp-2 whitespace-pre-line">
@@ -88,6 +90,11 @@
                         class="text-xs mt-1 flex items-center gap-1 text-gray-600 dark:text-slate-300">
                         <MapPinIcon class="size-3 shrink-0" />
                         {{ event.location }}
+                    </div>
+                    <div v-if="event.location_differs_from_service_order"
+                        class="text-xs mt-1 flex items-center gap-1 text-amber-600 dark:text-amber-500">
+                        <ExclamationTriangleIcon class="size-3 shrink-0" />
+                        Andere locatie dan de werkbon
                     </div>
                     <div v-if="event.description" class="text-xs mt-2 whitespace-pre-line">
                         {{ event.description }}

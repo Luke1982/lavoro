@@ -66,7 +66,10 @@ class EventApiController extends Controller
             ->orderBy('start')
             ->get();
 
-        $events->each->append(['display_location', 'has_deviating_location', 'inherited_location']);
+        $events->each->append([
+            'display_location', 'has_deviating_location', 'inherited_location',
+            'location_differs_from_service_order', 'service_order_place',
+        ]);
 
         return response()->json($this->withUserRoles($events));
     }

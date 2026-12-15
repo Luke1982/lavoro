@@ -4,9 +4,11 @@ namespace App\Actions\Appointments;
 
 use App\Actions\ServiceOrders\CreateServiceOrderAction;
 use App\Actions\ServiceOrders\NewServiceOrder;
+use App\Domain\Signals\Appointments\AppointmentLocationAnswered;
 use App\Domain\Signals\ServiceOrders\ServiceOrderAssigned;
 use App\Domain\Signals\ServiceOrders\ServiceOrderScheduled;
 use App\Domain\Signals\Signals;
+use App\Enums\ServiceOrderLocationAnswer;
 use App\Models\Event;
 use App\Models\ServiceOrder;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  *
  * The assignment signal is raised after the transaction commits, because a
  * technician should never be notified about work that was rolled back.
+ *
+ * A werkbon made with the appointment takes its location; an existing one only
+ * when the planner answered so (AppointmentLocationAnswered).
  */
 class CreateAppointmentAction
 {
@@ -67,6 +72,10 @@ class CreateAppointmentAction
                     $model->advanceToPlannedStage();
 
                     Signals::dispatch(new ServiceOrderScheduled($model, $event));
+
+                    if ($appointment->location_answer === ServiceOrderLocationAnswer::Apply) {
+                        Signals::dispatch(new AppointmentLocationAnswered($event, $model, $appointment->location_answer));
+                    }
                 }
             } elseif ($appointment->customer_id) {
                 $event->syncCustomers([$appointment->customer_id]);

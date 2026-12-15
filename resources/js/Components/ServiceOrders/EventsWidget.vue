@@ -19,6 +19,11 @@
                             <MapPin class="size-3 mt-0.5 shrink-0" />
                             {{ ev.location }}
                         </a>
+                        <p v-if="ev.locationDiffers"
+                            class="mt-0.5 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-500">
+                            <TriangleAlert class="size-3 shrink-0" />
+                            Andere locatie dan de werkbon
+                        </p>
                     </div>
                 </div>
                 <ul v-if="ev.executingUsers.length" class="mt-2 space-y-1.5 pl-5">
@@ -52,7 +57,7 @@
 <script setup>
 import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
-import { Clock, MapPin } from '@lucide/vue'
+import { Clock, MapPin, TriangleAlert } from '@lucide/vue'
 import { nlDate, nlTime, roleInitials, eventStatusBadgeClass, mapsLinkFromAddress, eventTitle } from '@/Utilities/Utilities'
 import { useEventLeadingColor } from '@/Composables/useEventLeadingColor'
 import EventExecutionControls from '@/Components/Planner/EventExecutionControls.vue'
@@ -94,6 +99,7 @@ const mappedEvents = computed(() => localEvents.value
             title: eventTitle(ev),
             status: ev.status || null,
             location: ev.location || null,
+            locationDiffers: ev.location_differs_from_service_order === true,
             startFormatted: formatDateTime(ev.start),
             endFormatted: formatDateTime(ev.end),
             accentColor: resolveLeadingColor({

@@ -206,7 +206,10 @@
                                     @created="addLocation"
                                     @update:model-value="onLocationPicked" />
 
-                                <ExclamationTriangleIcon v-if="hasDeviatingLocation"
+                                <ExclamationTriangleIcon v-if="differsFromServiceOrder"
+                                    class="shrink-0 size-5 text-amber-500"
+                                    v-tooltip="'Deze afspraak staat op een andere locatie dan de werkbon'" />
+                                <ExclamationTriangleIcon v-else-if="hasDeviatingLocation"
                                     class="shrink-0 size-5 text-amber-500"
                                     v-tooltip="'Deze afspraak heeft een eigen adres, niet het adres van de werkbon of de klant'" />
 
@@ -223,7 +226,10 @@
                                     <PencilSquareIcon class="size-5" />
                                 </button>
                             </div>
-                            <p v-if="hasDeviatingLocation" class="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                            <p v-if="differsFromServiceOrder" class="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                                Andere locatie dan de werkbon
+                            </p>
+                            <p v-else-if="hasDeviatingLocation" class="mt-1 text-xs text-amber-600 dark:text-amber-500">
                                 Afwijkend adres
                             </p>
                             <p v-else-if="followsInheritedLocation"
@@ -450,6 +456,8 @@
             :old-customer-name="serviceOrderChange.old_customer_name"
             :new-customer-name="serviceOrderChange.new_customer_name" @move="confirmServiceOrderMove"
             @detach="confirmServiceOrderDetach" @cancel="cancelServiceOrderChange" />
+        <ServiceOrderLocationDialog :open="locationQuestion.open" :question="locationQuestion"
+            @confirm="answerLocationQuestion(true)" @decline="answerLocationQuestion(false)" />
         </div>
     </Teleport>
 </template>
@@ -469,6 +477,7 @@ import TextInput from '@/Components/UI/TextInput.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import EmailPreviewModal from '@/Components/EmailPreviewModal.vue'
 import ServiceOrderCustomerChangeDialog from '@/Components/Planner/ServiceOrderCustomerChangeDialog.vue'
+import ServiceOrderLocationDialog from '@/Components/Planner/ServiceOrderLocationDialog.vue'
 import CollisionList from '@/Components/Planner/CollisionList.vue'
 import { alternativeMoments, useInlineCollisions } from '@/Composables/useCollisionConfirm.js'
 import { formatAddress, formatLocalDateAsISO, localToUtcDatetime, nlTime, hasPermission, nlDate, initials } from '@/Utilities/Utilities'
@@ -536,6 +545,7 @@ const form = useForm({
     no_service_order: props.initial.no_service_order || false,
     is_preliminary: props.initial.is_preliminary || false,
     service_order_customer_action: null,
+    service_order_location_action: null,
 })
 
 const userBreaktimes = ref(
@@ -661,6 +671,11 @@ function onLocationPicked(id) {
     if (loc) {
         form.location = formatAddress(loc)
     }
+    if (id && linkedServiceOrderId.value) {
+        askToApplyLocation(linkedServiceOrderId.value)
+    } else {
+        forgetLocationAnswer('apply')
+    }
 }
 
 function switchToPickerLocation() {
@@ -671,6 +686,126 @@ function switchToFreeformLocation() {
     locationMode.value = 'freeform'
     selectedLocationId.value = null
     form.location_id = null
+    forgetLocationAnswer('apply')
+}
+
+/**
+ * An appointment and its werkbon each name a place, and the planner decides
+ * whether they move together. Picking a location for an appointment that is on
+ * a werkbon, putting a werkbon on an appointment that has a place of its own,
+ * and taking the werkbon off again each ask once; the answer goes along with
+ * the save as service_order_location_action and the server carries it out.
+ * Nothing is asked when both already stand on the same place, and nothing
+ * about changing the werkbon is asked of someone who may not change werkbonnen.
+ */
+const canChangeServiceOrder = hasPermission('serviceorder.update')
+
+const linkedServiceOrderId = computed(() =>
+    !form.create_service_order && !form.no_service_order && form.eventable_id ? form.eventable_id : null
+)
+
+const hasOwnLocation = computed(() => Boolean(form.location_id || form.location))
+
+const ownPickedLocation = computed(() =>
+    form.location_id ? locationOptions.value.find(l => l.id === form.location_id) ?? null : null
+)
+
+const ownLocationAddress = computed(() =>
+    ownPickedLocation.value ? formatAddress(ownPickedLocation.value) : (form.location || '')
+)
+
+const ownLocationName = computed(() => ownPickedLocation.value?.name || ownLocationAddress.value || 'de gekozen locatie')
+
+/** Where a werkbon says the work is: as the picker last listed it, or as the planner gave it for this appointment's werkbon. */
+function serviceOrderPlace(id) {
+    if (!id) return null
+    const listed = serviceOrderResults.value.find(so => so.id === id)
+    if (listed) return listed.place ?? null
+    return id === props.initial.eventable_id ? (props.initial.service_order_place ?? null) : null
+}
+
+function comparableAddress(address) {
+    return String(address ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+/** Whether the appointment's own place is the one the werkbon names: the same location, or the same address. */
+function standsAt(place) {
+    if (!place) return false
+    if (form.location_id && place.location_id) return place.location_id === form.location_id
+    const own = comparableAddress(ownLocationAddress.value)
+    return own !== '' && own === comparableAddress(place.address)
+}
+
+const differsFromServiceOrder = computed(() => {
+    const place = serviceOrderPlace(linkedServiceOrderId.value)
+    return Boolean(place && hasOwnLocation.value && !standsAt(place))
+        && form.service_order_location_action !== 'apply'
+})
+
+const locationQuestion = ref({ open: false, title: '', message: '', confirm: '', decline: '', answer: null })
+
+function ask(question) {
+    locationQuestion.value = { ...question, open: true }
+}
+
+function answerLocationQuestion(confirmed) {
+    form.service_order_location_action = confirmed ? locationQuestion.value.answer : null
+    locationQuestion.value.open = false
+}
+
+function forgetLocationAnswer(...answers) {
+    if (answers.includes(form.service_order_location_action)) {
+        form.service_order_location_action = null
+    }
+}
+
+function askToApplyLocation(service_order_id) {
+    const place = serviceOrderPlace(service_order_id)
+    form.service_order_location_action = null
+    if (!canChangeServiceOrder || !hasOwnLocation.value || standsAt(place)) return
+
+    ask({
+        title: `Werkbon ${service_order_id} ook op ${ownLocationName.value} zetten?`,
+        message: place
+            ? `Deze afspraak is op ${ownLocationName.value}, de werkbon staat op ${place.name}.`
+            : `Deze afspraak is op ${ownLocationName.value}, de werkbon heeft nog geen eigen locatie.`,
+        confirm: 'Ook op de werkbon zetten',
+        decline: 'Alleen voor deze afspraak',
+        answer: 'apply',
+    })
+}
+
+/**
+ * Taken off its werkbon, an appointment without a place of its own goes to the
+ * customer's address from then on, which is easy to miss; one that shares its
+ * location with the werkbon leaves the werkbon standing there.
+ */
+function askAboutUnlinkedLocation() {
+    const id = props.initial.eventable_id
+    const place = props.initial.service_order_place
+    form.service_order_location_action = null
+    if (!place) return
+
+    if (!hasOwnLocation.value) {
+        ask({
+            title: `Adres van werkbon ${id} houden?`,
+            message: `Deze afspraak ging naar het adres van de werkbon: ${place.name}. Zonder werkbon gaat de afspraak naar het adres van de klant.`,
+            confirm: `${place.name} houden`,
+            decline: 'Adres van de klant gebruiken',
+            answer: 'adopt',
+        })
+        return
+    }
+
+    if (canChangeServiceOrder && ['location', 'execution_location'].includes(place.source) && standsAt(place)) {
+        ask({
+            title: `Locatie ook van werkbon ${id} halen?`,
+            message: `De werkbon staat ook op ${place.name}. Deze afspraak blijft daar; de werkbon kan de locatie houden of zonder locatie verder.`,
+            confirm: 'Van de werkbon halen',
+            decline: 'Werkbon houdt de locatie',
+            answer: 'clear',
+        })
+    }
 }
 
 watch(canPickLocation, (can) => {
@@ -758,6 +893,7 @@ function applyCustomerChange(id) {
     }
     form.eventable_id = ''
     form.service_order_customer_action = null
+    form.service_order_location_action = null
     pinnedServiceOrder.value = null
     fetchServiceOrders()
 }
@@ -834,13 +970,39 @@ watch(() => form.no_service_order, (val) => {
     if (val) {
         form.create_service_order = false
         form.eventable_id = ''
+        forgetLocationAnswer('apply')
     }
 })
 
+/** A werkbon made with the appointment takes its location without being asked. */
 watch(() => form.create_service_order, (val) => {
     if (val) {
         form.no_service_order = false
+        forgetLocationAnswer('apply')
     }
+})
+
+/**
+ * Another werkbon chosen is asked about anew; the one this appointment is on,
+ * picked again, is not. Cleared, the werkbon this appointment was on is asked
+ * about, unless it went because the customer changed: its place belongs to the
+ * customer the appointment left.
+ */
+watch(() => form.eventable_id, (val, old) => {
+    if (val === old) return
+    if (val) {
+        if (props.editingExisting && val === props.initial.eventable_id) {
+            form.service_order_location_action = null
+            return
+        }
+        askToApplyLocation(val)
+        return
+    }
+    if (props.editingExisting && props.initial.eventable_id && !form.no_service_order) {
+        askAboutUnlinkedLocation()
+        return
+    }
+    forgetLocationAnswer('apply')
 })
 
 onMounted(() => {

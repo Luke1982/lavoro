@@ -73,6 +73,8 @@ function mapEvent(ev) {
         own_location: ev.location ?? null,
         inherited_location: ev.inherited_location ?? null,
         has_deviating_location: ev.has_deviating_location ?? false,
+        location_differs_from_service_order: ev.location_differs_from_service_order ?? false,
+        service_order_place: ev.service_order_place ?? null,
         task_titles: (ev.service_orders?.[0]?.task_instances || [])
             .map((ti) => ti.service_order_task?.title)
             .filter(Boolean),
