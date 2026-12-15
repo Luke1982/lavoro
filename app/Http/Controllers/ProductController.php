@@ -17,6 +17,7 @@ use App\Http\Requests\ProductUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Brand;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\LedgerAccount;
 use App\Models\Product;
@@ -140,8 +141,7 @@ class ProductController extends Controller
             'productType',
             'images',
             'mainImage',
-            'documents.category',
-            'documents.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
             'assets.customer',
             'assets.linkedLocation',
             'assets.openTickets',

@@ -39,6 +39,7 @@ use App\Mail\ServiceOrderPdfMail;
 use App\Mail\ServiceOrderWithJobsPdfMail;
 use App\Models\AssistantFilter;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\EventUserExecution;
 use App\Models\GeneralSetting;
@@ -217,15 +218,11 @@ class ServiceOrderController extends Controller
             'taskInstances.assets.product.brand',
             'taskInstances.checks.checkedBy:id,name',
             ...Project::relationsForAddress('project'),
-            'documents.category',
-            'documents.user:id,name',
-            'internalDocuments.category',
-            'internalDocuments.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
             'images',
             'internalImages',
             'sharedImages',
-            'sharedDocuments.category',
-            'sharedDocuments.user:id,name',
+            ...Document::relationsForPage('sharedDocuments', $request->user()),
         ])->findOrFail($id);
 
         $service_order->setRelation('appointmentImages', $service_order->appointmentImages()->get());

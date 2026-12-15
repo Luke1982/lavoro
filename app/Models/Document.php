@@ -40,6 +40,19 @@ class Document extends Model
         'size' => 'integer',
     ];
 
+    /**
+     * What a record page loads to show its documents: only the ones this person
+     * may open (scopeVisibleTo), so a name the screen would hide is never sent.
+     */
+    public static function relationsForPage(string $relation, User $user): array
+    {
+        return [
+            $relation => fn ($query) => $query->visibleTo($user)->withExists('shares as is_shared'),
+            $relation . '.category',
+            $relation . '.user:id,name',
+        ];
+    }
+
     /** A document shared from a project is read on its werkbonnen too. */
     protected static function alsoSharedTo(EloquentBuilder $query, User $user): void
     {

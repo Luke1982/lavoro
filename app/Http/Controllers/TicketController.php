@@ -16,6 +16,7 @@ use App\Http\Requests\TicketUpdateRequest;
 use App\Models\Asset;
 use App\Models\AssistantFilter;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\GeneralSetting;
 use App\Models\MaintenanceContract;
@@ -385,8 +386,7 @@ class TicketController extends Controller
             'serviceOrder.serviceOrderStage',
             'serviceOrder.events',
             'serviceOrder.executingUsers',
-            'documents.category',
-            'documents.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
         ]);
 
         $ticket->remarks->load('user');

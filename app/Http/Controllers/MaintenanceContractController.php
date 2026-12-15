@@ -21,6 +21,7 @@ use App\Http\Requests\MaintenanceContractUpdateRequest;
 use App\Models\Asset;
 use App\Models\AssistantFilter;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\MaintenanceContract;
 use App\Models\PriceFormula;
@@ -112,8 +113,7 @@ class MaintenanceContractController extends Controller
                     ->orderByDesc('activityables.created_at');
             },
             'remarks.user',
-            'documents.category',
-            'documents.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
             'generatedServiceOrders.serviceJobs.asset.product.brand',
         ]);
 

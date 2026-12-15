@@ -24,6 +24,7 @@ use App\Http\Requests\QuoteStatusUpdateRequest;
 use App\Http\Requests\QuoteStoreRequest;
 use App\Http\Requests\QuoteUpdateRequest;
 use App\Models\AssistantFilter;
+use App\Models\Document;
 use App\Models\MaterialUsageUnit;
 use App\Models\Project;
 use App\Models\Quote;
@@ -100,9 +101,7 @@ class QuoteController extends Controller
             'origin',
             'lostReason',
             'answeredLinks',
-            'documents' => fn ($query) => $query->withExists('shares as is_shared'),
-            'documents.category',
-            'documents.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
             'images' => fn ($query) => $query->withExists('shares as is_shared'),
             'versions',
             'lines',

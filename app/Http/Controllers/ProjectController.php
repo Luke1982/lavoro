@@ -14,6 +14,7 @@ use App\Http\Requests\ProjectTimelineRequest;
 use App\Http\Requests\ProjectUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\Project;
 use App\Models\ServiceOrderStage;
@@ -65,9 +66,7 @@ class ProjectController extends Controller
             'linkedLocation',
             'milestones.assignedUser',
             ...ServiceOrderCards::relations('serviceOrders', $request->user()),
-            'documents' => fn ($query) => $query->withExists('shares as is_shared'),
-            'documents.category',
-            'documents.user:id,name',
+            ...Document::relationsForPage('documents', $request->user()),
             'images' => fn ($query) => $query->withExists('shares as is_shared'),
             'activities' => fn ($query) => $query->visibleTo($request->user())
                 ->with(['user:id,name', 'fieldChanges'])
