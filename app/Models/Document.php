@@ -41,7 +41,7 @@ class Document extends Model
     ];
 
     /** A document shared from a project is read on its werkbonnen too. */
-    protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void
+    protected static function alsoSharedTo(EloquentBuilder $query, User $user): void
     {
         self::orSharedOntoVisibleWerkbonnen($query, $user);
     }

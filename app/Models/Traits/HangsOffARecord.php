@@ -40,24 +40,25 @@ trait HangsOffARecord
      * The ones this person may read: with the right to read this kind at all
      * (for photos everyone), and hanging off a record they may read (see
      * readableRecordsOf). One with more than one link counts when any of them
-     * does. Also the ones shown where this person can read them (alsoVisibleTo).
+     * does. Also the ones read elsewhere (alsoVisibleTo) and shared onto a
+     * record this person may read (alsoSharedTo).
      */
     public function scopeVisibleTo(EloquentBuilder $query, ?User $user): EloquentBuilder
     {
-        return $this->whereReadable($query, $user, also_where_shown: true);
+        return $this->whereReadable($query, $user, with_shares: true);
     }
 
     /**
-     * The ones this person may read on a record they hang off, leaving out those
-     * only shown elsewhere (alsoVisibleTo): what changing or removing one asks, so a
-     * document shared from a project onto its werkbonnen stays the project's to change.
+     * The ones this person may read other than through a share (alsoSharedTo):
+     * what changing or removing one asks, so what a project shares onto its
+     * werkbonnen stays the project's to change.
      */
-    public function scopeVisibleWhereTheyHang(EloquentBuilder $query, ?User $user): EloquentBuilder
+    public function scopeVisibleWithoutShares(EloquentBuilder $query, ?User $user): EloquentBuilder
     {
-        return $this->whereReadable($query, $user, also_where_shown: false);
+        return $this->whereReadable($query, $user, with_shares: false);
     }
 
-    private function whereReadable(EloquentBuilder $query, ?User $user, bool $also_where_shown): EloquentBuilder
+    private function whereReadable(EloquentBuilder $query, ?User $user, bool $with_shares): EloquentBuilder
     {
         if (!$user || $user->cannot('viewAny', static::class)) {
             return $query->whereRaw('1 = 0');
@@ -72,7 +73,7 @@ trait HangsOffARecord
         $morph = static::attachmentMorph();
         $pivot = $morph . 's';
 
-        return $query->where(function (EloquentBuilder $query) use ($readable, $user, $morph, $pivot, $also_where_shown) {
+        return $query->where(function (EloquentBuilder $query) use ($readable, $user, $morph, $pivot, $with_shares) {
             foreach ($readable as $class) {
                 $record = new $class;
 
@@ -88,8 +89,10 @@ trait HangsOffARecord
                     ));
             }
 
-            if ($also_where_shown) {
-                static::alsoVisibleTo($query, $user);
+            static::alsoVisibleTo($query, $user);
+
+            if ($with_shares) {
+                static::alsoSharedTo($query, $user);
             }
         });
     }
@@ -120,9 +123,15 @@ trait HangsOffARecord
 
     /**
      * Where this kind can be read other than on the record it hangs off, as further
-     * orWhere()s on the query: a photo shared from a project shows on its werkbonnen.
+     * orWhere()s on the query: a photo taken on an appointment shows on its werkbon.
      */
     protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void {}
+
+    /**
+     * Where this kind is shared onto and read, but not changed, as further
+     * orWhere()s on the query: a project's photos and documents on its werkbonnen (Shareable).
+     */
+    protected static function alsoSharedTo(EloquentBuilder $query, User $user): void {}
 
     /**
      * Whether this person may put one of these on this record: whoever may see it,

@@ -86,11 +86,16 @@ class Image extends Model
         });
     }
 
+    /** A photo shared from a project is read on its werkbonnen too. */
+    protected static function alsoSharedTo(EloquentBuilder $query, User $user): void
+    {
+        self::orSharedOntoVisibleWerkbonnen($query, $user);
+    }
+
     /**
-     * A photo shared from a project shows on every werkbon of that project
-     * (ServiceOrder::sharedImages), so whoever may open one of those werkbonnen
-     * may read it, project or not. The same goes for a photo a technician took on
-     * an appointment of a werkbon, which shows among its own (ServiceOrder::customerImages).
+     * A photo a technician took on an appointment of a werkbon shows among the
+     * werkbon's own (ServiceOrder::customerImages), so whoever may open the werkbon
+     * may read it.
      *
      * The catalogue photo of what an offerte line offers shows on that line, so
      * whoever may read offertes sees it, product or material; whoever may put
@@ -100,8 +105,6 @@ class Image extends Model
      */
     protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void
     {
-        self::orSharedOntoVisibleWerkbonnen($query, $user);
-
         if ($user->can('viewAny', Quote::class)) {
             foreach ([Product::class, Material::class] as $item) {
                 self::orOnRecords($query, $item, QuoteLine::query()

@@ -37,7 +37,7 @@ class DocumentPolicy
     /** Changing one on a record this person may read; one only shared onto it stays as it is. */
     public function update(User $user, Document $document): bool
     {
-        return $this->updateAny($user) && $this->visibleWhereItHangs($user, $document);
+        return $this->updateAny($user) && $this->visibleWithoutShares($user, $document);
     }
 
     /**
@@ -52,7 +52,7 @@ class DocumentPolicy
     /** Removing one on a record this person may read; one only shared onto it stays. */
     public function delete(User $user, Document $document): bool
     {
-        return $this->deleteAny($user) && $this->visibleWhereItHangs($user, $document);
+        return $this->deleteAny($user) && $this->visibleWithoutShares($user, $document);
     }
 
     /**
@@ -73,8 +73,8 @@ class DocumentPolicy
         return $user->hasPermission('document.delete');
     }
 
-    private function visibleWhereItHangs(User $user, Document $document): bool
+    private function visibleWithoutShares(User $user, Document $document): bool
     {
-        return Document::visibleWhereTheyHang($user)->whereKey($document->id)->exists();
+        return Document::visibleWithoutShares($user)->whereKey($document->id)->exists();
     }
 }

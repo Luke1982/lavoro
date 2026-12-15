@@ -31,7 +31,8 @@ class ImagePolicy
     /**
      * Also asked of the class: choosing a main photo is the same right for every photo.
      * Changing, sharing, annotating and removing one take a photo this person may
-     * open (view), and leave a keurpunt of a keuring they may only read alone
+     * open other than through a share (a project's photo on its werkbonnen stays the
+     * project's to change), and leave a keurpunt of a keuring they may only read alone
      * (keurpuntenAllowChangesBy).
      */
     public function update(User $user, ?Image $image = null): bool
@@ -61,6 +62,7 @@ class ImagePolicy
 
     private function mayChange(User $user, Image $image): bool
     {
-        return $this->view($user, $image) && $image->keurpuntenAllowChangesBy($user);
+        return Image::visibleWithoutShares($user)->whereKey($image->id)->exists()
+            && $image->keurpuntenAllowChangesBy($user);
     }
 }
