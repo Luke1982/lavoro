@@ -66,6 +66,7 @@
         "@vue-flow/core": "^1.48.2",
         "@vue-flow/minimap": "^1.5.4",
         "@vueuse/core": "^14.3.0",
+        "barcode-detector": "^3.2.6",
         "dayjs": "^1.11.21",
         "embla-carousel-vue": "^8.6.0",
         "floating-vue": "^5.2.2",
@@ -82,6 +83,7 @@
         "vue-accessible-color-picker": "^5.3.1",
         "vue-currency-input": "^3.2.2",
         "vue-draggable-next": "^2.2.1",
-        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+        "zxing-wasm": "3.1.9"
     }
 }

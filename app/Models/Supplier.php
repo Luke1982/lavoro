@@ -74,6 +74,17 @@ class Supplier extends Model
         return $action === 'deleted' ? $this->linked_before_delete : [];
     }
 
+    /**
+     * The products and materials it was linked to when it was deleted, read just
+     * before the database dropped the links. Empty for a supplier not deleted.
+     *
+     * @return array<int, Model>
+     */
+    public function linkedBeforeDelete(): array
+    {
+        return $this->linked_before_delete;
+    }
+
     public function historyLabel(): ?string
     {
         return 'Leverancier ' . $this->name;

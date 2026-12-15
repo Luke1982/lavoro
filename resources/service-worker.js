@@ -80,30 +80,36 @@ const isStatic = (pathname) =>
  * A photo from the phone's own storage, for when the server cannot be reached.
  * Only from the storage of the login that used the app last (resources/js/Offline):
  * the day's photos were downloaded there, under that login's own key. Opening
- * the database never creates it: that is the app's job, with its tables.
+ * the database never creates it: that is the app's job, with its tables. It is
+ * opened at whatever version the app made, and closed again at once, so it never
+ * holds up the app when that makes a new version.
  */
 function photoFromPhone(url) {
     return new Promise((resolve) => {
-        const request = indexedDB.open("lavoro-offline", 1);
+        const request = indexedDB.open("lavoro-offline");
 
         request.onupgradeneeded = () => request.transaction.abort();
         request.onerror = () => resolve(null);
         request.onsuccess = () => {
             const db = request.result;
+            const answer = (blob) => {
+                db.close();
+                resolve(blob);
+            };
 
             try {
                 const meta = db.transaction("meta").objectStore("meta").get("active_store");
-                meta.onerror = () => resolve(null);
+                meta.onerror = () => answer(null);
                 meta.onsuccess = () => {
                     const store = meta.result?.value;
-                    if (!store) return resolve(null);
+                    if (!store) return answer(null);
 
                     const file = db.transaction("files").objectStore("files").get([store, url.pathname + url.search]);
-                    file.onerror = () => resolve(null);
-                    file.onsuccess = () => resolve(file.result?.blob ?? null);
+                    file.onerror = () => answer(null);
+                    file.onsuccess = () => answer(file.result?.blob ?? null);
                 };
             } catch {
-                resolve(null);
+                answer(null);
             }
         };
     });

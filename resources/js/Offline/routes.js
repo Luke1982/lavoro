@@ -1,4 +1,6 @@
+import { usePage } from '@inertiajs/vue3'
 import { formatLocalDateAsISO } from '@/Utilities/Utilities.js'
+import { materialById } from './materials.js'
 import { assignSent, eachRecord, kindOfMorphType } from './records.js'
 
 /**
@@ -20,6 +22,8 @@ import { assignSent, eachRecord, kindOfMorphType } from './records.js'
  * - response(path, data, entry): the same for an answer a screen fetched itself
  * - answer(entry): what a screen that used axios gets back instead of the
  *   server's answer
+ * - about(params): asked once when the save is kept, for what page() needs and
+ *   the save does not carry; page() finds it as `entry.about`
  *
  * `entry.data` is what was sent, `entry.params` the named parts of the address,
  * `entry.temp_id` an id for something the save creates, `entry.user` who made it
@@ -194,6 +198,108 @@ function ownExecution(change) {
     }
 }
 
+/**
+ * Material lines hang off the werkbon or off one of its tasks. The page has each
+ * owner's own lines under `materials` and `freeform_materials`, and the werkbon
+ * page all of them together under `combinedMaterials` and
+ * `combinedFreeformMaterials`, a task's line there carrying the task's id and name.
+ */
+const LINE_OWNERS = {
+    serviceorder: { kind: 'ServiceOrder', param: 'order' },
+    task: { kind: 'TaskInstance', param: 'task' },
+}
+
+const LINE_KINDS = {
+    catalogue: { own: 'materials', combined: 'combinedMaterials', idOf: (line) => line.pivot?.id },
+    freeform: { own: 'freeform_materials', combined: 'combinedFreeformMaterials', idOf: (line) => line.id },
+}
+
+/**
+ * Calls `change` with every list on the page that holds this owner's lines of
+ * this kind, and with the task when the owner is one.
+ */
+function eachLineList(props, owner, kind, entry, change) {
+    let task = null
+    const found = eachRecord(props, owner.kind, entry.params[owner.param], (record) => {
+        if (owner.kind === 'TaskInstance') task = record
+        if (Array.isArray(record[kind.own])) change(record[kind.own], task)
+    })
+
+    if (found && Array.isArray(props[kind.combined])) change(props[kind.combined], task)
+}
+
+const taskLabel = (task) => task ? (task.title || task.service_order_task?.title || 'Taak zonder titel') : null
+
+/** Onvoorzien as the server stores it on a line. */
+const unforseenFlag = (value) => (truthy(value) ? 1 : 0)
+
+/**
+ * The material as the werkbon shows it: name, code and unit from the list on
+ * the phone; the price only when the page already has it, as the list on the
+ * phone holds no prices and the page holds them only for whoever may see them.
+ */
+async function bookedMaterial({ material: id }) {
+    const props = usePage()?.props ?? {}
+    const on_page = [...(props.allMaterials ?? []), ...(props.combinedMaterials ?? [])]
+        .find((candidate) => String(candidate.id) === String(id)) ?? null
+    const on_phone = await materialById(id)
+    const material = on_phone ?? on_page
+    if (!material) return null
+
+    return {
+        id: material.id,
+        name: material.name,
+        code: material.code ?? null,
+        usage_unit: material.usage_unit ?? null,
+        category: on_page?.category ?? null,
+        ...(on_page && 'price' in on_page ? { price: on_page.price } : {}),
+    }
+}
+
+/** The line a waiting booking shows, under its temporary id. */
+function lineMade(entry, kind, task) {
+    const quantity = entry.data.quantity
+    const unforseen = unforseenFlag(entry.data.unforseen)
+    const where = { task_instance_id: task?.id ?? null, task_label: taskLabel(task), offline: true }
+
+    if (kind === LINE_KINDS.freeform) {
+        return { id: entry.temp_id, description: entry.data.description, quantity, unforseen, ...where }
+    }
+
+    const material = entry.about ?? { id: Number(entry.params.material), name: 'Materiaal', code: null, usage_unit: null }
+
+    return { ...material, pivot: { id: entry.temp_id, material_id: material.id, quantity, unforseen }, ...where }
+}
+
+function materialLineRoutes(base, owner) {
+    const add = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list, task) => {
+        if (!list.some((line) => String(kind.idOf(line)) === entry.temp_id)) list.push(lineMade(entry, kind, task))
+    })
+
+    const change = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list) => {
+        for (const line of list.filter((candidate) => String(kind.idOf(candidate)) === String(entry.params.id))) {
+            const target = kind === LINE_KINDS.catalogue ? line.pivot : line
+            assignSent(target, entry.data, kind === LINE_KINDS.catalogue ? ['quantity'] : ['quantity', 'description'])
+            if ('unforseen' in entry.data) target.unforseen = unforseenFlag(entry.data.unforseen)
+        }
+    })
+
+    const removeLine = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list) => {
+        for (let index = list.length - 1; index >= 0; index--) {
+            if (String(kind.idOf(list[index])) === String(entry.params.id)) list.splice(index, 1)
+        }
+    })
+
+    return [
+        { method: 'post', path: base + '/materials/:material', label: 'Materiaal geboekt', about: bookedMaterial, page: add(LINE_KINDS.catalogue) },
+        { method: 'put', path: base + '/materials/:id', label: 'Materiaal aangepast', page: change(LINE_KINDS.catalogue) },
+        { method: 'delete', path: base + '/materials/:id', label: 'Materiaal verwijderd', page: removeLine(LINE_KINDS.catalogue) },
+        { method: 'post', path: base + '/freeform-materials', label: 'Vrije regel geboekt', page: add(LINE_KINDS.freeform) },
+        { method: 'put', path: base + '/freeform-materials/:id', label: 'Vrije regel aangepast', page: change(LINE_KINDS.freeform) },
+        { method: 'delete', path: base + '/freeform-materials/:id', label: 'Vrije regel verwijderd', page: removeLine(LINE_KINDS.freeform) },
+    ]
+}
+
 export const OFFLINE_ROUTES = [
     {
         method: 'put',
@@ -333,6 +439,8 @@ export const OFFLINE_ROUTES = [
         label: 'Afspraak bijgewerkt',
         ...ownExecution(transition),
     },
+    ...materialLineRoutes('/serviceorders/:order', LINE_OWNERS.serviceorder),
+    ...materialLineRoutes('/serviceordertaskinstances/:task', LINE_OWNERS.task),
 ]
 
 function compile(path) {

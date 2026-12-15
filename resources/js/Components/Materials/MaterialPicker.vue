@@ -37,18 +37,21 @@
             <div class="flex flex-col flex-grow w-full py-2"
                 :class="stacked ? '' : 'sm:border-r border-r-gray-200/70 dark:border-r-slate-700/70 p-0 sm:pr-4 sm:mr-4'">
                 <span class="text-xs font-bold text-slate-400 dark:text-slate-300 mb-0.5">Materiaal</span>
-                <div class="flex">
-                    <button v-if="canCreate && canCreateMaterial" type="button" @click="showQuickCreate = !showQuickCreate"
-                        class="inline-flex items-center gap-1 text-xs font-semibold bg-lavoro-blue text-white p-0.5 px-2 mr-2 rounded-lavoro-sm"
-                        v-tooltip="showQuickCreate ? 'Sluit snel aanmaken' : 'Snel materiaal aanmaken'">
-                        <WandIcon class="size-5" />
-                    </button>
-                    <ComboBox v-if="canCreate" :options="comboMaterials" v-model="choice"
-                        :has-external-searching="materialsUseAjax" :searching="materialSearching"
-                        placeholder="Wat heb je gebruikt?"
-                        :create-label="canCreateFreeform ? 'Anders, namelijk' : ''"
-                        :has-error="!!form.errors.description" :error-message="form.errors.description"
-                        @change="searchMaterials" @create="chooseOwnLine" class="flex-grow" />
+                <div class="flex gap-2">
+                    <template v-if="canCreate">
+                        <button v-if="canCreateMaterial" type="button" @click="showQuickCreate = !showQuickCreate"
+                            class="inline-flex items-center gap-1 text-xs font-semibold bg-lavoro-blue text-white p-0.5 px-2 rounded-lavoro-sm"
+                            v-tooltip="showQuickCreate ? 'Sluit snel aanmaken' : 'Snel materiaal aanmaken'">
+                            <WandIcon class="size-5" />
+                        </button>
+                        <ComboBox :options="comboMaterials" v-model="choice"
+                            :has-external-searching="materialsUseAjax" :searching="materialSearching"
+                            placeholder="Wat heb je gebruikt?"
+                            :create-label="canCreateFreeform ? 'Anders, namelijk' : ''"
+                            :has-error="!!form.errors.description" :error-message="form.errors.description"
+                            @change="searchMaterials" @create="chooseOwnLine" class="flex-grow" />
+                        <ScanMaterialButton @picked="chooseScanned" />
+                    </template>
                     <TextInput v-else v-model="form.description" placeholder="Wat heb je gebruikt?"
                         :has-error="!!form.errors.description" :error-message="form.errors.description"
                         class="flex-grow" />
@@ -84,8 +87,10 @@ import { WandIcon, XCircleIcon } from '@lucide/vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
+import ScanMaterialButton from '@/Components/Materials/ScanMaterialButton.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js'
+import { searchMaterials as searchMaterialsOnPhone } from '@/Offline/materials.js'
 
 /**
  * Puts what was used on a werkbon or task, as one field: pick it from the catalogue,
@@ -129,7 +134,7 @@ const unforseen = computed({
 })
 
 const { options: materialOptions, searching: materialSearching, search: searchMaterials } =
-    useComboSearch('materials', props.allMaterials, props.materialsUseAjax)
+    useComboSearch('materials', props.allMaterials, props.materialsUseAjax, searchMaterialsOnPhone)
 
 const comboMaterials = computed(() => {
     const catalogue = materialOptions.value.slice().sort((a, b) => a.name.localeCompare(b.name)).map(m => {
@@ -138,7 +143,7 @@ const comboMaterials = computed(() => {
             parts.push('code ' + m.code)
         }
         parts.push('voorraad ' + m.stock)
-        if (canSeeFinancials.value) {
+        if (canSeeFinancials.value && m.price !== undefined) {
             parts.push('prijs € ' + m.price)
         }
         return { id: m.id, name: parts.join(', ') }
@@ -150,6 +155,19 @@ const comboMaterials = computed(() => {
 function chooseOwnLine(description) {
     form.description = description
     choice.value = OWN_LINE
+}
+
+/** A scanned material is chosen as if picked from the list; scanning the chosen one again counts one more. */
+function chooseScanned(material) {
+    if (choice.value === material.id) {
+        form.quantity = Number(form.quantity || 0) + 1
+        return
+    }
+
+    if (!materialOptions.value.some((option) => option.id === material.id)) {
+        materialOptions.value = [material, ...materialOptions.value]
+    }
+    choice.value = material.id
 }
 
 const showQuickCreate = ref(false)

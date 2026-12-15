@@ -11,12 +11,14 @@ Mechanics keep working when the phone has no connection: the pages they need are
 | `Offline/outbox.js` | The queue in IndexedDB and the sender. |
 | `Offline/snapshots.js` | Pages, answers and photo files, as the server sent them. |
 | `Offline/day.js` | Downloads today's werkbonnen in advance. |
-| `Offline/db.js` | IndexedDB `lavoro-offline`, tables `pages`, `responses`, `files`, `outbox`, `meta`. |
+| `Offline/materials.js` | The material list on the phone, for finding a scanned code without asking the server. |
+| `Offline/db.js` | IndexedDB `lavoro-offline` (version 2), tables `pages`, `responses`, `files`, `outbox`, `materials`, `meta`. |
 | `Composables/useNetworkStatus.js` | Online means: the phone has a network **and** the last request to the server did not fail for lack of a connection. Once a request fails, `/up` is asked every 10 s until it answers. |
 | `resources/service-worker.js` | Keeps `/offline-shell` and the build. Serves the shell for a navigation that fails, and a photo from IndexedDB when `/files/images/...` fails. |
 | `ReplaysOfflineSaves` (middleware, web + api) | Carries out each save id once; dates a replayed save at the moment it was made. |
 | `OfflineContext` | Holds that moment during the request; `BaseSignal` reads it for `occurred_at` and `via = 'offline'`. |
 | `OfflineDay` / `GET /offline/day` | The addresses of today's werkbonnen, keuringen, storingen and appointment answers for the logged-in person. |
+| `OfflineMaterials` / `GET /offline/materials` | The material list for scanning: whole, or with `since` what changed plus the ids of all materials. |
 | `GET /offline-shell` | The app without anybody's data, for the service worker to keep. |
 
 ## A request, step by step
@@ -57,6 +59,28 @@ The times window gets `missing_photos` as data: per werkbon its label, the day a
 
 Every row carries `store`, the shared prop `offlineStore`: an HMAC of tenant key and user id with `APP_KEY` (`OfflineDay::storeKey`). Record ids start at 1 in every tenant, so the key has to name both. Neither id is on the client. The last key is in `meta.active_store` for the shell and the service worker. Logging out asks before throwing away waiting saves, then removes that login's rows and the key.
 
+## The material list
+
+Scanning a barcode looks the code up on the phone, in the `materials` table, by the multi-entry index `codes` (`<login>|<code in lower case>`); a lookup takes under a millisecond at 50,000 materials. Only when the phone finds nothing, or the list was never downloaded, does the scanner ask `GET /combo/materials/code`. The two match a code by the same rule (`FindMaterialsByCodeAction`, `materials.js`): whole codes, any case, the article code, the vendor code and every supplier's article number, a 12-digit UPC also as a 13-digit EAN with a leading zero. The server answers in the phone's shape (`OfflineMaterials::row`), so the scanner treats both alike.
+
+`syncMaterials` runs at start, in the foreground, when the connection returns and when the scanner opens, at most every ten minutes per login, for anyone with `material.read`; someone who lost that right loses the list, and logging out waits for a download under way before removing it. The first time it takes the whole list; after that `since` the last `synced_at`, minus five minutes on the server for a save still under way, and the ids of every material so the phone drops deleted ones. Once a day it takes the whole list again. The rows go in and the deleted ones go out in one transaction (`putAndKeep`). The list holds codes, name, unit and stock, never a price.
+
+A supplier's article number lives in the `suppliables` pivot, and its name on the supplier, where a removed link or a deleted supplier leaves no date. `MarkMaterialsChangedForPhones` moves the materials' `updated_at` (quietly: the signal is the history entry) on every link, change and unlink, and when a supplier is renamed or deleted, so the next `since` carries it. A new way to change what the list holds must move `updated_at` too. A renamed unit raises no signal and reaches phones with the next whole list.
+
+The service worker opens the database without a version number and closes it after each read, so a new version made by the app is never held up by it. A tab still running older code can hold it up: `openDb` then gives up after three seconds and the app works without the phone's storage until that tab is gone. A new version needs an `oldVersion` step in `openDb`, never a fresh `createObjectStore` for a table that exists.
+
+The reader is the phone's own where it has one (Chrome on Android), and otherwise `barcode-detector` with the WebAssembly build of `zxing-wasm`, served from our own build (`barcodeDetector.js`). `zxing-wasm` is pinned to the exact version `barcode-detector` was built against: update the two together, or the code loads a `.wasm` it does not fit.
+
+## Material lines
+
+Booking, changing and removing a material line, on the werkbon and on a task, catalogue material or free line, are twelve entries in `OFFLINE_ROUTES` (`materialLineRoutes`). While they wait, `page()` puts the line in the owner's own list (`materials`, `freeform_materials` on the werkbon or task record) and in the werkbon page's `combinedMaterials` / `combinedFreeformMaterials`, a task's line with `task_instance_id` and `task_label` as the server sets them. The line's id is the save's `temp_id`.
+
+A booking sends only the material's id. Its name, code and unit come from the route's `about(params)`, asked once when the save is kept: from the list on the phone, or from the page. It is kept on the save as `entry.about`.
+
+Changing a line whose booking still waits changes that booking (`enqueue`): the server never saw the temporary id, so a second save naming it would be refused with a 404. Removing it throws the booking away, as for anything made offline.
+
+Without internet the material field searches the list on the phone by name and code (`useComboSearch`'s `whenUnreachable`, `searchMaterials`).
+
 ## Making another screen work offline
 
 1. Put its address in `KEPT_PAGES`. If the screen fetches data with axios, put those addresses in `KEPT_RESPONSES`.
@@ -71,4 +95,4 @@ Nothing in the screen itself changes. Don't write IndexedDB code anywhere else.
 
 - Locally (`APP_ENV=local`) the service worker is not registered, so starting the app without internet and offline photos only work in a build. To check them locally, copy `resources/service-worker.js` to `public/service-worker.js`, register it from the console, and in Playwright set `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1` so `context.route` can cut off the worker's requests too.
 - A temporary id (`offline-…`) is only replaced by the real one when the server's answer contains an `id` (the axios remark API). Removing something made offline while its save still waits takes the save out instead; a later save about something made offline through an Inertia form, once that was sent, is refused with a 404.
-- Materials are not on the list. Adding a material would mean making up a priced line on the phone.
+- A material line that waits shows no price unless the page already had that material's price (the list on the phone holds none). The price comes with the server's page once the save is sent.

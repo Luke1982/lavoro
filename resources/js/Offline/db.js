@@ -10,17 +10,22 @@
  * - responses: answers to axios GETs that a screen fetches itself
  * - files: photos as blobs, by their address under /files/images
  * - outbox: saves that still have to go to the server
+ * - materials: the material list, for finding a scanned code (materials.js)
  * - meta: single values, such as which login was active last
  *
  * The service worker opens the same database (resources/service-worker.js) to
- * show photos without internet. A new version here has to be made there too.
+ * show photos without internet, without a version number: it reads whatever
+ * version the app made, and never makes the database itself.
  */
 export const DB_NAME = 'lavoro-offline'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 
 const STORES_BY_LOGIN = ['pages', 'responses', 'files']
 
 let opening = null
+
+/** How long an upgrade waits for another tab to let go of the old version; the service worker does within milliseconds. */
+const BLOCKED_FOR_MS = 3000
 
 function promised(request) {
     return new Promise((resolve, reject) => {
@@ -33,21 +38,57 @@ export function available() {
     return typeof indexedDB !== 'undefined'
 }
 
+/**
+ * The database, made or brought up to DB_VERSION the first time. A tab still
+ * running older code may hold the old version open and never let go; after a
+ * few seconds this one gives up instead of waiting, works without the phone's
+ * storage, and tries again on the next call. The upgrade still happens once
+ * that tab closes, and the connection it opens late is closed again.
+ */
 export function openDb() {
     if (!opening) {
         opening = new Promise((resolve, reject) => {
             const request = indexedDB.open(DB_NAME, DB_VERSION)
+            let gave_up = false
+            let giving_up = null
 
-            request.onupgradeneeded = () => {
+            request.onblocked = () => {
+                giving_up = setTimeout(() => {
+                    gave_up = true
+                    reject(new Error('Een ander tabblad houdt de offline opslag in een oudere versie open.'))
+                }, BLOCKED_FOR_MS)
+            }
+
+            request.onupgradeneeded = (event) => {
                 const db = request.result
 
-                for (const name of STORES_BY_LOGIN) {
-                    db.createObjectStore(name, { keyPath: ['store', 'url'] }).createIndex('store', 'store')
+                if (event.oldVersion < 1) {
+                    for (const name of STORES_BY_LOGIN) {
+                        db.createObjectStore(name, { keyPath: ['store', 'url'] }).createIndex('store', 'store')
+                    }
+                    db.createObjectStore('outbox', { keyPath: 'id' }).createIndex('store', 'store')
+                    db.createObjectStore('meta', { keyPath: 'key' })
                 }
-                db.createObjectStore('outbox', { keyPath: 'id' }).createIndex('store', 'store')
-                db.createObjectStore('meta', { keyPath: 'key' })
+                if (event.oldVersion < 2) {
+                    const materials = db.createObjectStore('materials', { keyPath: ['store', 'id'] })
+                    materials.createIndex('store', 'store')
+                    materials.createIndex('codes', 'codes', { multiEntry: true })
+                }
             }
-            request.onsuccess = () => resolve(request.result)
+            request.onsuccess = () => {
+                const db = request.result
+                clearTimeout(giving_up)
+                if (gave_up) {
+                    db.close()
+                    return
+                }
+
+                db.onversionchange = () => {
+                    db.close()
+                    opening = null
+                }
+                resolve(db)
+            }
             request.onerror = () => reject(request.error)
         }).catch((error) => {
             opening = null
@@ -81,6 +122,38 @@ export function put(name, value) {
 
 export function remove(name, key) {
     return transaction(name, 'readwrite', (store) => promised(store.delete(key)))
+}
+
+/** The rows an index finds under one key. */
+export function allByIndex(name, index, key) {
+    return transaction(name, 'readonly', (store) => promised(store.index(index).getAll(key)))
+}
+
+/**
+ * Puts `rows` and, in the same transaction, removes the rows of one login whose
+ * `id` is not in `keep`, so a reader never sees the table half replaced. For a
+ * table keyed `[store, id]`; the keys alone are read, not the rows.
+ */
+export function putAndKeep(name, login, rows, keep) {
+    const kept = new Set(keep)
+
+    return transaction(name, 'readwrite', (store) => new Promise((resolve, reject) => {
+        const cursor = store.index('store').openKeyCursor(login)
+
+        cursor.onerror = () => reject(cursor.error)
+        cursor.onsuccess = () => {
+            const row = cursor.result
+            if (row) {
+                if (!kept.has(row.primaryKey[1])) store.delete(row.primaryKey)
+                row.continue()
+
+                return
+            }
+
+            for (const value of rows) store.put(value)
+            resolve()
+        }
+    }))
 }
 
 /** Every row of one login in a table. */

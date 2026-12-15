@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Materials\FindMaterialsByCodeAction;
 use App\Domain\Search\SearchTerm;
 use App\Http\Requests\AddressSearchRequest;
 use App\Http\Requests\AssetSearchRequest;
 use App\Http\Requests\CustomerSearchRequest;
 use App\Http\Requests\EventTypeSearchRequest;
 use App\Http\Requests\LocationSearchRequest;
+use App\Http\Requests\MaterialCodeLookupRequest;
 use App\Http\Requests\MaterialSearchRequest;
 use App\Http\Requests\ProductSearchRequest;
 use App\Http\Requests\ServiceOrderSearchRequest;
@@ -117,6 +119,12 @@ class ComboSearchController extends Controller
             ->get();
 
         return response()->json($results);
+    }
+
+    /** The materials a scanned code belongs to, by whole code only. */
+    public function materialsByCode(MaterialCodeLookupRequest $request, FindMaterialsByCodeAction $find): JsonResponse
+    {
+        return response()->json($find->execute($request->validated('code')));
     }
 
     public function products(ProductSearchRequest $request): JsonResponse

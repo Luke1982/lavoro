@@ -9,8 +9,9 @@ import { uniqBy } from 'lodash'
  * @param {string} resource  - 'customers' | 'materials' | 'products'
  * @param {Array}  initialOptions - eagerly-loaded options (empty in AJAX mode)
  * @param {boolean} isAjax  - true when count exceeded the server-side threshold
+ * @param {(q: string) => Promise<Array>} [whenUnreachable] - where to search when the server cannot be reached
  */
-export function useComboSearch(resource, initialOptions, isAjax) {
+export function useComboSearch(resource, initialOptions, isAjax, whenUnreachable = null) {
     const options = ref([...initialOptions])
     const searching = ref(false)
 
@@ -20,6 +21,9 @@ export function useComboSearch(resource, initialOptions, isAjax) {
         try {
             const { data } = await axios.get(`/combo/${resource}`, { params: { q } })
             options.value = data
+        } catch (error) {
+            if (error.response || !whenUnreachable) throw error
+            options.value = await whenUnreachable(q)
         } finally {
             searching.value = false
         }

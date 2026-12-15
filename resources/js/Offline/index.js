@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import { isOnline, onBackOnline, useNetworkStatus } from '@/Composables/useNetworkStatus.js'
 import { available } from './db.js'
 import { downloadDay } from './day.js'
+import { forgetMaterialsOf, syncMaterials } from './materials.js'
 import { currentPage, installInterceptors, receivedPage } from './interceptors.js'
 import { currentLogin, forgetLogin, loadLastLogin } from './login.js'
 import { discard, flush, forgetOutboxOf, loadOutbox, onSent, outbox, retry } from './outbox.js'
@@ -16,6 +17,7 @@ import { forgetEverythingOf } from './snapshots.js'
  * - outbox.js: the waiting saves and the sending of them
  * - snapshots.js: pages, answers and photos as the server sent them
  * - day.js: today's werkbonnen, downloaded in advance
+ * - materials.js: the material list, for finding a scanned code
  *
  * A screen that has to work without internet gets an entry in routes.js for
  * each of its saves, and its address in KEPT_PAGES. The screen itself does not
@@ -40,6 +42,7 @@ export function startOffline() {
     onBackOnline(async () => {
         await flush()
         downloadDay({ force: true })
+        syncMaterials({ force: true })
     })
 
     onSent(() => {
@@ -51,6 +54,7 @@ export function startOffline() {
         if (document.visibilityState !== 'visible' || !isOnline()) return
         flush()
         downloadDay()
+        syncMaterials()
     })
 
     setInterval(() => {
@@ -72,6 +76,7 @@ export async function afterFirstPage() {
     if (isOnline()) {
         await flush()
         downloadDay()
+        syncMaterials()
     }
 }
 
@@ -94,6 +99,7 @@ export async function prepareLogout() {
 
     try {
         await forgetEverythingOf(store)
+        await forgetMaterialsOf(store)
         forgetOutboxOf(store)
         await forgetLogin()
     } catch (error) {

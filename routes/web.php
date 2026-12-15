@@ -126,6 +126,7 @@ Route::group(
     function () {
 
         Route::get('offline/day', [OfflineController::class, 'day'])->name('offline.day');
+        Route::get('offline/materials', [OfflineController::class, 'materials'])->name('offline.materials');
 
         Route::get('files/images/{image}', [FileController::class, 'image'])->name('files.image');
         Route::get('files/images/{image}/original', [FileController::class, 'imageOriginal'])->name('files.imageOriginal');
@@ -385,6 +386,8 @@ Route::group(
         Route::get('combo/users', [ComboSearchController::class, 'users'])->name('combo.users');
         Route::get('combo/eventtypes', [ComboSearchController::class, 'eventTypes'])->name('combo.eventtypes');
         Route::get('combo/materials', [ComboSearchController::class, 'materials'])->name('combo.materials');
+        Route::get('combo/materials/code', [ComboSearchController::class, 'materialsByCode'])
+            ->name('combo.materials.code');
         Route::get('combo/products', [ComboSearchController::class, 'products'])->name('combo.products');
         Route::get('combo/suppliers', [ComboSearchController::class, 'suppliers'])->name('combo.suppliers');
         Route::get('combo/serviceorders', [ComboSearchController::class, 'serviceOrders'])->name('combo.serviceorders');

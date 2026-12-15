@@ -106,7 +106,13 @@ function readable(entry) {
  *
  * Throwing away something made offline whose save still waits removes that
  * save, and sends nothing. One that was sent already has a real id by now, and
- * the removal goes to that.
+ * the removal goes to that. Changing something made offline whose save still
+ * waits changes that save instead, so it is made as it was changed: the server
+ * would not know the temporary id a second save names.
+ *
+ * A route's `about(params)` is asked once, here, for what the screen needs to
+ * show the save while it waits and the save itself does not carry (the name of
+ * a material that is booked by its id).
  */
 export async function enqueue({ method, url, data, save_id }) {
     await loadOutbox()
@@ -123,6 +129,16 @@ export async function enqueue({ method, url, data, save_id }) {
         return { ...match, temp_id: target, data: {}, cancelled: true }
     }
 
+    const made_here = (verb === 'put' || verb === 'patch')
+        && state.entries.find((entry) => entry.temp_id === target && entry.status === 'waiting' && entry.body.type === 'json')
+    const change = serialize(data)
+    if (made_here && change.type === 'json') {
+        made_here.body = { type: 'json', value: { ...made_here.body.value, ...change.value } }
+        await put('outbox', toRaw(made_here))
+
+        return made_here
+    }
+
     const real_id = real_ids.get(target)
     const id = save_id ?? crypto.randomUUID()
     const page = usePage()
@@ -134,7 +150,8 @@ export async function enqueue({ method, url, data, save_id }) {
         path: match.route.path,
         params: real_id ? { ...match.params, id: real_id } : match.params,
         label: match.route.label,
-        body: serialize(data),
+        body: change,
+        about: await aboutSave(match),
         user: currentUser(),
         page_title: page?.props?.title ?? null,
         page_url: page?.url ?? null,
@@ -149,6 +166,14 @@ export async function enqueue({ method, url, data, save_id }) {
     state.entries.push(entry)
 
     return entry
+}
+
+async function aboutSave(match) {
+    try {
+        return plain((await match.route.about?.(match.params)) ?? null)
+    } catch {
+        return null
+    }
 }
 
 function routeOf(entry) {
