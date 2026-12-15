@@ -1,7 +1,7 @@
 import { inject, provide, reactive, ref, watch } from 'vue'
 import axios from 'axios'
-import { usePage } from '@inertiajs/vue3'
 import { canDrop, drop, remove, ungroup } from '@/Utilities/letterhead'
+import { showError } from '@/Utilities/notification.js'
 
 const KEY = Symbol('letterheadEditor')
 
@@ -16,7 +16,6 @@ const sameTarget = (a, b) => !!a && !!b && ['kind', 'parentId', 'beforeId', 'id'
  * @param {object} context { images, values, placeholders, logoUrl, errors } as the page has them
  */
 export function provideLetterheadEditor(layout, context) {
-    const page = usePage()
     const selectedId = ref(null)
     const activeCell = ref(null)
     const dragged = ref(null)
@@ -103,7 +102,7 @@ export function provideLetterheadEditor(layout, context) {
                 context.images[data.id] = data
                 editor.update(block, { image_id: data.id, width: Math.min(data.width, block.width) })
             } catch (e) {
-                page.props.flash.error = e.response?.data?.errors?.image?.[0] ?? e.response?.data?.message ?? 'Kon de afbeelding niet uploaden'
+                showError(e.response?.data?.errors?.image?.[0] ?? e.response?.data?.message ?? 'Kon de afbeelding niet uploaden')
             }
         },
     })

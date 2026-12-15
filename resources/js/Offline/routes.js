@@ -354,10 +354,13 @@ export function pathOf(url) {
     return new URL(url, window.location.origin).pathname
 }
 
+/** A request's method the way the routes list it: lower case, and a GET when none is given. */
+export const verbOf = (method) => String(method ?? 'get').toLowerCase()
+
 /** The listed route this save goes to, with the named parts of its address; null when it must have internet. */
 export function offlineRouteFor(method, url) {
     const path = pathOf(url)
-    const wanted = String(method).toLowerCase()
+    const wanted = verbOf(method)
 
     for (const route of COMPILED) {
         if (route.method !== wanted) continue

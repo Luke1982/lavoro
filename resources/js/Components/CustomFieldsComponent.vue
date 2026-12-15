@@ -40,7 +40,7 @@
     </div>
 </template>
 <script setup>
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { computed, ref, reactive, watch } from 'vue'
 import { PencilSquareIcon, TagIcon } from '@heroicons/vue/24/outline'
 import TextInput from '@/Components/UI/TextInput.vue'
@@ -48,6 +48,7 @@ import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import SectionHeader from '@/Components/UI/SectionHeader.vue'
 import { subjectSubtitle } from '@/Utilities/Utilities'
+import { showError } from '@/Utilities/notification.js'
 
 const props = defineProps({
     modelType: {
@@ -107,9 +108,9 @@ function saveField(field_id) {
             saving.value = false
             editingField.value = null
         },
-        onError: () => {
+        onError: (errors) => {
             saving.value = false
-            usePage().props.flash.error = usePage().props.errors
+            showError(errors)
         },
     })
 }

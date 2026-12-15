@@ -2,8 +2,9 @@ import axios from 'axios'
 import { router, usePage } from '@inertiajs/vue3'
 import { isOnline, markReachable, markUnreachable } from '@/Composables/useNetworkStatus.js'
 import { answerFor, enqueue, outbox, overlayPage, overlayResponse } from './outbox.js'
-import { isKeptPage, isKeptResponse, offlineRouteFor, pathOf } from './routes.js'
+import { isKeptPage, isKeptResponse, offlineRouteFor, pathOf, verbOf } from './routes.js'
 import { addressOf, keepPage, keepResponse, storedPage, storedResponse } from './snapshots.js'
+import { showError } from '@/Utilities/notification.js'
 
 /**
  * Where a screen's request is decided: to the server as always, or, without
@@ -25,14 +26,6 @@ const SAVE_HEADER = 'X-Offline-Save'
 const NEEDS_INTERNET = 'Hiervoor is internet nodig. Wat je op een werkbon, keuring of storing invult wordt wel bewaard.'
 const NOT_ON_PHONE = 'Deze pagina staat niet op dit toestel. Zonder internet zijn alleen de werkbonnen van vandaag en wat je eerder opende te openen.'
 
-function tell(message) {
-    const flash = usePage().props.flash
-    if (!flash) return
-
-    flash.success = null
-    flash.error = message
-}
-
 function isNetworkError(error) {
     return !!error && !error.response && !axios.isCancel(error) && !!error.config
 }
@@ -40,8 +33,6 @@ function isNetworkError(error) {
 function networkError(config, message = 'Geen verbinding') {
     return new axios.AxiosError(message, axios.AxiosError.ERR_NETWORK, config)
 }
-
-const methodOf = (config) => String(config.method ?? 'get').toLowerCase()
 
 /** Inertia's own visits carry X-Inertia; the rest are the screens' axios calls. */
 const isInertiaVisit = (config) => !!config.headers.get('X-Inertia')
@@ -74,7 +65,7 @@ async function storedInertiaAnswer(config) {
 /** Puts the save this request makes in the outbox, under the id it already carries. */
 async function enqueueRequest(config) {
     const entry = await enqueue({
-        method: methodOf(config),
+        method: verbOf(config.method),
         url: config.url,
         data: config.data,
         save_id: config.headers.get(SAVE_HEADER),
@@ -124,7 +115,7 @@ async function keptAnswer(config) {
 
 /** Which answer a request gets from the phone, or null when it has to go to the server. */
 function fromPhone(config) {
-    const method = methodOf(config)
+    const method = verbOf(config.method)
 
     if (isInertiaVisit(config)) {
         if (method === 'get') return () => storedInertiaAnswer(config)
@@ -144,7 +135,7 @@ function fromPhone(config) {
 }
 
 function onAxiosRequest(config) {
-    const method = methodOf(config)
+    const method = verbOf(config.method)
 
     if (method !== 'get' && offlineRouteFor(method, config.url)) config.headers.set(SAVE_HEADER, crypto.randomUUID())
 
@@ -162,7 +153,7 @@ function onAxiosResponse(response) {
     markReachable()
 
     const config = response.config
-    if (!isInertiaVisit(config) && methodOf(config) === 'get' && isKeptResponse(config.url)) {
+    if (!isInertiaVisit(config) && verbOf(config.method) === 'get' && isKeptResponse(config.url)) {
         keepResponse(config.url, response.data)
     }
 
@@ -197,10 +188,10 @@ function onException(event) {
     const config = error.config
     if (isPrefetch(config)) return false
 
-    if (methodOf(config) !== 'get') {
-        tell(NEEDS_INTERNET)
+    if (verbOf(config.method) !== 'get') {
+        showError(NEEDS_INTERNET)
     } else if (addressOf(config.url) !== addressOf(window.location.href)) {
-        tell(NOT_ON_PHONE)
+        showError(NOT_ON_PHONE)
     }
 
     return false

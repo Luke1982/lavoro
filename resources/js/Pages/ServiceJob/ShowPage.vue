@@ -324,7 +324,7 @@ import ScanSerialButton from '@/Components/UI/ScanSerialButton.vue';
 import TextInput from '@/Components/UI/TextInput.vue';
 import { nlDate, hasPermission, formatLocalDateAsISO, todayIso } from '@/Utilities/Utilities';
 import { openInNewTab } from '@/Utilities/download.js';
-import { Link, useForm, usePage, router } from '@inertiajs/vue3';
+import { Link, useForm, router } from '@inertiajs/vue3';
 import MissingCertificationsNotice from '@/Components/Certifications/MissingCertificationsNotice.vue';
 import { watch, ref, computed, reactive } from 'vue';
 import { debounce } from 'lodash';
@@ -333,6 +333,7 @@ import {
     ShieldCheckIcon, ChevronRightIcon, ArrowLeftIcon,
     DocumentArrowDownIcon, EnvelopeIcon,
 } from '@heroicons/vue/24/outline';
+import { showError } from '@/Utilities/notification.js';
 
 const {
     servicejob, possibleOutcomes, missing_checks_count, missing_checks, parent_job, child_jobs, can_set_serial, can_update, certifications,
@@ -467,9 +468,9 @@ const updateJob = debounce(() => {
         onSuccess: () => {
             updating.value = false;
         },
-        onError: () => {
+        onError: (errors) => {
             updating.value = false;
-            usePage().props.flash.error = usePage().props.errors;
+            showError(errors);
         },
     });
 }, 500);

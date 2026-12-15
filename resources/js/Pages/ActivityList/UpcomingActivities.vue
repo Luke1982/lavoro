@@ -187,6 +187,7 @@ import CustomerUpcomingActivity from '@/Components/CustomerUpcomingActivity.vue'
 import UpcomingAssetsFilters from '@/Components/ActivityList/UpcomingAssetsFilters.vue';
 import UpcomingAssetsTable from '@/Components/ActivityList/UpcomingAssetsTable.vue';
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue';
+import { showError, showSuccess } from '@/Utilities/notification.js';
 
 const { view, table, upcomingAssets, expiredAssets, eventTypes, allUsers, contractAssets } = defineProps({
     /** 'list': a card per customer, 'table': a row per machine. */
@@ -319,7 +320,7 @@ watch(() => form.days, (newValue) => {
     visit({ days: newValue }, {
         onFinish: () => {
             loading.value = false;
-            usePage().props.flash.success = `Activiteiten voor de aankomende ${newValue} dagen zijn geladen.`;
+            showSuccess(`Activiteiten voor de aankomende ${newValue} dagen zijn geladen.`);
         },
     });
 });
@@ -375,13 +376,13 @@ const createServiceOrderAndPlan = () => {
                 form.reset('selectedAssets', 'selectedTickets');
             } else {
                 closePlanningModal();
-                usePage().props.flash.error = 'Kon werkbon niet aanmaken.';
+                showError('Kon werkbon niet aanmaken.');
             }
         })
         .catch(error => {
             console.error(error);
             closePlanningModal();
-            usePage().props.flash.error = 'Er is een fout opgetreden bij het aanmaken van de werkbon.';
+            showError('Er is een fout opgetreden bij het aanmaken van de werkbon.');
         });
 };
 
@@ -406,7 +407,7 @@ const submitEvent = () => {
 
     axios.post('/api/events', eventData)
         .then((response) => {
-            usePage().props.flash.success = 'Werkbon succesvol ingepland.';
+            showSuccess('Werkbon succesvol ingepland.');
             createdEvent.value = response.data;
             eventSuccessfullyCreated.value = true;
         })
@@ -416,7 +417,7 @@ const submitEvent = () => {
                 eventForm.setError(error.response.data.errors);
             } else {
                 console.error(error);
-                usePage().props.flash.error = 'Er is een onbekende fout opgetreden.';
+                showError('Er is een onbekende fout opgetreden.');
             }
         });
 };

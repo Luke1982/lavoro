@@ -60,21 +60,19 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import axios from 'axios'
-import { usePage } from '@inertiajs/vue3'
 import { CheckIcon } from '@heroicons/vue/24/outline'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import TipTapEditor from '@/Components/UI/TipTapEditor.vue'
 import { syncRequestedList } from '@/Components/Tickets/infoRequestBody'
 import { useTour } from '@/Composables/useTour'
+import { showError, showSuccess } from '@/Utilities/notification.js'
 
 const props = defineProps({
     open: { type: Boolean, required: true },
     ticketId: { type: [Number, String], required: true },
 })
 const emit = defineEmits(['update:open', 'sent'])
-
-const page = usePage()
 
 const options = ref([])
 const loading = ref(false)
@@ -117,7 +115,7 @@ async function load() {
         form.requested = data.requested
         form.body = syncRequestedList(data.body, labelsFor(data.requested), data.options.map((o) => o.label))
     } catch {
-        page.props.flash.error = 'Kon de aanvraag niet klaarzetten'
+        showError('Kon de aanvraag niet klaarzetten')
         emit('update:open', false)
     } finally {
         loading.value = false
@@ -134,7 +132,7 @@ async function send() {
         await axios.get('/sanctum/csrf-cookie')
         const { data } = await axios.post(`/api/tickets/${props.ticketId}/info-request`, { ...form })
 
-        page.props.flash.success = data.message
+        showSuccess(data.message)
         emit('sent')
         emit('update:open', false)
     } catch (error) {
@@ -145,7 +143,7 @@ async function send() {
                 errors[field.split('.')[0]] = messages[0]
             })
         } else {
-            page.props.flash.error = error.response?.data?.message || 'Kon de aanvraag niet versturen'
+            showError(error.response?.data?.message || 'Kon de aanvraag niet versturen')
         }
     } finally {
         sending.value = false

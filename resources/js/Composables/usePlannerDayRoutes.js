@@ -1,8 +1,8 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
-import { usePage } from '@inertiajs/vue3';
 import dayjs from '@/Utilities/dayjs';
 import { formatLocalDateAsISO } from '@/Utilities/Utilities';
+import { showError } from '@/Utilities/notification.js';
 
 const REFRESH_MS = 60_000;
 
@@ -12,7 +12,6 @@ const REFRESH_MS = 60_000;
  * fetched again every minute as well as with every other week or view.
  */
 export function usePlannerDayRoutes(weekStart, dayCount) {
-    const page = usePage();
     const routes = ref([]);
     const example = ref(null);
 
@@ -53,9 +52,9 @@ export function usePlannerDayRoutes(weekStart, dayCount) {
             await axios.delete(`/api/dayroutes/${route.id}`);
             routes.value = routes.value.filter(({ id }) => id !== route.id);
         } catch (exception) {
-            page.props.flash.error = exception.response?.status === 403
+            showError(exception.response?.status === 403
                 ? 'Je mag deze route niet uit de planning halen.'
-                : 'De route kon niet uit de planning worden gehaald. Probeer het opnieuw.';
+                : 'De route kon niet uit de planning worden gehaald. Probeer het opnieuw.');
         }
     };
 

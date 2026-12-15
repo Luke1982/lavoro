@@ -85,7 +85,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
@@ -99,6 +99,7 @@ import { useLinkDrag } from '@/Composables/useLinkDrag.js'
 import { hasPermission } from '@/Utilities/Utilities'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { useTour } from '@/Composables/useTour'
+import { showError } from '@/Utilities/notification.js'
 
 /**
  * Which checks a mechanic ticks off on which werkbontaak: checks on the left,
@@ -118,7 +119,6 @@ const URLS = {
     checklistLink: '/serviceordertaskchecklistlinks',
 }
 
-const page = usePage()
 const canManage = hasPermission('serviceordertask.update')
 /**
  * Shown by the rondleiding when the library still lacks checks, checklists or
@@ -184,7 +184,7 @@ function send(method, url, data = {}, options = {}) {
         preserveScroll: true,
         preserveState: true,
         only: ['checks', 'checklists', 'tasks', 'flash'],
-        onError: found => { page.props.flash.error = Object.values(found)[0] },
+        onError: found => showError(Object.values(found)[0]),
         ...options,
     })
 }

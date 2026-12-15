@@ -47,7 +47,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { usePage, router } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import axios from 'axios'
 import ResourcePlannerWidget from '@/Components/Planner/ResourcePlannerWidget.vue'
 import UnplannedServiceOrdersWidget from '@/Components/Planner/UnplannedServiceOrdersWidget.vue'
@@ -57,6 +57,7 @@ import MobilePlannerView from '@/Components/Planner/MobilePlannerView.vue'
 import { hasPermission } from '@/Utilities/Utilities'
 import { deleteServiceOrder } from '@/Utilities/serviceOrders'
 import { takeServiceOrderJumpTarget } from '@/Composables/usePlannerJump'
+import { showError } from '@/Utilities/notification.js'
 
 const props = defineProps({
     eventTypes: { type: Array, required: true },
@@ -77,8 +78,6 @@ const props = defineProps({
     latestPings: { type: Object, default: () => ({}) },
     allowOverrideUnavailability: { type: Boolean, default: false },
 })
-
-const page = usePage()
 
 const highlightedServiceOrderId = takeServiceOrderJumpTarget()
 
@@ -149,7 +148,7 @@ async function onGroupCreated(data) {
         planGroupsRef.value = [...planGroupsRef.value, { ...r.data, user_ids: [] }]
         reconcilePlanUsers()
     } catch (e) {
-        page.props.flash.error = e.response?.data?.message || 'Kon groep niet aanmaken'
+        showError(e.response?.data?.message || 'Kon groep niet aanmaken')
     }
 }
 
@@ -164,7 +163,7 @@ async function onGroupUpdated(id, patch) {
         reconcilePlanUsers()
     } catch (e) {
         planGroupsRef.value[idx] = original
-        page.props.flash.error = e.response?.data?.message || 'Kon groep niet bijwerken'
+        showError(e.response?.data?.message || 'Kon groep niet bijwerken')
     }
 }
 
@@ -185,7 +184,7 @@ async function onGroupDeleted(id) {
         reconcilePlanUsers()
     } catch (e) {
         planGroupsRef.value = originalGroups
-        page.props.flash.error = e.response?.data?.message || 'Kon groep niet verwijderen'
+        showError(e.response?.data?.message || 'Kon groep niet verwijderen')
     }
 }
 
@@ -199,7 +198,7 @@ async function onGroupReordered(ids) {
         reconcilePlanUsers()
     } catch (e) {
         planGroupsRef.value = original
-        page.props.flash.error = e.response?.data?.message || 'Kon volgorde niet opslaan'
+        showError(e.response?.data?.message || 'Kon volgorde niet opslaan')
     }
 }
 
@@ -230,7 +229,7 @@ async function onUserGroupsSynced(userId, groupIds) {
     } catch (e) {
         allPlanUsersRef.value = prevAllPlan
         plannableUsersRef.value = prevPlannable
-        page.props.flash.error = e.response?.data?.message || 'Kon groepsindeling niet opslaan'
+        showError(e.response?.data?.message || 'Kon groepsindeling niet opslaan')
     }
 }
 
@@ -259,7 +258,7 @@ async function onPlannableToggled(userId, value) {
         } else {
             plannableUsersRef.value = plannableUsersRef.value.filter(u => u.id !== userId)
         }
-        page.props.flash.error = e.response?.data?.message || 'Kon inplanbaar-status niet bijwerken'
+        showError(e.response?.data?.message || 'Kon inplanbaar-status niet bijwerken')
     }
 }
 </script>

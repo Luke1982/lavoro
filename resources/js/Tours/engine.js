@@ -5,6 +5,7 @@ import { hasPermission } from '@/Utilities/Utilities'
 import { browserStorage } from '@/Utilities/browserStorage'
 import { chaptersFor, tourById } from './catalog'
 import { createNarrator } from './narrator'
+import { showError } from '@/Utilities/notification.js'
 
 /**
  * The rondleiding engine.
@@ -535,8 +536,7 @@ export function startFromPicker() {
 export async function startChapters(tourId, chapterIds, { afterClick = false } = {}) {
     const chapters = availableChapters(tourId).filter((chapter) => chapterIds.includes(chapter.id))
     if (!chapters.length) {
-        const page = usePage()
-        if (page.props.flash) page.props.flash.error = 'Dit deel van de rondleiding is er niet voor jou, of niet op dit scherm.'
+        showError('Dit deel van de rondleiding is er niet voor jou, of niet op dit scherm.')
 
         return
     }

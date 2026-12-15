@@ -456,7 +456,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { useForm, usePage } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 import {
     XMarkIcon, CalendarDaysIcon, TagIcon, CheckCircleIcon, DocumentTextIcon,
@@ -477,6 +477,7 @@ import { useCustomerLocations } from '@/Composables/useCustomerLocations'
 import LocationPicker from '@/Components/Locations/LocationPicker.vue'
 import { useStandardEmailPreview } from '@/Composables/useStandardEmailPreview'
 import { useScrollLock } from '@/Composables/useScrollLock'
+import { showError, showSuccess } from '@/Utilities/notification.js'
 
 const props = defineProps({
     eventTypes: { type: Array, default: () => [] },
@@ -492,7 +493,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'saved', 'deleted'])
-const page = usePage()
 const { lock: lockScroll, unlock: unlockScroll } = useScrollLock()
 
 const visible = ref(false)
@@ -1005,7 +1005,7 @@ async function deleteEvent() {
     try {
         await axios.get('/sanctum/csrf-cookie')
         const r = await axios.delete(`/api/events/${form.id}`)
-        page.props.flash.success = 'Afspraak verwijderd'
+        showSuccess('Afspraak verwijderd')
         // Like 'saved', this unmounts the modal, so any trigger emails the delete
         // left pending are the parent's to handle.
         emit('deleted', {
@@ -1014,7 +1014,7 @@ async function deleteEvent() {
         })
     } catch (e) {
         deleteArmed.value = false
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet verwijderen'
+        showError(e.response?.data?.message || 'Kon afspraak niet verwijderen')
     } finally {
         deleting.value = false
     }
@@ -1103,7 +1103,7 @@ async function save() {
         if (queuedStandardEmails.length > 0) {
             successMessage += ' — standaard e-mail wordt verzonden: ' + queuedStandardEmails.join(', ')
         }
-        page.props.flash.success = successMessage
+        showSuccess(successMessage)
         // The parent closes this modal as soon as 'saved' fires, so any pending
         // trigger emails must be handled by the parent — this modal (and any
         // child EmailPreviewModal it hosts) is unmounted immediately after.
@@ -1115,7 +1115,7 @@ async function save() {
             form.clearErrors()
             Object.keys(errs).forEach(k => form.setError(k, Array.isArray(errs[k]) ? errs[k][0] : String(errs[k])))
         }
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet opslaan'
+        showError(e.response?.data?.message || 'Kon afspraak niet opslaan')
     } finally {
         saving.value = false
     }

@@ -86,6 +86,7 @@ import TextInput from '@/Components/UI/TextInput.vue'
 import { Clock, Check, X, Ban, RotateCcw, UserPen, Camera } from '@lucide/vue'
 import { nlDate, nlTime, formatLocalDateAsISO, localToUtcDatetime, hasPermission } from '@/Utilities/Utilities'
 import { isCancelledForUser, isClosedForUser } from '@/Utilities/plannerOverlaps'
+import { showError } from '@/Utilities/notification.js'
 
 const props = defineProps({
     event: { type: Object, required: true },
@@ -256,8 +257,7 @@ async function onModalConfirm(signature) {
         if (fieldErrors) {
             errors.value = Object.fromEntries(Object.entries(fieldErrors).map(([field, messages]) => [field, messages[0]]))
         } else {
-            page.props.flash.success = null
-            page.props.flash.error = requestFailureMessage(error, 'Opslaan is mislukt')
+            showError(requestFailureMessage(error, 'Opslaan is mislukt'))
         }
     } finally {
         busy.value = false

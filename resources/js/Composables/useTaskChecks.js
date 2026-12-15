@@ -1,8 +1,8 @@
 import { computed, reactive } from 'vue'
 import axios from 'axios'
-import { usePage } from '@inertiajs/vue3'
 import { checkCounts, checkUnits } from '@/Components/ServiceOrders/Tasks/taskChecks.js'
 import { requestFailureMessage } from '@/Utilities/requestFailure.js'
+import { showError } from '@/Utilities/notification.js'
 
 let csrf = null
 
@@ -16,7 +16,6 @@ let csrf = null
  * counts them — the folded task row, the open task box — agrees.
  */
 export function useTaskChecks(instance) {
-    const page = usePage()
     const pending = reactive(new Set())
     const reverts = reactive({})
 
@@ -49,8 +48,7 @@ export function useTaskChecks(instance) {
         } catch (error) {
             Object.assign(check, before)
             reverts[check.id] = (reverts[check.id] ?? 0) + 1
-            page.props.flash.success = null
-            page.props.flash.error = requestFailureMessage(error, 'Opslaan is mislukt')
+            showError(requestFailureMessage(error, 'Opslaan is mislukt'))
         } finally {
             pending.delete(check.id)
         }

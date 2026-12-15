@@ -478,7 +478,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import { useForm, usePage } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import { Plus as PlusIcon, Trash2 as TrashIcon, EllipsisVertical as EllipsisVerticalIcon, ClipboardListIcon, PenLine as PenLineIcon, BadgeCheck as BadgeCheckIcon, AlertTriangle as AlertTriangleIcon, Ban as BanIcon, Check as CheckIcon, Package as PackageIcon, X as XIcon, EyeOff as EyeOffIcon, ListChecks as ListChecksIcon, Play as PlayIcon } from '@lucide/vue'
 import { hasPermission, nlDate, nlTime, taskInstanceTitle, taskInstanceDescription } from '@/Utilities/Utilities'
 import BoxComponent from '@/Components/BoxComponent.vue'
@@ -503,6 +503,7 @@ import { serialCounts, bundleParts, mayReopen } from '@/Components/ServiceOrders
 import { checkCounts, extrasOf } from '@/Components/ServiceOrders/Tasks/taskChecks.js'
 import { useTour } from '@/Composables/useTour'
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js'
+import { showError } from '@/Utilities/notification.js'
 
 const props = defineProps({
     serviceOrderId: { type: Number, required: true },
@@ -851,7 +852,7 @@ function doToggle(instance, new_value, delete_asset_ids = []) {
             row.is_complete = previous
             resetCheckbox(row.id)
             if (errors.task) {
-                usePage().props.flash.error = errors.task
+                showError(errors.task)
             }
         },
     })

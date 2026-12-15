@@ -1,5 +1,6 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { LOCATION_SEARCH_KEYS, formatWbNumber, hasAnyPermission, hasPermission } from '@/Utilities/Utilities'
+import { showError } from '@/Utilities/notification.js'
 
 const linkedLocationText = record => LOCATION_SEARCH_KEYS.map(key => record.linked_location?.[key])
 
@@ -119,8 +120,7 @@ export function patchServiceOrderStage(serviceorder, stage_id) {
         preserveScroll: true,
         preserveState: true,
         onError: (errors) => {
-            const message = errors.service_order_stage_id || Object.values(errors)[0]
-            if (message) usePage().props.flash.error = message
+            showError(errors.service_order_stage_id || Object.values(errors)[0])
         },
     })
 }

@@ -47,6 +47,7 @@ import { ref, computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { CheckCircleIcon, ExclamationTriangleIcon, XCircleIcon } from '@heroicons/vue/24/outline'
 import { XMarkIcon as SolidXMarkIcon } from '@heroicons/vue/20/solid'
+import { clearNotification } from '@/Utilities/notification.js'
 
 const page = usePage()
 
@@ -107,9 +108,7 @@ function startAutoClear(after = 5000) {
 
 function closeNotification() {
     localFlashMessage.value = null
-    page.props.flash.success = null
-    page.props.flash.error = null
-    page.props.flash.warning = null
+    clearNotification()
     clearTimeout(notificationTimer)
 }
 </script>

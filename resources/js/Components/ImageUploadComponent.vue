@@ -242,6 +242,7 @@ import SelectionBar from '@/Components/UI/SelectionBar.vue';
 import SelectionControls from '@/Components/UI/SelectionControls.vue';
 import TraySelectionButton from '@/Components/Tray/TraySelectionButton.vue';
 import PhotoDayPicker from '@/Components/Images/PhotoDayPicker.vue';
+import { showError } from '@/Utilities/notification.js';
 
 const ImageAnnotator = defineAsyncComponent(() => import('@/Components/Images/ImageAnnotator.vue'));
 
@@ -670,7 +671,7 @@ async function deleteSeveral(images) {
             emit('imageDeleted', image.id);
         }
     } catch (error) {
-        page.props.flash.error = requestFailureMessage(error, 'Verwijderen is mislukt');
+        showError(requestFailureMessage(error, 'Verwijderen is mislukt'));
     } finally {
         reloadPage();
     }

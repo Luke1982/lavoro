@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import axios from 'axios'
-import { usePage } from '@inertiajs/vue3'
+import { showError, showSuccess } from '@/Utilities/notification.js'
 
 /**
  * Shared state + fetch for the standard-email preview/send modal.
@@ -11,7 +11,6 @@ import { usePage } from '@inertiajs/vue3'
  * open, so its local editable fields always start from fresh preview data.
  */
 export function useStandardEmailPreview() {
-    const page = usePage()
     const previewModal = ref({
         open: false,
         eventId: null,
@@ -39,7 +38,7 @@ export function useStandardEmailPreview() {
             }
             previewModalKey.value += 1
         } catch (e) {
-            page.props.flash.error = e.response?.data?.message || 'Kon e-mail voorbeeld niet laden'
+            showError(e.response?.data?.message || 'Kon e-mail voorbeeld niet laden')
         }
     }
 
@@ -54,10 +53,10 @@ export function useStandardEmailPreview() {
                 body: data.body,
                 trigger,
             })
-            page.props.flash.success = r.data?.message || ('E-mail verzonden aan ' + data.to)
+            showSuccess(r.data?.message || ('E-mail verzonden aan ' + data.to))
             return true
         } catch (e) {
-            page.props.flash.error = e.response?.data?.message || 'Kon e-mail niet verzenden'
+            showError(e.response?.data?.message || 'Kon e-mail niet verzenden')
             return false
         }
     }

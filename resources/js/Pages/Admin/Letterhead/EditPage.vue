@@ -77,7 +77,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, toRaw } from 'vue'
 import axios from 'axios'
-import { router, useForm, usePage } from '@inertiajs/vue3'
+import { router, useForm } from '@inertiajs/vue3'
 import { Building2, Columns3, Eye, Group, Image, Info, Minus, MoveVertical, Rows3, Table, TriangleAlert, Type } from '@lucide/vue'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue'
@@ -87,6 +87,7 @@ import NodeInspector from '@/Components/Letterhead/NodeInspector.vue'
 import { HINT, PANEL, SECONDARY } from '@/Components/Letterhead/styles'
 import { provideLetterheadEditor } from '@/Composables/useLetterheadEditor'
 import { BLOCK_LABELS, GROUP_LABELS, SECTIONS, SECTIONS_IN_A_SENTENCE, locate, sectionsOf } from '@/Utilities/letterhead'
+import { showError } from '@/Utilities/notification.js'
 
 const props = defineProps({
     kind: { type: String, required: true },
@@ -147,7 +148,6 @@ const PALETTE = {
     ],
 }
 
-const page = usePage()
 const form = useForm({ layout: structuredClone(toRaw(props.layout)) })
 
 const editor = provideLetterheadEditor(form.layout, {
@@ -210,7 +210,7 @@ async function openPreview() {
             const { errors } = JSON.parse(await e.response.data.text())
             form.setError(Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, messages[0]])))
         } else {
-            page.props.flash.error = 'Kon het voorbeeld niet maken'
+            showError('Kon het voorbeeld niet maken')
         }
     } finally {
         previewing.value = false

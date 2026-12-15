@@ -720,6 +720,7 @@ import { imageFileUrl } from '@/Utilities/imageFiles.js';
 import TourButton from '@/Components/Tour/TourButton.vue';
 import { useTour, announceTourPage, leaveTourPage, onceIntoChapter } from '@/Composables/useTour';
 import { exampleTaskInstance, exampleTaskCompleted, exampleTaskSigned, exampleMacro } from '@/Tours/examples';
+import { showError } from '@/Utilities/notification.js';
 
 const props = defineProps({
     crew: { type: Object, default: null },
@@ -1001,8 +1002,7 @@ function updateWorkCompleted(work_completed) {
     }).patch(`/serviceorders/${props.serviceOrder.id}`, {
         preserveScroll: true,
         onError: (errors) => {
-            const msg = errors.work_completed || Object.values(errors)[0]
-            if (msg) usePage().props.flash.error = msg
+            showError(errors.work_completed || Object.values(errors)[0])
         },
     })
 }
@@ -1018,8 +1018,7 @@ function handleSignatureConfirm({ signed_by, signature_base64 }) {
             showCloseModal.value = false
         },
         onError: (errors) => {
-            const msg = errors.signed_by || errors.signature_base64 || Object.values(errors)[0]
-            if (msg) usePage().props.flash.error = msg
+            showError(errors.signed_by || errors.signature_base64 || Object.values(errors)[0])
         },
     })
 }
@@ -1031,8 +1030,7 @@ function clearSignature() {
     router.delete(`/serviceorders/${props.serviceOrder.id}/signature`, {
         preserveScroll: true,
         onError: (errors) => {
-            const msg = errors.signature || Object.values(errors)[0]
-            if (msg) usePage().props.flash.error = msg
+            showError(errors.signature || Object.values(errors)[0])
         },
     })
 }
@@ -1050,7 +1048,7 @@ function markIncompleteViaStage() {
 
 function onStageChange(stage_id) {
     if (!hasPermission('serviceorder.update') && !hasPermission('serviceorder.close') && !hasPermission('serviceorder.mark_partially_complete')) {
-        usePage().props.flash.error = 'Je hebt geen toestemming om de werkbon status te wijzigen.';
+        showError('Je hebt geen toestemming om de werkbon status te wijzigen.');
         return;
     }
     const form = useForm({
@@ -1074,8 +1072,7 @@ function onStageChange(stage_id) {
                 showOpenTasksAlert.value = true
                 return
             }
-            const msg = errors.service_order_stage_id || Object.values(errors)[0]
-            if (msg) usePage().props.flash.error = msg
+            showError(errors.service_order_stage_id || Object.values(errors)[0])
         },
     })
 }
@@ -1134,10 +1131,10 @@ watch(
             onSuccess: () => {
                 form.defaults();
             },
-            onError: () => {
+            onError: (errors) => {
                 isReverting.value = true;
                 form.reset();
-                usePage().props.flash.error = usePage().props.errors;
+                showError(errors);
             }
         });
     }
@@ -1176,10 +1173,10 @@ function onTransferConfirm({ asset_strategy, location_map }) {
         .put(`/serviceorders/${props.serviceOrder.id}`, {
             preserveScroll: true,
             onSuccess: () => form.defaults(),
-            onError: () => {
+            onError: (errors) => {
                 isReverting.value = true;
                 form.reset();
-                usePage().props.flash.error = usePage().props.errors;
+                showError(errors);
             },
             onFinish: () => form.transform(data => data),
         });

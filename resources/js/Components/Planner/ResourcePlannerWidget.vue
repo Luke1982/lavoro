@@ -642,6 +642,7 @@ import { takeJumpTarget, onJumpRequest, waitForEventElement } from '@/Composable
 import { useScrollMemory } from '@/Composables/useScrollMemory'
 import { DAY_END_STORAGE_KEY, DAY_START_STORAGE_KEY } from '@/Utilities/plannerDayView'
 import { HOLIDAY_BAND, HOLIDAY_LABEL, HOLIDAY_TINT, plannerDays } from '@/Utilities/publicHolidays'
+import { showError, showSuccess } from '@/Utilities/notification.js'
 
 const props = defineProps({
     eventTypes: { type: Array, default: () => [] },
@@ -1339,7 +1340,7 @@ async function jumpToEvent(opt) {
     await nextTick()
     const el = await waitForEventElement(gridScrollRef, opt.id)
     if (!el) {
-        page.props.flash.error = `Afspraak op ${nlDate(date)} gevonden, maar de monteur is niet zichtbaar in dit overzicht.`
+        showError(`Afspraak op ${nlDate(date)} gevonden, maar de monteur is niet zichtbaar in dit overzicht.`)
         return
     }
     highlightedEventId.value = opt.id
@@ -2012,7 +2013,7 @@ function removeExecutingUsers(ev, users) {
     const ids = users.map(u => u.id)
     const crew = ev.executing_users.filter(u => !ids.includes(u.id))
     if (!crew.length) {
-        page.props.flash.error = 'De laatste monteur kan niet van de afspraak af'
+        showError('De laatste monteur kan niet van de afspraak af')
         return
     }
     return saveCrew(ev, crew, namesOf(users) + ' verwijderd van afspraak')
@@ -2038,13 +2039,13 @@ async function saveCrew(ev, crew, successMessage) {
         )
         if (r.status !== 200) throw new Error('bad response')
         takeSaved(ev, r.data)
-        page.props.flash.success = successMessage
+        showSuccess(successMessage)
     } catch (e) {
         ev.executing_user_ids = original.ids
         ev.executing_users = original.users
         if (isCollisionDeclined(e)) return
         console.error('Failed to update executing users', e)
-        page.props.flash.error = e.response?.data?.message || 'Kon monteurs niet bijwerken'
+        showError(e.response?.data?.message || 'Kon monteurs niet bijwerken')
     }
 }
 
@@ -2055,11 +2056,11 @@ async function togglePreliminary(ev) {
         await axios.get('/sanctum/csrf-cookie')
         const r = await axios.put(`/api/events/${ev.id}`, { is_preliminary: ev.is_preliminary })
         if (r.status !== 200) throw new Error('bad response')
-        page.props.flash.success = ev.is_preliminary ? 'Afspraak gemarkeerd als voorlopig' : 'Afspraak gemarkeerd als definitief'
+        showSuccess(ev.is_preliminary ? 'Afspraak gemarkeerd als voorlopig' : 'Afspraak gemarkeerd als definitief')
     } catch (e) {
         console.error('Failed to toggle preliminary', e)
         ev.is_preliminary = original
-        page.props.flash.error = e.response?.data?.message || 'Kon voorlopig-status niet wijzigen'
+        showError(e.response?.data?.message || 'Kon voorlopig-status niet wijzigen')
     }
 }
 
@@ -2072,13 +2073,13 @@ async function changeEventType(ev, type) {
         await axios.get('/sanctum/csrf-cookie')
         const r = await axios.put(`/api/events/${ev.id}`, { event_type_id: type.id })
         if (r.status !== 200) throw new Error('bad response')
-        page.props.flash.success = `Afspraaktype gewijzigd naar "${type.name}"`
+        showSuccess(`Afspraaktype gewijzigd naar "${type.name}"`)
     } catch (e) {
         console.error('Failed to change event type', e)
         ev.event_type_id = original.event_type_id
         ev.title = original.title
         ev.color = original.color
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraaktype niet wijzigen'
+        showError(e.response?.data?.message || 'Kon afspraaktype niet wijzigen')
     }
 }
 
@@ -2118,14 +2119,14 @@ async function deleteEvent(ev) {
         if (ev.eventable_id && ev.eventable_type === '\\App\\Models\\ServiceOrder') {
             emit('service-order-unplanned', ev.eventable_id)
         }
-        page.props.flash.success = 'Afspraak verwijderd'
+        showSuccess('Afspraak verwijderd')
         if (Array.isArray(r.data?.pending_standard_emails) && r.data.pending_standard_emails.length > 0) {
             pendingStandardEmailQueue.value = r.data.pending_standard_emails.map((item) => ({ ...item, eventId: ev.id }))
             processNextPendingStandardEmail()
         }
     } catch (e) {
         console.error('Failed to delete event', e)
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet verwijderen'
+        showError(e.response?.data?.message || 'Kon afspraak niet verwijderen')
     }
 }
 
@@ -2155,7 +2156,7 @@ function restOfWeekOffsets(ev) {
 
 async function copyEvent(ev, offsets) {
     if (offsets.length === 0) {
-        page.props.flash.error = 'Geen werkdagen meer om naar te kopiëren deze week.'
+        showError('Geen werkdagen meer om naar te kopiëren deze week.')
         return
     }
     try {
@@ -2169,7 +2170,7 @@ async function copyEvent(ev, offsets) {
     } catch (e) {
         if (isCollisionDeclined(e)) return
         console.error('Failed to copy event', e)
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet kopiëren'
+        showError(e.response?.data?.message || 'Kon afspraak niet kopiëren')
     }
 }
 
@@ -2182,7 +2183,7 @@ function openCopyToDate(ev) {
 function onEventsCopied(copies) {
     fetchEvents()
     const n = copies.length
-    page.props.flash.success = `${n} afspraak${n !== 1 ? 'en' : ''} gekopieerd`
+    showSuccess(`${n} afspraak${n !== 1 ? 'en' : ''} gekopieerd`)
 }
 
 const LAST_MINUTE_OF_DAY = 1439
@@ -2289,9 +2290,9 @@ async function persistEventChange(ev, newStart, newEnd, crewIds) {
         )
         if (response.status !== 200) throw new Error('bad response')
         takeSaved(ev, response.data)
-        page.props.flash.success = crewIds
+        showSuccess(crewIds
             ? 'Afspraak verplaatst naar andere monteur'
-            : 'Afspraak bijgewerkt'
+            : 'Afspraak bijgewerkt')
     } catch (e) {
         const declined = isCollisionDeclined(e)
         if (!declined) console.error('Failed to update event', e)
@@ -2304,7 +2305,7 @@ async function persistEventChange(ev, newStart, newEnd, crewIds) {
             if (u) { u.diverging_start = diverging_start; u.diverging_end = diverging_end }
         })
         if (declined) return
-        page.props.flash.error = e.response?.data?.message || 'Kon afspraak niet bijwerken'
+        showError(e.response?.data?.message || 'Kon afspraak niet bijwerken')
         fetchEvents()
     }
 }
@@ -2594,12 +2595,12 @@ function dropFromTray(e, user, day) {
 
 async function createEventFromDrop({ start, end, userId, payload }) {
     if (!hasPermission('event.create')) {
-        page.props.flash.error = 'Je hebt geen rechten om afspraken te maken'
+        showError('Je hebt geen rechten om afspraken te maken')
         return
     }
     const eventTypeId = props.eventTypes[0]?.id
     if (!eventTypeId) {
-        page.props.flash.error = 'Geen afspraaktype beschikbaar om in te plannen'
+        showError('Geen afspraaktype beschikbaar om in te plannen')
         return
     }
     const body = {
@@ -2617,13 +2618,13 @@ async function createEventFromDrop({ start, end, userId, payload }) {
         await axios.get('/sanctum/csrf-cookie')
         const r = await sendCheckingCollisions(extra => axios.post('/api/events', { ...body, ...extra }), 'Toch inplannen')
         if (r.status !== 201) throw new Error('bad response')
-        page.props.flash.success = `Werkbon ingepland (${plannerMinutes.value} min)`
+        showSuccess(`Werkbon ingepland (${plannerMinutes.value} min)`)
         if (body.eventable_id) emit('service-order-planned', body.eventable_id)
         fetchEvents()
     } catch (err) {
         if (isCollisionDeclined(err)) return
         console.error('Failed to create event from drop', err)
-        page.props.flash.error = err.response?.data?.message || 'Kon werkbon niet inplannen'
+        showError(err.response?.data?.message || 'Kon werkbon niet inplannen')
     }
 }
 
@@ -2632,11 +2633,11 @@ async function savePlannerMinutes() {
         await axios.get('/sanctum/csrf-cookie')
         await axios.put('/api/settings/defaultplannerminutes', { value: plannerMinutes.value })
         lastSavedPlannerMinutes = plannerMinutes.value
-        page.props.flash.success = `Standaard planminuten opgeslagen (${plannerMinutes.value} min)`
+        showSuccess(`Standaard planminuten opgeslagen (${plannerMinutes.value} min)`)
     } catch (e) {
         console.error('Failed to save planner minutes', e)
         plannerMinutes.value = lastSavedPlannerMinutes
-        page.props.flash.error = e.response?.data?.message || 'Kon standaard planminuten niet opslaan'
+        showError(e.response?.data?.message || 'Kon standaard planminuten niet opslaan')
     }
 }
 
@@ -2651,14 +2652,14 @@ async function saveLeadingColor() {
     try {
         await axios.get('/sanctum/csrf-cookie')
         await axios.put('/api/settings/planner_leading_color', { value })
-        page.props.flash.success = value === 'role'
+        showSuccess(value === 'role'
             ? 'Leidende kleur ingesteld op monteurrol'
-            : 'Leidende kleur ingesteld op afspraaktype'
+            : 'Leidende kleur ingesteld op afspraaktype')
     } catch (e) {
         console.error('Failed to save leading color', e)
         revertingLeadingColor = true
         leadingColorRole.value = !leadingColorRole.value
-        page.props.flash.error = e.response?.data?.message || 'Kon leidende kleur niet opslaan'
+        showError(e.response?.data?.message || 'Kon leidende kleur niet opslaan')
     }
 }
 

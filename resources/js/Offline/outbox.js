@@ -4,7 +4,7 @@ import { allOf, put, remove } from './db.js'
 import { currentLogin, currentUser } from './login.js'
 import { plain } from './records.js'
 import { addressOf } from './snapshots.js'
-import { offlineRouteFor, routeByPath } from './routes.js'
+import { offlineRouteFor, routeByPath, verbOf } from './routes.js'
 import { isOnline, markReachable, markUnreachable } from '@/Composables/useNetworkStatus.js'
 
 /**
@@ -111,7 +111,7 @@ function readable(entry) {
 export async function enqueue({ method, url, data, save_id }) {
     await loadOutbox()
 
-    const verb = method.toLowerCase()
+    const verb = verbOf(method)
     const match = offlineRouteFor(verb, url)
     if (!match || !state.store) return null
 

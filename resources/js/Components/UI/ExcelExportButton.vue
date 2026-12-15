@@ -11,10 +11,10 @@
 <script setup>
 import { ref } from 'vue'
 import axios from 'axios'
-import { usePage } from '@inertiajs/vue3'
 import { downloadBlob } from '@/Utilities/download.js'
 import { requestFailureMessage } from '@/Utilities/requestFailure.js'
 import { FileSpreadsheet, LoaderCircle } from '@lucide/vue'
+import { showError } from '@/Utilities/notification.js'
 
 /**
  * Every Excel export looks the same: a plain white button with a spreadsheet icon
@@ -31,7 +31,6 @@ const props = defineProps({
 
 const emit = defineEmits(['click', 'downloaded'])
 
-const page = usePage()
 const downloading = ref(false)
 
 async function download() {
@@ -45,7 +44,7 @@ async function download() {
         await downloadBlob(response.data, serverFilename(response) ?? 'export.xlsx')
         emit('downloaded')
     } catch (error) {
-        page.props.flash.error = requestFailureMessage(await withReadableBody(error), 'Exporteren is mislukt')
+        showError(requestFailureMessage(await withReadableBody(error), 'Exporteren is mislukt'))
     } finally {
         downloading.value = false
     }
