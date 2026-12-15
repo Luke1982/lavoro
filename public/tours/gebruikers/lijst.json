@@ -1,0 +1,28 @@
+{
+    "tour": "gebruikers",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier staat iedereen met een account. Klik op een gebruiker om hem te openen. Daar wijzig je zijn gegevens en zijn rollen.",
+            "hash": "24df24c15eac984fc8323e665a415ac3417d747c",
+            "start": 0,
+            "end": 6.304
+        },
+        {
+            "text": "Met het prullenbakje verwijder je een gebruiker. Hij kan dan niet meer inloggen, en zijn plaats komt vrij. Je kunt hem later terughalen.",
+            "hash": "228342fd5a7be7b475544eff088ec6f13e28e977",
+            "start": 7.304,
+            "end": 14.677
+        },
+        {
+            "text": "Onder verwijderde gebruikers staan de mensen die je verwijderde. Met herstellen haal je iemand terug.",
+            "hash": "8c8a21011247d9768f9e2a0d6b005ae94e7e5af4",
+            "start": 15.677,
+            "end": 20.919
+        }
+    ]
+}

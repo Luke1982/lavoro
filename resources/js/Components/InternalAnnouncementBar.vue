@@ -15,7 +15,7 @@
         <div v-if="announcement" ref="bar"
             class="pointer-events-none fixed inset-x-0 bottom-[6.5rem] z-[10000] transition-[padding-left,transform,opacity] lg:bottom-0"
             :class="collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-72'" role="region" aria-label="Aankondiging">
-            <div
+            <div data-tour="announcements.bar"
                 class="pointer-events-auto flex flex-col gap-3 bg-lavoro-green px-4 py-4 shadow-[0_-8px_30px_rgba(2,6,23,0.35)] sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                 <div class="flex min-w-0 items-start gap-3 text-gray-900 dark:text-slate-100">
                     <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-900/10">
@@ -24,9 +24,10 @@
                     <div class="min-w-0 max-h-40 overflow-y-auto">
                         <p class="break-words text-sm font-semibold">{{ announcement.title }}</p>
                         <p class="mt-0.5 whitespace-pre-line break-words text-sm text-gray-900/75 dark:text-slate-100">{{ announcement.body }}</p>
+                        <p v-if="announcement.is_example" class="mt-1 text-xs italic text-gray-900/75 dark:text-slate-100">Voorbeeld uit de rondleiding</p>
                     </div>
                 </div>
-                <button type="button" :disabled="acknowledging"
+                <button type="button" :disabled="acknowledging" data-tour="announcements.bar.acknowledge"
                     class="shrink-0 self-end rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
                     @click="acknowledge">
                     Begrepen
@@ -42,6 +43,8 @@ import { router, usePage } from '@inertiajs/vue3'
 import { Megaphone } from '@lucide/vue'
 import { useMenu } from '@/Composables/useMenu.js'
 import { useBottomBar } from '@/Composables/useBottomBars.js'
+import { temporarily, useTour } from '@/Composables/useTour'
+import { exampleAnnouncement } from '@/Tours/examples'
 
 /**
  * Toont de ene aankondiging die deze gebruiker nog moet bevestigen. Welke dat is
@@ -58,11 +61,18 @@ const { collapsed } = useMenu()
 const bar = ref(null)
 useBottomBar(bar)
 
-const announcement = computed(() => page.props.pendingAnnouncement ?? null)
+/** The rondleiding's made-up announcement, shown while this person has none to acknowledge. */
+const example = ref(null)
+
+const announcement = computed(() => page.props.pendingAnnouncement ?? example.value)
 const acknowledging = ref(false)
 
+useTour('aankondigingen', {
+    showExampleBar: () => (page.props.pendingAnnouncement ? null : temporarily(example, exampleAnnouncement())),
+})
+
 function acknowledge() {
-    if (!announcement.value || acknowledging.value) return
+    if (!announcement.value || announcement.value.is_example || acknowledging.value) return
 
     acknowledging.value = true
 

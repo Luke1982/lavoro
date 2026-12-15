@@ -6,21 +6,21 @@
             {{ addButtonLabel }}
         </div>
 
-        <div v-if="open" :class="columnsClass">
+        <div v-if="open" ref="fieldsRef" :class="columnsClass">
             <template v-for="field in fields" :key="field.key">
                 <div v-if="field.type === 'text' || field.type === 'number' || field.type === 'date'"
-                    :class="['col-span-1', field.class]">
+                    :data-field="field.key" :class="['col-span-1', field.class]">
                     <TextInput v-model="form[field.key]" :label="field.label" :type="field.type"
                         :placeholder="getFieldPlaceholder(field)" :disabled="isFieldDisabled(field)"
                         :hasError="Boolean(form.errors[field.key])" :errorMessage="form.errors[field.key]" />
                 </div>
 
-                <div v-else-if="field.type === 'currency'" :class="['col-span-1', field.class]">
+                <div v-else-if="field.type === 'currency'" :data-field="field.key" :class="['col-span-1', field.class]">
                     <CurrencyInput v-model="form[field.key]" :label="field.label" :placeholder="field.placeholder || ''"
                         :hasError="Boolean(form.errors[field.key])" :errorMessage="form.errors[field.key]" />
                 </div>
 
-                <div v-else-if="field.type === 'textarea'" :class="['col-span-1', field.class]">
+                <div v-else-if="field.type === 'textarea'" :data-field="field.key" :class="['col-span-1', field.class]">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300">{{ field.label
                     }}</label>
                     <textarea v-model="form[field.key]" :rows="field.rows || 3"
@@ -29,7 +29,7 @@
                     <p v-if="form.errors[field.key]" class="text-red-600 dark:text-red-400 text-sm">{{ form.errors[field.key] }}</p>
                 </div>
 
-                <div v-else-if="field.type === 'combobox'" :class="['col-span-1', field.class]">
+                <div v-else-if="field.type === 'combobox'" :data-field="field.key" :class="['col-span-1', field.class]">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300">{{ field.label
                         }}</label>
                     <ComboBox class="mt-2" :options="field.options || []" v-model="form[field.key]"
@@ -42,7 +42,7 @@
                     <p v-if="form.errors[field.key]" class="text-red-600 dark:text-red-400 text-sm">{{ form.errors[field.key] }}</p>
                 </div>
 
-                <div v-else-if="field.type === 'boolean'" :class="['col-span-1 flex flex-col', field.class]">
+                <div v-else-if="field.type === 'boolean'" :data-field="field.key" :class="['col-span-1 flex flex-col', field.class]">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300">{{ field.label
                         }}</label>
                     <div class="mt-2 h-9 flex items-center">
@@ -51,7 +51,7 @@
                     <p v-if="form.errors[field.key]" class="text-red-600 dark:text-red-400 text-sm mt-1">{{ form.errors[field.key] }}</p>
                 </div>
 
-                <div v-else-if="field.type === 'iconpicker'" :class="['col-span-1 flex flex-col', field.class]">
+                <div v-else-if="field.type === 'iconpicker'" :data-field="field.key" :class="['col-span-1 flex flex-col', field.class]">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300">{{ field.label }}</label>
                     <div class="mt-2">
                         <LucideIconPicker v-model="form[field.key]" />
@@ -59,7 +59,7 @@
                     <p v-if="form.errors[field.key]" class="text-red-600 dark:text-red-400 text-sm mt-1">{{ form.errors[field.key] }}</p>
                 </div>
 
-                <div v-else-if="field.type === 'file'" :class="['col-span-1 flex flex-col', field.class]">
+                <div v-else-if="field.type === 'file'" :data-field="field.key" :class="['col-span-1 flex flex-col', field.class]">
                     <label class="block text-sm font-medium leading-6 text-gray-900 dark:text-slate-100">{{ field.label }}</label>
                     <input type="file" class="mt-2 text-sm" @change="e => form[field.key] = e.target.files[0]" />
                     <p v-if="form.errors[field.key]" class="text-red-600 dark:text-red-400 text-sm mt-1">{{ form.errors[field.key] }}</p>
@@ -67,7 +67,7 @@
             </template>
 
             <div class="absolute bottom-2 right-6">
-                <button @click="submit"
+                <button data-field="submit" @click="submit"
                     class="inline-flex items-center px-4 py-2 ml-2 text-sm font-medium text-white bg-lavoro-blue border border-transparent rounded-md shadow-sm hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2">
                     {{ submitLabel }}
                 </button>
@@ -85,6 +85,7 @@ import ComboBox from '@/Components/UI/ComboBox.vue'
 import CurrencyInput from '@/Components/UI/CurrencyInput.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import LucideIconPicker from '@/Components/UI/LucideIconPicker.vue'
+import { temporarily } from '@/Composables/useTour'
 
 const props = defineProps({
     action: { type: String, required: true },
@@ -168,7 +169,16 @@ function close() {
 
 function show() { open.value = true }
 function hide() { close() }
-defineExpose({ show, hide, form })
+
+const fieldsRef = ref(null)
+
+/** A field by its key, or the button with 'submit', for a rondleiding to point at. */
+const element = (key) => fieldsRef.value?.querySelector('[data-field="' + key + '"]') ?? null
+
+/** Opens the form while a rondleiding shows it and returns how to close it; null when it was open already. */
+const showTemporarily = () => temporarily(open, true)
+
+defineExpose({ show, hide, form, element, showTemporarily })
 
 function isFieldDisabled(field) {
     if (typeof field.disabledWhen === 'function') {

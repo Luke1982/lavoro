@@ -1,0 +1,139 @@
+{
+    "id": "materialen",
+    "title": "Rondleiding door de materialen",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt ongeveer een minuut. Overslaan kan altijd.",
+    "page": "/materials",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "material.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "De materialenlijst",
+            "summary": "Zoeken, wat je per materiaal ziet, de voorraad en importeren.",
+            "steps": [
+                {
+                    "spot": "list.search",
+                    "title": "Zoeken",
+                    "text": "Zoek op **naam**, **code** of **categorie** van een materiaal. De eenheid werkt ook.",
+                    "say": "Je zoekt een materiaal op naam, code of categorie."
+                },
+                {
+                    "spot": "materials.row",
+                    "requires": {
+                        "device": "desktop"
+                    },
+                    "title": "Een materiaal in de lijst",
+                    "text": "Per materiaal zie je de naam, de **code**, de **prijs**, de **categorie** en de **eenheid**. **Deelbaar** betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel. Anders boek je alleen hele aantallen. Mag je materialen wijzigen? Klik dan op een waarde om hem hier meteen aan te passen.",
+                    "say": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. Deelbaar betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
+                    "marks": [
+                        {
+                            "spot": "materials.row.divisable",
+                            "when": "Deelbaar"
+                        }
+                    ]
+                },
+                {
+                    "spot": "materials.row",
+                    "requires": {
+                        "device": "phone"
+                    },
+                    "title": "Een materiaal in de lijst",
+                    "text": "Per materiaal zie je de naam en of het **Actief** is. De code, de prijs en de voorraad zie je als je het materiaal opent.",
+                    "say": "Per materiaal zie je de naam en of het actief is. De rest zie je als je het materiaal opent."
+                },
+                {
+                    "spot": "materials.row.open",
+                    "title": "Voorraad en tijdlijn",
+                    "text": "Met het oogje open je het materiaal. Daar staan de **Voorraad**, de **Min. voorraad** en de **Max. voorraad**, de **Leveranciers** en de **Tijdlijn**. Op de tijdlijn zie je elke keer dat het materiaal op een werkbon werd geboekt, met de voorraad ervoor en erna.",
+                    "say": "Met het oogje open je het materiaal. Daar staan de voorraad, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon."
+                },
+                {
+                    "spot": "materials.import",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "material.create",
+                            "material.update"
+                        ]
+                    },
+                    "title": "Importeren",
+                    "text": "Met **Importeren** lees je een prijslijst in, uit Excel of een CSV-bestand. Je koppelt eerst de kolommen. Daarna zie je per regel wat er verandert, voordat er iets wordt opgeslagen. Is er een boekhouding gekoppeld? Dan kan onder **Filters** ook de knop **Materialen ophalen uit …** staan.",
+                    "say": "Met importeren lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen."
+                }
+            ]
+        },
+        {
+            "id": "nieuw",
+            "version": 1,
+            "title": "Een nieuw materiaal",
+            "summary": "Het formulier voor een nieuw materiaal. Er wordt niets opgeslagen.",
+            "requires": {
+                "permissions": [
+                    "material.create"
+                ]
+            },
+            "steps": [
+                {
+                    "spot": "list.add",
+                    "title": "Voeg materiaal toe",
+                    "text": "Met **Voeg materiaal toe** klapt boven de lijst een formulier open.",
+                    "say": "Met \"voeg materiaal toe\" klapt boven de lijst een formulier open."
+                },
+                {
+                    "spot": "materials.new",
+                    "action": "openNewMaterial",
+                    "title": "Naam, code en prijs",
+                    "text": "Vul de **Naam** in. De **Code** en de **Prijs** zijn niet verplicht. Met een code vind je het materiaal wel sneller terug.",
+                    "say": "Vul de naam in. Een code en een prijs zijn niet verplicht.",
+                    "aid": {
+                        "type": "typing",
+                        "to": "materials.new.name",
+                        "text": "Koperbocht 15 mm"
+                    }
+                },
+                {
+                    "spot": "materials.new",
+                    "action": "openNewMaterial",
+                    "title": "Categorie en eenheid",
+                    "text": "Kies de **Categorie** en de **Gebruikseenheid**, zoals stuks of meter. Die twee zijn verplicht. Je beheert ze in het menu onder **Materialen**: **Categorieën** en **Gebruikseenheden**.",
+                    "say": "Kies daarna de categorie en de eenheid, zoals stuks of meter. Die twee zijn verplicht."
+                },
+                {
+                    "spot": "materials.new.submit",
+                    "action": "openNewMaterial",
+                    "title": "Toevoegen",
+                    "text": "Zet **Deelbaar** aan als je ook een deel boekt, zoals meters kabel. Klik dan op **Toevoegen**. Het materiaal begint zonder voorraad. De voorraad vul je in op de pagina van het materiaal.",
+                    "say": "Klik op \"toevoegen\". Het materiaal begint zonder voorraad. Die vul je in op de pagina van het materiaal."
+                }
+            ]
+        },
+        {
+            "id": "werkbon",
+            "version": 1,
+            "title": "Materiaal op een werkbon",
+            "summary": "Materiaal boeken op een werkbon, en hoe de voorraad meegaat.",
+            "steps": [
+                {
+                    "title": "Boeken op een werkbon",
+                    "text": "Materiaal boek je op een werkbon, of op een taak van die werkbon. Typ in het veld **Wat heb je gebruikt?** en kies het materiaal uit de lijst. Vul het aantal in. Staat het er niet in? Kies dan onderaan **Anders, namelijk**. Dan wordt het een vrije regel met jouw tekst.",
+                    "say": "Materiaal boek je op een werkbon, of op een taak. Typ wat je gebruikte en kies het uit de lijst. Staat het er niet in? Kies dan \"anders, namelijk\"."
+                },
+                {
+                    "title": "De voorraad gaat mee",
+                    "text": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je de regel weg of verlaag je het aantal, dan komt het terug. Dat gebeurt ook als een hele werkbon verwijderd wordt. Een vrije regel telt niet mee voor de voorraad.",
+                    "say": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je het weg, dan komt het terug. Een vrije regel telt niet mee voor de voorraad."
+                },
+                {
+                    "title": "Onvoorzien",
+                    "text": "Bij installatiewerk en gemengd werk heeft elke regel de schakelaar **Onvoorzien**: materiaal dat niet in de opdracht stond. Op de PDF van de werkbon staat het apart, onder **Extra materialen**.",
+                    "say": "Bij installatiewerk zet je een regel op onvoorzien als hij niet in de opdracht stond. Op de PDF staat hij dan apart."
+                }
+            ]
+        }
+    ]
+}

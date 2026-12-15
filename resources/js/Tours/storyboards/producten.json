@@ -1,0 +1,205 @@
+{
+    "id": "producten",
+    "title": "Rondleiding door de producten",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt ongeveer een minuut. Overslaan kan altijd.",
+    "page": "/products",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "product.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "De productenlijst",
+            "summary": "Zoeken, filteren, wat je per product ziet en meer producten tegelijk bewerken.",
+            "steps": [
+                {
+                    "spot": "list.search",
+                    "title": "Zoeken",
+                    "text": "Zoek op **model**, **merk**, **producttype** of **artikelnummer**. Typ je meer woorden, dan moet elk woord ergens kloppen. Zo vind je een merk en een model samen.",
+                    "say": "Je zoekt een product op model, merk, producttype of artikelnummer."
+                },
+                {
+                    "spot": "list.filter-panel",
+                    "action": "openFilters",
+                    "title": "Filters",
+                    "text": "Onder **Filters** kies je een of meer **producttypes** en **merken**. Zijn er kenmerken, dan filter je daaronder ook op een kenmerk. Bij een kenmerk met een getal, zoals koelvermogen, vul je een ondergrens en een bovengrens in. Je browser onthoudt de filters tot je op **Wis filters** klikt.",
+                    "say": "Onder filters kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
+                    "marks": [
+                        {
+                            "spot": "list.filters",
+                            "when": "filters"
+                        }
+                    ]
+                },
+                {
+                    "spot": "products.row",
+                    "requires": {
+                        "device": "desktop"
+                    },
+                    "title": "Een product in de lijst",
+                    "text": "Per product zie je de foto, merk en model, het artikelnummer en de kenmerken. Daarnaast staan het **producttype**, de **verkoopperiode** en een label: **Bundel**, **Registreerbaar** of **Niet registreerbaar**. Mag je producten wijzigen? Klik dan op een waarde om hem hier meteen aan te passen.",
+                    "say": "Per product zie je merk en model, het producttype en de verkoopperiode. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt.",
+                    "marks": [
+                        {
+                            "spot": "products.row.type",
+                            "when": "producttype"
+                        },
+                        {
+                            "spot": "products.row.kind",
+                            "when": "label"
+                        }
+                    ]
+                },
+                {
+                    "spot": "products.row",
+                    "requires": {
+                        "device": "phone"
+                    },
+                    "title": "Een product in de lijst",
+                    "text": "Per product zie je de foto, merk en model, het artikelnummer en het **producttype**. Het label zegt of het een **Bundel** is, **Registreerbaar** of **Niet registreerbaar**.",
+                    "say": "Per product zie je merk en model en het producttype. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt."
+                },
+                {
+                    "spot": "products.row.actions",
+                    "title": "Openen en kopiëren",
+                    "text": "Met het oogje open je het product. Mag je producten aanmaken? Dan staat ernaast **Product kopiëren**. Het formulier opent dan met alles al ingevuld, voor een model dat bijna hetzelfde is.",
+                    "say": "Met het oogje open je het product. Met kopiëren maak je snel een product dat bijna hetzelfde is."
+                },
+                {
+                    "spot": "products.row.check",
+                    "action": "selectFirstProduct",
+                    "requires": {
+                        "permissions": [
+                            "product.update"
+                        ]
+                    },
+                    "title": "Aanvinken",
+                    "text": "Vink de producten aan die je samen wilt bewerken. Met het vinkje bovenaan selecteer je de hele pagina.",
+                    "say": "Vink de producten aan die je samen wilt bewerken."
+                },
+                {
+                    "spot": "products.bulk",
+                    "action": "selectFirstProduct",
+                    "requires": {
+                        "permissions": [
+                            "product.update"
+                        ]
+                    },
+                    "title": "Samen bewerken",
+                    "text": "Onderin verschijnt dan een balk. Met **Bewerken** geef je alle aangevinkte producten in één keer een ander merk, producttype of kenmerk. Je vinkt aan welke velden je wilt aanpassen. De rest blijft zoals het was.",
+                    "say": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze in één keer een ander merk, type of kenmerk."
+                }
+            ]
+        },
+        {
+            "id": "nieuw",
+            "version": 1,
+            "title": "Een nieuw product",
+            "summary": "Het formulier voor een nieuw product. Er wordt niets opgeslagen.",
+            "requires": {
+                "permissions": [
+                    "product.create"
+                ]
+            },
+            "steps": [
+                {
+                    "spot": "list.add",
+                    "title": "Voeg product toe",
+                    "text": "Met **Voeg product toe** open je het formulier voor een nieuw product.",
+                    "say": "Met \"voeg product toe\" open je het formulier."
+                },
+                {
+                    "spot": "products.new.type",
+                    "action": "openNewProduct",
+                    "title": "Producttype",
+                    "text": "Kies eerst het **Producttype**: het soort apparaat. Aan het producttype hangen de keurpunten van elke keuring, en de kenmerken die je verderop invult. Staat het er niet bij? Typ dan de naam en kies **Nieuw producttype**. Die keuze zie je alleen als je producttypes mag aanmaken.",
+                    "say": "Kies eerst het producttype. Dat is het soort apparaat. Daar hangen de keurpunten van elke keuring aan."
+                },
+                {
+                    "spot": "products.new.brand",
+                    "action": "openNewProduct",
+                    "title": "Merk en model",
+                    "text": "Kies het **Merk** en typ het **Model**. Een merk dat er nog niet is, maak je hier meteen aan: typ de naam en kies **Nieuw merk**. Die keuze zie je alleen als je merken mag aanmaken.",
+                    "say": "Kies het merk en typ het model. Een nieuw merk maak je hier meteen aan.",
+                    "aid": {
+                        "type": "typing",
+                        "to": "products.new.model",
+                        "text": "PX-12 Hybride"
+                    },
+                    "marks": [
+                        {
+                            "spot": "products.new.model",
+                            "when": "model"
+                        }
+                    ]
+                },
+                {
+                    "spot": "products.new.registable",
+                    "action": "openNewProduct",
+                    "title": "Bundel of registreerbaar",
+                    "text": "Een **Bundel** is een set van andere producten. Machines van een bundel krijgen geen serienummer. Zet **Registreerbaar** uit voor iets dat je per stuk telt, zoals zonnepanelen. Dan vraagt Lavoro nergens om een serienummer.",
+                    "say": "Een bundel is een set van andere producten. Zet \"registreerbaar\" uit voor iets dat je per stuk telt, zoals zonnepanelen.",
+                    "marks": [
+                        {
+                            "spot": "products.new.bundle",
+                            "when": "bundel"
+                        },
+                        {
+                            "spot": "products.new.registable",
+                            "when": "registreerbaar"
+                        }
+                    ]
+                },
+                {
+                    "spot": "products.new.save",
+                    "action": "openNewProduct",
+                    "title": "Opslaan",
+                    "text": "Vul verder het artikelnummer, de verkoopperiode en de prijzen in, en de kenmerken van het gekozen type. Klik op **Opslaan** om het product te bewaren. Foto's en leveranciers voeg je daarna toe op de pagina van het product.",
+                    "say": "Vul de rest in en klik op opslaan. Foto's en leveranciers voeg je daarna toe op de pagina van het product."
+                }
+            ]
+        },
+        {
+            "id": "samenhang",
+            "version": 1,
+            "title": "Product, machine en materiaal",
+            "summary": "Hoe producten samenhangen met machines, producttypes, merken en materialen.",
+            "steps": [
+                {
+                    "title": "Product en machine",
+                    "text": "Een product is een model uit de catalogus: een merk met een model, van een producttype. Een **machine** is één exemplaar daarvan bij een klant, met een eigen serienummer en keuringsdatum. Op de pagina van een product zie je onder **Machines** welke er van dit product zijn.",
+                    "say": "Een product is een model uit de catalogus. Een machine is één exemplaar daarvan bij een klant, met een eigen serienummer."
+                },
+                {
+                    "title": "Producttypes, merken en kenmerken",
+                    "text": "In het menu staan onder **Producten** ook **Producttypes**, **Merken**, **Kenmerken** en **Relatietypes**. Aan een producttype hangen de keurpunten van elke keuring. Een kenmerk is een eigenschap die je per product invult, zoals een kleur of het koelvermogen.",
+                    "say": "In het menu staan onder producten ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen."
+                },
+                {
+                    "title": "Materialen zijn iets anders",
+                    "text": "Een **materiaal** is geen product. Materialen zijn onderdelen en verbruiksartikelen met een voorraad, die je op een werkbon boekt. Je vindt ze in het menu onder **Materialen**.",
+                    "say": "Een materiaal is iets anders dan een product. Materialen hebben een voorraad, en je boekt ze op een werkbon."
+                },
+                {
+                    "requires": {
+                        "permissions": [
+                            "material.read"
+                        ]
+                    },
+                    "title": "Verder bij de materialen",
+                    "text": "Wil je zien hoe de materialen werken? Met de knop hieronder ga je naar de materialen, met een eigen rondleiding.",
+                    "say": "Wil je zien hoe de materialen werken? Ga dan naar de materialen. Daar is een eigen rondleiding.",
+                    "cta": {
+                        "label": "Naar de materialen",
+                        "href": "/materials",
+                        "tour": "materialen"
+                    }
+                }
+            ]
+        }
+    ]
+}

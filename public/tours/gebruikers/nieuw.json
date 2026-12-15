@@ -1,0 +1,16 @@
+{
+    "tour": "gebruikers",
+    "chapter": "nieuw",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "nieuw.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Met \"nieuwe gebruiker\" open je het formulier. Klik op de knop hieronder. Dan gaat de rondleiding daar verder.",
+            "hash": "e3fd3b46cc886d2d62070406d315ef1299e34aa4",
+            "start": 0,
+            "end": 5.623
+        }
+    ]
+}

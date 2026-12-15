@@ -95,6 +95,16 @@ function unregister(registry, owner) {
     }
 }
 
+/**
+ * Returns how to put back what `target` holds now, for a chapter that changes it
+ * step by step with actions that have no undo of their own, such as opening tabs.
+ */
+export function remembered(target) {
+    const before = target.value
+
+    return () => { target.value = before }
+}
+
 /** Sets `target` to `value` while a step needs it and returns the undo; null when it already held `value`. */
 export function temporarily(target, value) {
     const before = target.value
@@ -235,6 +245,14 @@ export function findSpotAll(name) {
 
 export function findSpot(name) {
     return findSpotAll(name)[0] ?? null
+}
+
+/**
+ * A spot for one column of a list: the cells marked `data-cell="…"` in the row
+ * that `rowSpot` finds first.
+ */
+export function cellsOf(rowSpot, cell) {
+    return () => [...(findSpot(rowSpot)?.querySelectorAll('[data-cell="' + cell + '"]') ?? [])]
 }
 
 function frame() {
@@ -826,4 +844,13 @@ export function addressStartingTour(address, tourId) {
 
 export function nudgeCard() {
     tourState.nudge++
+}
+
+/**
+ * Whether the rondleiding is on screen: its list of chapters, a step, or the card
+ * saying it is done. A dialog it runs over, such as the assistant, takes a click
+ * on any of them for a click outside itself; it asks this before it closes.
+ */
+export function tourOnScreen() {
+    return tourState.picker.open || !!tourState.run || tourState.phase === 'finished'
 }

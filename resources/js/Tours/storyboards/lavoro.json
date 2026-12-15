@@ -1,0 +1,148 @@
+{
+    "id": "lavoro",
+    "title": "Rondleiding door Lavoro",
+    "intro": "Een korte kennismaking: waar alles staat en waar je hulp vindt. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/",
+    "autoStart": true,
+    "chapters": [
+        {
+            "id": "weg-vinden",
+            "version": 1,
+            "title": "Je weg vinden",
+            "summary": "Het menu, zoeken, meldingen, het bakje en je profiel.",
+            "steps": [
+                {
+                    "spot": "app.menu",
+                    "skipIfMissing": true,
+                    "title": "Het menu",
+                    "text": "Links staat het **menu**. Het is ingedeeld in stukken, zoals Operatie, Relaties en Beheer & instellingen. Je ziet alleen de onderdelen die je mag gebruiken. Met het pijltje bovenin maak je het menu smaller: dan blijven alleen de pictogrammen staan. Lavoro onthoudt die keuze.",
+                    "say": "Links staat het menu. Je ziet daar alleen wat jij mag gebruiken. Met het pijltje bovenin maak je het smaller.",
+                    "marks": [
+                        {
+                            "spot": "app.menu.collapse",
+                            "when": "pijltje"
+                        }
+                    ]
+                },
+                {
+                    "spot": "app.tabbar",
+                    "skipIfMissing": true,
+                    "title": "De balk onderin",
+                    "text": "Onderin staat de balk met **Menu**, **Agenda**, **Nieuw**, het **Bakje** en je **Profiel**. Onder **Menu** zit alles wat op een groot scherm links staat. Met de plusknop maak je snel een werkbon, storing, afspraak of klant. Zit de balk in de weg? Veeg hem opzij. Met het lipje aan de rand haal je hem terug.",
+                    "say": "Onderin staat de balk met het menu, de agenda, het bakje en je profiel. Met de plusknop maak je snel iets nieuws.",
+                    "marks": [
+                        {
+                            "spot": "app.tabbar.menu",
+                            "when": "menu"
+                        },
+                        {
+                            "spot": "app.tabbar.create",
+                            "when": "plusknop"
+                        }
+                    ]
+                },
+                {
+                    "spot": "app.search",
+                    "title": "Zoeken",
+                    "text": "Met **Zoeken** vind je alles in één venster: een pagina uit het menu, maar ook een klant, machine, werkbon, storing of afspraak. Je ziet alleen wat je mag inzien. Op een computer open je het ook met **Ctrl K** (**⌘K** op een Mac).",
+                    "say": "Met zoeken vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon."
+                },
+                {
+                    "spot": "app.notifications",
+                    "title": "Meldingen",
+                    "text": "Het belletje telt je ongelezen **meldingen**: een werkbon waar je op gezet bent, een afspraak die verplaatst is, of een herinnering vlak voor je volgende afspraak. Welk nieuws je verder wilt krijgen, zoals nieuwe storingen, kies je onder **Instellingen → Meldingen**.",
+                    "say": "Het belletje telt je meldingen. Bijvoorbeeld een werkbon waar je op gezet bent, of een afspraak die verplaatst is."
+                },
+                {
+                    "spot": "app.tray",
+                    "action": "showTray",
+                    "title": "Het bakje",
+                    "text": "Het **bakje** is een plek om iets even neer te leggen en op een andere pagina weer op te pakken, zoals een klembord. Leg bijvoorbeeld een paar storingen erop en sleep ze in de planner op de dag van een monteur. Wat erop ligt is van jou, en je ziet het op elk apparaat waarop je inlogt.",
+                    "say": "Dit is het bakje. Daar leg je iets even neer, om het op een andere pagina weer op te pakken. Bijvoorbeeld een storing die je daarna in de planner sleept."
+                },
+                {
+                    "spot": "app.profile",
+                    "skipIfMissing": true,
+                    "title": "Je profiel",
+                    "text": "Via je **profiel** wijzig je je naam, wachtwoord en foto, en koppel je je Google Agenda.",
+                    "say": "Via je profiel wijzig je je naam, je wachtwoord en je foto."
+                }
+            ]
+        },
+        {
+            "id": "dashboard",
+            "version": 1,
+            "title": "Het dashboard",
+            "summary": "De periode, iets nieuws maken, de tegels en de blokken.",
+            "steps": [
+                {
+                    "spot": "dashboard.period",
+                    "title": "De periode",
+                    "text": "Het **dashboard** is je startpagina: een samenvatting van wat er speelt. Hier kies je de **periode**: deze week, vorige week, deze maand of de laatste 30 dagen. De teltegels en de kaart volgen die keuze.",
+                    "say": "Dit is het dashboard: een samenvatting van wat er speelt. Hier kies je over welke periode."
+                },
+                {
+                    "spot": "dashboard.create",
+                    "skipIfMissing": true,
+                    "title": "Iets nieuws maken",
+                    "text": "Met **Nieuw** maak je snel een werkbon, storing, afspraak of klant. Je vult alleen in wat echt nodig is. De rest doe je later op de pagina zelf. Je ziet alleen wat je mag aanmaken.",
+                    "say": "Met nieuw maak je snel een werkbon, een storing, een afspraak of een klant."
+                },
+                {
+                    "spot": "dashboard.kpis",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "dashboard.see_stats"
+                        ]
+                    },
+                    "title": "De teltegels",
+                    "text": "De tegels tellen wat er in de periode gebeurde, met een staafje per dag. Onder elk getal staat het verschil met de periode ervoor: **groen** is goed nieuws, **rood** vraagt aandacht.",
+                    "say": "De tegels tellen wat er in de periode gebeurde. Groen is goed nieuws. Rood vraagt aandacht."
+                },
+                {
+                    "spot": "dashboard.blocks",
+                    "skipIfMissing": true,
+                    "title": "De blokken",
+                    "text": "Daaronder staan blokken met het werk van nu, zoals de **openstaande werkbonnen** per fase, een **kaart** met wat er gepland is en de **agenda** van vandaag. Welke blokken je ziet, hangt af van wat je mag.",
+                    "say": "Daaronder staan blokken met het werk van nu, zoals de agenda van vandaag. Welke blokken je ziet, hangt af van wat je mag."
+                },
+                {
+                    "spot": "dashboard.lists",
+                    "skipIfMissing": true,
+                    "title": "Lijsten onderin",
+                    "text": "Onderin staan de **aankomende keuringen**, de **recente werkbonnen** en de **actieve storingen**. Klik op een regel om hem te openen, of op de link in de kop voor de hele lijst.",
+                    "say": "Onderin staan de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen."
+                }
+            ]
+        },
+        {
+            "id": "hulp",
+            "version": 1,
+            "title": "Hulp onderweg",
+            "summary": "Rondleidingen op andere pagina's, de assistent en support.",
+            "steps": [
+                {
+                    "spot": "dashboard.tour",
+                    "title": "Rondleidingen",
+                    "text": "Op veel pagina's staat rechtsboven het **hoedje**. Daarmee start je de rondleiding van die pagina, zoals deze. De eerste keer dat je zo'n pagina opent, komt hij vanzelf. Daarna kies je hier welke hoofdstukken je wilt zien.",
+                    "say": "Op veel pagina's staat dit hoedje. Daarmee start je de rondleiding van die pagina. Zoals deze."
+                },
+                {
+                    "spot": "dashboard.assistant",
+                    "skipIfMissing": true,
+                    "title": "De assistent",
+                    "text": "Met de sterretjes open je de **assistent** (of met **Ctrl /**, **⌘/** op een Mac). Vraag hem in gewone woorden wat je zoekt of hoe iets werkt, zoals \"welke werkbonnen staan er morgen?\" of \"hoe plan ik een storing in?\". Hij ziet en doet alleen wat jij ook mag. Gaat je vraag over een pagina met een rondleiding, dan zet hij er een knop bij die hem start.",
+                    "say": "Met de sterretjes open je de assistent. Vraag hem gewoon wat je zoekt, of hoe iets werkt."
+                },
+                {
+                    "spot": "app.support",
+                    "skipIfMissing": true,
+                    "title": "Support",
+                    "text": "Kom je er niet uit? Onderin het menu staat het telefoonnummer van **Support**.",
+                    "say": "Kom je er niet uit? Onderin het menu staat het nummer van support."
+                }
+            ]
+        }
+    ]
+}

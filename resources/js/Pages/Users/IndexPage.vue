@@ -2,13 +2,16 @@
     <div class="space-y-8">
         <div class="flex items-center justify-between">
             <h1 class="text-xl font-semibold text-gray-900 dark:text-slate-100">Gebruikers</h1>
-            <Link href="/users/create"
-                class="inline-flex items-center gap-1 rounded-md bg-lavoro-blue px-3 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 focus:outline-none focus:ring-2">
-            Nieuwe gebruiker</Link>
+            <div class="flex items-center gap-2">
+                <TourButton tour="gebruikers" />
+                <Link href="/users/create" data-tour="users.add"
+                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-lavoro-blue px-3 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 focus:outline-none focus:ring-2">
+                Nieuwe gebruiker</Link>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div v-for="u in users" :key="u.id"
+            <div v-for="u in users" :key="u.id" data-tour="users.card"
                 class="flex items-center gap-4 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-4 shadow-sm hover:shadow transition group">
                 <Link :href="`/users/${u.id}/edit`" class="flex items-center gap-4 flex-1 min-w-0">
                 <div
@@ -22,7 +25,7 @@
                 </div>
                 </Link>
                 <button v-if="hasPermission('user.delete') && u.id !== currentUserId" @click="onDelete(u)"
-                    title="Verwijderen"
+                    title="Verwijderen" data-tour="users.delete"
                     class="shrink-0 rounded-md p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:text-slate-500 dark:hover:text-red-400 dark:hover:bg-red-950/40">
                     <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <path fill-rule="evenodd"
@@ -43,7 +46,7 @@
         </div>
 
         <div v-if="deletedUsers?.length" class="space-y-3">
-            <button type="button" @click="showDeleted = !showDeleted"
+            <button type="button" data-tour="users.deleted" @click="showDeleted = !showDeleted"
                 class="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200">
                 <svg class="h-4 w-4 transition-transform" :class="{ 'rotate-90': showDeleted }" viewBox="0 0 20 20"
                     fill="currentColor" aria-hidden="true">
@@ -82,6 +85,7 @@
 import { ref } from 'vue'
 import { router, Link, usePage } from '@inertiajs/vue3'
 import { initials, hasPermission } from '@/Utilities/Utilities'
+import TourButton from '@/Components/Tour/TourButton.vue'
 
 const props = defineProps({ users: Object, deletedUsers: Array })
 

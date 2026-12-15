@@ -1,0 +1,73 @@
+{
+    "id": "koppelingen",
+    "title": "Rondleiding door de koppelingen",
+    "intro": "Hoe je Lavoro aan je boekhouding koppelt. Het hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/integrations",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "integration.manage"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "boekhouding",
+            "version": 1,
+            "title": "Je boekhouding koppelen",
+            "summary": "Welke systemen er zijn, er een koppelen en wat er over en weer gaat.",
+            "steps": [
+                {
+                    "spot": "koppelingen.intro",
+                    "title": "Koppelingen",
+                    "text": "Hier koppel je Lavoro aan je boekhouding: **SnelStart**, **e-Boekhouden.nl**, **Business Central**, **Exact Online**, **AFAS Profit** of **Moneybird**. Dan gaan klanten, materialen, grootboekrekeningen en werkbonnen over en weer, en hoef je ze niet twee keer in te typen.",
+                    "say": "Hier koppel je Lavoro aan je boekhouding. Dan gaan klanten, materialen en werkbonnen over en weer. Zo hoef je ze niet twee keer in te typen."
+                },
+                {
+                    "spot": "koppelingen.capabilities",
+                    "title": "Wat een systeem kan",
+                    "text": "Onder elke naam staat wat dat systeem kan, zoals **Klanten ophalen**, **Klanten versturen** en **Werkbonnen versturen**. Daarachter staat als wat een werkbon in de boekhouding komt, zoals **Werkbon als verkooporder**. Niet elk systeem kan alles.",
+                    "say": "Onder elke naam staat wat dat systeem kan. Bijvoorbeeld klanten ophalen, of werkbonnen versturen. Niet elk systeem kan alles."
+                },
+                {
+                    "spot": "koppelingen.example.connect",
+                    "skipIfMissing": true,
+                    "title": "Koppelen",
+                    "text": "Met **Koppelen** begin je. Dat doet de rondleiding zo ook.",
+                    "say": "Met \"Koppelen\" begin je.",
+                    "aid": {
+                        "type": "pointer",
+                        "to": "koppelingen.example.connect",
+                        "gesture": "click"
+                    }
+                },
+                {
+                    "spot": "koppelingen.example.credentials",
+                    "action": "openConnect",
+                    "skipIfMissing": true,
+                    "title": "Inloggegevens",
+                    "text": "Vul de **inloggegevens** in die je van je boekhouding krijgt. Lavoro bewaart ze versleuteld en laat ze daarna nooit meer zien. Bij **Exact Online** en **Moneybird** vul je niets in: daar log je met de knop **Koppelen met …** in bij dat systeem zelf.",
+                    "say": "Vul de inloggegevens in die je van je boekhouding krijgt. Lavoro bewaart ze versleuteld. Bij Exact Online en Moneybird log je in bij dat systeem zelf."
+                },
+                {
+                    "spot": "koppelingen.example.save",
+                    "action": "openConnect",
+                    "skipIfMissing": true,
+                    "title": "Koppelen of annuleren",
+                    "text": "Met **Koppelen** bewaar je de koppeling, met **Annuleren** laat je het. De rondleiding koppelt niets. Na het koppelen zegt **Verbinding testen** meteen of het werkt, en anders waarom niet.",
+                    "say": "Met \"Koppelen\" bewaar je de koppeling. De rondleiding koppelt niets."
+                },
+                {
+                    "spot": "koppelingen.exchange",
+                    "title": "Wat er over en weer gaat",
+                    "text": "Na het koppelen kies je per onderdeel wat er gebeurt: ophalen uit de boekhouding, versturen naar de boekhouding, of allebei. Is iets aan beide kanten gewijzigd, dan beslist **Lavoro wint bij een wijziging aan beide kanten**. Werkbonnen stuur je met de knop op een gesloten werkbon. Elke nacht wordt alles bijgewerkt; met **Nu ophalen** gaat het meteen.",
+                    "say": "Na het koppelen kies je wat er gebeurt: ophalen, versturen, of allebei. Elke nacht wordt alles bijgewerkt. Met \"Nu ophalen\" gaat het meteen."
+                },
+                {
+                    "title": "Google Agenda",
+                    "text": "Je **Google Agenda** koppel je niet hier. Dat doet iedere gebruiker zelf, op zijn eigen profielpagina. Daarna staan de afspraken uit de planner ook in Google, en komen wijzigingen in Google terug in Lavoro.",
+                    "say": "Je Google Agenda koppel je niet hier. Dat doet iedere gebruiker zelf, op zijn eigen profiel."
+                }
+            ]
+        }
+    ]
+}

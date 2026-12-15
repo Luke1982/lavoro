@@ -1,0 +1,34 @@
+{
+    "tour": "producten",
+    "chapter": "samenhang",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "samenhang.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Een product is een model uit de catalogus. Een machine is één exemplaar daarvan bij een klant, met een eigen serienummer.",
+            "hash": "43a362160599585b188460f9b9946075c8170b47",
+            "start": 0,
+            "end": 7.335
+        },
+        {
+            "text": "In het menu staan onder producten ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen.",
+            "hash": "54de4956247028d00c38980a54335dc18d447677",
+            "start": 8.335,
+            "end": 16.251
+        },
+        {
+            "text": "Een materiaal is iets anders dan een product. Materialen hebben een voorraad, en je boekt ze op een werkbon.",
+            "hash": "a089865d51f4b063739a42ad205d4576c53b9dd2",
+            "start": 17.251,
+            "end": 23.494
+        },
+        {
+            "text": "Wil je zien hoe de materialen werken? Ga dan naar de materialen. Daar is een eigen rondleiding.",
+            "hash": "269b60d6565724121269b787d1dccd4062ffec10",
+            "start": 24.494,
+            "end": 29.827
+        }
+    ]
+}

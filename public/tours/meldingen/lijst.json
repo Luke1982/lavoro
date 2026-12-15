@@ -1,0 +1,52 @@
+{
+    "tour": "meldingen",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier staat alles wat Lavoro je ooit gemeld heeft. Met de tabbladen kies je: alles, alleen wat je nog niet gelezen hebt, of alleen wat belangrijk is.",
+            "hash": "b5000f8e8b91e91ceeeb9847212e6c633f36dad8",
+            "start": 0,
+            "end": 8.362
+        },
+        {
+            "text": "Met deze lijst kies je één soort melding. Bijvoorbeeld alleen de nieuwe storingen.",
+            "hash": "d58adaa5e86668289b0892964ce5f05af461b86e",
+            "start": 9.362,
+            "end": 14.229
+        },
+        {
+            "text": "Klik op een melding om te openen waar hij over gaat. Dan is hij ook gelezen. Met het blauwe bolletje links zet je hem op gelezen, zonder hem te openen.",
+            "hash": "e3dd2ce7b32335192e2252c9ae36593559809779",
+            "start": 15.229,
+            "end": 22.867
+        },
+        {
+            "text": "Met \"Alles markeren als gelezen\" zet je al je meldingen in één keer op gelezen.",
+            "hash": "86af5f083d3269227548cd18b1cc80f425e24e7f",
+            "start": 23.867,
+            "end": 28.371
+        },
+        {
+            "text": "Wil je er maar een paar op gelezen zetten? Klik dan op \"Selecteren\".",
+            "hash": "9101fa5440811e5266660cbfc7fbed9d76baa155",
+            "start": 29.371,
+            "end": 32.969
+        },
+        {
+            "text": "Nu kiest elke klik een melding. Klik je er nog een keer op, dan staat hij weer uit.",
+            "hash": "db2bf3eeec0b326ff077838a03c31a7e9b39baa0",
+            "start": 33.969,
+            "end": 38.334
+        },
+        {
+            "text": "Onderin staat dan een balk. Met \"Markeren als gelezen\" zet je de meldingen die je koos op gelezen.",
+            "hash": "5a18644f07510034c19b13450951701b7bbe7c15",
+            "start": 39.334,
+            "end": 45.177
+        }
+    ]
+}

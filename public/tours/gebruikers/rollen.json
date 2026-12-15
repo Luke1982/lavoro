@@ -1,0 +1,28 @@
+{
+    "tour": "gebruikers",
+    "chapter": "rollen",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "rollen.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Rechten bepalen wat iemand mag. Ze zitten in rollen, zoals monteur of planner. Een gebruiker mag alles wat in zijn rollen zit.",
+            "hash": "b0bf42c6812a7bac843d25cf856768a145522826",
+            "start": 0,
+            "end": 7.413
+        },
+        {
+            "text": "Niet iedereen mag een ander rollen geven. Wat er in een rol zit, bepaalt alleen de admin.",
+            "hash": "6283259aba5881357f7bb3b3a27ab7b59376f298",
+            "start": 8.413,
+            "end": 12.973
+        },
+        {
+            "text": "De rollen zelf beheer je op een eigen pagina. Klik op de knop hieronder. Dan gaat de rondleiding daar verder.",
+            "hash": "14d3e55c7bee064a810b833a73b00cda85aec3d2",
+            "start": 13.973,
+            "end": 20.091
+        }
+    ]
+}

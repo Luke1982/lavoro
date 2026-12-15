@@ -1,0 +1,194 @@
+{
+    "id": "klant",
+    "title": "Rondleiding door een klant",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "permissions": [
+            "customer.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "gegevens",
+            "version": 1,
+            "title": "De gegevens",
+            "summary": "Wat bovenaan staat, de tabbladen, contactgegevens, adressen en factuurgegevens.",
+            "actions": [
+                "rememberChapter",
+                "openOverview"
+            ],
+            "steps": [
+                {
+                    "spot": "customer.header",
+                    "title": "Bovenaan",
+                    "text": "Bovenaan staan de naam van de klant, het telefoonnummer, het e-mailadres, het adres en het KvK-nummer. Wat niet is ingevuld, staat er niet. Klik op het adres om het op de kaart te zien.",
+                    "say": "Bovenaan staan de naam van de klant, het telefoonnummer, het e-mailadres en het adres. Klik op het adres om het op de kaart te zien."
+                },
+                {
+                    "spot": "customer.tabs",
+                    "title": "Vijf tabbladen",
+                    "text": "De klant staat op vijf tabbladen: **Overzicht**, **Machines**, **Werkbonnen & Projecten**, **Afspraken** en **Geschiedenis**. Het getal erachter zegt hoeveel er zijn. Op een telefoon kies je het tabblad in een lijstje.",
+                    "say": "De klant staat op vijf tabbladen. Het getal erachter zegt hoeveel er zijn. Je begint bij het overzicht."
+                },
+                {
+                    "spot": "customer.contact",
+                    "title": "Contactgegevens",
+                    "text": "Onder **Contactgegevens** staan de naam, de contactpersoon, telefoon, mobiel, e-mail en website. Mag je de klant wijzigen? Klik dan op een veld en typ. Bewaren doe je door ernaast te klikken, of op het diskette-icoon.",
+                    "say": "Hier staan de contactgegevens. Mag je de klant wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren."
+                },
+                {
+                    "spot": "customer.addresses",
+                    "title": "Adressen",
+                    "text": "Een klant heeft een **Bezoekadres** en een **Postadres**. Is het postadres niet ingevuld, dan staat er **Zelfde als bezoekadres**.",
+                    "say": "Een klant heeft een bezoekadres en een postadres. Is het postadres leeg? Dan staat er \"zelfde als bezoekadres\"."
+                },
+                {
+                    "spot": "customer.finance",
+                    "title": "Financiële informatie",
+                    "text": "Hier staan het **Factuur e-mail**adres en het **KvK-nummer**. Werkt je bedrijf met offertes, dan staat er ook een **Offerte e-mail**. Het **IBAN** en het **BTW-nummer** zie je alleen met het recht om gevoelige gegevens van klanten te zien.",
+                    "say": "Hier staan het e-mailadres voor de facturen en het KvK-nummer. Het IBAN en het btw-nummer zie je alleen als je dat mag."
+                },
+                {
+                    "spot": "customer.billing",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "customer.update"
+                        ]
+                    },
+                    "title": "Factuurklant",
+                    "text": "Moeten de facturen van deze klant naar een andere klant, zoals een hoofdkantoor? Kies die dan bij **Factuurklant**.",
+                    "say": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij factuurklant."
+                }
+            ]
+        },
+        {
+            "id": "relaties",
+            "version": 1,
+            "title": "Contacten, contracten en locaties",
+            "summary": "De contactpersonen, onderhoudscontracten en locaties van de klant.",
+            "actions": [
+                "rememberChapter",
+                "openOverview"
+            ],
+            "steps": [
+                {
+                    "spot": "customer.contacts",
+                    "title": "Contacten",
+                    "text": "Onder **Contacten** staan de contactpersonen van de klant. Zijn het er meer dan twee, dan zie je de rest met **Alle … contacten bekijken**. Klik op een naam om het contact te openen. Met **Contact toevoegen** maak je een nieuw contact voor deze klant, als je dat mag. Achter de drie puntjes kun je een contact loskoppelen of verwijderen.",
+                    "say": "Onder contacten staan de contactpersonen van de klant. Klik op een naam om het contact te openen. Achter de drie puntjes kun je een contact loskoppelen."
+                },
+                {
+                    "spot": "customer.contracts",
+                    "requires": {
+                        "permissions": [
+                            "maintenancecontract.read"
+                        ]
+                    },
+                    "title": "Onderhoudscontracten",
+                    "text": "Bij **Onderhoudscontracten** zie je hoeveel contracten de klant heeft, en hoeveel daarvan actief, toekomstig of verlopen zijn. Klik op een contract om het te openen. Met **Contract toevoegen** sluit je een nieuw contract af voor deze klant, als je dat mag.",
+                    "say": "Hier zie je de onderhoudscontracten van de klant, en hoeveel er actief of verlopen zijn. Klik op een contract om het te openen."
+                },
+                {
+                    "spot": "customer.locations",
+                    "title": "Locaties",
+                    "text": "**Locaties** zijn de vestigingen of adressen van de klant. Machines, werkbonnen en afspraken kunnen aan een locatie hangen. Het speldje toont de locatie op de kaart. Klik op de naam om de locatie te openen. Heeft de klant meer dan tien locaties, dan staat er een zoekveld boven en blader je verder onderaan.",
+                    "say": "Locaties zijn de vestigingen of adressen van de klant. Machines en werkbonnen kunnen aan een locatie hangen. Het speldje toont de locatie op de kaart."
+                }
+            ]
+        },
+        {
+            "id": "werk",
+            "version": 1,
+            "title": "Machines en werk",
+            "summary": "De machines, de projecten en werkbonnen, en de afspraken van de klant.",
+            "actions": [
+                "rememberChapter"
+            ],
+            "steps": [
+                {
+                    "spot": "customer.machines",
+                    "action": "openMachines",
+                    "requires": {
+                        "permissions": [
+                            "asset.read"
+                        ]
+                    },
+                    "title": "Machines",
+                    "text": "Onder **Machines** staat elke machine van de klant als kaartje. Is een machine een bundel, dan staan de onderdelen op het kaartje. Bovenaan filter je op het soort apparaat, en op locatie als de machines aan een locatie hangen. Met het **plusje** voeg je een machine toe: de klant staat dan al ingevuld.",
+                    "say": "Onder machines staat elke machine van de klant als kaartje. Bovenaan filter je op het soort apparaat of op locatie. Met het plusje voeg je een machine toe.",
+                    "marks": [
+                        {
+                            "spot": "customer.machines.filters",
+                            "when": "filter"
+                        },
+                        {
+                            "spot": "customer.machines.add",
+                            "when": "plusje"
+                        }
+                    ]
+                },
+                {
+                    "spot": "customer.projects",
+                    "action": "openWork",
+                    "title": "Projecten",
+                    "text": "Onder **Werkbonnen & Projecten** staan de **Projecten** van de klant, met hun status, de startdatum en de projectleider. Onder elk project staan zijn werkbonnen.",
+                    "say": "Hier staan de projecten van de klant, met hun status en de projectleider. Onder elk project staan zijn werkbonnen.",
+                    "marks": [
+                        {
+                            "spot": "customer.project",
+                            "when": "status"
+                        }
+                    ]
+                },
+                {
+                    "spot": "customer.serviceorders",
+                    "action": "openWork",
+                    "title": "Losse werkbonnen",
+                    "text": "Bij **Losse werkbonnen** staan de werkbonnen die niet bij een project horen. Elk kaartje toont het nummer, de fase, de afspraken en de monteurs. Mag je werkbonnen maken? Met het **plusje** maak je meteen een nieuwe werkbon voor deze klant. De rondleiding maakt niets aan.",
+                    "say": "Hier staan de werkbonnen die niet bij een project horen. Met het plusje maak je meteen een nieuwe werkbon voor deze klant.",
+                    "marks": [
+                        {
+                            "spot": "customer.serviceorders.add",
+                            "when": "plusje"
+                        }
+                    ]
+                },
+                {
+                    "spot": "customer.events",
+                    "action": "openEvents",
+                    "title": "Afspraken",
+                    "text": "Onder **Afspraken** staan de afspraken op de werkbonnen van deze klant. Per afspraak zie je de status, de werkbon en wanneer hij begint en eindigt.",
+                    "say": "Onder afspraken staan de afspraken op de werkbonnen van deze klant. Je ziet ook wanneer ze beginnen."
+                }
+            ]
+        },
+        {
+            "id": "geschiedenis",
+            "version": 1,
+            "title": "Geschiedenis",
+            "summary": "Wie wat veranderde bij deze klant, en wat er op zijn werkbonnen, machines en contracten gebeurde.",
+            "actions": [
+                "rememberChapter",
+                "openHistory"
+            ],
+            "steps": [
+                {
+                    "spot": "customer.history",
+                    "title": "Geschiedenis",
+                    "text": "Onder **Geschiedenis** staan de laatste 100 wijzigingen. Je ziet wie welke gegevens van de klant veranderde, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, projecten, machines, contactpersonen, locaties, storingen en contracten gebeurde. Een regel over een werkbon heeft een link naar die werkbon.",
+                    "say": "Onder geschiedenis zie je wie wat veranderde bij deze klant, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, machines en contracten gebeurde."
+                },
+                {
+                    "spot": "customer.assistant",
+                    "skipIfMissing": true,
+                    "title": "Verder terug",
+                    "text": "Wil je verder terug dan de laatste 100? Vraag het de **assistent**, bijvoorbeeld \"wie heeft het adres van deze klant veranderd?\". Hij zoekt in de hele geschiedenis.",
+                    "say": "Wil je verder terug? Vraag het de assistent. Die zoekt in de hele geschiedenis."
+                }
+            ]
+        }
+    ]
+}

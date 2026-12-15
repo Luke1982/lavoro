@@ -1,0 +1,52 @@
+{
+    "tour": "producten",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Je zoekt een product op model, merk, producttype of artikelnummer.",
+            "hash": "504dcecd9e053cb9360c344d5f3160c04150e568",
+            "start": 0,
+            "end": 3.681
+        },
+        {
+            "text": "Onder filters kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
+            "hash": "07bef1abb8f10dc31d827323dd44474950a3a000",
+            "start": 4.681,
+            "end": 11.81
+        },
+        {
+            "text": "Per product zie je merk en model, het producttype en de verkoopperiode. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt.",
+            "hash": "3b2dfa123f4dca8415956112514725142570f8e0",
+            "start": 12.81,
+            "end": 22.014
+        },
+        {
+            "text": "Per product zie je merk en model en het producttype. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt.",
+            "hash": "45354962678f8370ca934c30c48beff565aae6ba",
+            "start": 23.014,
+            "end": 30.755
+        },
+        {
+            "text": "Met het oogje open je het product. Met kopiëren maak je snel een product dat bijna hetzelfde is.",
+            "hash": "261d99320477398282e475f791ee109475036ad6",
+            "start": 31.755,
+            "end": 37.143
+        },
+        {
+            "text": "Vink de producten aan die je samen wilt bewerken.",
+            "hash": "c864bd8eedeecea53c64ee7903c5385db677820b",
+            "start": 38.143,
+            "end": 40.354
+        },
+        {
+            "text": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze in één keer een ander merk, type of kenmerk.",
+            "hash": "e16b24c53b973dad2d2218b88cff0c9a553f5233",
+            "start": 41.354,
+            "end": 48.305
+        }
+    ]
+}

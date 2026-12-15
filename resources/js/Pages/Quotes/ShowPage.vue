@@ -487,7 +487,7 @@ import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import TipTapEditor from '@/Components/UI/TipTapEditor.vue'
 import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue'
-import { temporarily, useTour } from '@/Composables/useTour'
+import { remembered, temporarily, useTour } from '@/Composables/useTour'
 import { exampleQuoteLines } from '@/Tours/examples'
 import { nlCurrency, nlDate, nlDateMedium, nlQuantity, quoteStatusPillClass } from '@/Utilities/Utilities'
 
@@ -716,11 +716,7 @@ function openChapter(label) {
  * can save them, and the quote's own lines come back when the chapter ends.
  */
 useTour('offerte', {
-    rememberChapter: () => {
-        const before = activeChapter.value
-
-        return () => { activeChapter.value = before }
-    },
+    rememberChapter: () => remembered(activeChapter),
     openLines: () => openChapter('Regels'),
     openTexts: () => openChapter('Aanhef & slot'),
     openAgreements: () => openChapter('Afspraken'),

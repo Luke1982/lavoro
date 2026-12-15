@@ -1,0 +1,22 @@
+{
+    "tour": "klant",
+    "chapter": "geschiedenis",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "geschiedenis.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder geschiedenis zie je wie wat veranderde bij deze klant, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, machines en contracten gebeurde.",
+            "hash": "03a2af80f95ea37e8080e5c1051f0db41d04ee4c",
+            "start": 0,
+            "end": 8.767
+        },
+        {
+            "text": "Wil je verder terug? Vraag het de assistent. Die zoekt in de hele geschiedenis.",
+            "hash": "bbebc2e8e1adcf059ffdd669c886e42c5f83c391",
+            "start": 9.767,
+            "end": 13.687
+        }
+    ]
+}

@@ -37,6 +37,8 @@ class UserController extends Controller
         return inertia('Users/IndexPage', [
             'users' => $users,
             'deletedUsers' => $deleted_users,
+            /** The roles screen is the admin's; the rondleiding only sends there whoever may open it. */
+            'managesRoles' => auth()->user()->isAdmin(),
         ]);
     }
 

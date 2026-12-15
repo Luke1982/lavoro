@@ -29,7 +29,7 @@ import TourAid from '@/Components/Tour/TourAid.vue'
 import TourMarks from '@/Components/Tour/TourMarks.vue'
 import {
     tourState, nextStep, previousStep, stopTour, togglePause, toggleMute, nudgeCard, prefersReducedMotion,
-    visibleRect,
+    visibleRect, closePicker,
 } from '@/Tours/engine'
 
 /**
@@ -272,7 +272,22 @@ function isTyping(target) {
     return target.closest('input, textarea, select, [contenteditable="true"]') !== null
 }
 
+/**
+ * Escape closes the list of chapters before anything under it hears the key. A
+ * dialog the list was opened over, such as the assistant, would otherwise take
+ * the key for itself and leave the list standing.
+ */
+function closePickerOnEscape(event) {
+    if (event.key !== 'Escape' || !tourState.picker.open) return false
+    event.preventDefault()
+    event.stopPropagation()
+    closePicker()
+
+    return true
+}
+
 function onKeydown(event) {
+    if (closePickerOnEscape(event)) return
     if (!tourState.run || isTyping(event.target)) return
     const onButton = event.target instanceof Element && event.target.closest('[data-tour-layer] button')
     const handlers = {

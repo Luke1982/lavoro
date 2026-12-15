@@ -2,8 +2,9 @@
     <IndexHeaderComponent title="Materialen" subtitle="Zoek binnen materialen" search-url="/materials"
         search-label="Zoek binnen materialen" search-placeholder="Zoek op naam, code of categorie"
         add-label="Voeg materiaal toe" :paginator="false" @add="() => materialFormRef?.show()">
-        <template v-if="canImport" #actions>
-            <ImportUploadButton kind="materials" />
+        <template #actions>
+            <ImportUploadButton v-if="canImport" kind="materials" data-tour="materials.import" />
+            <TourButton tour="materialen" />
         </template>
         <template #filters>
             <div class="flex gap-2">
@@ -15,7 +16,7 @@
             </div>
         </template>
     </IndexHeaderComponent>
-    <div class="mb-4" v-auto-animate>
+    <div class="mb-4" v-auto-animate data-tour="materials.new">
         <CreateRecordForm ref="materialFormRef" external-trigger action="/materials" :fields="materialFields"
             add-button-label="Voeg materiaal toe" submit-label="Toevoegen" />
     </div>
@@ -31,7 +32,7 @@
                 <div class="col-span-2">Categorie</div>
                 <div class="col-span-1">Eenheid</div>
             </div>
-            <div v-for="mat in innerMaterials" :key="mat.id" role="row"
+            <div v-for="mat in innerMaterials" :key="mat.id" role="row" data-tour="materials.row"
                 class="flex items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
                 <div class="grid grid-cols-12 flex-1 p-4 items-center">
                 <div class="col-span-10 lg:col-span-3 flex items-center">
@@ -54,7 +55,7 @@
                         <template #display>{{ formatPrice(mat.price) }}</template>
                     </EditableTextField>
                 </div>
-                <div class="col-span-1 items-center hidden lg:flex pr-2">
+                <div class="col-span-1 items-center hidden lg:flex pr-2" data-cell="divisable">
                     <EditableTextField :decoration="false"
                         @open="boolEdits[mat.id] = { divisable: mat.divisable }">
                         <template #display>
@@ -106,7 +107,7 @@
                     </BadgeComponent>
                 </div>
                 </div>
-                <div class="pr-4 shrink-0">
+                <div class="pr-4 shrink-0" data-cell="open">
                     <div class="border-1 border-lavoro-darkergray dark:border-slate-600 rounded-full p-2">
                         <Link :href="`/materials/${mat.id}`" class="text-sm text-lavoro-darkerblue">
                             <EyeIcon class="h-5 w-5" />
@@ -140,6 +141,8 @@ import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
 import PageRecordCountComponent from '@/Components/UI/PageRecordCountComponent.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { cellsOf, useTour } from '@/Composables/useTour'
 import { PackageIcon, EyeIcon } from '@lucide/vue'
 
 const materialFormRef = ref(null)
@@ -203,4 +206,19 @@ function pullFrom(source) {
         onFinish: () => { pulling.value = null },
     })
 }
+
+/**
+ * The materials rondleiding points at the first material in the list and its
+ * cells, and folds open the form for a new one without saving it.
+ */
+useTour('materialen', {
+    openNewMaterial: () => materialFormRef.value?.showTemporarily() ?? null,
+}, {
+    spots: {
+        'materials.row.divisable': cellsOf('materials.row', 'divisable'),
+        'materials.row.open': cellsOf('materials.row', 'open'),
+        'materials.new.name': () => materialFormRef.value?.element('name') ?? null,
+        'materials.new.submit': () => materialFormRef.value?.element('submit') ?? null,
+    },
+})
 </script>

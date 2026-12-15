@@ -1,0 +1,28 @@
+{
+    "tour": "lavoro",
+    "chapter": "hulp",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "hulp.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Op veel pagina's staat dit hoedje. Daarmee start je de rondleiding van die pagina. Zoals deze.",
+            "hash": "1426b167532466883d5369a2a12841f9b56d465d",
+            "start": 0,
+            "end": 5.37
+        },
+        {
+            "text": "Met de sterretjes open je de assistent. Vraag hem gewoon wat je zoekt, of hoe iets werkt.",
+            "hash": "63af5600ae48dab4a17da429aca297263ae19ba0",
+            "start": 6.37,
+            "end": 11.878
+        },
+        {
+            "text": "Kom je er niet uit? Onderin het menu staat het nummer van support.",
+            "hash": "ac7ea6922bbc52680541cca08691111ff1706073",
+            "start": 12.878,
+            "end": 16.526
+        }
+    ]
+}

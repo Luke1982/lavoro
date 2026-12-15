@@ -105,8 +105,18 @@ class ToolSchemaBudgetTest extends TestCase
      * spreadsheet, and columns, so the opmerkingen of a bon are one read
      * instead of one per opmerking. read_file and note_file are left out of conversations
      * without a file, so most questions carry less than this.
+     *
+     * 55300 on 2026-12-15 for the rondleiding door Lavoro on the dashboard: one
+     * more name and two chapter ids in what offer_tour can start (28 bytes), so
+     * "hoe werkt Lavoro" can be shown instead of told. The total also moves a few
+     * bytes between runs with the factory data, and sat within ten of the old line.
+     *
+     * 55500 on 2026-12-15 for the rondleidingen that followed it: klanten,
+     * materialen, producten, gebruikers, aankondigingen, meldingen, extra velden
+     * and koppelingen, each one more name and its chapters in offer_tour (about
+     * 190 bytes), so every chapter of the manual has something to show.
      */
-    private const ROOM_FOR = 55200;
+    private const ROOM_FOR = 55500;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

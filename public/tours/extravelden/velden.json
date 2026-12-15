@@ -1,0 +1,64 @@
+{
+    "tour": "extravelden",
+    "chapter": "velden",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "velden.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Een extra veld is een veld dat je zelf bedenkt. Bijvoorbeeld de code van het sleutelkastje bij een klant. Hier staan de velden die er al zijn.",
+            "hash": "3d957f8080e1a23bb9049bdccf505bc9aedea33e",
+            "start": 0,
+            "end": 7.78
+        },
+        {
+            "text": "Een veld pas je hier in de lijst zelf aan. Dat wordt meteen bewaard.",
+            "hash": "8bad2a271c5916457e0616961a6e7968d23922e3",
+            "start": 8.78,
+            "end": 12.432
+        },
+        {
+            "text": "Met \"Voeg veld toe\" begin je aan een nieuw veld.",
+            "hash": "e97a81c2bbb54b74e2f2715011936ab698053942",
+            "start": 13.432,
+            "end": 16.171
+        },
+        {
+            "text": "Geef het veld een naam. Bijvoorbeeld Toegangscode.",
+            "hash": "bf8c41651f39d6710ce43cee7d65e362b80aa1d7",
+            "start": 17.171,
+            "end": 20.061
+        },
+        {
+            "text": "Bij Model kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing.",
+            "hash": "b7f994ad63c649d840aaeff9f6a89404d444ff4c",
+            "start": 21.061,
+            "end": 27.182
+        },
+        {
+            "text": "Bij Type kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee.",
+            "hash": "ff444b07b59198887b778badd0135d14cdb1065e",
+            "start": 28.182,
+            "end": 32.761
+        },
+        {
+            "text": "Met de volgorde kies je de plek. Een lager getal staat eerder. Een verplicht veld kun je niet leeg opslaan.",
+            "hash": "444c688abe681002c9cef68f09423d9240b11310",
+            "start": 33.761,
+            "end": 39.983
+        },
+        {
+            "text": "Met \"Toevoegen\" bewaar je het veld. De rondleiding slaat niets op.",
+            "hash": "bf42daab8cf094fb0ff69209fd677bef3f4c2ec7",
+            "start": 40.983,
+            "end": 44.724
+        },
+        {
+            "text": "Op de pagina van een klant staat dan het blok Extra velden. Met het potloodje vul je het in.",
+            "hash": "e70b566c6d58c3a40f7425d461eb8cfaee7c7d0e",
+            "start": 45.724,
+            "end": 50.537
+        }
+    ]
+}

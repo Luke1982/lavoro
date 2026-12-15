@@ -1,7 +1,8 @@
 <template>
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="scale-75 opacity-0"
         leave-active-class="transition duration-150 ease-in" leave-to-class="scale-75 opacity-0">
-        <button v-if="state" type="button" class="relative p-2" :class="state.tone" @click="outboxPanelOpen = true">
+        <button v-if="state" type="button" class="relative p-2" :class="state.tone" data-tour="offline.cloud"
+            @click="outboxPanelOpen = true">
             <span class="sr-only">{{ state.label }}</span>
             <component :is="state.icon" class="size-6" :class="{ 'animate-pulse': sending }" aria-hidden="true" />
             <span v-if="state.count"

@@ -1,0 +1,40 @@
+{
+    "tour": "aankondigingen",
+    "chapter": "maken",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "maken.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Met \"nieuwe aankondiging\" open je het formulier.",
+            "hash": "25100b2808ecae04c71eeba66b823ec741bb2cba",
+            "start": 0,
+            "end": 2.578
+        },
+        {
+            "text": "Geef een titel en schrijf het bericht. Dat komt in de balk onderin te staan.",
+            "hash": "1ed175691d7f3821d415d4aa42abb850366b3267",
+            "start": 3.578,
+            "end": 7.568
+        },
+        {
+            "text": "Aan iedereen betekent: iedereen die er nu is. Zet je het uit, dan kies je zelf wie hem krijgt.",
+            "hash": "ae1b4a50134b6b955d0985f8913bc0fb460f61d3",
+            "start": 8.568,
+            "end": 14.001
+        },
+        {
+            "text": "Kies je een laatste dag, dan verdwijnt hij de dag erna. Laat je het leeg, dan blijft hij staan tot iedereen hem bevestigd heeft.",
+            "hash": "8b931f158af165f974d7212926134ff91e39fc9b",
+            "start": 15.001,
+            "end": 21.889
+        },
+        {
+            "text": "Met versturen gaat hij meteen naar je collega's. Je kunt hem niet eerst bewaren.",
+            "hash": "1b9f72d874451e326d75f56a84bec7a26758164b",
+            "start": 22.889,
+            "end": 27.059
+        }
+    ]
+}

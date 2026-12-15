@@ -1,9 +1,13 @@
 <template>
-    <IndexHeaderComponent title="Meldingen" :subtitle="subtitle" :show-search="false" />
+    <IndexHeaderComponent title="Meldingen" :subtitle="subtitle" :show-search="false">
+        <template #actions>
+            <TourButton tour="meldingen" />
+        </template>
+    </IndexHeaderComponent>
 
     <BoxComponent class="mt-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3 dark:border-slate-700">
-            <div class="flex flex-wrap items-center gap-x-1 gap-y-2">
+            <div class="flex flex-wrap items-center gap-x-1 gap-y-2" data-tour="meldingen.tabs">
                 <Link v-for="tab in tabs" :key="tab.id" :href="tab.href" preserve-scroll :class="[
                     'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                     tab.active
@@ -13,12 +17,13 @@
                     {{ tab.label }}
                 </Link>
 
-                <ListFilters v-if="types.length" :filters="typeFilter" :query="{ type: filter.type }" class="ml-2 w-56" />
+                <ListFilters v-if="shownTypes.length" :filters="typeFilter" :query="{ type: filter.type }" class="ml-2 w-56"
+                    data-tour="meldingen.filter" />
             </div>
 
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <SelectionControls v-if="rows.length" :selection="selection" noun="meldingen" />
-                <button v-if="!selecting" type="button"
+                <SelectionControls v-if="rows.length" :selection="selection" noun="meldingen" data-tour="meldingen.select" />
+                <button v-if="!selecting" type="button" data-tour="meldingen.read-all"
                     class="text-sm font-medium text-lavoro-blue dark:text-blue-400 hover:underline disabled:opacity-40"
                     :disabled="!unreadCount" @click="acknowledgeAll">
                     Alles markeren als gelezen
@@ -26,7 +31,11 @@
             </div>
         </div>
 
-        <div class="-mx-4 mt-2 px-1 py-2 sm:-mx-2">
+        <p v-if="showingExample" class="mt-3 text-xs italic text-amber-700 dark:text-amber-400">
+            Voorbeeld uit de rondleiding: deze meldingen bestaan niet echt.
+        </p>
+
+        <div class="-mx-4 mt-2 px-1 py-2 sm:-mx-2" data-tour="meldingen.list">
             <NotificationList :items="rows" tone="page" :selection="selection" @follow="follow"
                 @acknowledge="acknowledge" />
         </div>
@@ -35,7 +44,7 @@
     </BoxComponent>
 
     <SelectionBar :count="selectedIds.length" noun="meldingen" @clear="selection.stop">
-        <button type="button" :disabled="!unreadSelected" @click="acknowledgeSelection"
+        <button type="button" :disabled="!unreadSelected" data-tour="meldingen.mark-selected" @click="acknowledgeSelection"
             class="inline-flex items-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
             <CheckCheck class="size-4" aria-hidden="true" />
             Markeren als gelezen
@@ -56,6 +65,9 @@ import SelectionControls from '@/Components/UI/SelectionControls.vue'
 import NotificationList from '@/Components/Notifications/NotificationList.vue'
 import { useClickSelection } from '@/Composables/useClickSelection.js'
 import { useNotifications } from '@/Composables/useNotifications.js'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { useTour } from '@/Composables/useTour'
+import { exampleNotifications } from '@/Tours/examples'
 
 /**
  * Alles wat er ooit gemeld is, met dezelfde drie tabbladen als het belletje.
@@ -70,25 +82,39 @@ const props = defineProps({
 })
 
 const rows = ref([...props.notifications.data])
+const examples = ref(null)
+const showingExample = computed(() => examples.value !== null)
 
 /** Het soortfilter houdt de pagina vast: dan komen er nieuwe rijen zonder nieuwe pagina. */
-watch(() => props.notifications, (notifications) => { rows.value = [...notifications.data] })
+watch(() => props.notifications, (notifications) => {
+    rows.value = [...notifications.data]
+    examples.value = null
+})
 
-const { unreadCount, acknowledge, acknowledgeAll, acknowledgeSelected, follow } = useNotifications(rows)
+const inbox = useNotifications(rows)
+const { unreadCount } = inbox
+
+/** Een voorbeeld uit de rondleiding bestaat niet: aanklikken of wegstrepen gaat nergens heen. */
+const unlessExample = (action) => (...args) => (showingExample.value ? null : action(...args))
+const follow = unlessExample(inbox.follow)
+const acknowledge = unlessExample(inbox.acknowledge)
+const acknowledgeAll = unlessExample(inbox.acknowledgeAll)
 
 const selection = useClickSelection(() => rows.value.map((row) => row.id))
 const { active: selecting, selectedIds } = selection
 
 const unreadSelected = computed(() => rows.value.some((row) => !row.read_at && selection.isSelected(row.id)))
 
-const acknowledgeSelection = async () => {
-    if (await acknowledgeSelected(selectedIds.value)) selection.stop()
-}
+const acknowledgeSelection = unlessExample(async () => {
+    if (await inbox.acknowledgeSelected(selectedIds.value)) selection.stop()
+})
 
 const subtitle = computed(() => (unreadCount.value ? unreadCount.value + ' ongelezen' : 'Alles gelezen'))
 
+const shownTypes = computed(() => (props.types.length ? props.types : examples.value?.types ?? []))
+
 const typeFilter = computed(() => [
-    { param: 'type', placeholder: 'Alle soorten', everything: 'Alle soorten', options: props.types },
+    { param: 'type', placeholder: 'Alle soorten', everything: 'Alle soorten', options: shownTypes.value },
 ])
 
 /** Een tabblad laat de gekozen soort staan. */
@@ -105,4 +131,25 @@ const tabs = computed(() => [
     { id: 'ongelezen', label: 'Ongelezen', href: tabHref({ unread: 1 }), active: !!props.filter.unread },
     { id: 'belangrijk', label: 'Belangrijk', href: tabHref({ important: 1 }), active: !!props.filter.important },
 ])
+
+useTour('meldingen', {
+    showExamples: () => {
+        if (rows.value.length) return null
+        examples.value = exampleNotifications()
+        rows.value = examples.value.rows
+
+        return () => {
+            selection.stop()
+            examples.value = null
+            rows.value = [...props.notifications.data]
+        }
+    },
+    selectSome: () => {
+        if (selecting.value || !rows.value.length) return null
+        selection.start()
+        selectedIds.value = rows.value.slice(0, 2).map((row) => row.id)
+
+        return () => selection.stop()
+    },
+})
 </script>

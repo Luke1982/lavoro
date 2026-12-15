@@ -1,0 +1,46 @@
+{
+    "tour": "lavoro",
+    "chapter": "weg-vinden",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "weg-vinden.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Links staat het menu. Je ziet daar alleen wat jij mag gebruiken. Met het pijltje bovenin maak je het smaller.",
+            "hash": "73a15c0000e79c5f0c711e01ae4017405cde577f",
+            "start": 0,
+            "end": 6.388
+        },
+        {
+            "text": "Onderin staat de balk met het menu, de agenda, het bakje en je profiel. Met de plusknop maak je snel iets nieuws.",
+            "hash": "b7af85dffe7dcad64eeac410b631f30b533f5c56",
+            "start": 7.388,
+            "end": 14.466
+        },
+        {
+            "text": "Met zoeken vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon.",
+            "hash": "03714e493063ccd8b75377ea0f58640ee29bdad3",
+            "start": 15.466,
+            "end": 20.876
+        },
+        {
+            "text": "Het belletje telt je meldingen. Bijvoorbeeld een werkbon waar je op gezet bent, of een afspraak die verplaatst is.",
+            "hash": "1ce6e0cb132427913349a65cd072d8aea03e095c",
+            "start": 21.876,
+            "end": 28.334
+        },
+        {
+            "text": "Dit is het bakje. Daar leg je iets even neer, om het op een andere pagina weer op te pakken. Bijvoorbeeld een storing die je daarna in de planner sleept.",
+            "hash": "8de5cd2b7f64a5f5a383cc5cd4ee571571c1e1fe",
+            "start": 29.334,
+            "end": 37.783
+        },
+        {
+            "text": "Via je profiel wijzig je je naam, je wachtwoord en je foto.",
+            "hash": "08862070b2fdc799f3e2630c8beee84f79af2122",
+            "start": 38.783,
+            "end": 42.158
+        }
+    ]
+}

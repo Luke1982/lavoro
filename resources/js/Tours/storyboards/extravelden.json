@@ -1,0 +1,144 @@
+{
+    "id": "extravelden",
+    "title": "Rondleiding door de extra velden",
+    "intro": "Wat een extra veld is, en hoe je er een maakt. Het hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/customfields",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "customfield.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "velden",
+            "version": 1,
+            "title": "Extra velden",
+            "summary": "Wat een extra veld is, er een toevoegen, en waar je het terugziet.",
+            "steps": [
+                {
+                    "spot": "extravelden.list",
+                    "title": "Je eigen velden",
+                    "text": "Een **extra veld** is een veld dat je zelf bedenkt, naast de gewone velden. Bijvoorbeeld de code van het sleutelkastje bij een klant. Je maakt ze voor klanten, machines, producten, werkbonnen en storingen. Hier staan de extra velden die er al zijn.",
+                    "say": "Een extra veld is een veld dat je zelf bedenkt. Bijvoorbeeld de code van het sleutelkastje bij een klant. Hier staan de velden die er al zijn."
+                },
+                {
+                    "spot": "extravelden.grid",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "customfield.update"
+                        ]
+                    },
+                    "title": "Aanpassen",
+                    "text": "Een veld pas je hier in de lijst zelf aan: klik op de naam of op een keuze en wijzig hem. Dat wordt meteen bewaard.",
+                    "say": "Een veld pas je hier in de lijst zelf aan. Dat wordt meteen bewaard."
+                },
+                {
+                    "spot": "list.add",
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Een nieuw veld",
+                    "text": "Met **Voeg veld toe**, de knop met het plusje, begin je aan een nieuw veld. Dat doet de rondleiding zo ook.",
+                    "say": "Met \"Voeg veld toe\" begin je aan een nieuw veld.",
+                    "aid": {
+                        "type": "pointer",
+                        "to": "list.add",
+                        "gesture": "click"
+                    }
+                },
+                {
+                    "spot": "extravelden.form.name",
+                    "action": "openForm",
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Naam",
+                    "text": "Geef het veld een **naam**, zoals *Toegangscode*. Die naam staat straks op de pagina, naast wat er is ingevuld.",
+                    "say": "Geef het veld een naam. Bijvoorbeeld Toegangscode.",
+                    "aid": {
+                        "type": "typing",
+                        "to": "extravelden.form.name",
+                        "text": "Toegangscode"
+                    }
+                },
+                {
+                    "spot": "extravelden.form.model",
+                    "action": [
+                        "openForm",
+                        "showExample"
+                    ],
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Waar het komt",
+                    "text": "Bij **Model** kies je waar het veld komt: bij een **Klant**, **Machine**, **Product**, **Werkbon** of **Storing**. In dit voorbeeld bij elke klant.",
+                    "say": "Bij Model kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing."
+                },
+                {
+                    "spot": "extravelden.form.type",
+                    "action": [
+                        "openForm",
+                        "showExample"
+                    ],
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Wat erin komt",
+                    "text": "Bij **Type** kies je wat erin komt, zoals **Tekst**, een **Nummer**, een **Datum**, **Ja/Nee** of een groter **Tekstvak**.",
+                    "say": "Bij Type kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee."
+                },
+                {
+                    "spot": "extravelden.form.order",
+                    "action": [
+                        "openForm",
+                        "showExample"
+                    ],
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Volgorde en Verplicht",
+                    "text": "Met **Volgorde** kies je de plek: een veld met een lager getal staat eerder. Zet je **Verplicht** aan, dan kun je het veld niet leeg opslaan.",
+                    "say": "Met de volgorde kies je de plek. Een lager getal staat eerder. Een verplicht veld kun je niet leeg opslaan.",
+                    "marks": [
+                        {
+                            "spot": "extravelden.form.required",
+                            "when": "verplicht"
+                        }
+                    ]
+                },
+                {
+                    "spot": "extravelden.form.submit",
+                    "action": [
+                        "openForm",
+                        "showExample"
+                    ],
+                    "requires": {
+                        "permissions": [
+                            "customfield.create"
+                        ]
+                    },
+                    "title": "Toevoegen",
+                    "text": "Met **Toevoegen** bewaar je het veld. Dit voorbeeld wordt niet bewaard: de rondleiding slaat niets op.",
+                    "say": "Met \"Toevoegen\" bewaar je het veld. De rondleiding slaat niets op."
+                },
+                {
+                    "title": "Waar je het terugziet",
+                    "text": "Op de pagina van een klant staat dan het blok **Extra velden**, met het nieuwe veld erin. Met het **potloodje** vul je het in. Wat je verandert, staat in de geschiedenis van die klant, met de waarde ervoor en erna.",
+                    "say": "Op de pagina van een klant staat dan het blok Extra velden. Met het potloodje vul je het in."
+                }
+            ]
+        }
+    ]
+}

@@ -1,12 +1,12 @@
 <template>
-    <IndexHeaderComponent title="Producten" subtitle="Hieronder een lijst van alle producten" search-url="/products"
+    <IndexHeaderComponent ref="header" title="Producten" subtitle="Hieronder een lijst van alle producten" search-url="/products"
         search-label="Zoek binnen producten" search-placeholder="Zoek op model, merk, omschrijving of artikelnummer"
         :search-other-params="filterParams" :paginator="false" add-label="Voeg product toe"
         :has-active-filters="activeFilters.length > 0" @add="openNewProductDrawer"
         :can-add="hasPermission('product.create')">
         <template #actions>
             <ImportUploadButton v-if="canImport" kind="products" />
-            <AssistantButton />
+            <TourButton tour="producten" />
         </template>
         <template #filters>
             <div class="flex flex-col sm:flex-row gap-y-4 sm:gap-y-0">
@@ -98,10 +98,10 @@
                 </div>
             </div>
             <div v-auto-animate>
-                <div v-for="product in displayProducts" :key="product.id" role="row"
+                <div v-for="product in displayProducts" :key="product.id" role="row" data-tour="products.row"
                     class="flex items-start sm:items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
                     <div class="w-10 flex-none flex items-start sm:items-center justify-center self-stretch pt-4">
-                        <AnimatedCheckbox :model-value="selectedIds.includes(product.id)"
+                        <AnimatedCheckbox data-cell="check" :model-value="selectedIds.includes(product.id)"
                             @update:model-value="toggleSelectProduct(product.id)" />
                     </div>
                     <div class="flex-1 grid grid-cols-12 p-4">
@@ -139,7 +139,7 @@
                                 <template #display>{{ product.brand?.name }}</template>
                             </EditableTextField>
                         </div>
-                        <div class="col-span-2 items-start sm:items-center hidden sm:flex pr-2">
+                        <div class="col-span-2 items-start sm:items-center hidden sm:flex pr-2" data-cell="type">
                             <EditableTextField type="combobox" :model-value="product.product_type_id"
                                 :options="productTypes" :decoration="false"
                                 @update="(val) => router.patch(`/products/${product.id}`, { product_type_id: val }, { preserveScroll: true, preserveState: true })">
@@ -163,7 +163,7 @@
                                 </template>
                             </EditableTextField>
                         </div>
-                        <div class="col-span-1 items-start sm:items-center hidden sm:flex pr-2">
+                        <div class="col-span-1 items-start sm:items-center hidden sm:flex pr-2" data-cell="kind">
                             <EditableTextField :decoration="false"
                                 @open="bundleEdits[product.id] = { bundle: product.bundle, registable: product.registable }">
                                 <template #display>
@@ -188,7 +188,7 @@
                                 </template>
                             </EditableTextField>
                         </div>
-                        <div class="col-span-2 sm:col-span-1 items-start sm:items-center flex justify-end">
+                        <div class="col-span-2 sm:col-span-1 items-start sm:items-center flex justify-end" data-cell="actions">
                             <div class="border-1 border-lavoro-darkergray dark:border-slate-600 rounded-full p-2 flex flex-col sm:flex-row">
                                 <div class="pb-2 sm:pb-0">
                                     <Link :href="`/products/${product.id}`" class="text-sm text-lavoro-darkerblue">
@@ -235,7 +235,7 @@
                     class="px-4 py-2 text-sm font-medium bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700">
                     Annuleren
                 </button>
-                <button type="button" @click="submitNewProduct" :disabled="newProductForm.processing"
+                <button type="button" data-tour="products.new.save" @click="submitNewProduct" :disabled="newProductForm.processing"
                     class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed">
                     Opslaan
                 </button>
@@ -303,7 +303,7 @@
     </DrawerComponent>
 
     <SelectionBar :count="selectedIds.length" noun="producten" @clear="selectedIds = []">
-        <button type="button" @click="openBulkEditDrawer"
+        <button type="button" data-tour="products.bulk" @click="openBulkEditDrawer"
             class="bg-lavoro-blue text-white font-bold text-sm px-5 py-2 rounded-md hover:opacity-90">
             Bewerken
         </button>
@@ -316,7 +316,6 @@ import { Link, useForm, router, usePage } from '@inertiajs/vue3'
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
-import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
 import ImportUploadButton from '@/Components/Imports/ImportUploadButton.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
@@ -334,6 +333,8 @@ import ProductFormFields from '@/Components/Products/ProductFormFields.vue'
 import { useProductForm } from '@/Composables/useProductForm'
 import { imageFileUrl } from '@/Utilities/imageFiles.js';
 import { opensWithAssistantFilter } from '@/Utilities/assistantFilter'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { cellsOf, useTour } from '@/Composables/useTour'
 
 const { products, brands, productTypes, productAttributes, ranges, perPage, canImport } = defineProps({
     products: { type: Object, required: true },
@@ -648,4 +649,36 @@ const deleteProduct = (id) => {
     useForm({}).delete(`/products/${id}`, { preserveScroll: true, preserveState: true })
 }
 
+
+/**
+ * The products rondleiding opens the filters and the drawer for a new product,
+ * points at the first product in the list and its cells, and ticks it so the
+ * bar along the bottom shows what can be done with a selection.
+ */
+const header = ref(null)
+
+useTour('producten', {
+    openFilters: () => header.value?.openFilters() ?? null,
+    openNewProduct: () => {
+        if (showProductDrawer.value) return null
+        openNewProductDrawer()
+
+        return closeProductDrawer
+    },
+    selectFirstProduct: () => {
+        const first = displayProducts.value[0]
+        if (!first || selectedIds.value.includes(first.id)) return null
+        const previous = [...selectedIds.value]
+        selectedIds.value = [...previous, first.id]
+
+        return () => { selectedIds.value = previous }
+    },
+}, {
+    spots: {
+        'products.row.check': cellsOf('products.row', 'check'),
+        'products.row.type': cellsOf('products.row', 'type'),
+        'products.row.kind': cellsOf('products.row', 'kind'),
+        'products.row.actions': cellsOf('products.row', 'actions'),
+    },
+})
 </script>

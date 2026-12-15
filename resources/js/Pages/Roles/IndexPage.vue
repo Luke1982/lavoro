@@ -1,7 +1,11 @@
 <template>
     <div class="space-y-4">
         <IndexHeaderComponent title="Rollen" subtitle="Beheer rollen en koppel gebruikers en permissies"
-            :paginator="null" add-label="Nieuwe rol" @add="() => roleFormRef?.show()" />
+            :paginator="null" add-label="Nieuwe rol" @add="() => roleFormRef?.show()">
+            <template #actions>
+                <TourButton tour="rollen" />
+            </template>
+        </IndexHeaderComponent>
 
         <div class="mb-2">
             <CreateRecordForm ref="roleFormRef" external-trigger action="/roles" :fields="createFields"
@@ -16,15 +20,15 @@
                     <div class="col-span-4">Gebruikers</div>
                     <div class="col-span-5">Permissies</div>
                 </div>
-                <div v-for="role in localRoles" :key="role.id"
+                <div v-for="role in localRoles" :key="role.id" :data-tour="role.name === 'admin' ? 'roles.admin.row' : 'roles.row'"
                     class="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-0 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 items-start">
-                    <div class="md:col-span-3 md:pr-4">
+                    <div class="md:col-span-3 md:pr-4" data-cell="name">
                         <EditableTextField v-model="role.name" :decoration="false"
                             @update="(val) => patchRole(role.id, { name: val })" />
                         <p v-if="role.name === 'admin' && seatNotes.admin"
                             class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ seatNotes.admin }}</p>
                     </div>
-                    <div class="md:col-span-4 md:pr-4">
+                    <div class="md:col-span-4 md:pr-4" data-cell="users">
                         <p class="md:hidden mb-1 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Gebruikers</p>
                         <EditableTextField v-model="role.user_ids" type="combobox" :options="allUsers" :multiple="true"
                             :decoration="false"
@@ -41,7 +45,7 @@
                             </template>
                         </EditableTextField>
                     </div>
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-5" data-cell="permissions">
                         <p class="md:hidden mb-1 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Permissies</p>
                         <EditableTextField v-model="role.permission_ids" type="combobox" :options="allPermissions"
                             :multiple="true" :decoration="false"
@@ -55,7 +59,8 @@
                                             <span class="flex flex-wrap gap-1">
                                                 <BadgeComponent v-for="perm in group.permissions" :key="perm.id"
                                                     :color="seatNotes[perm.key] ? 'yellow' : 'green'" :has-dot="false"
-                                                    size="sm" :title="seatNotes[perm.key]">
+                                                    size="sm" :title="seatNotes[perm.key]"
+                                                    :data-tour="seatNotes[perm.key] ? 'roles.refused' : null">
                                                     {{ perm.label }}
                                                 </BadgeComponent>
                                             </span>
@@ -83,6 +88,8 @@ import BoxComponent from '@/Components/BoxComponent.vue'
 import EditableTextField from '@/Components/UI/EditableTextField.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
 import { seatPlace } from '@/Utilities/Utilities'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { cellsOf, useTour } from '@/Composables/useTour'
 
 const props = defineProps({
     roles: { type: Array, required: true },
@@ -113,6 +120,18 @@ const createFields = [
 ]
 
 const roleFormRef = ref(null)
+
+/**
+ * The rollen rondleiding points at a role in view, its users and permissions,
+ * at the name of the admin role, and at a permission a seat refuses.
+ */
+useTour('rollen', {}, {
+    spots: {
+        'roles.users': cellsOf('roles.row', 'users'),
+        'roles.permissions': cellsOf('roles.row', 'permissions'),
+        'roles.admin': cellsOf('roles.admin.row', 'name'),
+    },
+})
 
 function buildLocalRoles(roles) {
     return (roles || []).map(r => ({

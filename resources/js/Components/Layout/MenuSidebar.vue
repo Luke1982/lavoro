@@ -10,7 +10,7 @@
             <span class="menu-logo">
                 <img src="/img/logo-neg.svg" alt="Lavoro">
             </span>
-            <button v-if="allowCollapse" type="button" :aria-label="isCollapsed ? 'Menu uitklappen' : 'Menu inklappen'"
+            <button v-if="allowCollapse" type="button" data-tour="app.menu.collapse" :aria-label="isCollapsed ? 'Menu uitklappen' : 'Menu inklappen'"
                 class="hidden rounded-md p-1 text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text lg:block"
                 @click="setCollapsed(!collapsed)">
                 <ChevronsLeft class="size-4 transition-transform duration-300" :class="isCollapsed ? 'rotate-180' : ''" />
@@ -25,7 +25,7 @@
         <div v-if="allowCollapse" class="mb-3 flex items-center gap-x-2"
             :class="isCollapsed ? 'flex-col gap-y-1' : ''">
             <div class="rail-item relative w-full" :class="isCollapsed ? '' : 'flex-1'">
-                <button type="button" @click="openNavigator" :class="[
+                <button type="button" data-tour="app.search" @click="openNavigator" :class="[
                     'menu-morph flex w-full items-center rounded-lg border border-sidebar-border bg-sidebar-card py-2 text-sm text-sidebar-muted hover:border-lavoro-green hover:text-sidebar-text',
                     isCollapsed ? 'justify-center px-0' : 'px-3',
                 ]">
@@ -45,7 +45,7 @@
             <NotificationBell v-if="allowCollapse" :placement="isCollapsed ? 'right-start' : 'bottom-end'" />
         </div>
 
-        <nav class="flex flex-1 flex-col">
+        <nav class="flex flex-1 flex-col" data-tour="app.menu">
             <ul role="list" class="menu-sections flex flex-1 flex-col gap-y-5">
                 <li>
                     <ul role="list" class="space-y-0.5">
@@ -78,7 +78,7 @@
 
                     <div class="menu-footer-narrow flex flex-col items-center gap-2">
                         <div class="rail-item relative">
-                            <Link href="/me/edit" @click="$emit('navigate')"
+                            <Link href="/me/edit" data-tour="app.profile" @click="$emit('navigate')"
                                 class="flex size-10 items-center justify-center overflow-hidden rounded-full bg-sidebar-card ring-1 ring-sidebar-border">
                                 <img v-if="authUser?.avatar" :src="authUser.avatar" class="h-full w-full object-cover"
                                     alt="">

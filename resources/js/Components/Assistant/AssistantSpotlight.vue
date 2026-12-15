@@ -1,6 +1,6 @@
 <template>
     <TransitionRoot :show="open" as="template" appear>
-        <Dialog as="div" class="relative z-50" @close="requestClose">
+        <Dialog as="div" class="relative z-50" @close="closeFromOutside">
             <TransitionChild as="template" enter="ease-out duration-150" enter-from="opacity-0" enter-to="opacity-100"
                 leave="ease-in duration-100" leave-from="opacity-100" leave-to="opacity-0">
                 <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" />
@@ -30,6 +30,7 @@ import { Dialog, DialogPanel, TransitionChild, TransitionRoot } from '@headlessu
 import AssistantPanel from '@/Components/Assistant/AssistantPanel.vue'
 import { matchesAssistantShortcut } from '@/Composables/useAssistant.js'
 import { closeNavigator } from '@/Composables/useNavigator.js'
+import { tourOnScreen } from '@/Tours/engine'
 
 /**
  * The dialog the assistant hangs in, and nothing else.
@@ -65,6 +66,17 @@ function close() {
  */
 function requestClose() {
     panelRef.value ? panelRef.value.close() : close()
+}
+
+/**
+ * The rondleiding about the assistant opens its list of chapters and its cards
+ * over this dialog, outside it. A click there is a click on the rondleiding, not
+ * a wish to leave, and closing would take away what it is about to show.
+ */
+function closeFromOutside() {
+    if (tourOnScreen()) return
+
+    requestClose()
 }
 
 function onKeydown(event) {

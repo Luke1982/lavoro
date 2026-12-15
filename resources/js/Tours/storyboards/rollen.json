@@ -1,0 +1,58 @@
+{
+    "id": "rollen",
+    "title": "Rondleiding door de rollen",
+    "intro": "Hoe je rollen maakt en vult. Het hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/roles",
+    "autoStart": true,
+    "assistant": false,
+    "chapters": [
+        {
+            "id": "rollen",
+            "version": 1,
+            "title": "Rollen",
+            "summary": "Een rol maken, er gebruikers en permissies in zetten, de rol admin en de gele permissies.",
+            "steps": [
+                {
+                    "spot": "list.add",
+                    "title": "Nieuwe rol",
+                    "text": "Met **Nieuwe rol** maak je een rol. Je geeft hem alleen een naam. Gebruikers en permissies zet je er daarna in.",
+                    "say": "Met \"nieuwe rol\" maak je een rol. Je geeft hem eerst alleen een naam."
+                },
+                {
+                    "spot": "roles.row",
+                    "skipIfMissing": true,
+                    "title": "Een rol",
+                    "text": "Per rol zie je de **Gebruikers** die hem hebben en de **Permissies** die erin zitten, per onderdeel bij elkaar. Klik op de naam, de gebruikers of de permissies om ze te wijzigen. Een gebruiker mag alles wat in zijn rollen zit.",
+                    "say": "Per rol zie je de gebruikers die hem hebben, en de permissies die erin zitten. Klik erop om ze te wijzigen.",
+                    "marks": [
+                        {
+                            "spot": "roles.users",
+                            "when": "gebruikers"
+                        },
+                        {
+                            "spot": "roles.permissions",
+                            "when": "permissies"
+                        }
+                    ]
+                },
+                {
+                    "spot": "roles.admin",
+                    "skipIfMissing": true,
+                    "title": "Admin",
+                    "text": "De rol **admin** is bijzonder. Een admin mag alles, wat er ook in de rol staat. Alleen een admin opent deze pagina. Op een buitendienstplaats is ook een admin geen beheerder.",
+                    "say": "De rol admin is bijzonder. Een admin mag alles, wat er ook in de rol staat."
+                },
+                {
+                    "spot": "roles.refused",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "device": "desktop"
+                    },
+                    "title": "Gele permissies",
+                    "text": "Een **gele** permissie geldt niet op elke soort plaats. Ga er met de muis op staan: dan zie je op welke plaats niet. Wie die plaats heeft, krijgt de permissie niet, ook niet als de rol hem geeft.",
+                    "say": "Een gele permissie geldt niet op elke plaats. Ga er met de muis op staan, dan zie je waar niet."
+                }
+            ]
+        }
+    ]
+}

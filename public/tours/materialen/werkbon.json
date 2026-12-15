@@ -1,0 +1,28 @@
+{
+    "tour": "materialen",
+    "chapter": "werkbon",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "werkbon.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Materiaal boek je op een werkbon, of op een taak. Typ wat je gebruikte en kies het uit de lijst. Staat het er niet in? Kies dan \"anders, namelijk\".",
+            "hash": "a9aaf06188ef430d1c5296cbf70ef7af5ce7b115",
+            "start": 0,
+            "end": 9.043
+        },
+        {
+            "text": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je het weg, dan komt het terug. Een vrije regel telt niet mee voor de voorraad.",
+            "hash": "cb1914efcd09b7550da961b4337e86d435b6b131",
+            "start": 10.043,
+            "end": 18.23
+        },
+        {
+            "text": "Bij installatiewerk zet je een regel op onvoorzien als hij niet in de opdracht stond. Op de PDF staat hij dan apart.",
+            "hash": "54db3fc6a5a8120c3e8f6e7643921b3a32e9a2f6",
+            "start": 19.23,
+            "end": 25.84
+        }
+    ]
+}

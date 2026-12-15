@@ -5,7 +5,7 @@
             <svg v-if="hasDot" :class="['w-2.5 h-2.5', theme.dot]" viewBox="0 0 6 6" aria-hidden="true">
                 <circle cx="3" cy="3" r="3" />
             </svg>
-            <slot />
+            <slot>{{ text }}</slot>
         </span>
     </Link>
     <span v-else v-tooltip="tooltip"
@@ -13,7 +13,7 @@
         <svg v-if="hasDot" :class="['w-2.5 h-2.5', theme.dot]" viewBox="0 0 6 6" aria-hidden="true">
             <circle cx="3" cy="3" r="3" />
         </svg>
-        <slot />
+        <slot>{{ text }}</slot>
     </span>
 </template>
 <script setup>
@@ -33,9 +33,10 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    /** What the badge says when it is given no content of its own. */
     text: {
         type: String,
-        default: 'Badge',
+        default: '',
     },
     hasDot: {
         type: Boolean,

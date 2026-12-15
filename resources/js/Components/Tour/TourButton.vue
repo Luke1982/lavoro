@@ -1,9 +1,10 @@
 <template>
-    <button v-if="bar && offered" v-bind="$attrs" type="button" :title="title" :aria-label="title"
-        class="p-2 text-sidebar-muted hover:text-lavoro-green" @click="open">
-        <AcademicCapIcon class="size-6" />
+    <button v-if="(bar || plain) && offered" v-bind="$attrs" type="button" :title="title" :aria-label="title"
+        :class="bar ? 'p-2 text-sidebar-muted hover:text-lavoro-green' : 'rounded-md p-1 text-gray-400 hover:text-gray-500 dark:hover:text-slate-300'"
+        @click="open">
+        <AcademicCapIcon :class="bar ? 'size-6' : 'size-5'" />
     </button>
-    <ButtonGroup v-else-if="!bar" :class="$attrs.class">
+    <ButtonGroup v-else-if="!bar && !plain" :class="$attrs.class">
         <PillButton v-if="offered" :data-tour="$attrs['data-tour']" :title="title" :aria-label="title"
             class="text-lavoro-blue hover:bg-lavoro-lightblue dark:text-blue-300 dark:hover:bg-slate-800" @click="open">
             <AcademicCapIcon class="size-5" />
@@ -33,12 +34,14 @@ defineOptions({ inheritAttrs: false })
  * half, `assistantSpot` the assistant's.
  *
  * With `bar` it stands in the blue bar at the top of a phone, drawn like the
- * search and the bell beside it.
+ * search and the bell beside it. With `plain` it is a bare icon in the light
+ * header of a panel, drawn like the close button beside it.
  */
 const props = defineProps({
     tour: { type: String, required: true },
     label: { type: String, default: 'Rondleiding' },
     bar: { type: Boolean, default: false },
+    plain: { type: Boolean, default: false },
     assistantSpot: { type: String, default: null },
 })
 

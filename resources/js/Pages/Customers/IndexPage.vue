@@ -3,16 +3,17 @@
         search-placeholder="Zoek klant..." search-url="/customers" :paginator="false"
         :add-label="canCreate && !importPreview ? 'Nieuwe klant' : ''"
         @add="() => canCreate && (addCustomerDrawerOpen = true)">
-        <template v-if="!importPreview && canCreate" #actions>
-            <div class="relative" ref="actionsMenuRef">
-                <button @click="actionsOpen = !actionsOpen"
+        <template #actions>
+            <TourButton v-if="!importPreview" tour="klanten" data-tour="customers.tour" />
+            <div v-if="!importPreview && canCreate" class="relative" ref="actionsMenuRef">
+                <button data-tour="customers.import" @click="actionsOpen = !actionsOpen"
                     class="cursor-pointer inline-flex items-center gap-x-1.5 px-3 py-3 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 transition">
                     <ArrowUpTrayIcon class="h-5 w-5" />
                     <span class="hidden sm:inline">Importeren</span>
                     <ChevronDownIcon class="h-4 w-4 text-gray-400 dark:text-slate-400 transition-transform"
                         :class="actionsOpen ? 'rotate-180' : ''" />
                 </button>
-                <div v-if="actionsOpen"
+                <div v-if="actionsOpen" data-tour="customers.import.menu"
                     class="absolute right-0 top-full mt-1 z-50 w-60 bg-white dark:bg-slate-800 rounded-lg shadow-lg ring-1 ring-gray-200 dark:ring-slate-700 py-1">
                     <a v-if="canCreate" href="/customers/import/example" @click="actionsOpen = false"
                         class="w-full flex items-center gap-x-3 px-4 py-2.5 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/60 transition">
@@ -33,7 +34,7 @@
                     </button>
                 </div>
             </div>
-            <input ref="fileInputRef" type="file" accept=".xlsx,.xls" class="hidden" @change="handleFileUpload" />
+            <input v-if="!importPreview && canCreate" ref="fileInputRef" type="file" accept=".xlsx,.xls" class="hidden" @change="handleFileUpload" />
         </template>
     </IndexHeaderComponent>
 
@@ -67,7 +68,7 @@
                     class="px-4 py-2 text-sm font-medium bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700">
                     Annuleren
                 </button>
-                <button type="button" @click="submitCustomer" :disabled="newCustomerForm.processing"
+                <button type="button" data-tour="customers.new.submit" @click="submitCustomer" :disabled="newCustomerForm.processing"
                     class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed">
                     Toevoegen
                 </button>
@@ -87,7 +88,7 @@
                 <div class="col-span-1 text-center">Ges. stor.</div>
             </div>
             <div v-auto-animate>
-                <div v-for="customer in customers.data" :key="customer.id" role="row"
+                <div v-for="customer in customers.data" :key="customer.id" role="row" data-tour="customers.row"
                     class="relative grid grid-cols-12 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors duration-300">
                     <div class="col-span-10 lg:col-span-4 flex items-center gap-3">
                         <span
@@ -113,21 +114,21 @@
                     <div class="col-span-2 hidden lg:flex items-center text-xs text-gray-600 dark:text-gray-300">
                         {{ customer.phone || '—' }}
                     </div>
-                    <div class="col-span-1 hidden lg:flex items-center justify-center">
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
                         <span v-if="customer.open_tickets_count > 0"
                             class="inline-flex items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/20 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 ring-1 ring-blue-600/20 dark:ring-blue-500/30 ring-inset min-w-[1.75rem]">
                             {{ customer.open_tickets_count }}
                         </span>
                         <span v-else class="text-gray-300 text-xs">—</span>
                     </div>
-                    <div class="col-span-1 hidden lg:flex items-center justify-center">
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
                         <span v-if="customer.pending_tickets_count > 0"
                             class="inline-flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-amber-600/20 dark:ring-amber-500/30 ring-inset min-w-[1.75rem]">
                             {{ customer.pending_tickets_count }}
                         </span>
                         <span v-else class="text-gray-300 text-xs">—</span>
                     </div>
-                    <div class="col-span-1 hidden lg:flex items-center justify-center">
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
                         <span v-if="customer.closed_tickets_count > 0"
                             class="inline-flex items-center justify-center rounded-full bg-gray-100 dark:bg-slate-800 px-2 py-1 text-xs font-medium text-gray-600 dark:text-slate-400 ring-1 ring-gray-400/20 ring-inset min-w-[1.75rem]">
                             {{ customer.closed_tickets_count }}
@@ -240,6 +241,9 @@ import PaginationComponent from '@/Components/UI/PaginationComponent.vue';
 import CustomerFormFields from '@/Components/Customers/CustomerFormFields.vue';
 import { useCustomerForm } from '@/Composables/useCustomerForm';
 import { hasPermission } from '@/Utilities/Utilities';
+import TourButton from '@/Components/Tour/TourButton.vue';
+import { cellsOf, temporarily, useTour } from '@/Composables/useTour';
+import { isInsideTourLayer } from '@/Tours/layer';
 
 const props = defineProps({
     customers: {
@@ -266,6 +270,7 @@ const actionsMenuRef = ref(null)
 const actionsOpen = ref(false)
 
 const handleClickOutside = (e) => {
+    if (isInsideTourLayer(e.target)) return
     if (actionsMenuRef.value && !actionsMenuRef.value.contains(e.target)) {
         actionsOpen.value = false
     }
@@ -336,4 +341,17 @@ function submitCustomer() {
 }
 
 const canCreate = computed(() => hasPermission('customer.create'))
+
+/**
+ * The klanten rondleiding opens the drawer for a new customer and the import
+ * menu to show them; it never saves, imports or fetches anything.
+ */
+useTour('klanten', {
+    openNewCustomer: () => temporarily(addCustomerDrawerOpen, true),
+    openImport: () => temporarily(actionsOpen, true),
+}, {
+    spots: {
+        'customers.row.tickets': cellsOf('customers.row', 'tickets'),
+    },
+})
 </script>

@@ -1,0 +1,34 @@
+{
+    "tour": "klant",
+    "chapter": "werk",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "werk.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder machines staat elke machine van de klant als kaartje. Bovenaan filter je op het soort apparaat of op locatie. Met het plusje voeg je een machine toe.",
+            "hash": "d9591f0f217bee08acc6ce922094613a0d84ea0f",
+            "start": 0,
+            "end": 9.228
+        },
+        {
+            "text": "Hier staan de projecten van de klant, met hun status en de projectleider. Onder elk project staan zijn werkbonnen.",
+            "hash": "3a2463d11d67724ca179841910e9219d5bc8c7e9",
+            "start": 10.228,
+            "end": 15.982
+        },
+        {
+            "text": "Hier staan de werkbonnen die niet bij een project horen. Met het plusje maak je meteen een nieuwe werkbon voor deze klant.",
+            "hash": "9198e458ecbc30a695a2bde7ad35eb98addd45df",
+            "start": 16.982,
+            "end": 23.736
+        },
+        {
+            "text": "Onder afspraken staan de afspraken op de werkbonnen van deze klant. Je ziet ook wanneer ze beginnen.",
+            "hash": "8d49c8db8739a60a678f62142fe5e0590f248fc9",
+            "start": 24.736,
+            "end": 30.018
+        }
+    ]
+}

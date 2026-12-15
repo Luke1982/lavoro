@@ -1,33 +1,12 @@
-import activiteiten from './storyboards/activiteiten.json'
-import afwijkingen from './storyboards/afwijkingen.json'
-import checklists from './storyboards/checklists.json'
-import contract from './storyboards/contract.json'
-import contracten from './storyboards/contracten.json'
-import fotobewerken from './storyboards/fotobewerken.json'
-import kaart from './storyboards/kaart.json'
-import machines from './storyboards/machines.json'
-import macro from './storyboards/macro.json'
-import macros from './storyboards/macros.json'
-import offerte from './storyboards/offerte.json'
-import offertes from './storyboards/offertes.json'
-import planner from './storyboards/planner.json'
-import prijsformule from './storyboards/prijsformule.json'
-import prijsformules from './storyboards/prijsformules.json'
-import project from './storyboards/project.json'
-import projecten from './storyboards/projecten.json'
-import rooster from './storyboards/rooster.json'
-import standaardemails from './storyboards/standaardemails.json'
-import storing from './storyboards/storing.json'
-import storingen from './storyboards/storingen.json'
-import werkbon from './storyboards/werkbon.json'
-import werkbonnen from './storyboards/werkbonnen.json'
-
 /**
- * Every rondleiding there is. The storyboards are plain JSON so the server can
- * read the same files: the assistant offers chapters from them and the audio
- * command speaks their lines, and neither may drift from what the screen plays.
+ * Every rondleiding there is: every storyboard in the folder, as the server
+ * reads them too. The storyboards are plain JSON so the server can read the
+ * same files: the assistant offers chapters from them and the audio command
+ * speaks their lines, and neither may drift from what the screen plays.
  */
-export const TOURS = Object.fromEntries([planner, rooster, machines, activiteiten, storingen, storing, projecten, project, contracten, contract, prijsformules, prijsformule, werkbonnen, werkbon, checklists, macros, macro, standaardemails, offertes, offerte, kaart, fotobewerken, afwijkingen].map((tour) => [tour.id, tour]))
+const STORYBOARDS = import.meta.glob('./storyboards/*.json', { eager: true, import: 'default' })
+
+export const TOURS = Object.fromEntries(Object.values(STORYBOARDS).map((tour) => [tour.id, tour]))
 
 export function tourById(id) {
     return TOURS[id] ?? null

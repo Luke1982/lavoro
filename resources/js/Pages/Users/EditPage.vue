@@ -1,9 +1,12 @@
 <template>
     <div :class="['mx-auto py-6', hasTimeline ? 'max-w-7xl' : 'max-w-5xl']">
-        <div class="mb-8">
-            <h1 class="text-2xl font-semibold text-gray-900 dark:text-slate-100">{{ isEdit ? 'Gebruiker' : 'Nieuwe gebruiker' }}</h1>
-            <p v-if="!isEdit" class="mt-1 text-sm text-gray-500 dark:text-slate-400">Voer de gegevens in om een
-                gebruiker toe te voegen.</p>
+        <div class="mb-8 flex items-start justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold text-gray-900 dark:text-slate-100">{{ isEdit ? 'Gebruiker' : 'Nieuwe gebruiker' }}</h1>
+                <p v-if="!isEdit" class="mt-1 text-sm text-gray-500 dark:text-slate-400">Voer de gegevens in om een
+                    gebruiker toe te voegen.</p>
+            </div>
+            <TourButton v-if="!isEdit" tour="nieuwe-gebruiker" />
         </div>
 
         <TwoThirdsOneThird>
@@ -32,14 +35,14 @@
                                     <p class="text-[11px] text-gray-400 dark:text-slate-500">PNG, JPG tot 3MB.</p>
                                 </div>
                             </div>
-                            <TextInput v-model="form.name" label="Naam"
+                            <TextInput v-model="form.name" label="Naam" data-tour="user.form.name"
                                 :has-error="!!form.errors.name" :error-message="form.errors.name" />
-                            <TextInput v-model="form.email" type="email" label="Email"
+                            <TextInput v-model="form.email" type="email" label="Email" data-tour="user.form.email"
                                 :has-error="!!form.errors.email" :error-message="form.errors.email" />
-                            <TextInput v-model="form.password" type="password"
+                            <TextInput v-model="form.password" type="password" data-tour="user.form.password"
                                 :label="isEdit ? 'Nieuw wachtwoord (optioneel)' : 'Wachtwoord'"
                                 :has-error="!!form.errors.password" :error-message="form.errors.password" />
-                            <div v-if="occupiesSeat">
+                            <div v-if="occupiesSeat" data-tour="user.form.seat">
                                 <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Soort plaats</label>
                                 <div class="rounded-md ring-1 ring-inset ring-gray-300 dark:ring-slate-600 overflow-hidden bg-white dark:bg-slate-800">
                                     <label v-for="option in seatOptions" :key="option.value"
@@ -48,7 +51,7 @@
                                         <input type="radio" v-model="form.seat_type" :value="option.value"
                                             class="text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600" />
                                         <span class="text-sm text-gray-900 dark:text-white">{{ option.label }}</span>
-                                        <span v-if="option.limit !== null" class="text-xs ml-auto"
+                                        <span v-if="option.limit !== null" class="text-xs ml-auto" data-tour="user.form.seat.count"
                                             :class="option.full ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-slate-400'">
                                             {{ option.used }} van {{ option.limit }} bezet
                                         </span>
@@ -56,7 +59,7 @@
                                 </div>
                                 <div v-if="form.errors.seat_type" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.seat_type }}</div>
                             </div>
-                            <div v-if="canAssignRoles">
+                            <div v-if="canAssignRoles" data-tour="user.form.roles">
                                 <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Rollen</label>
                                 <ComboBox v-model="form.role_ids" :options="allRoles" multiple />
                                 <div v-if="form.errors.role_ids" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ form.errors.role_ids }}
@@ -65,7 +68,7 @@
                                     Op een {{ seatPlace(form.seat_type) }} vervalt uit deze rollen: {{ refusedBySeat.join(', ') }}.
                                 </p>
                             </div>
-                            <div v-if="isAdmin">
+                            <div v-if="isAdmin" data-tour="user.form.plannable">
                                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                                     <input v-model="form.plannable" type="checkbox"
                                         class="h-4 w-4 rounded border-gray-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-600 bg-white dark:bg-slate-800" />
@@ -100,7 +103,7 @@
                         </FormSection>
 
                         <div class="flex items-center gap-3">
-                            <button type="submit" :disabled="form.processing || !canSubmit"
+                            <button type="submit" :disabled="form.processing || !canSubmit" data-tour="user.form.submit"
                                 class="inline-flex items-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-medium text-white shadow hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
                                 <svg v-if="form.processing" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="4">
@@ -146,6 +149,7 @@ import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
 import TwoFactorSection from '@/Components/Users/TwoFactorSection.vue'
 import FormSection from '@/Components/UI/FormSection.vue'
 import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue'
+import TourButton from '@/Components/Tour/TourButton.vue'
 
 const props = defineProps({ user: Object, allRoles: { type: Array, default: () => [] }, unavailabilities: { type: Array, default: () => [] }, seats: { type: Object, default: () => ({}) }, occupiesSeat: { type: Boolean, default: true }, seesHomeAddress: { type: Boolean, default: false }, activities: { type: Array, default: () => [] }, historyShown: { type: Number, default: 100 }, returnedFromGoogle: { type: Boolean, default: false }, certifications: { type: Array, default: null }, allCertifications: { type: Array, default: () => [] }, canAssignCertifications: { type: Boolean, default: false }, twoFactor: { type: Object, default: null } })
 

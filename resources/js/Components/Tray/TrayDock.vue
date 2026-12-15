@@ -1,12 +1,12 @@
 <template>
     <!-- On a computer: the bakje in the corner, as a button or opened up, with its messages above it. -->
     <Transition v-bind="RISE">
-        <div v-if="state.items.length || state.toast || state.offered" data-tray-dock :style="{ bottom: `${floor + 24}px` }"
+        <div v-if="state.items.length || state.toast || state.offered || introduced" data-tray-dock :style="{ bottom: `${floor + 24}px` }"
             class="fixed right-6 z-40 hidden w-[22rem] flex-col items-end gap-3 transition-[bottom] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:flex">
             <TrayToast />
 
             <Transition mode="out-in" v-bind="GROW">
-                <TrayPanel v-if="state.open && state.items.length && !state.offered" key="panel"
+                <TrayPanel v-if="state.open && state.items.length && !state.offered" key="panel" data-tour="app.tray"
                     :class="[state.carrying ? 'pointer-events-none invisible translate-y-4 scale-95 opacity-0' : '',
                         'max-h-[calc(100dvh-12rem)] w-full origin-bottom-right transition-[opacity,translate,scale,visibility] duration-200 ease-out motion-reduce:transition-none']" />
 
@@ -14,7 +14,8 @@
                     Something dragged in a page that could go on the bakje: the bakje
                     shows itself, also when it is empty, and lights up under the pointer.
                 -->
-                <button v-else-if="state.items.length || state.offered" key="pill" type="button" @click="state.open = true"
+                <button v-else-if="state.items.length || state.offered || introduced" key="pill" type="button" data-tour="app.tray"
+                    @click="state.open = true"
                     :class="state.offered ? (state.offered.over
                         ? 'scale-110 ring-4 ring-sidebar-indicator'
                         : 'ring-2 ring-sidebar-indicator/50 ring-offset-2 ring-offset-transparent') : ''"
@@ -52,12 +53,13 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { InboxIcon } from '@lucide/vue'
 import { useTray, loadTray, endTrayDrag } from '@/Composables/useTray.js'
 import { useBottomBars } from '@/Composables/useBottomBars.js'
 import { TRAY_COUNT } from '@/Components/Tray/trayLooks.js'
+import { temporarily, useTour } from '@/Composables/useTour'
 import TrayCarryBar from '@/Components/Tray/TrayCarryBar.vue'
 import TrayPanel from '@/Components/Tray/TrayPanel.vue'
 import TrayPasteDialog from '@/Components/Tray/TrayPasteDialog.vue'
@@ -65,6 +67,10 @@ import TrayToast from '@/Components/Tray/TrayToast.vue'
 
 const { state } = useTray()
 const { floor } = useBottomBars()
+
+/** The rondleiding door Lavoro shows the bakje in its corner, also when nothing lies on it yet. */
+const introduced = ref(false)
+useTour('lavoro', { showTray: () => temporarily(introduced, true) })
 
 const EASE_OUT = 'ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
 const EASE_IN = 'ease-in motion-reduce:transition-none'

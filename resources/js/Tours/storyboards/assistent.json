@@ -1,0 +1,113 @@
+{
+    "id": "assistent",
+    "title": "Rondleiding: de assistent",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt ongeveer een minuut. De rondleiding stelt zelf geen vragen en verandert niets.",
+    "page": null,
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "modules": [
+            "assistant"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "vragen",
+            "version": 1,
+            "title": "Een vraag stellen",
+            "summary": "Typen, een voorgestelde vraag, een foto of bestand erbij, en je eerdere gesprekken.",
+            "actions": [
+                "showChat"
+            ],
+            "steps": [
+                {
+                    "spot": "assistant.input",
+                    "aid": {
+                        "type": "typing",
+                        "to": "assistant.input",
+                        "text": "Welke werkbonnen staan er morgen?"
+                    },
+                    "title": "Je vraag",
+                    "text": "Typ hier je vraag, zoals je die aan een collega stelt. Met **Enter** verstuur je hem. De assistent weet op welke pagina je bent, dus \"deze werkbon\" begrijpt hij ook.",
+                    "say": "Hier typ je je vraag, zoals je die aan een collega stelt. Met enter verstuur je hem. De assistent weet op welke pagina je bent."
+                },
+                {
+                    "spot": "assistant.prompts",
+                    "skipIfMissing": true,
+                    "title": "Voorgestelde vragen",
+                    "text": "Zolang je nog niets gevraagd hebt, staan hier vragen die bij deze pagina horen. Klik er een aan om hem meteen te stellen.",
+                    "say": "Hier staan vragen die bij deze pagina horen. Klik er een aan, dan stel je hem meteen."
+                },
+                {
+                    "spot": "assistant.attach",
+                    "title": "Een foto of bestand erbij",
+                    "text": "Met **Foto** stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met **Bestand** een pdf of tekstbestand, zoals een datablad. Let op: een vraag met foto's kost al gauw tientallen keren zoveel als een vraag zonder.",
+                    "say": "Met foto stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met bestand een pdf. Let op: een vraag met foto's kost veel meer.",
+                    "marks": [
+                        {
+                            "spot": "assistant.photo",
+                            "when": "met foto"
+                        },
+                        {
+                            "spot": "assistant.file",
+                            "when": "met bestand"
+                        }
+                    ]
+                },
+                {
+                    "spot": "assistant.tabs",
+                    "title": "Eerdere gesprekken",
+                    "text": "Hier kies je **Gesprekken**: je eerdere gesprekken. Klik er een aan om verder te gaan waar je was. Alleen jij kunt ze teruglezen. Bij **Veelgestelde vragen** zet je je eigen vragen klaar.",
+                    "say": "Onder gesprekken vind je je eerdere gesprekken terug. Onder veelgestelde vragen zet je je eigen vragen klaar."
+                }
+            ]
+        },
+        {
+            "id": "kan",
+            "version": 1,
+            "title": "Wat de assistent kan",
+            "summary": "Opzoeken, een rondleiding laten zien, wijzigen met een knop, en wat hij wel en niet ziet.",
+            "actions": [
+                "showChat",
+                "showExample"
+            ],
+            "steps": [
+                {
+                    "spot": "assistant.thread",
+                    "title": "Opzoeken en tellen",
+                    "text": "De assistent zoekt het antwoord op in Lavoro: werkbonnen, storingen, klanten, machines, de planning en wat er eerder veranderde. Hij telt ook, en zet een lijst voor je in Excel. Dit gesprek is een voorbeeld; het is niet echt gevoerd.",
+                    "say": "De assistent zoekt het antwoord op in Lavoro. Hij telt ook, en kan een lijst in Excel voor je maken. Dit gesprek is maar een voorbeeld."
+                },
+                {
+                    "spot": "assistant.offer",
+                    "title": "Laten zien",
+                    "text": "Vraag je hoe iets werkt, dan zet hij soms een knop onder zijn antwoord die een rondleiding start, of één hoofdstuk daarvan. Staat die op een andere pagina, dan ga je er eerst heen.",
+                    "say": "Vraag je hoe iets werkt, dan zet hij soms een knop onder zijn antwoord. Die start de rondleiding over dat onderwerp."
+                },
+                {
+                    "spot": "assistant.proposal",
+                    "title": "Wijzigen met een knop",
+                    "text": "Wil je iets laten doen, zoals een afspraak plannen of een storing vastleggen? Dan zet hij eerst een voorstel klaar. Op de knop staat wat er gaat gebeuren, en er gebeurt niets tot je op **Bevestigen** klikt. Een voorstel verloopt na een kwartier.",
+                    "say": "Wil je iets laten doen, zoals een storing vastleggen? Dan krijg je eerst een voorstel. Er gebeurt niets tot je op bevestigen klikt.",
+                    "marks": [
+                        {
+                            "spot": "assistant.proposal.confirm",
+                            "when": "bevestigen"
+                        }
+                    ]
+                },
+                {
+                    "spot": "assistant.disclaimer",
+                    "title": "Wat hij ziet",
+                    "text": "De assistent ziet en doet alleen wat jij ook mag. Vindt hij niets, dan is er niets, of mag jij het niet zien. En hij kan fouten maken: controleer wat hij zegt.",
+                    "say": "De assistent ziet alleen wat jij ook mag zien. En hij kan fouten maken. Controleer dus wat hij zegt."
+                },
+                {
+                    "title": "Het tegoed",
+                    "text": "De assistent kost geld. Daarom zit er een tegoed per maand op. Is dat op, dan beantwoordt hij geen vragen meer tot de volgende maand. De rest van Lavoro werkt gewoon door.",
+                    "say": "De assistent kost geld. Daarom zit er een tegoed per maand op. Is dat op, dan beantwoordt hij pas de volgende maand weer vragen."
+                }
+            ]
+        }
+    ]
+}

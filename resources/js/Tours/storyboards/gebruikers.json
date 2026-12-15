@@ -1,0 +1,109 @@
+{
+    "id": "gebruikers",
+    "title": "Rondleiding door de gebruikers",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/users",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "user.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "De gebruikers",
+            "summary": "Wie er een account heeft, een gebruiker openen, verwijderen en terughalen.",
+            "steps": [
+                {
+                    "spot": "users.card",
+                    "title": "De gebruikers",
+                    "text": "Hier staat iedereen met een account, met naam en e-mailadres. Klik op een gebruiker om hem te openen. Daar wijzig je zijn gegevens en zijn **Rollen**. Je vindt er ook zijn rooster, zijn certificeringen, het inloggen in twee stappen en de tijdlijn.",
+                    "say": "Hier staat iedereen met een account. Klik op een gebruiker om hem te openen. Daar wijzig je zijn gegevens en zijn rollen."
+                },
+                {
+                    "spot": "users.delete",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "user.delete"
+                        ]
+                    },
+                    "title": "Verwijderen",
+                    "text": "Met het prullenbakje verwijder je een gebruiker. Hij kan dan niet meer inloggen en zijn plaats in je abonnement komt vrij. Echt weg is hij niet: je kunt hem terughalen.",
+                    "say": "Met het prullenbakje verwijder je een gebruiker. Hij kan dan niet meer inloggen, en zijn plaats komt vrij. Je kunt hem later terughalen."
+                },
+                {
+                    "spot": "users.deleted",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "user.restore"
+                        ]
+                    },
+                    "title": "Terughalen",
+                    "text": "Onder **Verwijderde gebruikers** staan de mensen die je verwijderde. Met **Herstellen** haal je iemand terug. Daarvoor moet er wel een plaats vrij zijn.",
+                    "say": "Onder verwijderde gebruikers staan de mensen die je verwijderde. Met herstellen haal je iemand terug."
+                }
+            ]
+        },
+        {
+            "id": "nieuw",
+            "version": 1,
+            "title": "Een nieuwe gebruiker",
+            "summary": "Het formulier: naam, e-mail, wachtwoord, soort plaats en rollen.",
+            "requires": {
+                "permissions": [
+                    "user.create"
+                ]
+            },
+            "steps": [
+                {
+                    "spot": "users.add",
+                    "title": "Nieuwe gebruiker",
+                    "text": "Met **Nieuwe gebruiker** open je het formulier. Met de knop hieronder gaat de rondleiding daar verder. Er wordt niets bewaard tot je zelf op **Aanmaken** klikt.",
+                    "say": "Met \"nieuwe gebruiker\" open je het formulier. Klik op de knop hieronder. Dan gaat de rondleiding daar verder.",
+                    "cta": {
+                        "label": "Open het formulier",
+                        "href": "/users/create",
+                        "tour": "nieuwe-gebruiker"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "rollen",
+            "version": 1,
+            "title": "Rollen en rechten",
+            "summary": "Wat rollen en rechten zijn, wie ze uitdeelt en waar je ze beheert.",
+            "steps": [
+                {
+                    "title": "Rollen en rechten",
+                    "text": "**Rechten** bepalen wat iemand mag, zoals werkbonnen zien of financiële gegevens zien. Rechten zitten in **rollen**, zoals Monteur of Planner. Een gebruiker krijgt een of meer rollen en mag alles wat daarin zit. Wie alleen eigen werkbonnen mag zien, ziet ook in het zoeken en bij de assistent alleen die.",
+                    "say": "Rechten bepalen wat iemand mag. Ze zitten in rollen, zoals monteur of planner. Een gebruiker mag alles wat in zijn rollen zit."
+                },
+                {
+                    "title": "Wie rollen uitdeelt",
+                    "text": "Rollen geven aan een gebruiker is een eigen recht. Wie het heeft, ziet het veld **Rollen** op de pagina van een gebruiker. Welke rechten in een rol zitten, bepaalt alleen de **admin**. Een admin mag alles. Op een buitendienstplaats is ook een admin geen beheerder.",
+                    "say": "Niet iedereen mag een ander rollen geven. Wat er in een rol zit, bepaalt alleen de admin."
+                },
+                {
+                    "requires": {
+                        "props": [
+                            "managesRoles"
+                        ]
+                    },
+                    "title": "De rollen",
+                    "text": "De rollen zelf beheer je onder **Gebruikers → Rollen**. Met de knop hieronder ga je erheen, en daar gaat de rondleiding verder.",
+                    "say": "De rollen zelf beheer je op een eigen pagina. Klik op de knop hieronder. Dan gaat de rondleiding daar verder.",
+                    "cta": {
+                        "label": "Open de rollen",
+                        "href": "/roles",
+                        "tour": "rollen"
+                    }
+                }
+            ]
+        }
+    ]
+}

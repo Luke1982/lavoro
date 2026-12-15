@@ -14,7 +14,7 @@
             </span>
         </div>
 
-        <a v-else-if="card.type === 'support'" :href="card.href" :target="card.external ? '_blank' : undefined"
+        <a v-else-if="card.type === 'support'" data-tour="app.support" :href="card.href" :target="card.external ? '_blank' : undefined"
             :rel="card.external ? 'noopener' : undefined"
             class="group flex items-center gap-x-3 rounded-xl bg-sidebar-card p-3 ring-1 ring-sidebar-border transition-colors hover:ring-lavoro-green/50">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-400">
@@ -33,7 +33,7 @@
                 class="size-4 shrink-0 text-sidebar-muted transition-colors group-hover:text-sidebar-text" />
         </a>
 
-        <Link v-else-if="card.type === 'user'" :href="card.href" @click="$emit('navigate')"
+        <Link v-else-if="card.type === 'user'" data-tour="app.profile" :href="card.href" @click="$emit('navigate')"
             class="group flex items-center gap-x-3 rounded-xl bg-sidebar-card p-3 ring-1 ring-sidebar-border transition-colors hover:ring-sidebar-active/50">
             <span
                 class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sidebar-bg ring-1 ring-sidebar-border">

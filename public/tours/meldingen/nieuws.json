@@ -1,0 +1,28 @@
+{
+    "tour": "meldingen",
+    "chapter": "nieuws",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "nieuws.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Welke meldingen je krijgt, kies je onder Instellingen, bij Meldingen. Daar zet je aan wat je wilt volgen. Bijvoorbeeld nieuwe storingen.",
+            "hash": "b85cc45045e370683ad87911598291afddc99ff2",
+            "start": 0,
+            "end": 7.7
+        },
+        {
+            "text": "Sommige meldingen krijg je altijd, omdat ze over je eigen werk gaan. Bijvoorbeeld als je afspraak verplaatst is. Over wat je zelf doet, krijg je nooit een melding.",
+            "hash": "dbcc8745112412d4a82be5a94a87a046e8e47317",
+            "start": 8.7,
+            "end": 17.369
+        },
+        {
+            "text": "Wil je terugzien wat er met iets gebeurd is? Op de pagina van een werkbon of een klant zie je wie wat veranderde, en wanneer. Met de waarde ervoor en erna.",
+            "hash": "7f5b8db1a5842aa6fa2ab36f128b0ce7e4723e4e",
+            "start": 18.369,
+            "end": 27.636
+        }
+    ]
+}

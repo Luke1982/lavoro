@@ -1,0 +1,101 @@
+{
+    "id": "aankondigingen",
+    "title": "Rondleiding door de aankondigingen",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/internalannouncements",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "internalannouncement.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "Wat een aankondiging is",
+            "summary": "Het bericht onderin beeld, Begrepen, en wat de lijst laat zien.",
+            "steps": [
+                {
+                    "spot": "announcements.bar",
+                    "action": "showExampleBar",
+                    "title": "Onderin beeld",
+                    "text": "Een **aankondiging** is een bericht aan je collega's dat ze moeten lezen. Het staat onderin beeld, op elke pagina, tot ze op **Begrepen** klikken. Wegklikken kan niet. Heeft iemand er meer openstaan? Dan ziet hij eerst de oudste, en na **Begrepen** de volgende.",
+                    "say": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op begrepen klikken.",
+                    "marks": [
+                        {
+                            "spot": "announcements.bar.acknowledge",
+                            "when": "begrepen"
+                        }
+                    ]
+                },
+                {
+                    "spot": "announcements.row",
+                    "action": "showExampleAnnouncement",
+                    "title": "De lijst",
+                    "text": "Per aankondiging zie je de **Doelgroep** en hoeveel mensen hem al hebben **Bevestigd**. Bij **Status** zie je of hij nog **Loopt** of **Verlopen** is. Klik op de titel: dan zie je per persoon wanneer hij bevestigde, of dat hij dat nog niet deed.",
+                    "say": "In de lijst zie je per aankondiging hoeveel mensen hem al bevestigd hebben. Klik op de titel om te zien wie nog niet.",
+                    "marks": [
+                        {
+                            "spot": "announcements.row.acknowledged",
+                            "when": "bevestigd"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "maken",
+            "version": 1,
+            "title": "Een aankondiging maken",
+            "summary": "Titel en bericht, aan wie, hoe lang hij blijft staan en versturen.",
+            "requires": {
+                "permissions": [
+                    "internalannouncement.create"
+                ]
+            },
+            "steps": [
+                {
+                    "spot": "list.add",
+                    "title": "Nieuwe aankondiging",
+                    "text": "Met **Nieuwe aankondiging** open je het formulier.",
+                    "say": "Met \"nieuwe aankondiging\" open je het formulier."
+                },
+                {
+                    "spot": "announcements.new.title",
+                    "action": "openNewAnnouncement",
+                    "title": "Titel en bericht",
+                    "text": "Geef een **Titel** en schrijf het **Bericht**. Die twee staan straks in de balk onderin beeld.",
+                    "say": "Geef een titel en schrijf het bericht. Dat komt in de balk onderin te staan.",
+                    "marks": [
+                        {
+                            "spot": "announcements.new.body",
+                            "when": "bericht"
+                        }
+                    ]
+                },
+                {
+                    "spot": "announcements.new.audience",
+                    "action": "openNewAnnouncement",
+                    "title": "Aan wie",
+                    "text": "Staat **Aan iedereen** aan, dan krijgt iedereen hem die op dat moment een account heeft. Wie later in dienst komt, krijgt hem niet vanzelf. Zet je het uit, dan kies je bij **Gebruikers** wie hem krijgt.",
+                    "say": "Aan iedereen betekent: iedereen die er nu is. Zet je het uit, dan kies je zelf wie hem krijgt."
+                },
+                {
+                    "spot": "announcements.new.expires",
+                    "action": "openNewAnnouncement",
+                    "title": "Hoe lang",
+                    "text": "Bij **Zichtbaar tot en met** kies je de laatste dag. De dag erna verdwijnt hij, ook bij wie hem nog niet bevestigde. Laat je het leeg, dan blijft hij staan tot iedereen hem heeft bevestigd.",
+                    "say": "Kies je een laatste dag, dan verdwijnt hij de dag erna. Laat je het leeg, dan blijft hij staan tot iedereen hem bevestigd heeft."
+                },
+                {
+                    "spot": "announcements.new.submit",
+                    "action": "openNewAnnouncement",
+                    "title": "Versturen",
+                    "text": "Met **Versturen** is hij meteen verstuurd. Een concept bestaat niet. Je collega's zien hem op de eerstvolgende pagina die ze openen. Wil je er later iemand bij zetten? Open dan de aankondiging en voeg hem toe.",
+                    "say": "Met versturen gaat hij meteen naar je collega's. Je kunt hem niet eerst bewaren."
+                }
+            ]
+        }
+    ]
+}

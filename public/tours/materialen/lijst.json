@@ -1,0 +1,40 @@
+{
+    "tour": "materialen",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Je zoekt een materiaal op naam, code of categorie.",
+            "hash": "25a701f2d6dd55fe1c7ebc941424eede77846db2",
+            "start": 0,
+            "end": 3.044
+        },
+        {
+            "text": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. Deelbaar betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
+            "hash": "1d829fdbc14db12e096ebfc723f9fea8be793f4d",
+            "start": 4.044,
+            "end": 12.89
+        },
+        {
+            "text": "Per materiaal zie je de naam en of het actief is. De rest zie je als je het materiaal opent.",
+            "hash": "5442a505b4b1821dc54dce7c5e604d85435c9c23",
+            "start": 13.89,
+            "end": 19.146
+        },
+        {
+            "text": "Met het oogje open je het materiaal. Daar staan de voorraad, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon.",
+            "hash": "1bec73a22f31c503df843222087dfc4bc99e32f8",
+            "start": 20.146,
+            "end": 28.977
+        },
+        {
+            "text": "Met importeren lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen.",
+            "hash": "90ea31e215e7ad8f825e577a28ce28a68bcb8614",
+            "start": 29.977,
+            "end": 36.557
+        }
+    ]
+}

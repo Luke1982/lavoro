@@ -1,0 +1,40 @@
+{
+    "tour": "producten",
+    "chapter": "nieuw",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "nieuw.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Met \"voeg product toe\" open je het formulier.",
+            "hash": "11582eff02e81d3e4e8962a4c752dba8c359184a",
+            "start": 0,
+            "end": 2.861
+        },
+        {
+            "text": "Kies eerst het producttype. Dat is het soort apparaat. Daar hangen de keurpunten van elke keuring aan.",
+            "hash": "b54690b0a3e44facbf442c6076e4cb65eb952d72",
+            "start": 3.861,
+            "end": 10.425
+        },
+        {
+            "text": "Kies het merk en typ het model. Een nieuw merk maak je hier meteen aan.",
+            "hash": "2ce0e36eb138b05ca1fb6355cd83b3225e2f4f96",
+            "start": 11.425,
+            "end": 15.079
+        },
+        {
+            "text": "Een bundel is een set van andere producten. Zet \"registreerbaar\" uit voor iets dat je per stuk telt, zoals zonnepanelen.",
+            "hash": "5e895b9263ebdee0a9bc7f035798952e89775b08",
+            "start": 16.079,
+            "end": 23.281
+        },
+        {
+            "text": "Vul de rest in en klik op opslaan. Foto's en leveranciers voeg je daarna toe op de pagina van het product.",
+            "hash": "984c9952d7d505387a9bcb06012337bed1a331de",
+            "start": 24.281,
+            "end": 31.24
+        }
+    ]
+}

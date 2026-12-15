@@ -10,7 +10,7 @@
     <Transition v-bind="MOTION">
         <TransitionGroup v-if="showOffline || refused_count" tag="div" v-bind="MOTION">
             <PageNotice v-if="showOffline" key="offline" tone="warning" :icon="CloudOff" title="Geen internet"
-                :text="offlineText" :action-label="waiting_count ? 'Bekijken' : null" dismissible
+                data-tour="offline.notice" :text="offlineText" :action-label="waiting_count ? 'Bekijken' : null" dismissible
                 @action="outboxPanelOpen = true" @dismiss="dismissed = true" />
             <PageNotice v-if="refused_count" key="refused" tone="danger" :icon="CloudAlert"
                 :title="'De server weigerde ' + changes(refused_count)"

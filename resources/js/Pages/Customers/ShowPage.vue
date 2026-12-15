@@ -1,10 +1,10 @@
 <template>
     <div class="flex items-start justify-between gap-4 mb-6">
         <BreadcrumbComponent :items="[{ label: 'Klanten', href: '/customers' }, { label: form.name }]" />
-        <AssistantButton />
+        <TourButton tour="klant" assistant-spot="customer.assistant" />
     </div>
 
-    <div class="flex flex-col sm:flex-row items-start my-4 gap-4 rounded-lavoro-sm"
+    <div class="flex flex-col sm:flex-row items-start my-4 gap-4 rounded-lavoro-sm" data-tour="customer.header"
         v-tray-drop="moveMachinesHere">
         <BuildingOffice2Icon
             class="size-12 flex-none rounded-lg bg-white dark:bg-slate-800 ring-1 ring-gray-900/10 dark:ring-slate-600 p-2 text-gray-700 dark:text-slate-200" />
@@ -40,8 +40,8 @@
         </div>
     </div>
 
-    <ChaptersComponent>
-        <ChapterHeaders>
+    <ChaptersComponent v-model="activeChapter">
+        <ChapterHeaders data-tour="customer.tabs">
             <ChapterHeader v-for="(chapter, index) in chapters" :key="index" :index="index">
                 {{ chapter }}
             </ChapterHeader>
@@ -52,7 +52,7 @@
             <template #chapter-0>
                 <TwoThirdsOneThird>
                     <template #main>
-                        <BoxComponent>
+                        <BoxComponent data-tour="customer.contact">
                             <div class="flex items-center mb-4">
                                 <div class="flex-none flex items-center justify-center size-10 rounded-lavoro-sm bg-lavoro-blue/10 mr-3">
                                     <UserIcon class="size-6 text-lavoro-blue dark:text-blue-400 stroke-2" />
@@ -115,7 +115,7 @@
                             </div>
                         </BoxComponent>
 
-                        <BoxComponent class="mt-4">
+                        <BoxComponent class="mt-4" data-tour="customer.addresses">
                             <div class="flex items-center mb-4">
                                 <div class="flex-none flex items-center justify-center size-10 rounded-lavoro-sm bg-violet-600/10 mr-3">
                                     <MapPinIcon class="size-6 text-violet-600 dark:text-violet-400 stroke-2" />
@@ -167,7 +167,7 @@
                             </div>
                         </BoxComponent>
 
-                        <BoxComponent class="mt-4">
+                        <BoxComponent class="mt-4" data-tour="customer.finance">
                             <div class="flex items-center mb-4">
                                 <div class="flex-none flex items-center justify-center size-10 rounded-lavoro-sm bg-green-600/10 mr-3">
                                     <BanknotesIcon class="size-6 text-green-600 dark:text-green-400 stroke-2" />
@@ -218,7 +218,7 @@
                                     :address="`${form.address}, ${form.postal_code} ${form.city}`" />
                             </BoxComponent>
 
-                            <BoxComponent>
+                            <BoxComponent data-tour="customer.contacts">
                                 <div
                                     class="flex mb-4 border-b border-gray-200 dark:border-slate-700/60 pb-3 justify-between items-center">
                                     <div class="flex items-center">
@@ -300,7 +300,7 @@
                                 </div>
                             </BoxComponent>
 
-                            <BoxComponent>
+                            <BoxComponent data-tour="customer.contracts">
                                 <div
                                     class="flex mb-4 border-b border-gray-200 dark:border-slate-700/60 pb-2 justify-between items-center">
                                     <div class="flex items-center">
@@ -373,12 +373,12 @@
                                 </template>
                             </BoxComponent>
 
-                            <BoxComponent>
+                            <BoxComponent data-tour="customer.locations">
                                 <CustomerLocationsWidget :customer-id="customer.id"
                                     :locations="customer.locations || []" />
                             </BoxComponent>
 
-                            <BoxComponent v-if="canUpdate">
+                            <BoxComponent v-if="canUpdate" data-tour="customer.billing">
                                 <div
                                     class="flex mb-4 border-b border-gray-200 dark:border-slate-700/60 pb-2 items-center">
                                     <ReceiptPercentIcon
@@ -404,56 +404,58 @@
             <!-- Chapter 1: Machines -->
             <template #chapter-1>
                 <BoxComponent v-tray-drop="moveMachinesHere">
-                    <div class="flex items-center pb-3 border-b border-gray-200 dark:border-slate-700/60 mb-4">
-                        <PuzzlePieceIcon class="size-5 text-gray-500 dark:text-slate-400 mr-2" />
-                        <h3 class="text-sm font-medium dark:text-slate-200">Machines</h3>
-                        <button v-if="hasPermission('asset.create')" @click="addAssetDrawerOpen = true"
-                            class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 pl-2 cursor-pointer"
-                            v-tooltip="'Nieuwe machine toevoegen'">
-                            <PlusIcon class="size-4" />
-                        </button>
-                    </div>
-                    <div class="flex flex-col md:flex-row md:items-start md:gap-4">
-                        <div class="w-full md:w-72">
-                            <ComboBox :options="productTypeOptions" v-model="selectedProductTypeIds" multiple
-                                placeholder="Filter apparaat type" />
+                    <div data-tour="customer.machines">
+                        <div class="flex items-center pb-3 border-b border-gray-200 dark:border-slate-700/60 mb-4">
+                            <PuzzlePieceIcon class="size-5 text-gray-500 dark:text-slate-400 mr-2" />
+                            <h3 class="text-sm font-medium dark:text-slate-200">Machines</h3>
+                            <button v-if="hasPermission('asset.create')" data-tour="customer.machines.add" @click="addAssetDrawerOpen = true"
+                                class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 pl-2 cursor-pointer"
+                                v-tooltip="'Nieuwe machine toevoegen'">
+                                <PlusIcon class="size-4" />
+                            </button>
                         </div>
-                        <div v-if="locationFilterOptions.length" class="w-full md:w-72 mt-3 md:mt-0">
-                            <ComboBox :options="locationFilterOptions" v-model="selectedLocationIds" multiple
-                                placeholder="Filter op locatie" />
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2 mt-3 md:mt-0">
-                            <template v-if="hasActiveFilters">
-                                <span v-for="pt in selectedProductTypes" :key="`pt-${pt.id}`"
-                                    class="inline-flex items-center gap-x-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-900 ring-1 ring-inset ring-gray-200 dark:text-slate-200 dark:ring-slate-700">
-                                    {{ pt.name }}
-                                    <button type="button" @click="removeProductType(pt.id)"
-                                        class="group relative -mr-1 h-3.5 w-3.5 rounded-sm hover:bg-gray-500/20">
-                                        <span class="sr-only">Remove</span>
-                                        <svg viewBox="0 0 14 14"
-                                            class="h-3.5 w-3.5 text-gray-600/50 stroke-gray-600/75 group-hover:stroke-gray-600/75 dark:text-slate-400 dark:stroke-slate-400 dark:group-hover:stroke-slate-300">
-                                            <path d="M4 4l6 6m0-6l-6 6" />
-                                        </svg>
-                                        <span class="absolute -inset-1" />
-                                    </button>
-                                </span>
-                                <span v-for="loc in selectedLocations" :key="`loc-${loc.id}`"
-                                    class="inline-flex items-center gap-x-1.5 rounded-md px-2 py-1 text-xs font-medium text-lavoro-blue ring-1 ring-inset ring-lavoro-blue/30 dark:text-lavoro-lightblue dark:ring-lavoro-blue/40">
-                                    {{ loc.name }}
-                                    <button type="button" @click="removeLocation(loc.id)"
-                                        class="group relative -mr-1 h-3.5 w-3.5 rounded-sm hover:bg-gray-500/20">
-                                        <span class="sr-only">Remove</span>
-                                        <svg viewBox="0 0 14 14"
-                                            class="h-3.5 w-3.5 text-lavoro-blue/60 stroke-lavoro-blue/75 dark:text-lavoro-blue dark:stroke-lavoro-blue">
-                                            <path d="M4 4l6 6m0-6l-6 6" />
-                                        </svg>
-                                        <span class="absolute -inset-1" />
-                                    </button>
-                                </span>
-                                <button type="button" @click="resetFilters"
-                                    class="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200">Reset</button>
-                            </template>
-                            <span v-else class="text-xs text-gray-500 dark:text-slate-400">Alle machines</span>
+                        <div class="flex flex-col md:flex-row md:items-start md:gap-4" data-tour="customer.machines.filters">
+                            <div class="w-full md:w-72">
+                                <ComboBox :options="productTypeOptions" v-model="selectedProductTypeIds" multiple
+                                    placeholder="Filter apparaat type" />
+                            </div>
+                            <div v-if="locationFilterOptions.length" class="w-full md:w-72 mt-3 md:mt-0">
+                                <ComboBox :options="locationFilterOptions" v-model="selectedLocationIds" multiple
+                                    placeholder="Filter op locatie" />
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 mt-3 md:mt-0">
+                                <template v-if="hasActiveFilters">
+                                    <span v-for="pt in selectedProductTypes" :key="`pt-${pt.id}`"
+                                        class="inline-flex items-center gap-x-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-900 ring-1 ring-inset ring-gray-200 dark:text-slate-200 dark:ring-slate-700">
+                                        {{ pt.name }}
+                                        <button type="button" @click="removeProductType(pt.id)"
+                                            class="group relative -mr-1 h-3.5 w-3.5 rounded-sm hover:bg-gray-500/20">
+                                            <span class="sr-only">Remove</span>
+                                            <svg viewBox="0 0 14 14"
+                                                class="h-3.5 w-3.5 text-gray-600/50 stroke-gray-600/75 group-hover:stroke-gray-600/75 dark:text-slate-400 dark:stroke-slate-400 dark:group-hover:stroke-slate-300">
+                                                <path d="M4 4l6 6m0-6l-6 6" />
+                                            </svg>
+                                            <span class="absolute -inset-1" />
+                                        </button>
+                                    </span>
+                                    <span v-for="loc in selectedLocations" :key="`loc-${loc.id}`"
+                                        class="inline-flex items-center gap-x-1.5 rounded-md px-2 py-1 text-xs font-medium text-lavoro-blue ring-1 ring-inset ring-lavoro-blue/30 dark:text-lavoro-lightblue dark:ring-lavoro-blue/40">
+                                        {{ loc.name }}
+                                        <button type="button" @click="removeLocation(loc.id)"
+                                            class="group relative -mr-1 h-3.5 w-3.5 rounded-sm hover:bg-gray-500/20">
+                                            <span class="sr-only">Remove</span>
+                                            <svg viewBox="0 0 14 14"
+                                                class="h-3.5 w-3.5 text-lavoro-blue/60 stroke-lavoro-blue/75 dark:text-lavoro-blue dark:stroke-lavoro-blue">
+                                                <path d="M4 4l6 6m0-6l-6 6" />
+                                            </svg>
+                                            <span class="absolute -inset-1" />
+                                        </button>
+                                    </span>
+                                    <button type="button" @click="resetFilters"
+                                        class="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200">Reset</button>
+                                </template>
+                                <span v-else class="text-xs text-gray-500 dark:text-slate-400">Alle machines</span>
+                            </div>
                         </div>
                     </div>
                     <div class="mt-4" v-if="canReadAssets && hasAssetsFiltered">
@@ -472,7 +474,7 @@
                 <TwoThirdsOneThird>
                     <template #main>
                         <BoxComponent>
-                            <div
+                            <div data-tour="customer.projects"
                                 class="flex mb-4 border-b border-gray-200 dark:border-slate-700/60 pb-2 justify-between items-center">
                                 <div class="flex items-center">
                                     <FolderIcon class="size-5 flex-none text-gray-500 dark:text-slate-400 mr-2" />
@@ -492,7 +494,7 @@
                             <div v-else class="space-y-3" v-auto-animate>
                                 <div v-for="project in sortedProjects" :key="project.id"
                                     class="rounded-md border border-gray-200 dark:border-slate-700/60 p-3 bg-white dark:bg-slate-900/40">
-                                    <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-start justify-between gap-2" data-tour="customer.project">
                                         <component :is="hasPermission('project.read') ? Link : 'span'"
                                             :href="`/projects/${project.id}`" :class="{
                                                 'text-gray-800 dark:text-slate-200 font-medium': true,
@@ -527,7 +529,7 @@
 
                     <template #sidebar>
                         <div class="mt-4 md:mt-0">
-                            <BoxComponent>
+                            <BoxComponent data-tour="customer.serviceorders">
                                 <div
                                     class="flex mb-4 border-b border-gray-200 dark:border-slate-700/60 pb-2 justify-between items-center">
                                     <div class="flex items-center">
@@ -535,7 +537,7 @@
                                             class="size-5 flex-none text-gray-500 dark:text-slate-400 mr-2" />
                                         <h2 class="font-semibold text-base dark:text-slate-200">Losse werkbonnen</h2>
                                     </div>
-                                    <AddButton v-if="canCreateServiceOrder"
+                                    <AddButton v-if="canCreateServiceOrder" data-tour="customer.serviceorders.add"
                                         @click="newServiceOrderForm.post(`/serviceorders`, { preserveScroll: true })"
                                         v-tooltip="`Maak een nieuwe werkbon aan voor ${form.name}`" />
                                 </div>
@@ -553,7 +555,7 @@
 
             <!-- Chapter 3: Afspraken -->
             <template #chapter-3>
-                <BoxComponent>
+                <BoxComponent data-tour="customer.events">
                     <div class="flex items-center mb-4">
                         <ClockIcon class="size-5 mr-2 text-gray-500 dark:text-slate-400" />
                         <span class="text-md font-bold dark:text-slate-100">Afspraken</span>
@@ -564,7 +566,7 @@
 
             <!-- Chapter 4: Geschiedenis -->
             <template #chapter-4>
-                <BoxComponent>
+                <BoxComponent data-tour="customer.history">
                     <div class="flex items-center mb-4">
                         <ClockIcon class="size-5 mr-2 text-gray-500 dark:text-slate-400" />
                         <span class="text-md font-bold dark:text-slate-100">Geschiedenis</span>
@@ -644,7 +646,8 @@
 <script setup>
 import { vTrayDrop } from '@/Utilities/trayDrop.js'
 import TwoThirdsOneThird from '@/Layouts/TwoThirdsOneThird.vue';
-import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { remembered, useTour } from '@/Composables/useTour'
 import {
     BuildingOffice2Icon, ClipboardDocumentListIcon, PlusIcon, PuzzlePieceIcon,
     XCircleIcon, FolderIcon, UserIcon, MapPinIcon, EnvelopeIcon,
@@ -990,6 +993,8 @@ const eventList = computed(() => {
     })));
 });
 
+const activeChapter = ref(0)
+
 const chapters = computed(() => [
     'Overzicht',
     `Machines (${props.assets.length})`,
@@ -997,4 +1002,23 @@ const chapters = computed(() => [
     `Afspraken (${eventList.value.length})`,
     'Geschiedenis',
 ])
+
+/**
+ * The klant rondleiding opens the tab it talks about. A tab is opened without an
+ * undo of its own, so going from tab to tab never slides back past the first
+ * one: rememberChapter turns back to the tab that was open once the chapter
+ * ends. It never saves anything.
+ */
+const openTab = (index) => {
+    activeChapter.value = index
+}
+
+useTour('klant', {
+    rememberChapter: () => remembered(activeChapter),
+    openOverview: () => openTab(0),
+    openMachines: () => openTab(1),
+    openWork: () => openTab(2),
+    openEvents: () => openTab(3),
+    openHistory: () => openTab(4),
+})
 </script>

@@ -1,0 +1,46 @@
+{
+    "tour": "klant",
+    "chapter": "gegevens",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "gegevens.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bovenaan staan de naam van de klant, het telefoonnummer, het e-mailadres en het adres. Klik op het adres om het op de kaart te zien.",
+            "hash": "3a0fb23da2daa5cca0561a8581c159176673dd00",
+            "start": 0,
+            "end": 7.002
+        },
+        {
+            "text": "De klant staat op vijf tabbladen. Het getal erachter zegt hoeveel er zijn. Je begint bij het overzicht.",
+            "hash": "944a69e55893ee391a736a166ab457690f01ae28",
+            "start": 8.002,
+            "end": 14.103
+        },
+        {
+            "text": "Hier staan de contactgegevens. Mag je de klant wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren.",
+            "hash": "3824f9b43b76bca0c64f87d19a362d4b7c32cfa4",
+            "start": 15.103,
+            "end": 22.038
+        },
+        {
+            "text": "Een klant heeft een bezoekadres en een postadres. Is het postadres leeg? Dan staat er \"zelfde als bezoekadres\".",
+            "hash": "b384380249c6a42a517d9688dbe32561cbbf061e",
+            "start": 23.038,
+            "end": 29.377
+        },
+        {
+            "text": "Hier staan het e-mailadres voor de facturen en het KvK-nummer. Het IBAN en het btw-nummer zie je alleen als je dat mag.",
+            "hash": "52acec95c13092711abf51e44b925b5752e0020a",
+            "start": 30.377,
+            "end": 37.128
+        },
+        {
+            "text": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij factuurklant.",
+            "hash": "bb02de348a63d8984bc9136059bd03c1469f8f22",
+            "start": 38.128,
+            "end": 43.249
+        }
+    ]
+}

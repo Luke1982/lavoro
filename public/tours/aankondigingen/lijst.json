@@ -1,0 +1,22 @@
+{
+    "tour": "aankondigingen",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op begrepen klikken.",
+            "hash": "2456fac291461ee7daf960d5adcbb2d915376afe",
+            "start": 0,
+            "end": 6.899
+        },
+        {
+            "text": "In de lijst zie je per aankondiging hoeveel mensen hem al bevestigd hebben. Klik op de titel om te zien wie nog niet.",
+            "hash": "9f90b3f72c4086c00ada3c447fe3506dcb5dfa54",
+            "start": 7.899,
+            "end": 14.712
+        }
+    ]
+}

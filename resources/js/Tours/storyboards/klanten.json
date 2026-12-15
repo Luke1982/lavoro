@@ -1,0 +1,109 @@
+{
+    "id": "klanten",
+    "title": "Rondleiding door de klanten",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/customers",
+    "autoStart": true,
+    "requires": {
+        "permissions": [
+            "customer.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "De klantenlijst",
+            "summary": "Zoeken en wat je per klant ziet.",
+            "steps": [
+                {
+                    "spot": "list.search",
+                    "title": "Zoeken",
+                    "text": "Zoek op **naam**, **e-mailadres**, **telefoonnummer**, **adres**, **postcode** of **plaats**. Ook het postadres en de locatiecode doen mee. De lijst past zich aan terwijl je typt.",
+                    "say": "Je zoekt een klant op naam, e-mailadres of telefoonnummer. Een adres of plaats werkt ook. De lijst past zich aan terwijl je typt."
+                },
+                {
+                    "spot": "customers.row",
+                    "requires": {
+                        "device": "desktop"
+                    },
+                    "title": "Een klant in de lijst",
+                    "text": "De klanten staan op naam, 25 per pagina. Per klant zie je het e-mailadres, de plaats met het adres en het telefoonnummer. Rechts staat hoeveel **storingen** er **open**, **lopend** en **gesloten** zijn. Klik op een regel om de klant te openen.",
+                    "say": "Per klant zie je het e-mailadres, het adres en het telefoonnummer. Rechts staat hoeveel storingen er open, lopend en gesloten zijn. Klik op een regel om de klant te openen.",
+                    "marks": [
+                        {
+                            "spot": "customers.row.tickets",
+                            "when": "storingen"
+                        }
+                    ]
+                },
+                {
+                    "spot": "customers.row",
+                    "requires": {
+                        "device": "phone"
+                    },
+                    "title": "Een klant in de lijst",
+                    "text": "De klanten staan op naam. Per klant zie je het e-mailadres. Rechts staat hoeveel storingen er **open** zijn, of anders hoeveel er **lopend** zijn. Tik op een regel om de klant te openen.",
+                    "say": "Per klant zie je het e-mailadres. Rechts staat hoeveel storingen er open zijn. Tik op een regel om de klant te openen."
+                }
+            ]
+        },
+        {
+            "id": "nieuw",
+            "version": 1,
+            "title": "Een klant toevoegen",
+            "summary": "Het formulier voor een nieuwe klant, en importeren uit Excel of de boekhouding.",
+            "requires": {
+                "permissions": [
+                    "customer.create"
+                ]
+            },
+            "steps": [
+                {
+                    "spot": "list.add",
+                    "title": "Nieuwe klant",
+                    "text": "Met **Nieuwe klant** open je het formulier. Je vult hier alleen het belangrijkste in. De rest doe je later op de pagina van de klant.",
+                    "say": "Met \"nieuwe klant\" open je het formulier. Je vult hier alleen het belangrijkste in. De rest doe je later op de pagina van de klant."
+                },
+                {
+                    "spot": "customers.new.name",
+                    "action": "openNewCustomer",
+                    "title": "Naam",
+                    "text": "Alleen de **Naam** is verplicht.",
+                    "say": "Alleen de naam is verplicht."
+                },
+                {
+                    "spot": "customers.new.phone",
+                    "action": "openNewCustomer",
+                    "title": "Contact en adres",
+                    "text": "Vul het **E-mail**adres, de **Telefoon** en het **Adres** in. Een telefoonnummer heeft tien cijfers. Een postcode is vier cijfers en twee letters. Klopt iets niet? Dan zie je dat onder het veld na **Toevoegen**.",
+                    "say": "Vul het e-mailadres, de telefoon en het adres in. Klopt er iets niet? Dan zie je dat onder het veld.",
+                    "marks": [
+                        {
+                            "spot": "customers.new.email",
+                            "when": "e-mailadres"
+                        },
+                        {
+                            "spot": "customers.new.address",
+                            "when": "adres in"
+                        }
+                    ]
+                },
+                {
+                    "spot": "customers.new.submit",
+                    "action": "openNewCustomer",
+                    "title": "Toevoegen",
+                    "text": "Met **Toevoegen** komt de klant erbij, en staat hij in de lijst. Open hem daarna om de rest in te vullen, zoals het postadres, contactpersonen en locaties. De rondleiding maakt niets aan.",
+                    "say": "Met \"toevoegen\" komt de klant erbij. Open hem daarna om de rest in te vullen, zoals contactpersonen en locaties."
+                },
+                {
+                    "spot": "customers.import.menu",
+                    "action": "openImport",
+                    "title": "Importeren",
+                    "text": "Onder **Importeren** zet je veel klanten tegelijk in Lavoro. Met **Download voorbeeldbestand** krijg je een bestand om in te vullen. Met **Importeer uit Excel** zie je eerst een voorbeeld ter controle. Pas na **Import bevestigen** worden de klanten verwerkt. Is er een koppeling met de boekhouding? Dan kan hier ook **Klanten ophalen uit …** staan.",
+                    "say": "Onder importeren zet je veel klanten tegelijk in Lavoro, uit een Excel-bestand. Je ziet eerst een voorbeeld ter controle. Is er een koppeling met de boekhouding? Dan haal je hier ook de klanten daaruit op."
+                }
+            ]
+        }
+    ]
+}

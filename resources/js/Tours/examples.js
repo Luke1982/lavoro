@@ -200,3 +200,66 @@ export function exampleDayRoute(user, date) {
         is_example: true,
     }
 }
+
+/**
+ * An announcement as the list and the bar at the bottom show one, for a company
+ * that has none yet. Its id is no number, so nothing can open, delete or
+ * acknowledge it.
+ */
+export function exampleAnnouncement() {
+    return {
+        id: EXAMPLE_ID,
+        title: 'Magazijn vrijdag gesloten',
+        body: 'Vrijdag is het magazijn dicht voor de telling. Haal je materiaal uiterlijk donderdag op.',
+        is_for_everyone: true,
+        recipient_count: 12,
+        acknowledged_count: 7,
+        expires_on: null,
+        is_example: true,
+    }
+}
+
+/**
+ * A conversation that never took place, for the rondleiding about the assistant
+ * to put in its panel: one answer with a button that starts a rondleiding, one
+ * with a proposal waiting for Bevestigen. The panel draws it as any other, and
+ * neither button does anything on an example.
+ */
+export function exampleConversation() {
+    return [
+        {
+            question: 'Hoe plan ik een storing in?',
+            answer: '*Voorbeeld uit de rondleiding.* Leg de storing op het bakje en sleep hem in de planner naar de dag van een monteur. Ik laat het je zien.',
+            tours: [{ tour: 'planner', chapter: 'bakje', label: 'Laat zien: Van het bakje naar de planner', is_example: true }],
+        },
+        {
+            question: 'Leg een storing vast op deze machine: de airco lekt water.',
+            answer: 'Ik heb de storing klaargezet. Klopt het? Klik dan op **Bevestigen**.',
+            pendingActions: [{ preview: 'Storing vastleggen op SN-20417 — Airco lekt water (prioriteit Normaal)', done: '', is_example: true }],
+        },
+    ]
+}
+
+/**
+ * Notifications for someone who has had none yet, with the kinds the filter
+ * offers for them. Their ids are negative, and the page sends nothing about
+ * them to the server.
+ */
+export function exampleNotifications() {
+    const now = new Date().toISOString()
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    const notification = (id, type, name, icon, color, title, body, created_at, read_at) => ({
+        id, type, name, icon, color, title, body, created_at, read_at,
+        priority: 2, priority_label: 'Normaal', notificationable_type: null, notificationable_id: null, url: null,
+    })
+    const rows = [
+        notification(-1, 'serviceorder.assigned_to_executor', 'Werkbon toegewezen', 'ClipboardList', 'blue', 'Werkbon toegewezen',
+            'Je staat op een werkbon bij Bakkerij Jansen (voorbeeld).', now, null),
+        notification(-2, 'appointment.moved_for_executor', 'Jouw afspraak verplaatst', 'CalendarClock', 'amber', 'Jouw afspraak is verplaatst',
+            'Je afspraak bij Bakkerij Jansen is verplaatst naar morgen 09:30 (voorbeeld).', now, null),
+        notification(-3, 'ticket.created', 'Nieuwe storing', 'Wrench', 'amber', 'Nieuwe storing',
+            'Airco lekt water bij Bakkerij Jansen (voorbeeld).', yesterday, yesterday),
+    ]
+
+    return { rows, types: rows.map(({ type, name }) => ({ id: type, name })) }
+}

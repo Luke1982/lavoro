@@ -4,7 +4,7 @@
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">{{ connector.label }}</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-slate-400">{{ connector.description }}</p>
-                <div class="mt-2 flex flex-wrap gap-1.5">
+                <div class="mt-2 flex flex-wrap gap-1.5" data-tour="koppelingen.capabilities">
                     <span v-for="capability in connector.capabilities" :key="capability.key"
                         class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-gray-300 text-gray-600 dark:ring-slate-600 dark:text-slate-300">
                         {{ capability.label }}
@@ -23,7 +23,7 @@
                 class="shrink-0 inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
                 Koppelen met {{ connector.label }}
             </a>
-            <button v-else-if="!connector.oauth && !opening" type="button" @click="opening = true"
+            <button v-else-if="!connector.oauth && !opening" type="button" data-tour="koppelingen.connect" @click="opening = true"
                 class="shrink-0 inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
                 Koppelen
             </button>
@@ -50,7 +50,7 @@
         </div>
 
         <form v-if="connection || opening" class="mt-6 space-y-8" @submit.prevent="save">
-            <section v-if="connector.credential_fields.length">
+            <section v-if="connector.credential_fields.length" data-tour="koppelingen.credentials">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Inloggegevens</h3>
                 <div class="max-w-xl space-y-4">
                     <template v-for="field in connector.credential_fields" :key="field.key">
@@ -78,7 +78,7 @@
                 </div>
             </section>
 
-            <section v-if="connection">
+            <section v-if="connection" data-tour="koppelingen.areas">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-1">Wat gaat er over en weer</h3>
                 <p class="text-xs text-gray-500 dark:text-slate-400 mb-4">
                     Wat maar aan één kant veranderde, gaat altijd mee. De keuze "wie wint" geldt alleen als een
@@ -143,7 +143,7 @@
                 </div>
             </section>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3" data-tour="koppelingen.save">
                 <button type="submit" :disabled="form.processing"
                     class="inline-flex items-center rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
                     {{ connection ? 'Opslaan' : 'Koppelen' }}
@@ -203,6 +203,8 @@ const props = defineProps({
 })
 
 const opening = ref(false)
+
+defineExpose({ opening })
 
 const oauthUrl = computed(() => `/integrations/${props.connector.key}/oauth`)
 

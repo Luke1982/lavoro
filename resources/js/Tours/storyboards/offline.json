@@ -1,0 +1,58 @@
+{
+    "id": "offline",
+    "title": "Rondleiding: werken zonder internet",
+    "intro": "Wat je zonder internet kunt doen, en wat er gebeurt als de verbinding terug is. Het duurt ongeveer een minuut.",
+    "page": null,
+    "autoStart": true,
+    "assistant": false,
+    "chapters": [
+        {
+            "id": "zonder-internet",
+            "version": 1,
+            "title": "Werken zonder internet",
+            "summary": "Wat er op je telefoon staat, hoe je ziet dat er geen internet is, en wat er met je wijzigingen gebeurt.",
+            "steps": [
+                {
+                    "action": "closeOutbox",
+                    "title": "Wat er op je telefoon staat",
+                    "text": "Lavoro zet de werkbonnen van vandaag waarop jij ingepland staat op je telefoon, met de keuringen, storingen en foto's erop. Elke werkbon, keuring of storing die je met internet opent, wordt ook bewaard. Die open je zonder internet zoals altijd. Een andere pagina opent dan niet.",
+                    "say": "Lavoro zet je werkbonnen van vandaag op je telefoon, met de keuringen, storingen en foto's. Die open je ook zonder internet."
+                },
+                {
+                    "spot": "offline.cloud",
+                    "skipIfMissing": true,
+                    "action": "closeOutbox",
+                    "title": "Het wolkje bovenin",
+                    "text": "Zonder internet staat bovenin een **wolkje met een streep erdoor**. Het getal erop telt hoeveel wijzigingen er wachten. Een rood wolkje betekent dat de server iets weigerde. Tik erop voor de lijst.",
+                    "say": "Zonder internet staat bovenin dit wolkje. Het getal telt hoeveel wijzigingen er wachten. Tik erop voor de lijst."
+                },
+                {
+                    "spot": "offline.notice",
+                    "skipIfMissing": true,
+                    "action": "closeOutbox",
+                    "title": "Geen internet",
+                    "text": "Boven de pagina staat ook de melding **Geen internet**. Die kun je wegklikken. Lavoro merkt het ook als je wel wifi hebt, maar de server niet bereikt.",
+                    "say": "Boven de pagina staat de melding geen internet. Die kun je wegklikken."
+                },
+                {
+                    "action": "closeOutbox",
+                    "title": "Opslaan zonder internet",
+                    "text": "Keurpunten invullen, taken afvinken, opmerkingen, foto's, je tijden en handtekeningen: wat je zonder internet opslaat, staat meteen op het scherm en wacht op je telefoon. Wat echt internet nodig heeft, zoals mailen of een PDF maken, zegt dat onderin.",
+                    "say": "Wat je zonder internet opslaat, staat meteen op het scherm. Het wacht op je telefoon tot er weer verbinding is."
+                },
+                {
+                    "spot": "offline.outbox",
+                    "title": "Wijzigingen op dit toestel",
+                    "text": "Hier staat wat er nog wacht, in de volgorde waarin je het deed. Is er weer verbinding, dan gaat alles vanzelf naar de server. Op de tijdlijn staat het tijdstip waarop je het deed. Log je uit terwijl hier nog iets wacht, dan gaat dat verloren. Lavoro vraagt het je eerst.",
+                    "say": "Hier staat wat er nog wacht. Is er weer verbinding, dan gaat alles vanzelf naar de server, in de volgorde waarin je het deed."
+                },
+                {
+                    "spot": "offline.outbox",
+                    "title": "Geweigerd",
+                    "text": "Weigert de server iets, bijvoorbeeld omdat kantoor de werkbon intussen sloot, dan staat het hier in het rood, met de reden. Kies **Opnieuw versturen** als de oorzaak is opgelost, of **Weggooien** en doe het opnieuw op de pagina.",
+                    "say": "Weigert de server iets, dan staat het hier in het rood, met de reden. Verstuur het opnieuw, of gooi het weg en doe het opnieuw."
+                }
+            ]
+        }
+    ]
+}

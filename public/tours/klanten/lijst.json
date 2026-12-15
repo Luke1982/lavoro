@@ -1,0 +1,28 @@
+{
+    "tour": "klanten",
+    "chapter": "lijst",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "lijst.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Je zoekt een klant op naam, e-mailadres of telefoonnummer. Een adres of plaats werkt ook. De lijst past zich aan terwijl je typt.",
+            "hash": "9e0dea55cc833d4e10fc999924065b4c7bae6e10",
+            "start": 0,
+            "end": 8.391
+        },
+        {
+            "text": "Per klant zie je het e-mailadres, het adres en het telefoonnummer. Rechts staat hoeveel storingen er open, lopend en gesloten zijn. Klik op een regel om de klant te openen.",
+            "hash": "2eaee7d9d0ddb9a609872dc5eab482460bb25a42",
+            "start": 9.391,
+            "end": 19.294
+        },
+        {
+            "text": "Per klant zie je het e-mailadres. Rechts staat hoeveel storingen er open zijn. Tik op een regel om de klant te openen.",
+            "hash": "d68ec9dc9b37762dc0857914b1ebe81032234839",
+            "start": 20.294,
+            "end": 27.649
+        }
+    ]
+}

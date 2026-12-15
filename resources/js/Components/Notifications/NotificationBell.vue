@@ -7,7 +7,8 @@
     -->
     <template v-if="sheet">
         <button type="button" class="relative flex items-center justify-center rounded-lg transition-colors"
-            :class="buttonClass" :aria-label="ariaLabel" :aria-expanded="showing" @click="toggleSheet">
+            :class="buttonClass" :aria-label="ariaLabel" :aria-expanded="showing" data-tour="app.notifications"
+            @click="toggleSheet">
             <span class="relative flex">
                 <Bell class="size-5" :class="label ? 'size-6' : ''" />
                 <span v-if="unreadCount"
@@ -43,7 +44,7 @@
     <VDropdown v-else v-model:shown="showing" :placement="placement" :distance="10" popper-class="nav-popper"
         @show="open">
         <button type="button" class="relative flex items-center justify-center rounded-lg transition-colors"
-            :class="buttonClass" :aria-label="ariaLabel">
+            :class="buttonClass" :aria-label="ariaLabel" data-tour="app.notifications">
             <span class="relative flex">
                 <Bell class="size-5" :class="label ? 'size-6' : ''" />
                 <span v-if="unreadCount"

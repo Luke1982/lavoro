@@ -1,0 +1,52 @@
+{
+    "tour": "koppelingen",
+    "chapter": "boekhouding",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "boekhouding.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier koppel je Lavoro aan je boekhouding. Dan gaan klanten, materialen en werkbonnen over en weer. Zo hoef je ze niet twee keer in te typen.",
+            "hash": "597c402a006be284da52f81c6d08408387a3be8a",
+            "start": 0,
+            "end": 8.523
+        },
+        {
+            "text": "Onder elke naam staat wat dat systeem kan. Bijvoorbeeld klanten ophalen, of werkbonnen versturen. Niet elk systeem kan alles.",
+            "hash": "90f55918f3cf06628cf67476bb211cb877b632be",
+            "start": 9.523,
+            "end": 17.08
+        },
+        {
+            "text": "Met \"Koppelen\" begin je.",
+            "hash": "9087dedd43c6a9734a1ec5d4ea87c949efc05d3a",
+            "start": 18.08,
+            "end": 19.574
+        },
+        {
+            "text": "Vul de inloggegevens in die je van je boekhouding krijgt. Lavoro bewaart ze versleuteld. Bij Exact Online en Moneybird log je in bij dat systeem zelf.",
+            "hash": "57ab3e9397208aa392f6777620bd7c41cd93cd50",
+            "start": 20.574,
+            "end": 29.372
+        },
+        {
+            "text": "Met \"Koppelen\" bewaar je de koppeling. De rondleiding koppelt niets.",
+            "hash": "bfc342d03192dd9d3c4156b51324f8dbd6325559",
+            "start": 30.372,
+            "end": 34.024
+        },
+        {
+            "text": "Na het koppelen kies je wat er gebeurt: ophalen, versturen, of allebei. Elke nacht wordt alles bijgewerkt. Met \"Nu ophalen\" gaat het meteen.",
+            "hash": "8af482cc7b10eafb4393a579183eb7878dfc9c68",
+            "start": 35.024,
+            "end": 42.916
+        },
+        {
+            "text": "Je Google Agenda koppel je niet hier. Dat doet iedere gebruiker zelf, op zijn eigen profiel.",
+            "hash": "6916a68e7289672001c58ecdb6714e6ab50893d8",
+            "start": 43.916,
+            "end": 48.778
+        }
+    ]
+}

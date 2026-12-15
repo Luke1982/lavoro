@@ -70,7 +70,7 @@
                 <!-- Een pagina zet hier met <Teleport defer to="#app-header-actions"> wat in deze balk hoort. -->
                 <div id="app-header-actions" class="flex items-center empty:hidden"></div>
                 <ConnectionIndicator v-if="page.props.auth?.user" />
-                <button type="button" class="p-2 text-sidebar-muted hover:text-lavoro-green" @click="openNavigator">
+                <button type="button" data-tour="app.search" class="p-2 text-sidebar-muted hover:text-lavoro-green" @click="openNavigator">
                     <span class="sr-only">Zoeken</span>
                     <MagnifyingGlassIcon class="size-6" aria-hidden="true" />
                 </button>

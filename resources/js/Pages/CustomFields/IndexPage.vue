@@ -2,14 +2,21 @@
     <IndexHeaderComponent title="Extra velden" subtitle="Beheer extra velden voor klanten, machines, etc."
         search-url="/customfields" search-label="Zoek binnen extra velden"
         search-placeholder="bijv. 'Contactpersoon'" add-label="Voeg veld toe"
-        :paginator="customFields" @add="() => formRef?.show()" />
-    <div v-auto-animate class="mb-4">
+        :paginator="customFields" @add="() => formRef?.show()">
+        <template #actions>
+            <TourButton tour="extravelden" />
+        </template>
+    </IndexHeaderComponent>
+    <div v-auto-animate class="mb-4" data-tour="extravelden.form">
+        <p v-if="showingExample" class="text-xs italic text-amber-700 dark:text-amber-400">
+            Voorbeeld uit de rondleiding: dit veld wordt niet opgeslagen.
+        </p>
         <CreateRecordForm ref="formRef" external-trigger action="/customfields" :fields="createFields"
-            add-button-label="Voeg veld toe" submit-label="Toevoegen" />
+            add-button-label="Voeg veld toe" submit-label="Toevoegen" :before-submit="() => !showingExample" />
     </div>
-    <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
+    <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0" data-tour="extravelden.list">
         <EditableGridComponent :headers="headers" :items="innerFields" @update="onCellUpdate"
-            urlBase="customfields" />
+            urlBase="customfields" data-tour="extravelden.grid" />
         <PaginationComponent v-if="innerFields.length > 0" :paginator="customFields"
             class="border-t border-gray-200 dark:border-slate-700 pt-2" />
         <div v-else class="text-center text-gray-500 dark:text-slate-400 p-4">
@@ -26,8 +33,11 @@ import CreateRecordForm from '@/Components/UI/CreateRecordForm.vue';
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue';
 import BoxComponent from '@/Components/BoxComponent.vue';
 import EditableGridComponent from '@/Components/UI/EditableGridComponent.vue';
+import TourButton from '@/Components/Tour/TourButton.vue';
+import { useTour } from '@/Composables/useTour';
 
 const formRef = ref(null)
+const showingExample = ref(false)
 
 const props = defineProps({
     customFields: {
@@ -101,4 +111,33 @@ function onCellUpdate({ item }) {
     form.transform(() => ({ ...item }))
         .put(`/customfields/${item.id}`, { preserveScroll: true });
 }
+
+const formField = (key) => () => formRef.value?.element(key) ?? null
+
+const EXAMPLE = { name: 'Toegangscode', model_type: 'customer', field_type: 'text' }
+
+useTour('extravelden', {
+    openForm: () => formRef.value?.showTemporarily() ?? null,
+    showExample: () => {
+        const form = formRef.value?.form
+        if (!form) return null
+        const before = { name: form.name, model_type: form.model_type, field_type: form.field_type }
+        Object.assign(form, EXAMPLE)
+        showingExample.value = true
+
+        return () => {
+            Object.assign(form, before)
+            showingExample.value = false
+        }
+    },
+}, {
+    spots: {
+        'extravelden.form.name': formField('name'),
+        'extravelden.form.model': formField('model_type'),
+        'extravelden.form.type': formField('field_type'),
+        'extravelden.form.order': formField('sort_order'),
+        'extravelden.form.required': formField('required'),
+        'extravelden.form.submit': formField('submit'),
+    },
+})
 </script>

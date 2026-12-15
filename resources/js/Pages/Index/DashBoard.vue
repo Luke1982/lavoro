@@ -14,7 +14,8 @@
             </div>
 
             <div class="flex flex-none items-center gap-2">
-            <Menu as="div" class="relative flex-none">
+            <TourButton tour="lavoro" data-tour="dashboard.tour" assistant-spot="dashboard.assistant" />
+            <Menu as="div" class="relative flex-none" data-tour="dashboard.period">
                 <MenuButton
                     class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 shadow-lavoro-box hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-none dark:hover:bg-slate-800">
                     <CalendarIcon class="size-4 text-gray-400 dark:text-slate-500" aria-hidden="true" />
@@ -43,7 +44,7 @@
                 aan te maken. Staat er niets in dat deze persoon mag aanmaken,
                 dan is er ook geen knop.
             -->
-            <Menu v-if="createActions.length" as="div" class="relative flex-none">
+            <Menu v-if="createActions.length" as="div" class="relative flex-none" data-tour="dashboard.create">
                 <MenuButton
                     class="inline-flex items-center gap-2 rounded-lg bg-lavoro-blue px-3.5 py-2.5 text-sm font-semibold text-white shadow-lavoro-box hover:brightness-110 dark:shadow-none">
                     <PlusIcon class="size-4" aria-hidden="true" />
@@ -71,11 +72,11 @@
 
         <CreateDrawer v-model="creatingOpen" :action="creatingAction" />
 
-        <section v-if="kpis" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section v-if="kpis" data-tour="dashboard.kpis" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <KpiTile v-for="kpi in kpis" :key="kpi.key" :kpi="kpi" :dates="trendDates" />
         </section>
 
-        <section v-if="openOrders || mapPoints || agenda"
+        <section v-if="openOrders || mapPoints || agenda" data-tour="dashboard.blocks"
             class="grid gap-4 xl:min-h-[18rem] xl:flex-[5] xl:grid-cols-10">
             <DashCard v-if="openOrders" fill class="overflow-hidden xl:col-span-4">
                 <WidgetHeader title="Werkbonnen overzicht" subtitle="Alle openstaande werkbonnen"
@@ -187,7 +188,7 @@
             </DashCard>
         </section>
 
-        <section v-if="upcomingInspections || recentOrders || openTickets"
+        <section v-if="upcomingInspections || recentOrders || openTickets" data-tour="dashboard.lists"
             class="grid gap-4 lg:grid-cols-3 xl:min-h-[13rem] xl:flex-[4]">
             <DashCard v-if="upcomingInspections" fill class="@container overflow-hidden">
                 <WidgetHeader title="Aankomende keuringen" link-href="/servicejobs" />
@@ -312,6 +313,7 @@ import DashCard from '@/Components/Dashboard/DashCard.vue';
 import DashboardMap from '@/Components/Dashboard/DashboardMap.vue';
 import KpiTile from '@/Components/Dashboard/KpiTile.vue';
 import WidgetHeader from '@/Components/Dashboard/WidgetHeader.vue';
+import TourButton from '@/Components/Tour/TourButton.vue';
 import {
     eventStatusBadgeClass,
     formatWbNumber,

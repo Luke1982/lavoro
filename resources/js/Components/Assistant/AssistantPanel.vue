@@ -21,6 +21,7 @@
                     <FlagIcon class="size-4 text-gray-400 dark:text-slate-500" />
                     {{ reported ? 'Gemeld' : asking_reason ? 'Annuleren' : 'Melden' }}
                 </button>
+                <TourButton tour="assistent" plain data-tour="assistant.tour" />
                 <button type="button" title="Sluiten"
                     class="rounded-md p-1 text-gray-400 hover:text-gray-500 dark:hover:text-slate-300" @click="close">
                     <XMarkIcon class="size-5" />
@@ -29,20 +30,20 @@
         </div>
 
         <ChaptersComponent v-model="chapter" dense class="flex min-h-0 flex-1 flex-col">
-            <ChapterHeaders class="px-2">
+            <ChapterHeaders class="px-2" data-tour="assistant.tabs">
                 <ChapterHeader :index="CHAT">Nieuwe chat</ChapterHeader>
                 <ChapterHeader :index="HISTORY">Gesprekken</ChapterHeader>
                 <ChapterHeader :index="PROMPTS">Veelgestelde vragen</ChapterHeader>
             </ChapterHeaders>
 
-            <div ref="threadRef" class="min-h-0 flex-1 overflow-y-auto">
+            <div ref="threadRef" class="min-h-0 flex-1 overflow-y-auto" data-tour="assistant.thread">
                 <ChapterContents>
                     <!-- Nieuwe chat -->
                     <template #chapter-0>
                         <div v-if="!exchanges.length" class="space-y-4 px-4 py-4">
                             <p class="text-sm font-semibold text-gray-900 dark:text-slate-100">Hallo! Waarmee kan ik je vandaag helpen?</p>
 
-                            <div v-if="prompts.length" class="grid gap-2 sm:grid-cols-2">
+                            <div v-if="prompts.length" class="grid gap-2 sm:grid-cols-2" data-tour="assistant.prompts">
                                 <button v-for="(prompt, promptIndex) in prompts" :key="prompt.id" type="button"
                                     class="flex items-center gap-3 rounded-lavoro-sm border border-gray-200 p-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-700/60 dark:hover:bg-slate-800/60"
                                     @click="askPrompt(prompt)">
@@ -186,7 +187,8 @@
                                         </ul>
                                     </div>
 
-                                    <div v-for="(offer, offerIndex) in exchange.tours ?? []" :key="'t' + offerIndex" :class="CARD">
+                                    <div v-for="(offer, offerIndex) in exchange.tours ?? []" :key="'t' + offerIndex" :class="CARD"
+                                        data-tour="assistant.offer">
                                         <div class="flex items-center gap-3">
                                             <span :class="[TILE, BLUE]"><AcademicCapIcon class="size-4 stroke-2" /></span>
                                             <div class="min-w-0 flex-1">
@@ -205,7 +207,7 @@
                                         :key="download.spreadsheet" :download="download" />
 
                                     <div v-for="(action, actionIndex) in exchange.pendingActions" :key="'p' + actionIndex"
-                                        :class="actionFrame(action)">
+                                        :class="actionFrame(action)" data-tour="assistant.proposal">
                                         <div class="flex items-center gap-3">
                                             <span :class="[TILE, action.failed ? RED : action.done ? EMERALD : AMBER]">
                                                 <CheckCircleIcon v-if="action.done && !action.failed" class="size-4 stroke-2" />
@@ -223,7 +225,8 @@
                                                 <p v-else-if="action.done && !action.failed" :class="META">Uitgevoerd</p>
                                             </div>
                                             <button v-if="!action.done && !action.stale" type="button" :disabled="action.busy"
-                                                class="shrink-0" :class="PRIMARY" @click="confirmAction(action)">
+                                                class="shrink-0" :class="PRIMARY" data-tour="assistant.proposal.confirm"
+                                                @click="confirmAction(action)">
                                                 {{ action.busy ? 'Bezig…' : 'Bevestigen' }}
                                             </button>
                                         </div>
@@ -363,7 +366,7 @@
                 vraag.
             </p>
 
-            <div class="rounded-lavoro-sm border border-gray-300 bg-white focus-within:border-lavoro-blue focus-within:ring-1 focus-within:ring-lavoro-blue dark:border-slate-600 dark:bg-slate-900"
+            <div data-tour="assistant.input" class="rounded-lavoro-sm border border-gray-300 bg-white focus-within:border-lavoro-blue focus-within:ring-1 focus-within:ring-lavoro-blue dark:border-slate-600 dark:bg-slate-900"
                 @dragover.prevent @drop.prevent="readFiles($event.dataTransfer?.files)"
                 @paste="readFiles($event.clipboardData?.files)">
                 <textarea ref="inputRef" v-model="question" rows="2" :disabled="asking" placeholder="Stel je vraag…"
@@ -371,15 +374,15 @@
                     @keydown.enter.exact.prevent="ask" @keydown.up="onArrow($event, -1)"
                     @keydown.down="onArrow($event, 1)" @keydown.esc.prevent="close" />
                 <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5">
-                    <div class="flex gap-0.5">
-                        <button type="button" title="Foto meesturen" :class="GHOST" @click="imageInputRef?.click()">
+                    <div class="flex gap-0.5" data-tour="assistant.attach">
+                        <button type="button" title="Foto meesturen" :class="GHOST" data-tour="assistant.photo" @click="imageInputRef?.click()">
                             <PhotoIcon class="size-4 text-gray-400 dark:text-slate-500" />
                             Foto
                         </button>
                         <input ref="imageInputRef" type="file" accept="image/jpeg,image/png,image/webp,image/gif"
                             multiple class="hidden" @change="addAttachments">
                         <button type="button" :title="canSpeak ? 'Pdf, tekstbestand of geluidsopname meesturen' : 'Pdf of tekstbestand meesturen'" :class="GHOST"
-                            @click="fileInputRef?.click()">
+                            data-tour="assistant.file" @click="fileInputRef?.click()">
                             <PaperClipIcon class="size-4 text-gray-400 dark:text-slate-500" />
                             Bestand
                         </button>
@@ -397,7 +400,7 @@
             </div>
 
             <p v-if="reported" :class="META">{{ reported }}</p>
-            <p class="text-xs text-gray-400">De AI assistent kan fouten maken, controleer de gegevens altijd</p>
+            <p class="text-xs text-gray-400" data-tour="assistant.disclaimer">De AI assistent kan fouten maken, controleer de gegevens altijd</p>
         </div>
     </div>
 </template>
@@ -436,10 +439,12 @@ import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue'
 import ChapterHeaders from '@/Components/Chapters/ChapterHeaders.vue'
 import ChaptersComponent from '@/Components/Chapters/ChaptersComponent.vue'
 import MarkdownText from '@/Components/UI/MarkdownText.vue'
+import TourButton from '@/Components/Tour/TourButton.vue'
 import { CHAT, HISTORY, PROMPTS, startOver, useAssistantThread } from '@/Composables/useAssistantThread.js'
 import { openImageLightbox } from '@/Utilities/lightbox.js'
 import { choiceAnswer, chosenOptions, historyFor } from '@/Utilities/assistantHistory.js'
-import { requestTour, isDesktop } from '@/Tours/engine'
+import { requestTour, isDesktop, temporarily, useTour } from '@/Tours/engine'
+import { exampleConversation } from '@/Tours/examples'
 
 /**
  * The assistant itself, with no opinion about the frame around it.
@@ -529,6 +534,11 @@ watch(chapter, (now) => {
 
 const inputRef = ref(null)
 const threadRef = ref(null)
+
+useTour('assistent', {
+    showChat: () => temporarily(chapter, CHAT),
+    showExample: () => temporarily(exchanges, exampleConversation()),
+})
 
 /**
  * Which kind of page this is, as "serviceorders.show" — the same shape the
@@ -1308,6 +1318,7 @@ function tourOfferNote(offer) {
 }
 
 function startTourOffer(offer) {
+    if (offer.is_example) return
     close()
     requestTour(offer.tour, offer.chapter)
 }
@@ -1332,7 +1343,7 @@ function takeResponse(exchange, data) {
  * would let the button and the words above it drift apart.
  */
 async function confirmAction(action) {
-    if (action.busy || action.done) return
+    if (action.busy || action.done || action.is_example) return
 
     action.busy = true
 

@@ -58,10 +58,10 @@
             :style="dragStyle" :inert="tucked !== null" aria-label="Hoofdnavigatie" @pointerdown="onPointerDown"
             @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
             @click.capture="onClickCapture">
-            <ul class="flex items-end justify-around rounded-2xl bg-sidebar-card px-2 pt-2 pb-2 shadow-[0_8px_30px_rgba(2,6,23,0.45)] ring-1 ring-sidebar-border">
+            <ul data-tour="app.tabbar" class="flex items-end justify-around rounded-2xl bg-sidebar-card px-2 pt-2 pb-2 shadow-[0_8px_30px_rgba(2,6,23,0.45)] ring-1 ring-sidebar-border">
                 <li v-for="tab in shownTabs" :key="tab.id" class="flex-1">
                     <!-- De grote knop steekt boven de kaart uit, met zijn naam eronder. -->
-                    <button v-if="tab.variant === 'fab'" type="button" :aria-expanded="creating"
+                    <button v-if="tab.variant === 'fab'" type="button" data-tour="app.tabbar.create" :aria-expanded="creating"
                         :class="[TAB_CLASS, 'text-lavoro-blue dark:text-blue-400']" @click="creating = !creating">
                         <span ref="fabEls"
                             class="-mt-8 flex size-14 items-center justify-center rounded-full bg-lavoro-blue text-white shadow-lg transition-transform duration-200"
@@ -79,6 +79,7 @@
                     <component v-else :is="tab.href ? Link : 'button'" :href="tab.href"
                         :type="tab.href ? null : 'button'" :aria-expanded="tab.href ? null : tab.active"
                         :data-tray-dock="tab.action === 'tray' ? '' : null"
+                        :data-tab="tab.id"
                         :class="[TAB_CLASS, tab.active ? 'text-lavoro-blue dark:text-blue-400' : 'text-sidebar-muted']"
                         @click="tab.action && act(tab.action)">
                         <span class="relative flex">
@@ -125,6 +126,7 @@ import { useMenu } from '@/Composables/useMenu.js'
 import { useTabBar } from '@/Composables/useTabBar.js'
 import { useSwipe } from '@/Composables/useSwipe.js'
 import { useTray } from '@/Composables/useTray.js'
+import { useTour } from '@/Composables/useTour'
 
 /**
  * De balk onderaan op een telefoon. Welke knoppen erin staan en wat de grote
@@ -136,6 +138,17 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['menu'])
+
+/** The tabs the rondleiding door Lavoro points at, found by their id in menu.json. */
+const tabElement = (id) => navEl.value?.querySelector('[data-tab="' + id + '"]')
+
+useTour('lavoro', {}, {
+    spots: {
+        'app.tabbar.menu': () => tabElement('menu'),
+        'app.tray': () => tabElement('bakje'),
+        'app.profile': () => tabElement('profiel'),
+    },
+})
 
 /**
  * Elk tabblad is dezelfde kolom, wat het ook voor element is. Een anchor lijnt

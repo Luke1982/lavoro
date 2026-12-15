@@ -1,0 +1,40 @@
+{
+    "tour": "lavoro",
+    "chapter": "dashboard",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "dashboard.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Dit is het dashboard: een samenvatting van wat er speelt. Hier kies je over welke periode.",
+            "hash": "a1554b8537156f794c76da5fdb14e9455a31ce3f",
+            "start": 0,
+            "end": 5.3
+        },
+        {
+            "text": "Met nieuw maak je snel een werkbon, een storing, een afspraak of een klant.",
+            "hash": "df2b560f880698c5ebd9f8eb1f456b3aaf3995b8",
+            "start": 6.3,
+            "end": 10.581
+        },
+        {
+            "text": "De tegels tellen wat er in de periode gebeurde. Groen is goed nieuws. Rood vraagt aandacht.",
+            "hash": "1c8d20695592f0db0a4eb924b9bc550f19236fd1",
+            "start": 11.581,
+            "end": 17.139
+        },
+        {
+            "text": "Daaronder staan blokken met het werk van nu, zoals de agenda van vandaag. Welke blokken je ziet, hangt af van wat je mag.",
+            "hash": "91a2082e21279e2d7d99ee4dbd6bbe8a8bda26cd",
+            "start": 18.139,
+            "end": 24.898
+        },
+        {
+            "text": "Onderin staan de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen.",
+            "hash": "953a10e49ac6127eaea2d73d9bbccbf024a15cff",
+            "start": 25.898,
+            "end": 32.896
+        }
+    ]
+}

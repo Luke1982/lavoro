@@ -1,5 +1,5 @@
 <template>
-    <div class="flex justify-between items-center mb-5">
+    <div class="flex sm:flex-wrap justify-between items-center gap-y-3 mb-5">
         <div class="flex flex-col">
             <span class="flex items-center gap-2 text-lg font-semibold">
                 <component :is="icon" v-if="icon" class="size-5 shrink-0" aria-hidden="true" />
@@ -7,7 +7,7 @@
             </span>
             <span class="text-xs">{{ subtitle }}</span>
         </div>
-        <div class="flex w-full sm:w-auto justify-end gap-x-2 sm:gap-x-4">
+        <div class="flex w-full sm:w-auto sm:ml-auto justify-end gap-x-2 sm:gap-x-4">
             <div v-if="showSearch" class="hidden sm:block" data-tour="list.search">
                 <SearchComponent :url="searchUrl" :param="searchParam" :placeholder="searchPlaceholder"
                     :other-params="searchOtherParams" :local-storage-key="localStorageKey" :input-id="inputId" />
@@ -19,7 +19,7 @@
             </button>
             <slot name="actions" />
             <button v-if="addLabel && canAdd" data-tour="list.add" @click="$emit('add')"
-                class="cursor-pointer inline-flex items-center px-3 py-2 bg-lavoro-blue rounded-md text-white text-xs">
+                class="cursor-pointer inline-flex shrink-0 items-center whitespace-nowrap px-3 py-2 bg-lavoro-blue rounded-md text-white text-xs">
                 <PlusIcon class="h-5 w-5 mr-0 sm:mr-2" />
                 <span class="hidden sm:inline">{{ addLabel }}</span>
             </button>

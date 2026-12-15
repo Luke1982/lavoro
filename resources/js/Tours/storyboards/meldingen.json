@@ -1,0 +1,91 @@
+{
+    "id": "meldingen",
+    "title": "Rondleiding door je meldingen",
+    "intro": "Waar je meldingen staan, en hoe je kiest welk nieuws je krijgt. Elk hoofdstuk duurt een minuut. Overslaan kan altijd.",
+    "page": "/usernotifications",
+    "autoStart": true,
+    "chapters": [
+        {
+            "id": "lijst",
+            "version": 1,
+            "title": "De lijst met meldingen",
+            "summary": "De tabbladen, één soort kiezen, een melding openen en er een paar tegelijk lezen.",
+            "actions": [
+                "showExamples"
+            ],
+            "steps": [
+                {
+                    "spot": "meldingen.tabs",
+                    "title": "Alles, Ongelezen, Belangrijk",
+                    "text": "Hier staat alles wat Lavoro je ooit gemeld heeft. Met de tabbladen kies je wat je ziet: **Alles**, alleen wat **Ongelezen** is, of alleen wat **Belangrijk** is. Belangrijk zijn de meldingen met een hoge prioriteit.",
+                    "say": "Hier staat alles wat Lavoro je ooit gemeld heeft. Met de tabbladen kies je: alles, alleen wat je nog niet gelezen hebt, of alleen wat belangrijk is."
+                },
+                {
+                    "spot": "meldingen.filter",
+                    "skipIfMissing": true,
+                    "title": "Eén soort",
+                    "text": "Met **Alle soorten** kies je één soort melding, bijvoorbeeld alleen **Nieuwe storing**. In de lijst staan alleen soorten die je ooit kreeg.",
+                    "say": "Met deze lijst kies je één soort melding. Bijvoorbeeld alleen de nieuwe storingen."
+                },
+                {
+                    "spot": "meldingen.list",
+                    "title": "Een melding openen",
+                    "text": "Klik op een melding om te openen waar hij over gaat, zoals de werkbon of de storing. Hij staat dan meteen op gelezen. Met het **blauwe bolletje** links zet je een melding op gelezen zonder hem te openen. Klik je daar nog een keer, dan is hij weer ongelezen.",
+                    "say": "Klik op een melding om te openen waar hij over gaat. Dan is hij ook gelezen. Met het blauwe bolletje links zet je hem op gelezen, zonder hem te openen."
+                },
+                {
+                    "spot": "meldingen.read-all",
+                    "title": "Alles gelezen",
+                    "text": "Met **Alles markeren als gelezen** zet je in één keer al je meldingen op gelezen, ook die op de andere tabbladen.",
+                    "say": "Met \"Alles markeren als gelezen\" zet je al je meldingen in één keer op gelezen."
+                },
+                {
+                    "spot": "meldingen.select",
+                    "skipIfMissing": true,
+                    "title": "Een paar tegelijk",
+                    "text": "Wil je er maar een paar op gelezen zetten? Klik op **Selecteren**. Op een computer kan het ook zo: houd **Ctrl** (**Cmd** op een Mac) ingedrukt en klik op een melding.",
+                    "say": "Wil je er maar een paar op gelezen zetten? Klik dan op \"Selecteren\"."
+                },
+                {
+                    "spot": "meldingen.list",
+                    "action": "selectSome",
+                    "skipIfMissing": true,
+                    "title": "Kiezen",
+                    "text": "Nu kiest een klik een melding, en een tweede klik zet hem weer uit. Met **Shift** en een klik kies je alles tussen de vorige klik en deze. **Alles** kiest de hele pagina.",
+                    "say": "Nu kiest elke klik een melding. Klik je er nog een keer op, dan staat hij weer uit."
+                },
+                {
+                    "spot": "meldingen.mark-selected",
+                    "action": "selectSome",
+                    "skipIfMissing": true,
+                    "title": "Markeren als gelezen",
+                    "text": "Onderin staat dan een balk met **Markeren als gelezen**. Die zet de gekozen meldingen op gelezen. Met **Klaar** of Escape stop je met kiezen.",
+                    "say": "Onderin staat dan een balk. Met \"Markeren als gelezen\" zet je de meldingen die je koos op gelezen."
+                }
+            ]
+        },
+        {
+            "id": "nieuws",
+            "version": 1,
+            "title": "Welk nieuws je krijgt",
+            "summary": "Waar je kiest welke meldingen je krijgt, en de tijdlijn op een pagina.",
+            "steps": [
+                {
+                    "title": "Zelf kiezen",
+                    "text": "Welke meldingen je krijgt, kies je onder **Instellingen → Meldingen**. Daar zet je met een schakelaar aan wat je wilt volgen, zoals **Nieuwe storing** of **Werkbon afgerond**. Je krijgt alleen meldingen over wat je mag zien.",
+                    "say": "Welke meldingen je krijgt, kies je onder Instellingen, bij Meldingen. Daar zet je aan wat je wilt volgen. Bijvoorbeeld nieuwe storingen."
+                },
+                {
+                    "title": "Altijd",
+                    "text": "Sommige meldingen krijg je altijd, omdat ze over je eigen werk gaan. Bijvoorbeeld: je bent op een werkbon gezet, of je afspraak is verplaatst. Die staan op die pagina onder **Deze meldingen krijg je altijd**. Over wat je zelf doet, krijg je nooit een melding.",
+                    "say": "Sommige meldingen krijg je altijd, omdat ze over je eigen werk gaan. Bijvoorbeeld als je afspraak verplaatst is. Over wat je zelf doet, krijg je nooit een melding."
+                },
+                {
+                    "title": "De tijdlijn",
+                    "text": "Wil je terugzien wat er met iets gebeurd is? Op de pagina van een werkbon, storing of machine staat de **Tijdlijn**. Bij een klant heet dat blok **Geschiedenis**. Daar staat wie wat wanneer veranderde, met de waarde ervoor en erna.",
+                    "say": "Wil je terugzien wat er met iets gebeurd is? Op de pagina van een werkbon of een klant zie je wie wat veranderde, en wanneer. Met de waarde ervoor en erna."
+                }
+            ]
+        }
+    ]
+}

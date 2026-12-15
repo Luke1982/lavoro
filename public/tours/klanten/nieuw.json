@@ -1,0 +1,40 @@
+{
+    "tour": "klanten",
+    "chapter": "nieuw",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "nieuw.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Met \"nieuwe klant\" open je het formulier. Je vult hier alleen het belangrijkste in. De rest doe je later op de pagina van de klant.",
+            "hash": "8aa1c15fb37da16100b5efa548480f6f98cc0a5b",
+            "start": 0,
+            "end": 7.609
+        },
+        {
+            "text": "Alleen de naam is verplicht.",
+            "hash": "7a5c00acf36ba5720c17bcdd4e226e614901a0a6",
+            "start": 8.609,
+            "end": 10.178
+        },
+        {
+            "text": "Vul het e-mailadres, de telefoon en het adres in. Klopt er iets niet? Dan zie je dat onder het veld.",
+            "hash": "3fa3b7c334ce04218ab7ca39898f7217ca7c8c29",
+            "start": 11.178,
+            "end": 16.897
+        },
+        {
+            "text": "Met \"toevoegen\" komt de klant erbij. Open hem daarna om de rest in te vullen, zoals contactpersonen en locaties.",
+            "hash": "10ac40d9710c0c6cbf0bafa03d3cf014996d7f50",
+            "start": 17.897,
+            "end": 24.354
+        },
+        {
+            "text": "Onder importeren zet je veel klanten tegelijk in Lavoro, uit een Excel-bestand. Je ziet eerst een voorbeeld ter controle. Is er een koppeling met de boekhouding? Dan haal je hier ook de klanten daaruit op.",
+            "hash": "23fc6f7186c2c9452814593356e0cdb92870be2a",
+            "start": 25.354,
+            "end": 36.713
+        }
+    ]
+}
