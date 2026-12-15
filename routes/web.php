@@ -112,6 +112,8 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierImportController;
 use App\Http\Controllers\TechnicalManagementController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\ToolController;
+use App\Http\Controllers\ToolLabelController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserCertificationController;
 use App\Http\Controllers\UserController;
@@ -119,6 +121,8 @@ use App\Http\Controllers\UserNotificationController;
 use App\Http\Controllers\UserRoleController;
 use App\Http\Controllers\UserTwoFactorController;
 use App\Http\Controllers\UserUnavailabilityController;
+use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleRegisterController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(
@@ -801,6 +805,21 @@ Route::group(
             ->name('users.certifications.update');
         Route::delete('users/{user}/certifications/{certification}', [UserCertificationController::class, 'destroy'])
             ->name('users.certifications.destroy');
+
+        Route::get('vehicle-register', [VehicleRegisterController::class, 'lookup'])
+            ->middleware('throttle:60,1')
+            ->name('vehicles.register.lookup');
+        Route::resource('vehicles', VehicleController::class)
+            ->except(['create', 'edit']);
+        Route::post('vehicles/{vehicle}/register', [VehicleRegisterController::class, 'fetch'])
+            ->middleware('throttle:30,1')
+            ->name('vehicles.register.fetch');
+        Route::get('tools/code/{code}', [ToolController::class, 'byCode'])
+            ->where('code', '.+')
+            ->name('tools.code');
+        Route::resource('tools', ToolController::class)
+            ->except(['create', 'edit']);
+        Route::get('tools/{tool}/label', [ToolLabelController::class, 'show'])->name('tools.label');
 
         Route::post('users/{user}/unavailabilities', [UserUnavailabilityController::class, 'store'])
             ->name('users.unavailabilities.store');

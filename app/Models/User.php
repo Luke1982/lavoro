@@ -262,6 +262,14 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    /** The company vehicles this person drives. */
+    public function vehicles(): MorphToMany
+    {
+        return $this->morphedByMany(Vehicle::class, 'userable', 'userables')
+            ->withPivotValue('type', Vehicle::PIVOT_TYPE)
+            ->withTimestamps();
+    }
+
     /**
      * Plan groups this user belongs to.
      */

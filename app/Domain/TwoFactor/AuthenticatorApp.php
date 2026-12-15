@@ -4,10 +4,7 @@ namespace App\Domain\TwoFactor;
 
 use App\Models\Company;
 use App\Models\User;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
+use App\Support\QrCode;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
@@ -33,9 +30,7 @@ final class AuthenticatorApp
         $issuer = 'Lavoro' . (($company = Company::main()?->name) ? ' ' . $company : '');
         $url = $this->google2fa->getQRCodeUrl($issuer, $user->email, $secret);
 
-        $svg = (new Writer(new ImageRenderer(new RendererStyle(200, 1), new SvgImageBackEnd)))->writeString($url);
-
-        return preg_replace('/^<\?xml[^>]*>\s*/', '', $svg);
+        return QrCode::svg($url);
     }
 
     /** The step that was accepted, or null when the code is wrong or was used before. */

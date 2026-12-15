@@ -170,7 +170,9 @@
                         { "id": "rollen", "label": "Rollen", "href": "/roles", "adminOnly": true },
                         { "id": "certificeringen", "label": "Certificeringen", "href": "/certifications", "permission": "certification.read" }
                     ]
-                }
+                },
+                { "id": "voertuigen", "label": "Voertuigen", "icon": "Truck", "href": "/vehicles", "permission": "vehicle.read" },
+                { "id": "gereedschap", "label": "Gereedschap", "icon": "Hammer", "href": "/tools", "permission": "tool.read" }
             ]
         },
         {

@@ -38,9 +38,11 @@ use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Supplier;
 use App\Models\Ticket;
+use App\Models\Tool as ToolRecord;
 use App\Models\User;
 use App\Models\UserPlanGroup;
 use App\Models\UserRole;
+use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -99,6 +101,8 @@ class SearchActivityTool implements Tool
         UserPlanGroup::class,
         UserRole::class,
         Certification::class,
+        Vehicle::class,
+        ToolRecord::class,
         EventType::class,
         Company::class,
         GeneralSetting::class,

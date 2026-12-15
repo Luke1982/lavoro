@@ -77,6 +77,7 @@ use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Supplier;
 use App\Models\Ticket;
+use App\Models\Tool;
 use App\Models\TourProgress;
 use App\Models\TrayItem;
 use App\Models\User;
@@ -84,6 +85,7 @@ use App\Models\UserNotification;
 use App\Models\UserPlanGroup;
 use App\Models\UserRole;
 use App\Models\UserUnavailability;
+use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\File;
@@ -137,6 +139,8 @@ final class RecordKinds
         UserPlanGroup::class => 'plangroep',
         UserRole::class => 'planrol',
         Certification::class => 'certificering',
+        Vehicle::class => 'voertuig',
+        Tool::class => 'gereedschap',
         EventType::class => 'afspraaktype',
         Company::class => 'bedrijf',
         GeneralSetting::class => 'instelling',
@@ -221,6 +225,8 @@ final class RecordKinds
         QuoteVersion::class => 'offerteversies',
         Role::class => 'rollen',
         Certification::class => 'certificeringen',
+        Vehicle::class => 'voertuigen',
+        Tool::class => 'gereedschappen',
         EventUserExecution::class => 'urenregistraties',
         EventAssignment::class => 'inzetten',
         FaultSet::class => 'afwijkingensets',
@@ -303,6 +309,8 @@ final class RecordKinds
         'materials' => ['kind' => Material::class, 'filter' => true],
         'suppliers' => ['kind' => Supplier::class, 'filter' => true],
         'certifications' => ['kind' => Certification::class, 'screen' => 'de lijst met certificeringen'],
+        'vehicles' => ['kind' => Vehicle::class, 'screen' => 'het overzicht van voertuigen', 'record' => true, 'filter' => true],
+        'tools' => ['kind' => Tool::class, 'screen' => 'het overzicht van gereedschap', 'record' => true, 'filter' => true],
         'users' => ['kind' => User::class, 'filter' => true],
         'servicejobs' => ['kind' => ServiceJob::class, 'screen' => 'het overzicht van periodieke controles', 'record' => true],
         'faultsets' => ['kind' => FaultSet::class, 'screen' => 'het overzicht van maximale afwijkingen', 'record' => true],

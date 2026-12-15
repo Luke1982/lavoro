@@ -10,6 +10,9 @@ use App\Domain\Assistant\Contracts\ModelUnavailable;
 use App\Domain\Assistant\Contracts\TalksToModel;
 use App\Domain\Assistant\Providers\OpenAiCompatibleModel;
 use App\Domain\Assistant\Reading\TableColumns;
+use App\Domain\Integrations\Contracts\LooksUpVehicles;
+use App\Domain\Integrations\Registers\NoVehicleRegister;
+use App\Domain\Integrations\Registers\RdwVehicleRegister;
 use App\Domain\Letterhead\Letterhead;
 use App\Domain\Offline\OfflineContext;
 use App\Domain\Planning\TechnicianAvailability;
@@ -95,6 +98,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AssistantContext::class);
         $this->app->singleton(TrayContext::class);
         $this->app->singleton(OfflineContext::class);
+
+        $this->app->bind(LooksUpVehicles::class, fn () => config('services.rdw.lookups')
+            ? new RdwVehicleRegister
+            : new NoVehicleRegister);
 
         /**
          * Shared for the length of one request, so the tool and the crew planner

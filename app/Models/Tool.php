@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Traits\HasActivities;
+use App\Models\Traits\RecordsHistory;
+use Database\Factories\ToolFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * A tool the company owns. Its code is what the QR code on its page carries:
+ * typed in freely, unique within the customer, and made up when left empty so
+ * every tool can be labelled.
+ *
+ * @property string $name
+ * @property string|null $model
+ * @property string $code
+ * @property int|null $supplier_id
+ * @property int|null $vehicle_id
+ * @property Carbon|null $next_service_date
+ */
+class Tool extends Model
+{
+    use HasActivities;
+
+    /** @use HasFactory<ToolFactory> */
+    use HasFactory;
+
+    use RecordsHistory;
+
+    protected $fillable = [
+        'name',
+        'model',
+        'code',
+        'supplier_id',
+        'vehicle_id',
+        'next_service_date',
+    ];
+
+    protected array $activity_labels = [
+        'name' => 'Naam',
+        'model' => 'Model',
+        'code' => 'Code',
+        'supplier_id' => 'Leverancier',
+        'vehicle_id' => 'Voertuig',
+        'next_service_date' => 'Volgende servicedatum',
+    ];
+
+    protected array $activity_relations = [
+        'supplier_id' => ['supplier', 'name'],
+        'vehicle_id' => ['vehicle', 'name'],
+    ];
+
+    protected array $activity_dates = [
+        'next_service_date',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'next_service_date' => 'date:Y-m-d',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $tool) {
+            if ($tool->code === null || $tool->code === '') {
+                $tool->code = self::freshCode();
+            }
+        });
+    }
+
+    /** Letters and digits nobody misreads on a label: no I, O, 0 or 1. */
+    private const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    /** "GR-" and six of those characters, not yet taken. */
+    public static function freshCode(): string
+    {
+        do {
+            $code = 'GR-' . implode('', array_map(
+                fn () => self::CODE_CHARACTERS[random_int(0, strlen(self::CODE_CHARACTERS) - 1)],
+                range(1, 6),
+            ));
+        } while (self::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /** What its QR code carries: the address a scan opens, which finds the tool by its code. */
+    public function labelUrl(): string
+    {
+        return route('tools.code', ['code' => $this->code]);
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
+    public function images(): MorphToMany
+    {
+        return $this->morphToMany(Image::class, 'imageable')
+            ->withPivot(['main']);
+    }
+
+    /**
+     * What happens to it also lands on the vehicle it lies in, and on the one it
+     * was taken out of.
+     *
+     * @return array<int, Model|null>
+     */
+    public function historyTimelines(string $action): array
+    {
+        $previous = $this->wasChanged('vehicle_id') && $this->getOriginal('vehicle_id') !== null
+            ? Vehicle::find($this->getOriginal('vehicle_id'))
+            : null;
+
+        return [$this->vehicle, $previous];
+    }
+
+    /** What happens to a tool also lands on its vehicle: only whoever may read tools reads it there. */
+    public function historyPermission(): ?string
+    {
+        return 'tool.read';
+    }
+
+    public function historyLabel(): ?string
+    {
+        return 'Gereedschap "' . $this->name . '"';
+    }
+}

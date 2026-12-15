@@ -310,6 +310,20 @@ document. Validation and the settings screen read capabilities from the
 connector, so a switch for something a connector can't do is never offered or
 stored.
 
+## Public registers
+
+A register is an outside system everyone may query without an account, such as
+the RDW's open vehicle data. It has no connection per customer, so it is not a
+connector: its contract is an interface in `Contracts/` (`LooksUpVehicles`), its
+answer a shape in `Data/` (`VehicleData`), and its implementation lives in
+`Registers/` (`RdwVehicleRegister`). `AppServiceProvider` binds the contract,
+and `RDW_LOOKUPS=false` binds `NoVehicleRegister` instead, which tests do.
+
+The same error rules apply: `IntegrationUnavailable` when a retry may help
+(timeout, 429, 5xx), `Refusal` when the register refused. Calls happen in a
+listener that implements `ShouldHandleEventsAfterCommit`
+(`LookUpLicensePlate`), which hands a failed lookup to a queued job that retries.
+
 ## Not built yet
 
 - Materials out (`PushesMaterials`), products on invoices, quotes, and payment status

@@ -50,6 +50,7 @@
         <env name="FIREBASE_CREDENTIALS" value=""/>
         <env name="GOOGLE_APPLICATION_CREDENTIALS" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="RDW_LOOKUPS" value="false"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>

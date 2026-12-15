@@ -60,6 +60,7 @@ final class Action
         'approve' => 'goedkeuren',
         'complete' => 'afronden',
         'generate' => 'genereren',
+        'fetch' => 'ophalen',
     ];
 
     /** @var array<string, self>|null */

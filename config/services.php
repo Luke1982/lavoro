@@ -120,4 +120,12 @@ return [
         'key' => env('ROUTEPLANNER_KEY'),
     ],
 
+    /*
+     * Looking licence plates up at the RDW when a vehicle gets one. Off in the
+     * tests, which would otherwise ask the RDW about every vehicle a factory makes.
+     */
+    'rdw' => [
+        'lookups' => (bool) env('RDW_LOOKUPS', true),
+    ],
+
 ];

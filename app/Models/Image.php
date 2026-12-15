@@ -48,6 +48,7 @@ class Image extends Model
         ServiceCheckInstance::class,
         ServiceOrder::class,
         Ticket::class,
+        Tool::class,
     ];
 
     protected $fillable = ['name', 'path', 'original_path', 'annotations', 'user_id', 'created_at', 'updated_at'];

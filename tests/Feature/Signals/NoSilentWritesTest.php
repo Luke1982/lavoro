@@ -97,6 +97,7 @@ class NoSilentWritesTest extends TestCase
         'app/Models/Traits/HasExecutingUsers.php::syncExecutingUsers' => 'executingUsersChanged() hands the crew before and after to Event, which raises AppointmentCrewChanged, also on its werkbonnen',
         'app/Models/Traits/HasOwner.php::bootHasOwner' => 'the creator becomes owner as the record is created; its "created" entry names the same person',
         'app/Models/Traits/Shareable.php::bootShareable' => 'share rows of a record just deleted, whose deletion has its own entry',
+        'app/Models/Vehicle.php::booted' => 'drivers of a vehicle being deleted; its "deleted" entry goes on each of their timelines (historyTimelines)',
         'app/Services/AppointmentReminders.php::acknowledgePast' => 'reminder notifications: technical table',
         'app/Services/AppointmentReminders.php::remind' => 'reminder bookkeeping: claims one reminder per appointment start and person, so two overlapping runs cannot both send it',
         'app/Services/AppointmentReminders.php::tidy' => 'reminder claims: technical table',
