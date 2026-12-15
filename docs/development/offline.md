@@ -7,17 +7,18 @@ Mechanics keep working when the phone has no connection: the pages they need are
 | Where | What it does |
 |---|---|
 | `Offline/routes.js` | The list of saves that may wait (`OFFLINE_ROUTES`), and how each changes a page or a fetched answer while it waits. Also which pages (`KEPT_PAGES`) and axios answers (`KEPT_RESPONSES`) are kept. |
+| `Offline/records.js` | Finds a record on a page by the prop names it sits under (`RECORD_KEYS`). |
 | `Offline/interceptors.js` | Two axios interceptors. Inertia sends its visits through the same axios, so these see every form, `router.*` call and axios call. |
 | `Offline/outbox.js` | The queue in IndexedDB and the sender. |
 | `Offline/snapshots.js` | Pages, answers and photo files, as the server sent them. |
-| `Offline/day.js` | Downloads today's werkbonnen in advance. |
+| `Offline/day.js` | Downloads today's werkbonnen in advance, and the planner's list of this week and the next. |
 | `Offline/materials.js` | The material list on the phone, for finding a scanned code without asking the server. |
 | `Offline/db.js` | IndexedDB `lavoro-offline` (version 2), tables `pages`, `responses`, `files`, `outbox`, `materials`, `meta`. |
 | `Composables/useNetworkStatus.js` | Online means: the phone has a network **and** the last request to the server did not fail for lack of a connection. Once a request fails, `/up` is asked every 10 s until it answers. |
 | `resources/service-worker.js` | Keeps `/offline-shell` and the build. Serves the shell for a navigation that fails, and a photo from IndexedDB when `/files/images/...` fails. |
 | `ReplaysOfflineSaves` (middleware, web + api) | Carries out each save id once; dates a replayed save at the moment it was made. |
 | `OfflineContext` | Holds that moment during the request; `BaseSignal` reads it for `occurred_at` and `via = 'offline'`. |
-| `OfflineDay` / `GET /offline/day` | The addresses of today's werkbonnen, keuringen, storingen and appointment answers for the logged-in person. |
+| `OfflineDay` / `GET /offline/day` | The addresses of the planner and of today's werkbonnen, keuringen, storingen and appointment answers for the logged-in person. |
 | `OfflineMaterials` / `GET /offline/materials` | The material list for scanning: whole, or with `since` what changed plus the ids of all materials. |
 | `GET /offline-shell` | The app without anybody's data, for the service worker to keep. |
 
@@ -47,7 +48,9 @@ After anything was sent, the page reloads and the day is downloaded again.
 
 Pages and answers are stored exactly as the server sent them (Inertia `success` event; pages the phone made up carry `offline: true` and are not stored). Waiting saves are laid over a copy each time it is shown (`overlayPage`, `overlayResponse`). A refused save therefore leaves nothing behind on screen, and when a save is sent, the next server page simply contains it.
 
-So a route's `page(props, entry)` must be safe to run more than once: set values, and before adding something, check whether it is already there. It finds records by the prop names they sit under (`records.js`, `RECORD_KEYS`), for example a keuring under `servicejob`, `servicejobs` or `child_jobs`.
+So a route's `page(props, entry)` must be safe to run more than once: set values, and before adding something, check whether it is already there. It finds records by the prop names they sit under (`RECORD_KEYS` in `records.js`), for example a keuring under `servicejob`, `servicejobs` or `child_jobs`, and writes a field only on a copy that has it (`setShown`, `assignSent`): each screen gets its own set of fields, and the server's next page would not add one. A kept axios answer gets the route's `response`, or else its `page`, which finds the records in an answer the same way.
+
+Only people who can be planned (`goesOut`, `auth.user.plannable`) keep copies. Someone at a desk has internet, and a planner left open all day would otherwise be written to IndexedDB on every refresh.
 
 ## On the screen
 
@@ -79,23 +82,41 @@ A booking sends only the material's id. Its name, code and unit come from the ro
 
 Changing a line whose booking still waits changes that booking (`enqueue`): the server never saw the temporary id, so a second save naming it would be refused. Removing it throws the booking away, as for anything made offline. The four booking routes answer a JSON request with the new line's id and the message (`Controller::created`), so the outbox can put the real id in place of the temporary one in what still waits; a screen still gets its redirect. A save about a line whose booking is still in the outbox waits behind it, also with internet, and a screen that still shows the temporary id after the booking arrived sends to the real one (`withRealIds`). Throwing a booking away throws away what waits behind it. A change or removal of a line that does not exist is refused (`MateriableService::lineOf`), never answered with a success that changed nothing.
 
-The count in stock stays as it was on the phone: others book from the same stock, so only the server knows it.
+The count in stock stays as it was on the phone: others book from the same stock, so only the server knows it (`stock` in the test's `SERVER_ONLY`).
 
 Without internet the material field searches the list on the phone by name and code (`useComboSearch`'s `whenUnreachable`, `searchMaterials`).
 
+## The week in the planner
+
+The planner page itself is kept like a werkbon (`/planner` in `KEPT_PAGES`, first in `OfflineDay`'s pages), and the page the app starts with without internet offers it above the werkbonnen. The phone planner asks `/api/events?start=…&end=…` for a week, at the address `eventsAddress()` in `usePlannerEvents` builds. `day.js` asks the same addresses for this week and the next, so both are kept under the address the planner will ask without internet. Those are the weeks a mechanic can open on the phone (`isReachable`). Only today's werkbonnen are downloaded in advance; an appointment later in the week opens its werkbon only if it was opened before. Times signed and appointments started or finished without internet show in the list: the week list keeps a person's row in `executing_users[].pivot` (`appointmentsIn` in `routes.js`).
+
+## The server leads: OfflineMatchesServerTest
+
+A stored copy is changed the way the server would have changed it, so `routes.js` depends on the names in the controllers' props and answers, and on what each screen sends. A controller that renames `serviceOrder.remarks` would not break any save: it is sent later to the same controller. It would break what the mechanic sees while the save waits, silently.
+
+`OfflineMatchesServerTest` makes every save twice, on a werkbon with one of everything:
+
+1. On the server, for real, sent as the phone sends it later (with `X-Offline-Save`), between opening every kept page and answer before and after.
+2. On the phone: the test hands the pages and answers from before to `__tests__/replay.spec.js`, which puts the save in the outbox (`enqueue`) and lays it over them (`overlayPage`, `overlayResponse`), as the phone does without internet. Only IndexedDB, the login and the network are stand-ins.
+
+Then the two are compared as JSON, field by field, on every page and answer. Records that were there are paired by id; records the save made, in order, as the phone gives them an id of its own. On those the phone may leave out what the server adds (a full user record), but not have a field the server does not. A value counts as the same as a screen would read it: `1` and `true`, `'5'` and `5`, one moment written two ways. What only the server can know (when it stored something, the activity trail, the menu's counts, a machine's next service date) is listed by name in `SERVER_ONLY`, with the reason; the phone's markers (`offline`, `local_url`) in `PHONE_ONLY`. Where a route has an `answer`, it is compared with the server's answer to the same save.
+
+The test fails for a route in `OFFLINE_ROUTES` without a save in its `saves()`, for a save the phone does not keep, and when its `KEPT_PAGES` and `KEPT_ANSWERS` are not the phone's `KEPT_PAGES` and `KEPT_RESPONSES`. Running it needs `node_modules` (it starts vitest); `replay.spec.js` is skipped in a plain `npx vitest` run.
+
 ## Making another screen work offline
 
-1. Put its address in `KEPT_PAGES`. If the screen fetches data with axios, put those addresses in `KEPT_RESPONSES`.
-2. Add a `OFFLINE_ROUTES` entry for every save it makes. Give it a `page` function that changes the props the way the server's next page would; add `response` and `answer` if axios is involved.
-3. If a record kind sits under a new prop name, add the name to `RECORD_KEYS`.
-4. If the screen should be on the phone before it is opened, list it in `OfflineDay::for`.
-5. Saves that stamp "now" read `app(OfflineContext::class)->now()` (see `EventExecutionController::transition`). That includes a date a rule counts by: a photo sent the next morning is attached with `created_at` set to when it was taken (`ImageController::store`), or `DailyPhotos` counts it for the wrong day and refuses the times signed after it.
-6. A save that makes a record the mechanic can change or remove again offline answers the new id when the request asks for JSON: `return $this->created($request, $record->id, 'message')` (`Controller::created`), as the four material bookings do. The phone shows the record under a temporary id; a later save about it waits in the outbox until the save that makes it has gone, and then goes to the real id. Without the id the later save goes to `.../offline-…` and the server refuses it.
+1. Add its address to `KEPT_PAGES` in `routes.js`, and to `KEPT_RESPONSES` the addresses it fetches with axios. `OfflineMatchesServerTest` then asks for the same lists in its `KEPT_PAGES` and `KEPT_ANSWERS`; give its werkbon what the page needs to show.
+2. Add a `OFFLINE_ROUTES` entry for every save it makes, with a `page` function that changes the props the way the server's next page would; add `response` if an axios answer holds the record differently, and `answer` if the screen reads the server's answer to the save.
+3. If a record kind sits under a new prop name, add the name to `RECORD_KEYS` in `records.js`.
+4. Add each save to `saves()` in `OfflineMatchesServerTest`, sent exactly as the screen sends it, and run the test. Every difference it lists is something the mechanic would see wrong until the save arrives.
+5. If the screen should be on the phone before it is opened, list it in `OfflineDay::for`.
+6. Saves that stamp "now" read `app(OfflineContext::class)->now()` (see `EventExecutionController::transition`). That includes a date a rule counts by: a photo sent the next morning is attached with `created_at` set to when it was taken (`ImageController::store`), or `DailyPhotos` counts it for the wrong day and refuses the times signed after it.
+7. A save that makes a record the mechanic can change or remove again offline answers the new id when the request asks for JSON: `return $this->created($request, $record->id, 'message')` (`Controller::created`), as the four material bookings do. The phone shows the record under a temporary id; a later save about it waits in the outbox until the save that makes it has gone, and then goes to the real id. Without the id the later save goes to `.../offline-…` and the server refuses it.
 
 Nothing in the screen itself changes. Don't write IndexedDB code anywhere else.
 
 ## Known limits
 
 - Locally (`APP_ENV=local`) the service worker is not registered, so starting the app without internet and offline photos only work in a build. To check them locally, copy `resources/service-worker.js` to `public/service-worker.js`, register it from the console, and in Playwright set `PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1` so `context.route` can cut off the worker's requests too.
-- A temporary id (`offline-…`) is only replaced by the real one when the server's answer contains an `id`: the axios remark API, and the material bookings (`Controller::created`). Removing something made offline while its save still waits takes the save out instead. A save that makes something and answers without an id leaves a later save about it on the temporary id, and the server refuses that one.
+- A temporary id (`offline-…`) is only replaced by the real one when the server's answer contains an `id`: a remark (the sender asks for JSON, and both remark routes answer it), and the material bookings (`Controller::created`). Removing something made offline while its save still waits takes the save out instead. A save that makes something and answers without an id leaves a later save about it on the temporary id, and the server refuses that one.
 - A material line that waits shows no price unless the page already had that material's price (the list on the phone holds none). The price comes with the server's page once the save is sent.

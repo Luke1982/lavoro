@@ -4,6 +4,7 @@ import { isOnline, markReachable, markUnreachable } from '@/Composables/useNetwo
 import { answerFor, enqueue, flush, namesSomethingWaiting, outbox, overlayPage, overlayResponse, withRealIds } from './outbox.js'
 import { isKeptPage, isKeptResponse, offlineRouteFor, pathOf, verbOf } from './routes.js'
 import { addressOf, keepPage, keepResponse, storedPage, storedResponse } from './snapshots.js'
+import { goesOut } from './login.js'
 import { showError } from '@/Utilities/notification.js'
 
 /**
@@ -29,7 +30,7 @@ import { showError } from '@/Utilities/notification.js'
 const SAVE_HEADER = 'X-Offline-Save'
 
 const NEEDS_INTERNET = 'Hiervoor is internet nodig. Wat je op een werkbon, keuring of storing invult wordt wel bewaard.'
-const NOT_ON_PHONE = 'Deze pagina staat niet op dit toestel. Zonder internet zijn alleen de werkbonnen van vandaag en wat je eerder opende te openen.'
+const NOT_ON_PHONE = 'Deze pagina staat niet op dit toestel. Zonder internet zijn alleen de planner, de werkbonnen van vandaag en wat je eerder opende te openen.'
 
 function isNetworkError(error) {
     return !!error && !error.response && !axios.isCancel(error) && !!error.config
@@ -163,7 +164,7 @@ function onAxiosResponse(response) {
     markReachable()
 
     const config = response.config
-    if (!isInertiaVisit(config) && verbOf(config.method) === 'get' && isKeptResponse(config.url)) {
+    if (!isInertiaVisit(config) && verbOf(config.method) === 'get' && isKeptResponse(config.url) && goesOut()) {
         keepResponse(config.url, response.data)
     }
 
@@ -219,7 +220,7 @@ function onException(event) {
 export function receivedPage(page) {
     if (page.offline) return
 
-    if (isKeptPage(page.url) && page.props?.offlineStore) keepPage(page)
+    if (isKeptPage(page.url) && page.props?.offlineStore && goesOut()) keepPage(page)
 
     if (outbox.waiting.value.length) showWaitingSaves(page)
 }

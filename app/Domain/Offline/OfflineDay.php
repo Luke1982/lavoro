@@ -10,8 +10,10 @@ use App\Models\User;
 
 /**
  * What a phone downloads in the morning so its mechanic can work without
- * internet: every werkbon they are planned on today, each keuring and storing on
- * it, and the answers the appointment card asks the server for.
+ * internet: the planner, every werkbon they are planned on today, each keuring
+ * and storing on it, and the answers the appointment card asks the server for.
+ * The planner's list of the week is asked by the phone itself, at the address
+ * the planner builds (day.js).
  *
  * Only addresses. The phone asks each one the normal way, so every page is
  * checked against the same policies as when it is opened by hand; one this
@@ -54,7 +56,7 @@ class OfflineDay
         ];
 
         return [
-            'pages' => $pages->unique()->values()->all(),
+            'pages' => $pages->prepend('/planner')->unique()->values()->all(),
             'requests' => array_values(array_unique($requests)),
         ];
     }

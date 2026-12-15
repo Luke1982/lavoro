@@ -286,7 +286,7 @@ import {
     formatDurationLabel,
     formatTimeLabel,
 } from '@/Utilities/plannerOverlaps'
-import { usePlannerEvents } from '@/Composables/usePlannerEvents'
+import { startOfPlannerWeek, usePlannerEvents } from '@/Composables/usePlannerEvents'
 import { usePlannerDayRoutes } from '@/Composables/usePlannerDayRoutes'
 import DayRouteLinks from '@/Components/Planner/DayRouteLinks.vue'
 import {
@@ -362,10 +362,6 @@ const { open: moreOpen, style: morePanelStyle } = usePopover(moreButtonEl, moreP
 
 // ── Week navigation ───────────────────────────────────────────────────────────
 
-function startOfWeek(date) {
-    return dayjs(date).startOf('isoWeek').toDate()
-}
-
 const authUserId = computed(() => page.props.auth.user?.id ?? null)
 
 /**
@@ -378,7 +374,7 @@ const weekKey = 'lavoro_mobile_planner_week_' + authUserId.value
 function rememberedWeekStart() {
     const date = dayjs(browserSession.get(weekKey), 'YYYY-MM-DD', true)
 
-    return date.isValid() && isReachable(date) ? startOfWeek(date) : startOfWeek(new Date())
+    return date.isValid() && isReachable(date) ? startOfPlannerWeek(date) : startOfPlannerWeek(new Date())
 }
 
 /** Zonder het recht om verder te kijken is volgende week de laatste die je ziet. */
@@ -542,7 +538,7 @@ async function jumpToTarget(target) {
     if (!target) return
 
     todayRequested = false
-    weekStart.value = startOfWeek(new Date(target.start))
+    weekStart.value = startOfPlannerWeek(new Date(target.start))
     laneView.value = false
 
     const crew = target.executing_users.map(u => u.id)
@@ -708,7 +704,7 @@ const laneViewEl = ref(null)
 
 /** Wordt de week nog geladen, dan scrolt hij zodra ze er staat. */
 async function goToToday() {
-    const thisWeek = startOfWeek(new Date())
+    const thisWeek = startOfPlannerWeek(new Date())
     if (!dayjs(weekStart.value).isSame(thisWeek, 'day')) weekStart.value = thisWeek
 
     await nextTick()

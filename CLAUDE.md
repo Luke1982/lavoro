@@ -108,6 +108,7 @@ After the password, an optional second step: a mailed code, an authenticator app
 Mechanics' screens keep working offline through one layer in `resources/js/Offline/`, under the screens. See `docs/development/offline.md`.
 
 -   A screen becomes offline-capable by listing its address in `KEPT_PAGES` and each of its saves in `OFFLINE_ROUTES` (`Offline/routes.js`), with a `page()` that changes the props as the server would. The screen itself does not change. Never write IndexedDB code anywhere else.
+-   The server leads. `OfflineMatchesServerTest` makes every save in `OFFLINE_ROUTES` on the server and on the phone, and compares the kept pages and answers as JSON. A new route needs a save in its `saves()`, sent as the screen sends it; a controller change that the phone does not follow fails it.
 -   A save on a listed route goes to the same route, Form Request and controller when it is sent later. `ReplaysOfflineSaves` carries out each `X-Offline-Save` id once. Refusals must be exceptions or validation errors (4xx), never `back()->with('error')`, or the phone counts the refusal as delivered.
 -   Code that stamps "now" on a save a mechanic made reads `app(OfflineContext::class)->now()`, so a save sent hours later is dated when the button was pressed.
 -   The phone's storage is per login (`offlineStore`, an HMAC of tenant and user), never per tenant id.

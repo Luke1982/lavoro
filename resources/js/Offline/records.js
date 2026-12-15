@@ -9,10 +9,11 @@
  * a record under a new name adds the name here.
  */
 export const RECORD_KEYS = {
-    ServiceOrder: ['serviceOrder', 'service_order'],
+    ServiceOrder: ['serviceOrder', 'service_order', 'service_orders', 'unplannedServiceOrders'],
     ServiceJob: ['servicejob', 'servicejobs', 'child_jobs', 'parent_job'],
     ServiceCheckInstance: ['check_instances'],
-    Ticket: ['ticket', 'tickets'],
+    Ticket: ['ticket', 'tickets', 'customerTickets'],
+    Asset: ['asset', 'customerAssets'],
     TaskInstance: ['task_instances', 'allTaskInstances'],
     Event: ['events', 'eventWidgetEvents'],
 }
@@ -56,9 +57,17 @@ export function eachRecord(props, kind, id, change) {
     return found
 }
 
-/** Copies only these fields, and only those the save sent. */
+/**
+ * Sets a field only on a copy that has it. Each screen gets a record with its
+ * own set of fields, and the server's next page would not add one either.
+ */
+export function setShown(record, field, value) {
+    if (field in record) record[field] = value
+}
+
+/** Copies only these fields, only those the save sent, and only onto a copy that shows them. */
 export function assignSent(record, data, fields) {
     for (const field of fields) {
-        if (Object.prototype.hasOwnProperty.call(data, field)) record[field] = data[field]
+        if (Object.prototype.hasOwnProperty.call(data, field)) setShown(record, field, data[field])
     }
 }

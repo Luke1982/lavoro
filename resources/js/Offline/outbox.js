@@ -187,14 +187,21 @@ export function overlayPage(page) {
     return { ...page, props }
 }
 
-/** The same for an answer a screen fetched itself. */
+/**
+ * The same for an answer a screen fetched itself: the route's `response`, or
+ * else its `page`, which finds the records in an answer as it does on a page.
+ */
 export function overlayResponse(url, data) {
     const waiting = outbox.waiting.value
     if (!waiting.length || data === null) return data
 
     const copy = plain(data)
     const path = new URL(url, window.location.origin).pathname
-    for (const entry of waiting) routeOf(entry)?.response?.(path, copy, readable(entry))
+    for (const entry of waiting) {
+        const route = routeOf(entry)
+        if (route?.response) route.response(path, copy, readable(entry))
+        else route?.page?.(copy, readable(entry))
+    }
 
     return copy
 }

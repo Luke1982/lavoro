@@ -32,6 +32,16 @@ export async function forgetLogin() {
     await setMeta('active_store', null)
 }
 
+/**
+ * Whether this person can be planned, and so goes out with a phone. Only their
+ * pages and answers are kept on the phone: someone at a desk has internet, and
+ * the planner they leave open all day would be copied to the phone every time
+ * it refreshes.
+ */
+export function goesOut() {
+    return !!usePage()?.props?.auth?.user?.plannable
+}
+
 /** Whoever is logged in now, as a remark made offline names its author. */
 export function currentUser() {
     const user = usePage()?.props?.auth?.user

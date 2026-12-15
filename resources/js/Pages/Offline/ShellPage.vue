@@ -10,14 +10,14 @@
                     text="De werkbonnen op dit toestel kun je openen. Wat je invult wacht hier tot er verbinding is."
                     action-label="Opnieuw proberen" @action="tryAgain" />
 
-                <div v-if="orders.length" class="flex flex-col gap-2">
+                <div v-if="pages.length" class="flex flex-col gap-2">
                     <h1 class="text-sm font-semibold uppercase tracking-wide text-sidebar-muted">Op dit toestel</h1>
-                    <button v-for="order in orders" :key="order.url" type="button"
+                    <button v-for="stored in pages" :key="stored.url" type="button"
                         class="flex items-center justify-between gap-3 rounded-lavoro-sm bg-white/10 px-4 py-3 text-left hover:bg-white/15 cursor-pointer"
-                        @click="open(order.url)">
+                        @click="open(stored.url)">
                         <span class="min-w-0">
-                            <span class="block truncate font-semibold">{{ order.title }}</span>
-                            <span class="block truncate text-sm text-sidebar-muted">{{ order.subtitle }}</span>
+                            <span class="block truncate font-semibold">{{ stored.title }}</span>
+                            <span class="block truncate text-sm text-sidebar-muted">{{ stored.subtitle }}</span>
                         </span>
                         <ChevronRight class="size-5 shrink-0 text-sidebar-muted" />
                     </button>
@@ -50,10 +50,11 @@ import { storedPage, storedPages } from '@/Offline/snapshots.js'
 defineOptions({ layout: (h, page) => page })
 
 const SHELL = '/offline-shell'
+const PLANNER = { url: '/planner', title: 'Planner', subtitle: 'Je afspraken van deze week en volgende week' }
 const wanted_address = startAddress === SHELL ? null : startAddress
 
 const state = ref('looking')
-const orders = ref([])
+const pages = ref([])
 
 function show(page) {
     const overlaid = overlayPage(page)
@@ -79,7 +80,8 @@ onMounted(async () => {
         return
     }
 
-    orders.value = (await storedPages())
+    const planner = await storedPage(PLANNER.url)
+    const orders = (await storedPages())
         .filter((row) => row.page.component === 'ServiceOrders/ShowPage')
         .map((row) => {
             const order = row.page.props.serviceOrder ?? {}
@@ -91,6 +93,7 @@ onMounted(async () => {
             }
         })
 
+    pages.value = planner ? [PLANNER, ...orders] : orders
     state.value = 'ready'
 })
 </script>

@@ -3,6 +3,21 @@ import axios from "axios";
 import { formatUtcDatetime } from "@/Utilities/Utilities";
 import dayjs from "@/Utilities/dayjs";
 
+/** Monday at midnight of the week a moment falls in: where every week the planner shows starts. */
+export const startOfPlannerWeek = (date) => dayjs(date).startOf("isoWeek").toDate();
+
+/**
+ * The address the planner asks a period's appointments at. The offline layer
+ * asks the same one in the morning, so the week is on the phone under the
+ * address the planner will ask for without internet.
+ */
+export function eventsAddress(start, dayCount) {
+    const startParam = formatUtcDatetime(start);
+    const endParam = formatUtcDatetime(dayjs(start).add(dayCount, "day").toDate());
+
+    return `/api/events?start=${encodeURIComponent(startParam)}&end=${encodeURIComponent(endParam)}`;
+}
+
 function mapEvent(ev) {
     const customer_id = ev.service_orders?.[0]?.customer_id ?? ev.customers?.[0]?.id ?? null;
     const customer = ev.service_orders?.[0]?.customer ?? ev.customers?.[0] ?? null;
@@ -103,15 +118,7 @@ export function usePlannerEvents(weekStart, dayCount, shouldSkipPoll = () => fal
         fetchInFlight = true;
         if (!silent) eventsLoading.value = true;
         try {
-            const startParam = formatUtcDatetime(weekStart.value);
-            const endParam = formatUtcDatetime(
-                dayjs(weekStart.value).add(dayCount.value, "day").toDate()
-            );
-            const response = await axios.get(
-                `/api/events?start=${encodeURIComponent(
-                    startParam
-                )}&end=${encodeURIComponent(endParam)}`
-            );
+            const response = await axios.get(eventsAddress(weekStart.value, dayCount.value));
             if (response.status !== 200) return;
             const fingerprint = JSON.stringify(response.data);
             if (silent && fingerprint === lastEventsFingerprint) return;

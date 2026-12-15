@@ -1,11 +1,14 @@
 import { usePage } from '@inertiajs/vue3'
 import { formatLocalDateAsISO } from '@/Utilities/Utilities.js'
 import { materialById } from './materials.js'
-import { assignSent, eachRecord, kindOfMorphType } from './records.js'
+import { assignSent, eachRecord, kindOfMorphType, setShown } from './records.js'
 
 /**
  * Which saves may wait on the phone until there is internet again, and what
  * each one changes on the screen in the meantime.
+ *
+ * OfflineMatchesServerTest holds every entry to the server: it makes each save
+ * for real and here, on the same page, and the two pages must come out the same.
  *
  * Nothing else is kept: a save that is not listed here is refused while there
  * is no connection, with a message that it needs internet. That is on purpose.
@@ -20,23 +23,25 @@ import { assignSent, eachRecord, kindOfMorphType } from './records.js'
  *   this save. Called on every page shown while the save waits, so it must
  *   find its own records and be safe to run twice.
  * - response(path, data, entry): the same for an answer a screen fetched itself
- * - answer(entry): what a screen that used axios gets back instead of the
- *   server's answer
+ * - answer(entry): what a screen that reads the server's answer to its save
+ *   gets instead; without one it gets an empty answer
  * - about(params): asked once when the save is kept, for what page() needs and
  *   the save does not carry; page() finds it as `entry.about`
  *
  * `entry.data` is what was sent, `entry.params` the named parts of the address,
  * `entry.temp_id` an id for something the save creates, `entry.user` who made it
- * and `entry.created_at` when.
+ * (id, name and avatar, as the server shows a person on a record) and
+ * `entry.created_at` when.
  */
 
 /** Addresses of pages that are kept on the phone each time they are opened. */
-export const KEPT_PAGES = ['/serviceorders/:id', '/servicejobs/:id', '/tickets/:id']
+export const KEPT_PAGES = ['/planner', '/serviceorders/:id', '/servicejobs/:id', '/tickets/:id']
 
 /** Answers that screens fetch themselves with axios and that are kept the same way. */
-export const KEPT_RESPONSES = ['/api/events/:id/execution', '/api/serviceorders/:id/event-widget']
+export const KEPT_RESPONSES = ['/api/events', '/api/events/:id/execution', '/api/serviceorders/:id/event-widget']
 
-const truthy = (value) => value === true || value === 1 || value === '1' || value === 'true'
+/** Yes as the server's boolean rule reads it. Not plain truthiness: a form sends no as '0'. */
+const truthy = (value) => [true, 1, '1'].includes(value)
 
 function addRemark(props, entry) {
     const { data } = entry
@@ -54,13 +59,20 @@ function remarkOf(entry) {
     return {
         id: entry.temp_id,
         content: entry.data.content,
-        internal: truthy(entry.data.internal),
         pivot: { internal: truthy(entry.data.internal) ? 1 : 0 },
         user_id: entry.user?.id ?? null,
         user: entry.user,
         created_at: entry.created_at,
         offline: true,
     }
+}
+
+/** A record as the server answers the save that made it: fresh from its table, without the link to the record it is on. */
+function withoutPivot(record) {
+    const copy = { ...record }
+    delete copy.pivot
+
+    return copy
 }
 
 function removeRemark(props, entry) {
@@ -96,19 +108,27 @@ function addImages(props, entry) {
         const list = truthy(data.internal) && Array.isArray(record.internal_images) ? 'internal_images' : 'images'
         if (!Array.isArray(record[list])) return
 
-        for (const image of imagesOf(entry)) {
+        for (const image of imagesOf(entry, record[list][0])) {
             if (!record[list].some((existing) => existing.id === image.id)) record[list].push(image)
         }
     })
 }
 
-function imagesOf(entry) {
+/**
+ * The photos as the server will list them. `beside` is a photo already in that
+ * list: a record whose link holds no `internal` (a storing's) gets none either.
+ */
+function imagesOf(entry, beside = null) {
+    const internal = !beside?.pivot || 'internal' in beside.pivot ? { internal: truthy(entry.data.internal) ? 1 : 0 } : {}
+
     return uploadedImages(entry).map(({ index, file, title }) => ({
         id: entry.temp_id + '-' + index,
         name: title,
-        title,
         path: '',
-        pivot: { internal: truthy(entry.data.internal) ? 1 : 0, main: 0 },
+        user_id: entry.user?.id ?? null,
+        uploader: entry.user,
+        created_at: entry.created_at,
+        pivot: { main: 0, ...internal },
         local_url: entry.fileUrl?.(file) ?? null,
         offline: true,
     }))
@@ -137,7 +157,7 @@ function checkInstance(props, entry) {
     eachRecord(props, 'ServiceCheckInstance', entry.params.id, (instance) => {
         assignSent(instance, entry.data, ['description', 'switch_state'])
 
-        if (!Object.prototype.hasOwnProperty.call(entry.data, 'values')) return
+        if (!('values' in entry.data)) return
 
         const ids = [entry.data.values].flat().filter((id) => id !== null && id !== undefined).map(String)
         const options = instance.service_check?.values ?? []
@@ -148,8 +168,43 @@ function checkInstance(props, entry) {
 
 const JOB_FIELDS = ['outcome', 'completed_on', 'days_temporary_approval', 'description']
 
-function executionOf(event, user_id) {
-    return event.executing_users?.find((user) => String(user.id) === String(user_id)) ?? null
+/** A keuring saved as done, by whoever pressed the button. */
+function completeJob(job, entry) {
+    assignSent(job, entry.data, JOB_FIELDS)
+    if (entry.data.completed_on) setShown(job, 'completed_by', entry.user?.id ?? null)
+}
+
+/** The machine a keuring is about, from the page the save was made on: other pages show the machine without the keuring. */
+function machineOfJob({ id }) {
+    let asset_id = null
+    eachRecord(usePage()?.props ?? {}, 'ServiceJob', id, (job) => { asset_id ??= job.asset?.id ?? job.asset_id ?? null })
+
+    return asset_id ? { asset_id } : null
+}
+
+function serialNumber(props, entry) {
+    const machines = new Set(entry.about?.asset_id ? [String(entry.about.asset_id)] : [])
+    eachRecord(props, 'ServiceJob', entry.params.id, (job) => job.asset && machines.add(String(job.asset.id)))
+
+    for (const id of machines) eachRecord(props, 'Asset', id, (asset) => { asset.serial_number = entry.data.serial_number })
+}
+
+/** The status of a closed storing. Closing one also says when and by whom; reopening it clears that. */
+const CLOSED = 'Gesloten'
+
+function ticketChanged(props, entry) {
+    eachRecord(props, 'Ticket', entry.params.id, (ticket) => {
+        const was_closed = ticket.status === CLOSED
+        assignSent(ticket, entry.data, ['subject', 'description', 'status_code', 'status', 'priority'])
+
+        const closes = entry.data.status === CLOSED
+        if (!('status' in entry.data) || closes === was_closed) return
+
+        const closer = closes ? entry.user : null
+        setShown(ticket, 'closed_on', closes ? formatLocalDateAsISO(entry.created_at) : null)
+        setShown(ticket, 'closed_by_id', closer?.id ?? null)
+        setShown(ticket, 'closed_by', closer)
+    })
 }
 
 /**
@@ -163,40 +218,83 @@ function utcMoment(value) {
         : value
 }
 
+function addSignature(target, entry) {
+    if (!entry.data.signature_base64) return
+    setShown(target, 'signature_base64', entry.data.signature_base64)
+    setShown(target, 'has_signature', true)
+}
+
 function registerTimes(target, entry) {
-    assignSent(target, entry.data, ['travel_time_minutes', 'actual_breaktime_minutes', 'signature_base64'])
-    if ('actual_start' in entry.data) target.actual_start = utcMoment(entry.data.actual_start)
-    if ('actual_end' in entry.data) target.actual_end = utcMoment(entry.data.actual_end)
-    target.completion_status = 'Afgerond'
+    assignSent(target, entry.data, ['travel_time_minutes', 'actual_breaktime_minutes'])
+    if ('actual_start' in entry.data) setShown(target, 'actual_start', utcMoment(entry.data.actual_start))
+    if ('actual_end' in entry.data) setShown(target, 'actual_end', utcMoment(entry.data.actual_end))
+    addSignature(target, entry)
+    setShown(target, 'completion_status', 'Afgerond')
 }
 
 function transition(target, entry) {
-    target.completion_status = entry.data.status
-    if (entry.data.status === 'Gaande') target.actual_start = entry.created_at
-    if (entry.data.status === 'Afgerond') target.actual_end = entry.created_at
+    setShown(target, 'completion_status', entry.data.status)
+    if (entry.data.status === 'Gaande') setShown(target, 'actual_start', entry.created_at)
+    if (entry.data.status === 'Afgerond') setShown(target, 'actual_end', entry.created_at)
+    addSignature(target, entry)
 }
 
-/** One change to the appointment rows of this person, wherever the page or an answer holds them. */
-function ownExecution(change) {
-    return {
-        page(props, entry) {
-            eachRecord(props, 'Event', entry.params.id, (event) => {
-                const row = executionOf(event, entry.user?.id)
-                if (row) change(row, entry)
-            })
-        },
-        response(path, data, entry) {
-            if (path === `/api/events/${entry.params.id}/execution`) change(data, entry)
-
-            for (const event of data?.events ?? []) {
-                if (String(event.id) !== String(entry.params.id)) continue
-                const row = executionOf(event, entry.user?.id)
-                if (row) change(row, entry)
-            }
-        },
-        answer: () => ({}),
+/** The werkbon's list of who still owes times, by name, without this person. */
+function dropMissingTimes(holder, entry) {
+    for (const key of ['usersMissingTimes', 'users_missing_times']) {
+        if (Array.isArray(holder?.[key])) holder[key] = holder[key].filter((name) => name !== entry.user?.name)
     }
 }
+
+/**
+ * The appointments in an answer, each with where it holds a person's own row:
+ * the week list (/api/events) keeps it in the pivot, the appointment card on the
+ * row itself.
+ */
+function appointmentsIn(path, data) {
+    if (path === '/api/events') return { events: Array.isArray(data) ? data : [], rowOf: (user) => user.pivot }
+
+    return { events: data?.events ?? [], rowOf: (user) => user }
+}
+
+/** This person's rows on an appointment: theirs among the people on it, and their row of times. */
+function ownRows(event, user_id, rowOf = (user) => user) {
+    const person = event.executing_users?.find((user) => String(user.id) === String(user_id))
+    const times = (event.executions ?? []).filter((row) => String(row.user_id) === String(user_id))
+
+    return [person && rowOf(person), ...times].filter(Boolean)
+}
+
+/**
+ * One change to this person's rows on an appointment, wherever a page or an
+ * answer holds them. Once `putsTimesIn(entry)`, the werkbon there no longer
+ * lists them as owing times.
+ */
+function ownExecution(change, putsTimesIn) {
+    const changeAll = (rows, holder, entry) => {
+        for (const row of rows) change(row, entry)
+        if (rows.length && putsTimesIn(entry)) dropMissingTimes(holder, entry)
+    }
+
+    return {
+        page(props, entry) {
+            const rows = []
+            eachRecord(props, 'Event', entry.params.id, (event) => rows.push(...ownRows(event, entry.user?.id)))
+            changeAll(rows, props, entry)
+        },
+        response(path, data, entry) {
+            const rows = path === `/api/events/${entry.params.id}/execution` ? [data] : []
+            const { events, rowOf } = appointmentsIn(path, data)
+            for (const event of events.filter((candidate) => String(candidate.id) === String(entry.params.id))) {
+                rows.push(...ownRows(event, entry.user?.id, rowOf))
+            }
+            changeAll(rows, data, entry)
+        },
+    }
+}
+
+/** The same save through the route a form posts to and the one a screen calls with axios. */
+const webAndApi = (route) => [route, { ...route, path: '/api' + route.path }]
 
 /**
  * Material lines hang off the werkbon or off one of its tasks. The page has each
@@ -312,7 +410,7 @@ export const OFFLINE_ROUTES = [
         path: '/servicejobs/:id',
         label: 'Keuring bijgewerkt',
         page(props, entry) {
-            eachRecord(props, 'ServiceJob', entry.params.id, (job) => assignSent(job, entry.data, JOB_FIELDS))
+            eachRecord(props, 'ServiceJob', entry.params.id, (job) => completeJob(job, entry))
         },
     },
     {
@@ -320,7 +418,10 @@ export const OFFLINE_ROUTES = [
         path: '/servicejobs/:id/clearcompletedon',
         label: 'Keuring heropend',
         page(props, entry) {
-            eachRecord(props, 'ServiceJob', entry.params.id, (job) => { job.completed_on = null })
+            eachRecord(props, 'ServiceJob', entry.params.id, (job) => {
+                job.completed_on = null
+                setShown(job, 'completed_by', null)
+            })
         },
     },
     {
@@ -329,45 +430,37 @@ export const OFFLINE_ROUTES = [
         label: 'Keuringen afgerond',
         page(props, entry) {
             eachRecord(props, 'ServiceJob', entry.params.id, (job) => {
-                assignSent(job, entry.data, JOB_FIELDS)
-                for (const child of job.child_jobs ?? []) assignSent(child, entry.data, JOB_FIELDS)
+                completeJob(job, entry)
+                for (const child of job.child_jobs ?? []) completeJob(child, entry)
             })
-            for (const child of props.child_jobs ?? []) assignSent(child, entry.data, JOB_FIELDS)
+            for (const child of props.child_jobs ?? []) completeJob(child, entry)
         },
     },
     {
         method: 'patch',
         path: '/servicejobs/:id/serial',
         label: 'Serienummer ingevuld',
-        page(props, entry) {
-            eachRecord(props, 'ServiceJob', entry.params.id, (job) => {
-                if (job.asset) job.asset.serial_number = entry.data.serial_number
-            })
-        },
+        about: machineOfJob,
+        page: serialNumber,
     },
     {
         method: 'patch',
         path: '/serviceordertaskinstances/:id/toggle',
         label: 'Taak afgevinkt',
         page(props, entry) {
-            eachRecord(props, 'TaskInstance', entry.params.id, (task) => { task.is_complete = truthy(entry.data.is_complete) })
+            eachRecord(props, 'TaskInstance', entry.params.id, (task) => {
+                const done = truthy(entry.data.is_complete)
+                task.is_complete = done
+                setShown(task, 'completed_at', done ? entry.created_at : null)
+                setShown(task, 'completed_by', done ? entry.user?.id ?? null : null)
+            })
         },
     },
     {
         method: 'patch',
         path: '/tickets/:id',
         label: 'Storing bijgewerkt',
-        page(props, entry) {
-            eachRecord(props, 'Ticket', entry.params.id, (ticket) => {
-                assignSent(ticket, entry.data, ['subject', 'description', 'status_code'])
-
-                const status = props.statusses?.find((option) => option.id === entry.data.status)
-                if (status) ticket.status = status.name
-
-                const priority = props.priorities?.find((option) => option.id === entry.data.priority)
-                if (priority) ticket.priority = priority.name
-            })
-        },
+        page: ticketChanged,
     },
     {
         method: 'patch',
@@ -385,59 +478,38 @@ export const OFFLINE_ROUTES = [
             })
         },
     },
-    {
+    ...webAndApi({
         method: 'post',
         path: '/remarks',
         label: 'Opmerking geplaatst',
         page: addRemark,
-    },
-    {
-        method: 'post',
-        path: '/api/remarks',
-        label: 'Opmerking geplaatst',
-        page: addRemark,
-        answer: remarkOf,
-    },
-    {
+        answer: (entry) => withoutPivot(remarkOf(entry)),
+    }),
+    ...webAndApi({
         method: 'delete',
         path: '/remarks/:id',
         label: 'Opmerking verwijderd',
         page: removeRemark,
-    },
-    {
-        method: 'delete',
-        path: '/api/remarks/:id',
-        label: 'Opmerking verwijderd',
-        page: removeRemark,
-        answer: () => ({}),
-    },
-    {
+    }),
+    ...webAndApi({
         method: 'post',
         path: '/images',
         label: "Foto's toegevoegd",
         page: addImages,
         response: countWaitingPhotos,
-        answer: imagesOf,
-    },
-    {
-        method: 'post',
-        path: '/api/images',
-        label: "Foto's toegevoegd",
-        page: addImages,
-        response: countWaitingPhotos,
-        answer: imagesOf,
-    },
+        answer: (entry) => imagesOf(entry).map(withoutPivot),
+    }),
     {
         method: 'patch',
         path: '/api/events/:id/execution',
         label: 'Tijden ingevuld',
-        ...ownExecution(registerTimes),
+        ...ownExecution(registerTimes, () => true),
     },
     {
         method: 'post',
         path: '/api/events/:id/execution/transition',
         label: 'Afspraak bijgewerkt',
-        ...ownExecution(transition),
+        ...ownExecution(transition, (entry) => entry.data.status === 'Afgerond'),
     },
     ...materialLineRoutes('/serviceorders/:order', LINE_OWNERS.serviceorder),
     ...materialLineRoutes('/serviceordertaskinstances/:task', LINE_OWNERS.task),

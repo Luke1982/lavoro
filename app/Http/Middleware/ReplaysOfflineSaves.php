@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Offline\OfflineContext;
+use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -115,10 +116,10 @@ class ReplaysOfflineSaves
      */
     private function performedAt(Request $request): DateTimeImmutable
     {
-        $now = new DateTimeImmutable;
+        $now = CarbonImmutable::now();
 
         try {
-            $claimed = new DateTimeImmutable((string) $request->header(self::PERFORMED_AT_HEADER));
+            $claimed = CarbonImmutable::parse((string) $request->header(self::PERFORMED_AT_HEADER));
         } catch (Throwable) {
             return $now;
         }

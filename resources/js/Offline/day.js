@@ -1,14 +1,17 @@
 import axios from 'axios'
 import { usePage } from '@inertiajs/vue3'
 import { isOnline } from '@/Composables/useNetworkStatus.js'
+import { eventsAddress, startOfPlannerWeek } from '@/Composables/usePlannerEvents.js'
+import dayjs from '@/Utilities/dayjs'
 import { imageFileUrl } from '@/Utilities/imageFiles.js'
+import { goesOut } from './login.js'
 import { forgetOutdated, hasFile, keepFile, keepPage, storedPages } from './snapshots.js'
 
 /**
  * The day of a mechanic on the phone, before they need it: every werkbon they
  * are planned on today, with its keuringen, storingen, the appointment card's
  * answers and the photos on all of those (OfflineDay on the server lists the
- * addresses).
+ * addresses), and the planner's list of this week and the next.
  *
  * Each page is asked for the way Inertia asks for it, so it is checked by the
  * same policies and holds exactly what the screen would show. Runs when the app
@@ -75,6 +78,16 @@ async function downloadPhotos(urls) {
     }
 }
 
+/**
+ * The planner's list of this week and the next, at the addresses the planner
+ * asks for them: as far ahead as a mechanic can look on the phone.
+ */
+function plannerWeeks() {
+    const this_week = startOfPlannerWeek(new Date())
+
+    return [0, 1].map((weeks_later) => eventsAddress(dayjs(this_week).add(weeks_later, 'week').toDate(), 7))
+}
+
 async function run() {
     const { data } = await axios.get('/offline/day')
     const version = usePage().version
@@ -85,18 +98,14 @@ async function run() {
         if (!(error instanceof VersionChanged)) throw error
     }
 
-    for (const url of data.requests) {
+    const requests = [...data.requests, ...plannerWeeks()]
+    for (const url of requests) {
         await axios.get(url).catch(() => null)
     }
 
     const photo_urls = [...(await storedPages()).reduce((urls, row) => photoUrlsOf(row.page.props, urls), new Set())]
     await downloadPhotos(photo_urls)
-    await forgetOutdated({ keep: [...data.pages, ...data.requests], max_age_ms: KEEP_MS, photo_urls })
-}
-
-/** Whether this person is someone who is planned, and so goes out with a phone. */
-function goesOut() {
-    return !!usePage().props.auth?.user?.plannable
+    await forgetOutdated({ keep: [...data.pages, ...requests], max_age_ms: KEEP_MS, photo_urls })
 }
 
 export function downloadDay({ force = false } = {}) {
