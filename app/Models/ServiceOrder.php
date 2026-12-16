@@ -60,6 +60,7 @@ class ServiceOrder extends Model
     ];
 
     protected array $activity_labels = [
+        'title' => 'Titel',
         'signed_by' => 'Ondertekend door',
         'execution_location' => 'Uitvoeringslocatie',
         'actual_start_time' => 'Werkelijke starttijd',
@@ -115,6 +116,7 @@ class ServiceOrder extends Model
     ];
 
     protected $fillable = [
+        'title',
         'description',
         'order_date',
         'customer_id',
@@ -363,7 +365,8 @@ class ServiceOrder extends Model
         $id = self::idFromNumber($term);
 
         return $query->where(fn ($q) => $q
-            ->where('description', 'like', $like)
+            ->where('title', 'like', $like)
+            ->orWhere('description', 'like', $like)
             ->orWhere('external_purchaseorder_no', 'like', $like)
             ->orWhere('external_invoice_no', 'like', $like)
             ->orWhereHas('customer', fn ($cq) => $cq

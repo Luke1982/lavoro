@@ -63,5 +63,20 @@ watch(panelRef, (element) => {
     }
 });
 
+/**
+ * Opens the menu from code, as the rondleiding does to show what is in it. Only
+ * while its button is on screen: a menu hidden at this screen width stays shut.
+ * Returns how to close it again, or null when there was nothing to open.
+ */
+function open() {
+    const button = triggerRef.value?.querySelector('button');
+    if (!button || panelRef.value || !button.getClientRects().length) return null;
+    button.click();
+
+    return () => { if (panelRef.value) button.click(); };
+}
+
+defineExpose({ open });
+
 onBeforeUnmount(() => stopAutoUpdate?.());
 </script>

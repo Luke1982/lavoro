@@ -165,9 +165,9 @@ class ComboSearchController extends Controller
      * first. The planner stays open for hours while orders are made elsewhere,
      * so its picker asks again on every use and leaves all matching to this
      * query: the number in any form it is written, the date as the picker shows
-     * it, the description and the customer's own order number. Each comes with
-     * where it says the work is, so the planner can tell when an appointment
-     * would stand somewhere else.
+     * it, the title, the description and the customer's own order number. Each
+     * comes with where it says the work is, so the planner can tell when an
+     * appointment would stand somewhere else.
      */
     public function serviceOrders(ServiceOrderSearchRequest $request): JsonResponse
     {
@@ -186,7 +186,8 @@ class ComboSearchController extends Controller
             })
             ->when($term !== '', fn ($query) => $query->where(function ($match) use ($term) {
                 $like = SearchTerm::like($term);
-                $match->where('description', 'like', $like)
+                $match->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like)
                     ->orWhere('external_purchaseorder_no', 'like', $like)
                     ->orWhereRaw("DATE_FORMAT(order_date, '%d-%m-%Y') like ?", [$like]);
                 $id = ServiceOrder::idFromNumber($term);

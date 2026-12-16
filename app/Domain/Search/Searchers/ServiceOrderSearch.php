@@ -37,12 +37,13 @@ class ServiceOrderSearch implements Searchable
             ->orderByDesc('id')
             ->limit($limit)
             /** service_order_stage_id is selected because the stage is eager-loaded through it. */
-            ->get(['id', 'description', 'customer_id', 'order_date', 'service_order_stage_id'])
+            ->get(['id', 'title', 'description', 'customer_id', 'order_date', 'service_order_stage_id'])
             ->map(fn (ServiceOrder $service_order) => new SearchHit(
                 $this->group(),
                 '#' . $service_order->id . ' ' . ($service_order->customer?->name ?: ''),
                 collect([
                     $service_order->order_date?->format('d-m-Y'),
+                    $service_order->title,
                     $service_order->description,
                 ])->filter()->implode(' · '),
                 '/serviceorders/' . $service_order->id,

@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Makes a new werkbon from an existing one: the same work, to be done again.
  *
- * What it is for carries over: the customer, address, contact, project, type and
- * description, the vrije velden, the machines to keur and the tasks with their
- * checks. What happened on the original does not: no appointments, storingen,
+ * What it is for carries over: the customer, address, contact, project, title,
+ * type and description, the vrije velden, the machines to keur and the tasks with
+ * their checks. What happened on the original does not: no appointments, storingen,
  * materials, photos, remarks or signatures, and every task and keuring starts open.
  * A storing belongs on one werkbon, and materials are what was actually used.
  *
@@ -51,6 +51,7 @@ class CopyServiceOrderAction
                 type: $original->type,
                 contact_id: $original->contact_id,
                 execution_location: $original->execution_location,
+                title: $original->title,
             ));
 
             $this->copyCustomFields($original, $copy);

@@ -75,7 +75,7 @@
                         <AnimatedCheckbox :model-value="isSelected(so.id)" @update:model-value="toggle(so.id)" />
                     </div>
                     <div class="flex-1 grid grid-cols-13 p-4">
-                        <div class="col-span-11 sm:col-span-2 flex flex-col">
+                        <div class="col-span-11 sm:col-span-2 flex min-w-0 flex-col pr-2">
                             <Link :href="`/serviceorders/${so.id}`" class="font-bold">
                                 {{ so.customer?.name ?? '—' }}
                             </Link>
@@ -152,7 +152,7 @@
                             </div>
                             <span v-if="!so.events?.length" class="text-xs text-slate-400">—</span>
                         </div>
-                        <div class="col-span-2 sm:col-span-1 items-center flex justify-end gap-2" data-cell="actions">
+                        <div class="col-span-2 sm:col-span-1 flex flex-col items-end justify-center gap-2 sm:flex-row sm:items-center sm:justify-end" data-cell="actions">
                             <PlanInPlannerButton :serviceorder="so" variant="circle" data-tour="serviceorders.plan" />
                             <div class="border-1 border-lavoro-darkergray dark:border-slate-600 rounded-full p-2 flex">
                                 <Link :href="`/serviceorders/${so.id}`" class="text-sm text-lavoro-darkerblue">

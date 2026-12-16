@@ -82,11 +82,6 @@
             </Transition>
         </Teleport>
 
-        <!-- Op een telefoon staat de rondleiding in de blauwe balk, naast zoeken en de meldingen. -->
-        <Teleport defer to="#app-header-actions">
-            <TourButton tour="planner" bar class="md:hidden" data-tour="planner.phone.tour" />
-        </Teleport>
-
         <!-- Wat de rondleiding als de week aanwijst: alleen het stuk dat onder de balken te zien is. -->
         <div data-tour="planner.phone.timeline" aria-hidden="true"
             class="pointer-events-none absolute inset-x-0 bottom-0 top-(--planner-top) follows-app-header" />
@@ -313,7 +308,6 @@ import PlannerLoadingOverlay from '@/Components/Planner/PlannerLoadingOverlay.vu
 import { useEventFeedback } from '@/Composables/useEventFeedback'
 import { takeJumpTarget, onJumpRequest, waitForEventElement } from '@/Composables/usePlannerJump'
 import { MapIcon, TriangleAlert, Columns3, List, Calendar } from '@lucide/vue'
-import TourButton from '@/Components/Tour/TourButton.vue'
 import { useTour } from '@/Composables/useTour'
 import { useBottomBars } from '@/Composables/useBottomBars.js'
 import { usePopover } from '@/Composables/usePopover'

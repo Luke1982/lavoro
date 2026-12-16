@@ -37,6 +37,7 @@ class CreateServiceOrderAction
 
         return DB::transaction(function () use ($order, $project) {
             $service_order = ServiceOrder::create([
+                'title' => $order->title,
                 'customer_id' => $order->customer_id,
                 'project_id' => $order->project_id,
                 'location_id' => $order->location_id,

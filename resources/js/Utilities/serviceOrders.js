@@ -31,6 +31,7 @@ function executingUserNames(serviceorder) {
  * vindt wat elke andere werkbonzoekopdracht vindt.
  */
 export const SERVICE_ORDER_SEARCH_KEYS = [
+    'title',
     'description',
     'external_purchaseorder_no',
     'external_invoice_no',
@@ -45,6 +46,11 @@ export const SERVICE_ORDER_SEARCH_KEYS = [
 export function serviceOrderIsPlannable(serviceorder) {
     const stage = serviceorder?.service_order_stage
     return !!stage?.is_plannable_state && !stage?.is_planned_state
+}
+
+/** Of iemand deze werkbon vanaf zijn pagina of een lijst naar de planner kan brengen. */
+export function mayPlanServiceOrder(serviceorder) {
+    return hasPermission('serviceorder.plan') && serviceOrderIsPlannable(serviceorder)
 }
 
 /**

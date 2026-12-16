@@ -61,6 +61,7 @@ class ServiceOrderUpdateRequest extends FormRequest
         }
 
         $update_rules = [
+            'title' => 'nullable|string|max:255',
             'customer_id' => 'required|exists:customers,id',
             'location_id' => [
                 'nullable',

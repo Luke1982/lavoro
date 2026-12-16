@@ -1,48 +1,77 @@
 <template>
-    <div v-if="!isMonteurView" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-        <div class="inline sm:flex items-center">
+    <div v-if="!isMonteurView" class="flex flex-wrap items-center gap-x-2">
+        <div class="min-w-0 flex-1">
             <Link href="/serviceorders" class="text-slate-400 text-sm font-medium inline">Werkbonnen</Link>
             <ChevronRightIcon class="size-4 text-gray-400 mx-2 inline" />
             <span class="text-slate-800 dark:text-slate-200 font-bold text-sm inline">Werkbon #{{ serviceOrder.id }}<template
                     v-if="serviceOrder.order_date"> van {{ nlDate(serviceOrder.order_date) }}</template>
                 voor {{ serviceOrder.customer.name }}</span>
         </div>
-        <div class="flex w-full sm:w-auto flex-wrap sm:justify-end items-end gap-x-4 gap-y-2 sm:items-stretch">
-            <div v-if="hasPermission('serviceorder.change_type') && !serviceOrder.is_closed" class="w-full sm:w-auto"
-                data-tour="werkbon.type">
-                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-2 block sm:hidden pb-2">Type werkbon</span>
-                <SelectMenuComponent v-model="form.type" :options="typeOptions" label="Type" class="w-full sm:w-auto" />
-            </div>
-            <TourButton tour="werkbon" class="shrink-0" />
-            <ButtonGroup class="shrink-0">
-                <RunMacroMenu :service-order-id="serviceOrder.id" :macros="shownMacros" :locations="macroLocations" />
+        <TourButton tour="werkbon" class="shrink-0" />
+        <div class="hidden shrink-0 min-[1400px]:block">
+            <ButtonGroup>
+                <ServiceOrderTypeMenu v-if="mayChangeType" v-model="form.type" :options="typeOptions"
+                    data-tour="werkbon.type" />
+                <PlanInPlannerButton :serviceorder="serviceOrder" variant="button" />
+                <RunMacroMenu :macros="shownMacros" @run="runMacro" />
                 <PillButton v-if="canMakeQuotes()" title="Offerte maken"
                     class="text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700"
                     @click="quoteDrawerOpen = true">
                     <FilePen class="size-5" />
-                    <span class="hidden sm:inline">Offerte maken</span>
+                    Offerte maken
                 </PillButton>
-                <PillButton v-if="hasPermission('serviceorder.create')" title="Werkbon kopiëren" data-tour="werkbon.copy"
+                <PillButton v-if="mayCopy" title="Werkbon kopiëren" data-tour="werkbon.copy"
                     @click="copyDialogOpen = true">
                     <CopyIcon class="size-5" />
                 </PillButton>
-                <PillButton v-if="hasPermission('serviceorder.delete') && !serviceOrder.sent_to_administration"
-                    title="Werkbon verwijderen" class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700"
-                    @click="deleteServiceOrder">
+                <PillButton v-if="mayDelete" title="Werkbon verwijderen"
+                    class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700" @click="deleteServiceOrder">
                     <TrashIcon class="size-5" />
                 </PillButton>
             </ButtonGroup>
-            <QuoteCreateDrawer v-if="canMakeQuotes()" v-model="quoteDrawerOpen"
-                :origin="{ kind: 'serviceorder', id: serviceOrder.id }" />
         </div>
+        <DropdownMenu v-if="hasActions" ref="moreMenu" class="shrink-0 min-[1400px]:hidden" placement="bottom-end"
+            width-class="w-64" title="Meer acties" :button-class="moreButtonClass">
+            <template #button>
+                <EllipsisHorizontalIcon class="size-5" />
+            </template>
+            <ServiceOrderTypeMenu v-if="mayChangeType" v-model="form.type" :options="typeOptions" section
+                data-tour="werkbon.type" />
+            <RunMacroMenu :macros="shownMacros" section @run="runMacro" />
+            <DropdownMenuSection>
+                <PlanInPlannerButton :serviceorder="serviceOrder" variant="menu" />
+                <DropdownMenuItem v-if="canMakeQuotes()" @click="quoteDrawerOpen = true">
+                    <FilePen class="size-4" />
+                    Offerte maken
+                </DropdownMenuItem>
+                <DropdownMenuItem v-if="mayCopy" data-tour="werkbon.copy" @click="copyDialogOpen = true">
+                    <CopyIcon class="size-4" />
+                    Werkbon kopiëren
+                </DropdownMenuItem>
+                <DropdownMenuItem v-if="mayDelete" danger @click="deleteServiceOrder">
+                    <TrashIcon class="size-4" />
+                    Werkbon verwijderen
+                </DropdownMenuItem>
+            </DropdownMenuSection>
+        </DropdownMenu>
+        <RunMacroDialog ref="macroDialog" :service-order-id="serviceOrder.id" :macros="shownMacros" :locations="macroLocations" />
+        <QuoteCreateDrawer v-if="canMakeQuotes()" v-model="quoteDrawerOpen"
+            :origin="{ kind: 'serviceorder', id: serviceOrder.id }" />
     </div>
-    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2" data-tour="werkbon.top"
+    <div class="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-2" data-tour="werkbon.top"
         :class="isMonteurView ? 'mx-auto mb-4 max-w-3xl' : 'my-4'">
         <template v-if="!isMonteurView">
-            <h1 class="text-2xl font-bold">
+            <h1 class="shrink-0 text-2xl font-bold">
                 Werkbon #{{ serviceOrder.id }}
             </h1>
-            <BadgeComponent color="blue" :hasDot="false" v-if="serviceOrder.service_order_stage">
+            <input v-if="mayEditTitle" :value="form.title" placeholder="Titel toevoegen" aria-label="Titel van de werkbon"
+                data-tour="werkbon.title" maxlength="255"
+                class="-ml-2 field-sizing-content min-w-40 max-w-full rounded-md border-0 bg-transparent px-2 py-0.5 text-2xl font-bold text-gray-600 ring-0 transition placeholder:font-normal placeholder:text-gray-300 hover:ring-1 hover:ring-gray-200 focus:bg-white focus:ring-2 focus:ring-lavoro-blue sm:ml-0 sm:max-w-xl dark:text-slate-300 dark:placeholder:text-slate-600 dark:hover:ring-slate-700 dark:focus:bg-slate-900"
+                @change="saveTitle" @keydown.enter="$event.target.blur()" />
+            <span v-else-if="serviceOrder.title" class="text-2xl font-bold text-gray-600 dark:text-slate-300">
+                {{ serviceOrder.title }}
+            </span>
+            <BadgeComponent color="blue" :hasDot="false" v-if="serviceOrder.service_order_stage" class="max-md:hidden">
                 {{ serviceOrder.service_order_stage.name }}
             </BadgeComponent>
             <BadgeComponent color="purple" :hasDot="false" v-if="serviceOrder.maintenance_contract_id"
@@ -53,7 +82,6 @@
                 :tooltip="'Deze uitvoerders hebben nog geen tijden ingevuld'">
                 Tijden ontbreken: {{ missingTimes.join(', ') }}
             </BadgeComponent>
-            <PlanInPlannerButton :serviceorder="serviceOrder" variant="button" />
         </template>
         <div class="flex w-full sm:w-auto sm:ml-auto items-stretch gap-2">
             <TourButton v-if="isMonteurView" tour="werkbon" />
@@ -701,8 +729,9 @@ import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import CustomerContactField from '@/Components/Customers/CustomerContactField.vue';
 import { canMakeQuotes, nlDate, nlTime, hasPermission, hasAnyPermission, projectLabel, serviceOrderPillText, serviceOrderPillColorClasses, mapAssetForSelect, taskInstanceTitle, locationSourceLabel, eventTitle } from '@/Utilities/Utilities';
 import { openInNewTab } from '@/Utilities/download.js';
+import { mayPlanServiceOrder } from '@/Utilities/serviceOrders';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
-import { EyeIcon, EyeSlashIcon, DocumentTextIcon, CalendarDaysIcon, ClipboardDocumentListIcon, ExclamationTriangleIcon, ExclamationCircleIcon, InformationCircleIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline';
+import { EllipsisHorizontalIcon, EyeIcon, EyeSlashIcon, DocumentTextIcon, CalendarDaysIcon, ClipboardDocumentListIcon, ExclamationTriangleIcon, ExclamationCircleIcon, InformationCircleIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline';
 import { Check, Copy as CopyIcon, FilePen, TrashIcon } from '@lucide/vue';
 import MaterialsWidget from '@/Components/Materials/MaterialsWidget.vue';
 import MaterialsFinancialOverview from '@/Components/Materials/MaterialsFinancialOverview.vue';
@@ -716,13 +745,18 @@ import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import TaskInstancesWidget from '@/Components/ServiceOrders/TaskInstancesWidget.vue';
 import AddAllServiceJobsButton from '@/Components/ServiceOrders/AddAllServiceJobsButton.vue';
 import RunMacroMenu from '@/Components/Macros/RunMacroMenu.vue';
+import RunMacroDialog from '@/Components/Macros/RunMacroDialog.vue';
+import DropdownMenu from '@/Components/UI/DropdownMenu.vue';
+import DropdownMenuItem from '@/Components/UI/DropdownMenuItem.vue';
+import DropdownMenuSection from '@/Components/UI/DropdownMenuSection.vue';
+import { usePillButton } from '@/Composables/useButtonGroup.js';
 import CopyServiceOrderDialog from '@/Components/ServiceOrders/CopyServiceOrderDialog.vue';
 import EventsWidget from '@/Components/ServiceOrders/EventsWidget.vue';
 import CrewWidget from '@/Components/ServiceOrders/CrewWidget.vue';
 import CloseServiceOrderModal from '@/Components/ServiceOrders/CloseServiceOrderModal.vue';
 import ModalDialog from '@/Components/UI/ModalDialog.vue';
 import AssetSelectMenu from '@/Components/UI/AssetSelectMenu.vue';
-import SelectMenuComponent from '@/Components/UI/SelectMenuComponent.vue';
+import ServiceOrderTypeMenu from '@/Components/ServiceOrders/ServiceOrderTypeMenu.vue';
 import { ticketPriorities } from '@/Components/data/TicketData';
 import TitleValueIconComponent from '@/Components/UI/TitleValueIconComponent.vue';
 import { BadgeCheck, ChevronRightIcon, Euro as EuroIcon, HardHat, LayoutList, Package, Signature, TimelineIcon } from '@lucide/vue';
@@ -924,6 +958,7 @@ const form = useForm({
     external_purchaseorder_no: props.serviceOrder.external_purchaseorder_no,
     external_invoice_no: props.serviceOrder.external_invoice_no,
     execution_location: props.serviceOrder.execution_location,
+    title: props.serviceOrder.title,
     description: props.serviceOrder.description,
     financial_comments: props.serviceOrder.financial_comments,
     actual_start_time: props.serviceOrder.actual_start_time ? props.serviceOrder.actual_start_time.substring(0, 5) : null,
@@ -1123,6 +1158,7 @@ const typeOptions = [
  */
 watch(
     [
+        () => form.title,
         () => form.description,
         () => form.order_date,
         () => form.external_purchaseorder_no,
@@ -1372,6 +1408,29 @@ const shownServiceOrder = computed(() => (exampleTask.value
 const shownExampleMacro = ref(null);
 const shownMacros = computed(() => (shownExampleMacro.value ? [shownExampleMacro.value] : runnableMacros.value));
 
+/**
+ * The werkbon's own buttons: a row of them on a wide screen, behind the three dots
+ * on a smaller one so the breadcrumb keeps its room. The macro dialog stands
+ * outside both, because a menu closes the moment a macro is picked.
+ */
+const moreMenu = ref(null);
+const macroDialog = ref(null);
+const runMacro = macro => macroDialog.value.start(macro);
+const moreButtonClass = `${usePillButton()} text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700`;
+const mayChangeType = computed(() => hasPermission('serviceorder.change_type') && !props.serviceOrder.is_closed);
+const mayCopy = computed(() => hasPermission('serviceorder.create'));
+const mayDelete = computed(() => hasPermission('serviceorder.delete') && !props.serviceOrder.sent_to_administration);
+const hasActions = computed(() => mayChangeType.value || shownMacros.value.length > 0 || mayPlanServiceOrder(props.serviceOrder)
+    || canMakeQuotes() || mayCopy.value || mayDelete.value);
+
+const mayEditTitle = computed(() => hasPermission('serviceorder.update') && !props.serviceOrder.is_closed);
+
+/** Saved as typed, without the spaces around it; only spaces is no title. */
+function saveTitle(event) {
+    event.target.value = event.target.value.trim();
+    form.title = event.target.value || null;
+}
+
 /** Puts the example task on the werkbon, when `wanted` and it is not there yet. */
 function placeExampleTask(wanted) {
     if (exampleTask.value || !wanted) return null;
@@ -1421,6 +1480,7 @@ useTour('werkbon', {
 
         return () => { shownExampleMacro.value = null; };
     },
+    openActions: () => moreMenu.value?.open() ?? null,
     showStandardView: () => preview('standaard'),
     showMechanicView: () => preview('monteur'),
     switchToMechanicView,

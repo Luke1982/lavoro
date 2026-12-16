@@ -26,5 +26,6 @@ final class NewServiceOrder
         public readonly ?ServiceOrderTypes $type = null,
         public readonly ?int $contact_id = null,
         public readonly ?string $execution_location = null,
+        public readonly ?string $title = null,
     ) {}
 }

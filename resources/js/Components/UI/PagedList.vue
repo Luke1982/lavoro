@@ -9,7 +9,7 @@
         </p>
 
         <div v-if="hasControls" class="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <PageSizeSelect v-model="perPage" :total="filteredItems.length" :label="label" />
+            <PageSizeSelect v-model="perPage" :total="filteredItems.length" :label="label" :page="page" />
             <div v-if="pageCount > 1" class="ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-slate-400">
                 <button type="button" :class="stepClasses" :disabled="page === 1" @click="page--"
                     aria-label="Vorige pagina">
@@ -46,7 +46,7 @@ const props = defineProps({
      * A field is a key on the item, or a function for what sits deeper in it.
      */
     searchKeys: { type: Array, required: true },
-    /** What the items are called, plural: "Toon 10 van 57 locaties". */
+    /** What the items are called, plural: "Toon 10 · 1–10 van 57 locaties". */
     label: { type: String, required: true },
     searchPlaceholder: { type: String, default: 'Zoeken...' },
     /** Where the chosen page size is remembered, so it is picked once per list rather than per visit. */

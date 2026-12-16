@@ -17,7 +17,7 @@
                 {
                     "spot": "werkbon.top",
                     "title": "Bovenaan",
-                    "text": "Bovenaan staan het nummer van de werkbon en zijn **fase**. Komt hij uit een onderhoudscontract? Dan staat dat er paars bij. Een oranje label noemt wie zijn tijden nog niet invulde. Staat de werkbon klaar om te plannen? Dan brengt **Inplannen** je naar de planner.",
+                    "text": "Bovenaan staan het nummer van de werkbon en zijn **fase**. Komt hij uit een onderhoudscontract? Dan staat dat er paars bij. Een oranje label noemt wie zijn tijden nog niet invulde. Staat de werkbon klaar om te plannen? Dan brengt **Inplannen** je naar de planner. Die knop staat rechtsboven, op een kleiner scherm onder de **drie puntjes**.",
                     "say": "Bovenaan staan het nummer van de werkbon en zijn fase. Staat hij klaar om te plannen? Dan brengt \"inplannen\" je naar de planner."
                 },
                 {
@@ -36,6 +36,7 @@
                 {
                     "spot": "werkbon.type",
                     "skipIfMissing": true,
+                    "action": "openActions",
                     "requires": {
                         "permissions": [
                             "serviceorder.change_type"
@@ -640,6 +641,7 @@
             "summary": "Een paar vaste stappen in één keer, met vragen vooraf.",
             "actions": [
                 "showStandardView",
+                "openActions",
                 "showExampleMacro"
             ],
             "steps": [
@@ -695,7 +697,8 @@
                 ]
             },
             "actions": [
-                "showStandardView"
+                "showStandardView",
+                "openActions"
             ],
             "steps": [
                 {

@@ -1,5 +1,9 @@
 <template>
-    <Link v-if="showButton" :href="plannerUrl" class="relative z-10 shrink-0" @click.stop
+    <DropdownMenuItem v-if="showButton && variant === 'menu'" :href="plannerUrl">
+        <CalendarDaysIcon class="size-4" />
+        Inplannen
+    </DropdownMenuItem>
+    <Link v-else-if="showButton" :href="plannerUrl" class="relative z-10 shrink-0" @click.stop
         :aria-label="`Werkbon ${serviceorder.id} inplannen in de planning`">
         <span v-if="variant === 'button'"
             :class="`${pill} text-gray-700 hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700`">
@@ -19,18 +23,17 @@
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { CalendarDaysIcon } from '@heroicons/vue/24/outline'
-import { hasPermission } from '@/Utilities/Utilities'
+import DropdownMenuItem from '@/Components/UI/DropdownMenuItem.vue'
 import { usePillButton } from '@/Composables/useButtonGroup.js'
-import { serviceOrderIsPlannable } from '@/Utilities/serviceOrders'
+import { mayPlanServiceOrder } from '@/Utilities/serviceOrders'
 
 const props = defineProps({
     serviceorder: { type: Object, required: true },
+    /** icon (in a line of text), circle (a list row), button (in a ButtonGroup) or menu (a line in a DropdownMenu). */
     variant: { type: String, default: 'icon' },
 })
 
-const showButton = computed(() =>
-    hasPermission('serviceorder.plan') && serviceOrderIsPlannable(props.serviceorder)
-)
+const showButton = computed(() => mayPlanServiceOrder(props.serviceorder))
 
 const pill = usePillButton()
 
