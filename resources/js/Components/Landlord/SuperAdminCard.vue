@@ -13,12 +13,14 @@
 
 
         <table v-if="superadmins.length" class="w-full text-left">
-            <tr v-for="admin in superadmins" :key="admin.id" class="border-t border-slate-200 dark:border-slate-700">
-                <td class="py-2">{{ admin.name }} <span class="text-slate-500 dark:text-slate-400">{{ admin.email }}</span></td>
-                <td class="w-28 py-2 text-right">
-                    <button type="button" class="text-blue-700 dark:text-blue-300 underline" @click="remove(admin)">verwijderen</button>
-                </td>
-            </tr>
+            <tbody>
+                <tr v-for="admin in superadmins" :key="admin.id" class="border-t border-slate-200 dark:border-slate-700">
+                    <td class="py-2">{{ admin.name }} <span class="text-slate-500 dark:text-slate-400">{{ admin.email }}</span></td>
+                    <td class="w-28 py-2 text-right">
+                        <button type="button" class="text-blue-700 dark:text-blue-300 underline" @click="remove(admin)">verwijderen</button>
+                    </td>
+                </tr>
+            </tbody>
         </table>
         <p v-else class="text-sm text-slate-500 dark:text-slate-400">Nog geen superbeheerder voor deze klant.</p>
 

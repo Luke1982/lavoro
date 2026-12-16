@@ -6,7 +6,6 @@
 </template>
 
 <script setup>
-import { defineModel } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import ServiceCheckValueComponent from '@/Components/ServiceCheckValueComponent.vue';
 import { VueDraggableNext as draggable } from 'vue-draggable-next'

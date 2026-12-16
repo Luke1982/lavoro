@@ -2,12 +2,14 @@
     <BlockText v-if="block.type === 'text'" :block="block" :selected="selected" :style="textStyle" />
 
     <table v-else-if="block.type === 'notice'" class="w-full table-fixed border-collapse" :style="textStyle">
-        <tr>
-            <td class="w-[12%] p-1.5 text-center align-middle text-[30px] leading-none" :style="noticeLine">&#9888;&#xFE0E;</td>
-            <td class="px-1.5 py-1 align-middle" :style="noticeLine">
-                <BlockText :block="block" :selected="selected" />
-            </td>
-        </tr>
+        <tbody>
+            <tr>
+                <td class="w-[12%] p-1.5 text-center align-middle text-[30px] leading-none" :style="noticeLine">&#9888;&#xFE0E;</td>
+                <td class="px-1.5 py-1 align-middle" :style="noticeLine">
+                    <BlockText :block="block" :selected="selected" />
+                </td>
+            </tr>
+        </tbody>
     </table>
 
     <div v-else-if="block.type === 'table'" class="relative">
@@ -16,14 +18,16 @@
             <colgroup>
                 <col v-for="(width, index) in block.widths" :key="index" :style="{ width: width + '%' }">
             </colgroup>
-            <tr v-for="(row, r) in block.rows" :key="row.id" :style="{ backgroundColor: row.background ?? undefined }"
-                :class="dropsOut(row) ? 'opacity-40' : ''" :title="dropsOut(row) ? 'Deze rij valt nu weg: alle plaatshouders erin zijn leeg' : undefined">
-                <td v-for="(cell, c) in row.cells" :key="cell.id" class="align-top" :style="cellStyle(cell)"
-                    :class="isActive(r, c) ? 'outline outline-2 -outline-offset-2 outline-lavoro-blue' : 'hover:bg-blue-50/40'"
-                    @click.stop="editor.activateCell(block.id, r, c)">
-                    <div class="letterhead-text min-h-[1.2em]" v-html="fillPlaceholders(cell.html, editor.values)" />
-                </td>
-            </tr>
+            <tbody>
+                <tr v-for="(row, r) in block.rows" :key="row.id" :style="{ backgroundColor: row.background ?? undefined }"
+                    :class="dropsOut(row) ? 'opacity-40' : ''" :title="dropsOut(row) ? 'Deze rij valt nu weg: alle plaatshouders erin zijn leeg' : undefined">
+                    <td v-for="(cell, c) in row.cells" :key="cell.id" class="align-top" :style="cellStyle(cell)"
+                        :class="isActive(r, c) ? 'outline outline-2 -outline-offset-2 outline-lavoro-blue' : 'hover:bg-blue-50/40'"
+                        @click.stop="editor.activateCell(block.id, r, c)">
+                        <div class="letterhead-text min-h-[1.2em]" v-html="fillPlaceholders(cell.html, editor.values)" />
+                    </td>
+                </tr>
+            </tbody>
         </table>
         <template v-if="selected">
             <span v-for="(edge, index) in columnEdges" :key="index" title="Sleep om de kolommen breder of smaller te maken"
