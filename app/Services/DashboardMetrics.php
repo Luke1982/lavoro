@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Dashboard\DashboardWidgets;
 use App\Enums\AssetStatusses;
 use App\Enums\EventStatusses;
 use App\Enums\TicketStatusses;
@@ -35,6 +36,9 @@ class DashboardMetrics
 
     /** How many fases get a colour of their own before the rest folds into grey. */
     public const COLOUR_SLOTS = 6;
+
+    /** How far ahead the kaart of keuringen and storingen looks for machines due a keuring. */
+    public const SERVICE_MAP_DAYS = 60;
 
     private CarbonImmutable $start;
 
@@ -95,73 +99,92 @@ class DashboardMetrics
     }
 
     /**
-     * The five headline tiles. `accent` names a series slot from the dashboard
-     * palette; `higher_is_better` tells the tile whether a rise is good news.
+     * The headline tiles asked for, in the order asked. `accent` names a series
+     * slot from the dashboard palette; `higher_is_better` tells the tile whether
+     * a rise is good news. Each is counted only when it is on the dashboard.
+     *
+     * @param  array<int, string>  $keys
      */
-    public function kpis(): array
+    public function kpis(array $keys): array
+    {
+        return array_map(fn (string $key) => match ($key) {
+            'orders_created' => $this->ordersCreatedTile(),
+            'planned_hours' => $this->plannedHoursTile(),
+            'open_tickets' => $this->openTicketsTile(),
+            'orders_closed' => $this->ordersClosedTile(),
+            'tickets_within_week' => $this->ticketsWithinWeekTile(),
+        }, $keys);
+    }
+
+    private function ordersCreatedTile(): array
     {
         $created = $this->ordersCreated($this->start, $this->end);
+
+        return $this->tile(
+            key: 'orders_created',
+            value: array_sum($created),
+            before: array_sum($this->ordersCreated($this->previous_start, $this->previous_end)),
+            accent: 1,
+            icon: 'orders',
+            trend: $created,
+        );
+    }
+
+    private function plannedHoursTile(): array
+    {
         $hours = $this->plannedHours($this->start, $this->end);
+
+        return $this->tile(
+            key: 'planned_hours',
+            value: (int) round(array_sum($hours)),
+            before: (int) round(array_sum($this->plannedHours($this->previous_start, $this->previous_end))),
+            accent: 2,
+            icon: 'hours',
+            unit: 'u',
+            trend: $hours,
+        );
+    }
+
+    private function openTicketsTile(): array
+    {
         $open_tickets = $this->openTicketsOn($this->start, $this->end);
+
+        return $this->tile(
+            key: 'open_tickets',
+            value: $this->lastOf($open_tickets),
+            before: $this->lastOf($this->openTicketsOn($this->previous_start, $this->previous_end)),
+            accent: 5,
+            icon: 'tickets',
+            trend: $open_tickets,
+            higher_is_better: false,
+        );
+    }
+
+    private function ordersClosedTile(): array
+    {
         $closed = $this->ordersClosed($this->start, $this->end);
-        $resolved_fast = $this->ticketsResolvedWithinWeek($this->start, $this->end);
 
-        $created_before = $this->ordersCreated($this->previous_start, $this->previous_end);
-        $hours_before = $this->plannedHours($this->previous_start, $this->previous_end);
-        $open_tickets_before = $this->openTicketsOn($this->previous_start, $this->previous_end);
-        $closed_before = $this->ordersClosed($this->previous_start, $this->previous_end);
-        $resolved_fast_before = $this->ticketsResolvedWithinWeek($this->previous_start, $this->previous_end);
+        return $this->tile(
+            key: 'orders_closed',
+            value: array_sum($closed),
+            before: array_sum($this->ordersClosed($this->previous_start, $this->previous_end)),
+            accent: 3,
+            icon: 'closed',
+            trend: $closed,
+        );
+    }
 
-        return [
-            $this->tile(
-                key: 'orders_created',
-                label: 'Nieuwe werkbonnen',
-                value: array_sum($created),
-                before: array_sum($created_before),
-                accent: 1,
-                icon: 'orders',
-                trend: $created,
-            ),
-            $this->tile(
-                key: 'planned_hours',
-                label: 'Geplande uren',
-                value: (int) round(array_sum($hours)),
-                before: (int) round(array_sum($hours_before)),
-                accent: 2,
-                icon: 'hours',
-                unit: 'u',
-                trend: $hours,
-            ),
-            $this->tile(
-                key: 'open_tickets',
-                label: 'Storingen open',
-                value: $this->lastOf($open_tickets),
-                before: $this->lastOf($open_tickets_before),
-                accent: 5,
-                icon: 'tickets',
-                trend: $open_tickets,
-                higher_is_better: false,
-            ),
-            $this->tile(
-                key: 'orders_closed',
-                label: 'Werkbonnen afgerond',
-                value: array_sum($closed),
-                before: array_sum($closed_before),
-                accent: 3,
-                icon: 'closed',
-                trend: $closed,
-            ),
-            $this->tile(
-                key: 'tickets_within_week',
-                label: 'Storingen binnen een week opgelost',
-                value: $resolved_fast,
-                before: $resolved_fast_before,
-                accent: 6,
-                icon: 'resolved',
-                unit: '%',
-                shape: 'ring',
-            ),
-        ];
+    private function ticketsWithinWeekTile(): array
+    {
+        return $this->tile(
+            key: 'tickets_within_week',
+            value: $this->ticketsResolvedWithinWeek($this->start, $this->end),
+            before: $this->ticketsResolvedWithinWeek($this->previous_start, $this->previous_end),
+            accent: 6,
+            icon: 'resolved',
+            unit: '%',
+            shape: 'ring',
+        );
     }
 
     /**
@@ -175,7 +198,6 @@ class DashboardMetrics
      */
     private function tile(
         string $key,
-        string $label,
         int|float|null $value,
         int|float|null $before,
         int $accent,
@@ -187,7 +209,7 @@ class DashboardMetrics
     ): array {
         return [
             'key' => $key,
-            'label' => $label,
+            'label' => DashboardWidgets::WIDGETS['kpi.' . $key]['title'],
             'value' => $value,
             'unit' => $unit,
             'shape' => $shape,
@@ -418,6 +440,126 @@ class DashboardMetrics
             'lon' => round($cached['lon'], 4),
             'city' => $event->primaryCustomer()?->city,
         ];
+    }
+
+    /**
+     * Waar het werk ligt dat nog moet komen: machines die binnen
+     * SERVICE_MAP_DAYS gekeurd moeten worden of al te laat zijn, en de storingen
+     * die openstaan. Eén punt per adres, met beide soorten erin, zodat een
+     * klant met een storing én een keuring één speld krijgt en niet twee
+     * spelden precies op elkaar.
+     *
+     * Wat hier komt, is wat de aankomende keuringen en de storingenlijst ook
+     * laten zien: dezelfde scopes, beperkt tot wat deze gebruiker mag zien. Een
+     * laag die iemand niet mag zien, wordt niet eens opgehaald.
+     *
+     * Een machine die onder een andere hangt, staat op het adres van die
+     * bovenste — net als op de storingenkaart. Adressen zonder coördinaten
+     * worden geteld in plaats van stil weggelaten.
+     */
+    public function serviceMap(bool $inspections, bool $tickets): array
+    {
+        $points = [];
+        $unplaced = ['inspections' => 0, 'tickets' => 0];
+        $today = CarbonImmutable::now()->startOfDay();
+
+        $assets = $inspections
+            ? Asset::visibleTo($this->user)->upcomingAndUnplanned(self::SERVICE_MAP_DAYS)
+                ->get()
+                ->merge(Asset::visibleTo($this->user)->expired()->get())
+                ->load([
+                    'customer:id,name,city,lat,lon',
+                    'linkedLocation:id,title,city,lat,lon',
+                    'product:id,model,product_type_id',
+                    'product.productType:id,name',
+                ])
+            : collect();
+
+        foreach ($assets as $asset) {
+            $key = $this->servicePointKey($points, $asset);
+
+            if ($key === null) {
+                $unplaced['inspections']++;
+
+                continue;
+            }
+
+            $due = CarbonImmutable::parse($asset->next_service_date)->startOfDay();
+
+            $points[$key]['inspections'][] = [
+                'id' => $asset->id,
+                'title' => $asset->product?->productType?->name ?? $asset->product?->model ?? 'Machine',
+                'serial_number' => $asset->serial_number,
+                'date' => $due->toDateString(),
+                'days' => (int) $today->diffInDays($due, false),
+            ];
+        }
+
+        $open_tickets = $tickets
+            ? Ticket::visibleTo($this->user)
+                ->where('status', '!=', TicketStatusses::gesloten->value)
+                ->with(['asset.customer:id,name,city,lat,lon', 'asset.linkedLocation:id,title,city,lat,lon'])
+                ->latest()
+                ->get(['id', 'asset_id', 'subject', 'priority', 'created_at'])
+            : collect();
+
+        foreach ($open_tickets as $ticket) {
+            $key = $ticket->asset ? $this->servicePointKey($points, $ticket->asset) : null;
+
+            if ($key === null) {
+                $unplaced['tickets']++;
+
+                continue;
+            }
+
+            $points[$key]['tickets'][] = [
+                'id' => $ticket->id,
+                'subject' => $ticket->subject,
+                'priority' => $ticket->priority,
+            ];
+        }
+
+        return [
+            'points' => array_values(array_map(function (array $point) {
+                usort($point['inspections'], fn ($a, $b) => $a['days'] <=> $b['days']);
+
+                return $point;
+            }, $points)),
+            'layers' => ['inspections' => $inspections, 'tickets' => $tickets],
+            'unplaced' => $unplaced,
+            'days' => self::SERVICE_MAP_DAYS,
+        ];
+    }
+
+    /**
+     * The key of the point for the address this machine stands at, the point
+     * made on first use; null when that address has no coordinates yet.
+     *
+     * A machine at a locatie stands there and nowhere else: without coordinates
+     * for the locatie it is unplaced, not moved to the customer's office.
+     */
+    private function servicePointKey(array &$points, Asset $asset): ?string
+    {
+        $customer = $asset->customer ?? $asset->resolvedCustomer();
+        $location = $asset->linkedLocation ?? $asset->resolvedLinkedLocation();
+        $place = $location ?? $customer;
+
+        if (!$customer || $place->lat === null || $place->lon === null) {
+            return null;
+        }
+
+        $key = $location ? 'location:' . $location->id : 'customer:' . $customer->id;
+
+        $points[$key] ??= [
+            'lat' => round((float) $place->lat, 5),
+            'lon' => round((float) $place->lon, 5),
+            'name' => $location ? $customer->name . ' — ' . $location->title : $customer->name,
+            'city' => $place->city,
+            'inspections' => [],
+            'tickets' => [],
+        ];
+
+        return $key;
     }
 
     /**

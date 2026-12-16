@@ -20,9 +20,10 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useDashboardMap } from '@/Composables/useDashboardMap';
+import { escapeHtml } from '@/Utilities/escapeHtml';
 
 const props = defineProps({
     points: { type: Array, default: () => [] },
@@ -32,8 +33,7 @@ const props = defineProps({
 });
 
 const container = ref(null);
-const map = ref(null);
-const markers = ref(null);
+const markers = L.featureGroup();
 
 /**
  * Eén punt per adres, dus het cijfer op de speld vertelt hoeveel werkbonnen daar
@@ -63,69 +63,40 @@ const pinFor = (point) => {
 };
 
 const popupFor = (point) => {
-    const place = [point.name, point.city].filter(Boolean).join(' — ');
+    const place = [point.name, point.city].filter(Boolean).map(escapeHtml).join(' — ');
     const orders = point.total === 1 ? '1 werkbon' : `${point.total} werkbonnen`;
     const appointments = point.appointments === 1 ? '1 afspraak' : `${point.appointments} afspraken`;
 
     return `<strong>${place}</strong><br>${orders} · ${appointments}, waarvan ${point.done} afgerond`;
 };
 
+const fit = () => {
+    if (!map.value || !props.points.length) return;
+
+    map.value.fitBounds(markers.getBounds().pad(0.25), { animate: false });
+};
+
 const draw = () => {
     if (!map.value) return;
 
-    markers.value.clearLayers();
+    markers.clearLayers();
 
     props.points.forEach((point) => {
         L.marker([point.lat, point.lon], { icon: pinFor(point) })
             .bindPopup(popupFor(point))
-            .addTo(markers.value);
+            .addTo(markers);
     });
 
     fit();
 };
 
-const fit = () => {
-    if (!map.value || !props.points.length) return;
-
-    map.value.fitBounds(markers.value.getBounds().pad(0.25), { animate: false });
-};
-
-onMounted(() => {
-    map.value = L.map(container.value, { zoomControl: false, attributionControl: false })
-        .setView([52.1, 5.29], 7);
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
-    }).addTo(map.value);
-
-    L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map.value);
-    L.control.zoom({ position: 'bottomright' }).addTo(map.value);
-
-    const recenter = L.control({ position: 'bottomright' });
-    recenter.onAdd = () => {
-        const bar = L.DomUtil.create('div', 'leaflet-bar');
-        const link = L.DomUtil.create('a', '', bar);
-        link.href = '#';
-        link.title = 'Alle werkbonnen in beeld';
-        link.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
-            + ' stroke-width="2" style="margin:5px auto;display:block"><circle cx="12" cy="12" r="7"/>'
-            + '<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
-        L.DomEvent.on(link, 'click', (event) => {
-            L.DomEvent.stop(event);
-            fit();
-        });
-        return bar;
-    };
-    recenter.addTo(map.value);
-
-    markers.value = L.featureGroup().addTo(map.value);
-
-    draw();
-});
-
-onBeforeUnmount(() => {
-    map.value?.remove();
-    map.value = null;
+const map = useDashboardMap(container, {
+    fit,
+    recenterTitle: 'Alle werkbonnen in beeld',
+    onReady: (leaflet) => {
+        markers.addTo(leaflet);
+        draw();
+    },
 });
 
 watch(() => props.points, draw, { deep: true });

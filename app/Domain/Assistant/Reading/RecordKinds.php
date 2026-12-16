@@ -12,6 +12,7 @@ use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Customer;
 use App\Models\CustomField;
+use App\Models\DashboardLayout;
 use App\Models\DayRoute;
 use App\Models\Document;
 use App\Models\DocumentCategory;
@@ -338,6 +339,7 @@ final class RecordKinds
         NotificationSubscription::class => 'Personal notification settings of one user.',
         UserNotification::class => 'One person\'s inbox: copies of facts that are already on the records\' own timelines.',
         TourProgress::class => 'How far one person got through a guided tour; nothing a question is about.',
+        DashboardLayout::class => 'Where one person put the tiles on their own dashboard; screen state, nothing a question is about.',
         TrayItem::class => 'The personal tray: a clipboard of things someone is about to paste, not records of their own.',
         Productable::class => 'Technical pivot linking a product to a record; read through the product or the record.',
         ProductRelation::class => 'Technical link between two products; read through the product.',

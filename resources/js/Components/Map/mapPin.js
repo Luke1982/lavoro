@@ -25,6 +25,12 @@ const SIZES = {
 
 const CLUSTER = { size: 34, hole: 24 };
 
+/** How close pins may come before they fold into one disc, in pixels on screen. */
+export const CLUSTER_RADIUS_PX = 40;
+
+/** From this zoom on every pin stands on its own: a street has no use for groups. */
+export const STREET_LEVEL_ZOOM = 13;
+
 /** How far above its point the head of a plain pin sits, in pixels. */
 const PIN_HEAD_HEIGHT = 23;
 

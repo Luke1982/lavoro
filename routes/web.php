@@ -23,6 +23,7 @@ use App\Http\Controllers\CustomerImportController;
 use App\Http\Controllers\CustomerUploadController;
 use App\Http\Controllers\CustomFieldController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\DialController;
 use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentController;
@@ -140,6 +141,8 @@ Route::group(
         Route::get('files/letterhead-images/{letterhead_image}', [FileController::class, 'letterheadImage'])->name('files.letterheadImage');
 
         Route::get('/', DashboardController::class);
+        Route::put('dashboard/layout', [DashboardLayoutController::class, 'update'])->name('dashboard.layout.update');
+        Route::delete('dashboard/layout', [DashboardLayoutController::class, 'destroy'])->name('dashboard.layout.destroy');
 
         /**
          * Gated by AssistantPolicy in the form request rather than by middleware.

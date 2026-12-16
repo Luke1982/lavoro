@@ -1,6 +1,6 @@
 <template>
-    <DashCard fill>
-        <div class="flex flex-1 flex-col p-5">
+    <DashCard fill class="overflow-hidden">
+        <div class="flex min-h-0 flex-1 flex-col p-5">
             <div class="flex items-start gap-3">
                 <span class="flex size-10 flex-none items-center justify-center rounded-xl" :style="tintStyle">
                     <component :is="icon" class="size-5" :style="{ color: accent }" aria-hidden="true" />

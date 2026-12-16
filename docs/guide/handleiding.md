@@ -85,7 +85,7 @@ Bovenaan staan vijf teltegels met een staafje per dag: **nieuwe werkbonnen**, **
 
 "Storingen binnen een week opgelost" kijkt naar de storingen die in de periode zijn **gesloten**, en telt welk deel daarvan binnen zeven dagen na aanmelden opgelost was. Bewust de gesloten storingen en niet de aangemelde: een storing van gisteren kan nog geen week oud zijn, en die hoort het percentage niet omlaag te trekken. Is er in de periode niets gesloten, dan valt er niets te rekenen en blijft de tegel leeg.
 
-Daaronder staan drie blokken naast elkaar:
+In de standaardindeling staan daaronder drie blokken naast elkaar:
 
 - **Werkbonnen overzicht** — een ring met **alle openstaande werkbonnen** verdeeld over de fases waar ze nu op staan, met aantal en percentage per fase. Dit blok loopt niet met de periodekiezer mee: het antwoordt op "waar staat het werk dat nog moet", en dat verandert niet als je naar een andere week kijkt. Een werkbon zonder fase telt als openstaand. Klik op een schijf of op een regel in de legenda om de werkbonnenlijst te openen, gefilterd op die fase.
 
@@ -95,9 +95,25 @@ Daaronder staan drie blokken naast elkaar:
   Het adres komt van de afspraak zelf, anders van de werkbon en anders van de klant — dezelfde volgorde die de planner aanhoudt. Een adres kan alleen op de kaart als er coördinaten bij bekend zijn; is dat er niet, dan zegt een balkje onderaan de kaart hoeveel afspraken er niet op staan. Zie *Adressen op de kaart krijgen* hieronder.
 - **Agenda (vandaag)** — de afspraken van vandaag op tijd gesorteerd, met werkbonnummer, klant en status.
 
-Onderin staan **aankomende keuringen** (de machines met de eerstvolgende keuringsdatum, met een label hoeveel dagen dat nog is), **recente werkbonnen** en **actieve storingen**.
+Daaronder staan **aankomende keuringen** (de machines met de eerstvolgende keuringsdatum, met een label hoeveel dagen dat nog is), **recente werkbonnen** en **actieve storingen**.
 
-Elk blok is aan een eigen recht gebonden: heb je het recht niet, dan wordt het blok niet getoond én niet opgehaald. Wie geen enkel recht heeft, krijgt daar een melding over.
+Helemaal onderin staat **Keuringen en storingen**: een kaart met de machines die binnen 60 dagen gekeurd moeten worden of al te laat zijn (dezelfde machines als op de lijst *Aankomende keuringen*: wat al ingepland staat, telt niet mee), en de storingen die openstaan. Eén speld per adres, met het aantal machines en storingen samen als cijfer. Een **oranje** speld heeft minstens één open storing, een **rode** een keuring die te laat is, een **blauwe** alleen keuringen die nog komen. Zoomt de kaart uit, dan worden spelden die elkaar raken één rondje met het totaal en de kleuren in de rand; klik erop om in te zoomen. Klik een speld voor de klant, de storingen en de machines op dat adres; elke regel opent de storing of de machine. Met de knoppen **Storingen** en **Keuringen** rechtsboven laat je een soort weg of zet je hem terug; het getal erop is hoeveel er zijn. Een machine onder een andere machine staat op het adres van de bovenste. Heeft een machine (of de machine van een storing) geen adres met bekende coördinaten, dan zegt een balkje onderaan hoeveel storingen en machines er niet op de kaart staan (zie *Adressen op de kaart krijgen*). De kaart volgt de periodekiezer niet.
+
+Elk blok is aan een eigen recht gebonden: heb je het recht niet, dan wordt het blok niet getoond, niet opgehaald en kun je het ook niet op je dashboard zetten. De kaart Keuringen en storingen laat alleen zien wat je ook als lijst mag zien: met het recht op aankomende keuringen de machines, met het recht op storingen de storingen, en met geen van beide is er geen kaart. Wie geen enkel recht heeft, krijgt daar een melding over.
+
+### Je dashboard indelen
+
+Iedereen deelt zijn eigen dashboard in; wat jij verschuift, ziet een collega niet. Klik op een groot scherm rechtsboven op **Indeling aanpassen**. Er verschijnt een strook **Tegels** en elke tegel krijgt een blauwe rand met zijn naam bovenin.
+
+- **Verschuiven** — pak een tegel ergens vast en sleep hem naar een andere plek; de andere tegels schuiven op.
+- **Groter of kleiner** — sleep het hoekje rechtsonder. Elke tegel heeft een kleinste maat waarop hij nog leesbaar is.
+- **Weghalen** — klik op het oogje rechtsboven in de tegel. Hij verdwijnt van het dashboard en staat dan in de strook Tegels. Een weggehaalde tegel wordt ook niet meer opgehaald, dus het dashboard laadt er sneller door.
+- **Terugzetten of toevoegen** — sleep een tegel uit de strook Tegels naar de plek waar je hem wilt hebben, of klik erop om hem onderaan te zetten. In de strook staan alleen tegels waar je het recht voor hebt.
+- **Standaardindeling** zet alles terug zoals het begon; **Klaar** sluit het aanpassen.
+
+Er blijft nooit een gat over. Haal je een tegel weg, verklein je er een of sleep je er een weg, dan groeien de tegels eromheen in de lege ruimte: eerst de buren in dezelfde rij opzij, daarna in de hoogte, tot alles aansluit en de onderkant recht is. Tegels groeien daarbij alleen, ze worden nooit vanzelf kleiner. De tegel waar je net iets mee deed, wordt ontzien: verklein je er een, dan houdt hij jouw maat en groeit zijn buurman. Staat hij alleen in zijn rij, dan komt de eerste tegel van verderop die in de ruimte past omhoog en naast hem staan. Past daar niets, dan groeit hij weer tot de rij vol is. Wil je een tegel weer kleiner hebben, versleep dan het hoekje; met **Standaardindeling** begin je opnieuw.
+
+Lavoro bewaart de indeling vanzelf, een tel nadat je iets verschoven hebt, en onthoudt hem per gebruiker: op een andere computer zie je dezelfde indeling. Wie nooit iets aanpast, houdt de standaardindeling. Raak je het recht op een tegel kwijt, dan verdwijnt hij van je dashboard; krijg je het terug, dan staat hij weer waar je hem had. Op een telefoon kun je niet indelen: daar staan de tegels onder elkaar, in de volgorde van het grote scherm.
 
 ### Adressen op de kaart krijgen
 

@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import axios from 'axios';
-import { clusterIcon, pinIcon } from '@/Components/Map/mapPin';
+import { CLUSTER_RADIUS_PX, STREET_LEVEL_ZOOM, clusterIcon, pinIcon } from '@/Components/Map/mapPin';
 
 /**
  * Renders a Leaflet map of customer locations, geocoding any customer that
@@ -22,9 +22,6 @@ import { clusterIcon, pinIcon } from '@/Components/Map/mapPin';
  * most pressing first). From street level on every pin stands on its own.
  */
 export const markerKey = (item) => `${item.type ?? 'customer'}:${item.id}`;
-
-const CLUSTER_RADIUS_PX = 40;
-const STREET_LEVEL_ZOOM = 13;
 
 export function useCustomerMapMarkers({
     items,

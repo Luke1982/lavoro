@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Reading the dashboard itself needs nothing beyond being signed in — every
- * block on it carries its own permission, which the controller applies when it
- * decides whether to gather that block at all.
+ * tile on it carries its own permission (DashboardLayoutPolicy::seeWidget), and
+ * only tiles that pass it can be on the layout the controller gathers.
  *
  * @mixin Request
  *

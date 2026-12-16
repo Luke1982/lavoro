@@ -2,65 +2,73 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Dashboard\DashboardWidgets;
 use App\Http\Requests\DashboardReadRequest;
 use App\Jobs\GeocodeMissingCoordinatesJob;
+use App\Models\DashboardLayout;
 use App\Models\User;
 use App\Services\DashboardMetrics;
-use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     /**
-     * A block that the user may not see is not gathered either, so its queries
-     * never run — the permission decides the work, not just the rendering.
+     * Only the tiles on this person's dashboard are gathered, and only tiles they
+     * may see can be on it — the permission and the layout decide the work, not
+     * just the rendering.
+     *
+     * Every block is a closure: when a tile is put on from the library, the page
+     * asks again for that one block alone, and the others are not counted twice.
      */
-    public function __invoke(DashboardReadRequest $request)
+    public function __invoke(DashboardReadRequest $request, DashboardWidgets $widgets)
     {
         /** @var User $user */
-        $user = Auth::user();
+        $user = $request->user();
 
         $metrics = new DashboardMetrics($user, $request->validated()['period'] ?? null);
 
-        $sees_stats = $user->hasPermission('dashboard.see_stats');
-        $sees_orders = $this->seesServiceOrders($user);
-
-        $map = $user->hasPermission('dashboard.see_map') ? $metrics->plannedOnMap() : null;
-
-        /**
-         * Kwam de kaart adressen tegen die het niet kon plaatsen, dan gaat het
-         * opzoeken naar de wachtrij. Tijdens het tekenen van de pagina kan dat
-         * niet — Nominatim staat één vraag per seconde toe — maar erom vragen
-         * kan wel, en dan staan ze er de volgende keer op. Anders zou de kaart
-         * pas bijtrekken als iemand aan het commando denkt.
-         */
-        if ($map && $map['unplaced'] > 0) {
-            GeocodeMissingCoordinatesJob::request();
-        }
+        $tiles = $widgets->layoutFor($user);
+        $kpis = DashboardWidgets::kpiKeys($tiles);
+        $placed = array_flip(array_column($tiles, 'key'));
+        $shows = fn (string $key) => isset($placed[$key]);
 
         return inertia('Index/DashBoard', [
             'period' => $metrics->period(),
             'periodOptions' => DashboardMetrics::periodOptions(),
-            'kpis' => $sees_stats ? $metrics->kpis() : null,
-            'openOrders' => $sees_stats ? $metrics->openOrdersByStage() : null,
-            'mapPoints' => $map,
-            'agenda' => $user->hasPermission('dashboard.see_events') ? $metrics->agenda() : null,
-            'upcomingInspections' => $user->hasPermission('dashboard.see_upcoming_servicejobs')
-                ? $metrics->upcomingInspections()
+            'tiles' => $tiles,
+            'library' => $widgets->libraryFor($user),
+            'columns' => DashboardWidgets::COLUMNS,
+            'maxHeight' => DashboardWidgets::MAX_HEIGHT,
+            'kpis' => fn () => $kpis !== [] ? $metrics->kpis($kpis) : null,
+            'openOrders' => fn () => $shows('open_orders') ? $metrics->openOrdersByStage() : null,
+            'mapPoints' => fn () => $shows('planned_map') ? $this->plannedMap($metrics) : null,
+            'agenda' => fn () => $shows('agenda') ? $metrics->agenda() : null,
+            'upcomingInspections' => fn () => $shows('upcoming_inspections') ? $metrics->upcomingInspections() : null,
+            'recentOrders' => fn () => $shows('recent_orders') ? $metrics->recentOrders() : null,
+            'openTickets' => fn () => $shows('open_tickets') ? $metrics->openTickets() : null,
+            'serviceMap' => fn () => $shows('service_map')
+                ? $metrics->serviceMap(
+                    inspections: $user->can('seeWidget', [DashboardLayout::class, 'upcoming_inspections']),
+                    tickets: $user->can('seeWidget', [DashboardLayout::class, 'open_tickets']),
+                )
                 : null,
-            'recentOrders' => $sees_orders ? $metrics->recentOrders() : null,
-            'openTickets' => $user->hasPermission('dashboard.see_pending_tickets') ? $metrics->openTickets() : null,
         ]);
     }
 
     /**
-     * The werkbonnenlijst is shown to anyone who had a reason to see werkbonnen
-     * on the dashboard before, whichever of the four verzendrechten that was.
+     * Kwam de kaart adressen tegen die het niet kon plaatsen, dan gaat het
+     * opzoeken naar de wachtrij. Tijdens het tekenen van de pagina kan dat
+     * niet — Nominatim staat één vraag per seconde toe — maar erom vragen
+     * kan wel, en dan staan ze er de volgende keer op. Anders zou de kaart
+     * pas bijtrekken als iemand aan het commando denkt.
      */
-    private function seesServiceOrders(User $user): bool
+    private function plannedMap(DashboardMetrics $metrics): array
     {
-        return $user->hasPermission('dashboard.see_open_serviceorders.all')
-            || $user->hasPermission('dashboard.see_open_serviceorders.not_sent')
-            || $user->hasPermission('dashboard.see_open_serviceorders.sent_administration')
-            || $user->hasPermission('dashboard.see_open_serviceorders.sent_customer');
+        $map = $metrics->plannedOnMap();
+
+        if ($map['unplaced'] > 0) {
+            GeocodeMissingCoordinatesJob::request();
+        }
+
+        return $map;
     }
 }
