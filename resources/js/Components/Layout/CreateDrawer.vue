@@ -1,13 +1,16 @@
 <template>
     <DrawerComponent v-model="open" :title="title" :subtitle="subtitle">
         <div class="divide-y divide-gray-200 dark:divide-slate-700">
+            <!-- Een werkbon en een storing beginnen allebei bij de klant; staat die er nog niet in, dan maak je hem hier. -->
+            <Field v-if="choosesCustomer" label="Klant">
+                <CustomerPicker v-model="form.customer_id" :options="customers" :searching="customersSearching"
+                    has-external-searching placeholder="Zoek klant…" @change="searchCustomers"
+                    @created="addCustomer" />
+                <FieldError :message="form.errors.customer_id" />
+            </Field>
+
             <!-- Werkbon: een klant is genoeg om er een te openen; de rest komt op de bon zelf. -->
             <template v-if="action?.id === 'nieuwe-werkbon'">
-                <Field label="Klant">
-                    <ComboBox v-model="form.customer_id" :options="customers" :searching="customersSearching"
-                        has-external-searching placeholder="Zoek klant…" @change="searchCustomers" />
-                    <FieldError :message="form.errors.customer_id" />
-                </Field>
                 <Field v-if="form.customer_id" label="Locatie">
                     <LocationPicker v-model="form.location_id" :customer-id="form.customer_id" :options="locations"
                         :empty-message="locationMessage" placeholder="Optioneel"
@@ -18,10 +21,6 @@
 
             <!-- Storing: waar hij op zit, wat er is, en hoe erg. -->
             <template v-else-if="action?.id === 'nieuwe-storing'">
-                <Field label="Klant">
-                    <ComboBox v-model="form.customer_id" :options="customers" :searching="customersSearching"
-                        has-external-searching placeholder="Zoek klant…" @change="searchCustomers" />
-                </Field>
                 <Field label="Machine">
                     <AssetSelectMenu v-model="selectedAsset" :assets="assets" needs-box
                         :placeholder="form.customer_id ? 'Selecteer machine' : 'Kies eerst een klant'" />
@@ -133,6 +132,7 @@ import FieldError from '@/Components/UI/DrawerFieldError.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useCustomerLocations } from '@/Composables/useCustomerLocations'
 import LocationPicker from '@/Components/Locations/LocationPicker.vue'
+import CustomerPicker from '@/Components/Customers/CustomerPicker.vue'
 import { formatLocalDateAsISO, localToUtcDatetime, mapAssetForSelect, nlTime, todayIso } from '@/Utilities/Utilities'
 
 /**
@@ -166,7 +166,7 @@ const textareaClass = inputClass
 const selectClass = inputClass
 
 /** Klanten en machines zijn er te veel van om in één keer mee te sturen; die zoekt de server. */
-const { options: customers, searching: customersSearching, search: searchCustomers } = useComboSearch('customers', [], true)
+const { options: customers, searching: customersSearching, search: searchCustomers, add: addCustomer } = useComboSearch('customers', [], true)
 /**
  * AssetSelectMenu zoekt zelf in wat het krijgt en werkt met het hele record, dus
  * de lijst komt hier binnen zoals de rest van de applicatie hem kent en het
@@ -205,6 +205,8 @@ const form = useForm({
     name: '', email: '', phone: '', address: '', postal_code: '', city: '',
 })
 
+const choosesCustomer = computed(() => ['nieuwe-werkbon', 'nieuwe-storing'].includes(props.action?.id))
+
 const title = computed(() => 'Nieuwe ' + (props.action?.label ?? 'record').toLowerCase())
 
 const subtitle = computed(() => ({
@@ -229,8 +231,7 @@ watch(() => [props.modelValue, props.action?.id], async ([isOpen, id]) => {
     assets.value = []
     loadLocations(null)
 
-    if (id === 'nieuwe-werkbon') customers.value = (await axios.get('/combo/customers')).data
-    if (id === 'nieuwe-storing') assets.value = []
+    if (choosesCustomer.value) customers.value = (await axios.get('/combo/customers')).data
     if (id === 'nieuwe-afspraak') {
         form.date = form.date || todayIso()
 

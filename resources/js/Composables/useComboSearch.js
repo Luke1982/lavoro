@@ -29,10 +29,16 @@ export function useComboSearch(resource, initialOptions, isAjax, whenUnreachable
         }
     }
 
+    /** Takes in a record just made on the spot, so it can be picked at once. */
+    function add(option) {
+        options.value.unshift(option)
+    }
+
     return {
         options,
         searching,
         search: isAjax ? search : () => {},
+        add,
     }
 }
 

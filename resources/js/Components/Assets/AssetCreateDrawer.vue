@@ -7,14 +7,14 @@
                 <ProductPicker v-else ref="productPicker" v-model="form.product_id" :options="productOptions"
                     :has-external-searching="productsUseAjax" :searching="productSearching"
                     :has-error="Boolean(form.errors.product_id)" :error-message="form.errors.product_id"
-                    @change="searchProducts" @created="option => productOptions.unshift(option)" />
+                    @change="searchProducts" @created="addProduct" />
             </Field>
             <Field label="Klant" data-tour="machines.new.customer">
                 <p v-if="customer" :class="fixedValueClass">{{ customer.name }}</p>
                 <CustomerPicker v-else v-model="form.customer_id" :options="customerOptions"
                     :has-external-searching="customersUseAjax" :searching="customerSearching"
                     :has-error="Boolean(form.errors.customer_id)" :error-message="form.errors.customer_id"
-                    @change="searchCustomers" @created="option => customerOptions.unshift(option)" />
+                    @change="searchCustomers" @created="addCustomer" />
             </Field>
             <Field v-if="location" label="Locatie">
                 <p :class="fixedValueClass">{{ location.title }}</p>
@@ -111,10 +111,10 @@ const props = defineProps({
 const canCreate = hasPermission('asset.create');
 const fixedValueClass = 'text-sm text-gray-700 dark:text-slate-300';
 
-const { options: productOptions, searching: productSearching, search: searchProducts } =
+const { options: productOptions, searching: productSearching, search: searchProducts, add: addProduct } =
     useComboSearch('products', props.allProducts, props.productsUseAjax);
 
-const { options: customerOptions, searching: customerSearching, search: searchCustomers } =
+const { options: customerOptions, searching: customerSearching, search: searchCustomers, add: addCustomer } =
     useComboSearch('customers', props.allCustomers, props.customersUseAjax);
 
 const { locations: locationOptions, load: loadLocations, message: locationMessage, add: addLocation } = useCustomerLocations();
