@@ -28,7 +28,7 @@
                     "spot": "app.tabbar",
                     "skipIfMissing": true,
                     "title": "De balk onderin",
-                    "text": "Onderin staat de balk met **Menu**, **Agenda**, **Nieuw**, het **Bakje** en je **Profiel**. Onder **Menu** zit alles wat op een groot scherm links staat. Met de plusknop maak je snel een werkbon, storing, afspraak of klant. Zit de balk in de weg? Veeg hem opzij. Met het lipje aan de rand haal je hem terug.",
+                    "text": "Onderin staat de balk met **Menu**, **Agenda**, **Nieuw**, het **Bakje** en je **Profiel**. Onder **Menu** zit alles wat op een groot scherm links staat. Met de plusknop maak je snel een werkbon, storing, afspraak of klant. Mag je scannen, dan staat daar ook **Scannen**. Zit de balk in de weg? Veeg hem opzij. Met het lipje aan de rand haal je hem terug.",
                     "say": "Onderin staat de balk met het menu, de agenda, het bakje en je profiel. Met de plusknop maak je snel iets nieuws.",
                     "marks": [
                         {

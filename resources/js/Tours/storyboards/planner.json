@@ -520,7 +520,7 @@
                     "spot": "planner.appointment.location",
                     "action": "openNewAppointment",
                     "title": "Locatie",
-                    "text": "De locatie volgt de werkbon of de klant. Kies een andere locatie van de klant, of typ zelf een adres.",
+                    "text": "De locatie volgt de werkbon of de klant. Kies een andere locatie van de klant, of typ zelf een adres. Staat de afspraak op een werkbon en mag je werkbonnen wijzigen, dan vraagt Lavoro of de werkbon die locatie ook krijgt. Een afspraak op een andere plek dan zijn werkbon krijgt een oranje driehoekje.",
                     "say": "De locatie komt vanzelf van de werkbon of de klant. Je kunt ook een andere locatie kiezen, of zelf een adres typen.",
                     "marks": [
                         {

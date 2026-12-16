@@ -10,6 +10,9 @@
             "version": 1,
             "title": "De storing",
             "summary": "Wat er bovenaan staat, om welke machine het gaat en wat je zelf kunt wijzigen.",
+            "actions": [
+                "showStandardView"
+            ],
             "steps": [
                 {
                     "spot": "ticket.header",
@@ -64,6 +67,53 @@
             ]
         },
         {
+            "id": "monteur",
+            "version": 1,
+            "title": "De monteursweergave",
+            "summary": "De korte weergave voor op locatie: de melding, bevindingen, materiaal en sluiten.",
+            "requires": {
+                "props": [
+                    "ticketMaterials"
+                ]
+            },
+            "actions": [
+                "showMechanicView"
+            ],
+            "steps": [
+                {
+                    "spot": "ticket.view",
+                    "title": "Monteur",
+                    "text": "Staat de storing op een werkbon, dan heeft hij twee weergaven, net als de werkbon. De schakelaar staat nu op **Monteur**: de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf. Je keuze onthoudt Lavoro op dit toestel.",
+                    "say": "De schakelaar staat nu op monteur. Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf."
+                },
+                {
+                    "spot": "ticket.report",
+                    "title": "De melding",
+                    "text": "Bovenaan staan de machine, de klant en wat er gemeld is. De **status** en de **prioriteit** lees je hier alleen; aanpassen, of de klant iets vragen, doe je in de standaardweergave. Bovenin staat op welke werkbon hij staat.",
+                    "say": "Bovenaan staan de machine, de klant en wat er gemeld is. Status en prioriteit aanpassen doe je in de standaardweergave."
+                },
+                {
+                    "spot": "ticket.findings",
+                    "title": "Bevindingen",
+                    "text": "Met **Noteer bevindingen** spring je naar dit vak. Schrijf op wat je gevonden en gedaan hebt. Wie de storing of de machine later opent, leest het hier.",
+                    "say": "Met noteer bevindingen schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was."
+                },
+                {
+                    "spot": "ticket.materials",
+                    "title": "Materialen",
+                    "text": "Materiaal dat je hier boekt, komt op de werkbon, met **Storing:** en het onderwerp erbij. Zo gaat het van de voorraad en komt het op de factuur. Dat werkt ook zonder internet.",
+                    "say": "Materiaal dat je hier boekt, komt ook op de werkbon. Daar staat bij dat het voor deze storing was."
+                },
+                {
+                    "spot": "ticket.close",
+                    "skipIfMissing": true,
+                    "title": "Storing sluiten",
+                    "text": "Onderin staat **Storing sluiten**. Staat er nog niets bij de bevindingen, dan vraagt Lavoro eerst of je dat niet wilt opschrijven. Is de storing dicht, dan brengt de knop je terug naar de werkbon.",
+                    "say": "Onderin sluit je de storing. Heb je nog niets genoteerd, dan vraagt Lavoro eerst of je dat wilt doen."
+                }
+            ]
+        },
+        {
             "id": "informatie",
             "version": 1,
             "title": "Informatie opvragen",
@@ -73,6 +123,9 @@
                     "ticket.request_customer_info"
                 ]
             },
+            "actions": [
+                "showStandardView"
+            ],
             "steps": [
                 {
                     "spot": "ticket.info",
@@ -130,6 +183,9 @@
             "version": 1,
             "title": "Werkbon, opmerkingen en tijdlijn",
             "summary": "De werkbon en afspraken van de storing, opmerkingen, foto's, de tijdlijn en documenten.",
+            "actions": [
+                "showStandardView"
+            ],
             "steps": [
                 {
                     "spot": "ticket.serviceorder",
@@ -186,6 +242,9 @@
             "version": 1,
             "title": "Volgen en het bakje",
             "summary": "Een melding krijgen als er iets met deze storing gebeurt, en hem op het bakje leggen om in te plannen.",
+            "actions": [
+                "showStandardView"
+            ],
             "steps": [
                 {
                     "spot": "ticket.follow",

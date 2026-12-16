@@ -1,7 +1,7 @@
 {
     "tour": "storingen",
     "chapter": "selecteren",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "selecteren.mp3",
     "gap": 1,
@@ -13,10 +13,10 @@
             "end": 2.444
         },
         {
-            "text": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze allemaal tegelijk een nieuwe status. Met \"op het bakje\" leg je ze klaar voor de planner of een werkbon.",
-            "hash": "d78dced00b0be593cf1dd38c52e248b26899c597",
+            "text": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze allemaal tegelijk een nieuwe status of prioriteit. Met \"op het bakje\" leg je ze klaar voor de planner of een werkbon.",
+            "hash": "dfb63a8707eccae38270bcb8c3add4caaa16d234",
             "start": 3.444,
-            "end": 12.611
+            "end": 13.559
         }
     ]
 }

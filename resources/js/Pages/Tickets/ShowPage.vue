@@ -8,9 +8,9 @@
                 ticket.asset.serial_number }}</span>
         </div>
         <div class="flex w-full sm:w-auto sm:ml-auto items-stretch gap-2">
-            <TourButton v-if="!isMonteurView" tour="storing" />
+            <TourButton tour="storing" />
             <SegmentedToggle v-if="ticket.service_order_id" v-model="view" :options="viewOptions"
-                class="flex-1 sm:flex-none" />
+                class="flex-1 sm:flex-none" data-tour="ticket.view" />
         </div>
     </div>
 
@@ -447,7 +447,7 @@ const props = defineProps({
 });
 
 /** Alleen een storing op een werkbon heeft een monteur; zonder werkbon is er alleen de standaard. */
-const { view } = useServiceOrderView(() => props.viewerExecutes, 'storing');
+const { view, preview } = useServiceOrderView(() => props.viewerExecutes, 'storing');
 const isMonteurView = computed(() => !!props.ticket.service_order_id && view.value === 'monteur');
 
 const viewOptions = [
@@ -598,11 +598,14 @@ const { state: tray } = useTray();
 const buttonOrMenu = (button) => () => findSpot(button) ?? findSpot('ticket.more');
 
 /**
- * The storing rondleiding opens the window for asking the customer, and shows
- * where this storing goes onto the bakje: the button at the top of the page
- * where there is room for it, else the bakje itself, opened.
+ * The storing rondleiding shows both views without making either the remembered
+ * choice, opens the window for asking the customer, and shows where this storing
+ * goes onto the bakje: the button at the top of the page where there is room for
+ * it, else the bakje itself, opened.
  */
 useTour('storing', {
+    showStandardView: () => preview('standaard'),
+    showMechanicView: () => preview('monteur'),
     openInfoRequest: () => {
         if (infoRequestOpen.value) {
             return null;

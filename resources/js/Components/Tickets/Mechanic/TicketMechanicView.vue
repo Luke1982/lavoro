@@ -1,6 +1,6 @@
 <template>
     <div class="mx-auto flex max-w-3xl flex-col gap-4">
-        <BoxComponent padding="p-4 sm:p-5">
+        <BoxComponent padding="p-4 sm:p-5" data-tour="ticket.report">
             <component :is="mayOpenServiceOrder ? Link : 'p'"
                 :href="mayOpenServiceOrder ? '/serviceorders/' + ticket.service_order_id : undefined"
                 class="mb-3 inline-flex items-center gap-1 text-sm font-medium text-gray-500 dark:text-slate-400"
@@ -60,14 +60,14 @@
             </button>
         </BoxComponent>
 
-        <BoxComponent ref="findingsBox" padding="p-4 sm:p-5" class="scroll-mt-4 transition-shadow duration-500"
+        <BoxComponent ref="findingsBox" padding="p-4 sm:p-5" data-tour="ticket.findings" class="scroll-mt-4 transition-shadow duration-500"
             :class="flash ? 'ring-2 ring-lavoro-blue/60' : ''">
             <RemarksComponent ref="remarks" title="Bevindingen" subtitle="Wat je gevonden en gedaan hebt."
                 placeholder="Wat heb je gevonden en wat heb je gedaan?" :remarkable-type="'App\\Models\\Ticket'"
                 :remarkable-id="ticket.id" :comments="ticket.remarks" />
         </BoxComponent>
 
-        <MaterialsCompact :service-order-id="ticket.service_order_id"
+        <MaterialsCompact data-tour="ticket.materials" :service-order-id="ticket.service_order_id"
             :materials="materials" :freeform-materials="freeformMaterials" :all-materials="allMaterials"
             :materials-use-ajax="materialsUseAjax" :categories="materialCategories" :usage-units="materialUsageUnits"
             :is-closed="ticket.service_order.is_closed"
@@ -82,7 +82,7 @@
 
         <template v-if="finish">
             <div class="h-20" aria-hidden="true" />
-            <FinishBar :label="finish.label" :icon="finish.icon" :tone="finish.tone" @click="finish.run()" />
+            <FinishBar data-tour="ticket.close" :label="finish.label" :icon="finish.icon" :tone="finish.tone" @click="finish.run()" />
         </template>
 
         <ModalDialog :open="askFindings" title="Nog geen bevindingen genoteerd" @update:open="askFindings = $event"

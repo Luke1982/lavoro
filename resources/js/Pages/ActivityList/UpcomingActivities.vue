@@ -21,7 +21,7 @@
             data-tour="activities.filters" />
         <div class="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             <div v-if="contractAssets.choosable || contractAssets.forced" data-tour="activities.contracts"
-                class="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-300">
+                class="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-slate-300">
                 <span>Contractmachines</span>
                 <SegmentedToggle v-model="contractFilter" :options="contractFilterOptions"
                     :disabled="contractAssets.forced" v-tooltip="contractToggleTitle" />

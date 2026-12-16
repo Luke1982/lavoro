@@ -81,7 +81,7 @@
         },
         {
             "id": "selecteren",
-            "version": 1,
+            "version": 2,
             "title": "Meer storingen tegelijk",
             "summary": "Storingen aanvinken, tegelijk bewerken of op het bakje leggen.",
             "actions": [
@@ -97,8 +97,8 @@
                 {
                     "spot": "tickets.bulk",
                     "title": "Bewerken of op het bakje",
-                    "text": "Onderin verschijnt dan een balk. Met **Bewerken** geef je alle aangevinkte storingen in één keer een nieuwe status. Met **Op het bakje** leg je ze klaar. Daarna plak je ze in de planner, op een werkbon of bij een project.",
-                    "say": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze allemaal tegelijk een nieuwe status. Met \"op het bakje\" leg je ze klaar voor de planner of een werkbon.",
+                    "text": "Onderin verschijnt dan een balk. Met **Bewerken** geef je alle aangevinkte storingen in één keer een nieuwe status of prioriteit. Met **Op het bakje** leg je ze klaar. Daarna plak je ze in de planner, op een werkbon of bij een project.",
+                    "say": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze allemaal tegelijk een nieuwe status of prioriteit. Met \"op het bakje\" leg je ze klaar voor de planner of een werkbon.",
                     "marks": [
                         {
                             "spot": "tickets.tray",

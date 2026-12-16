@@ -1,0 +1,40 @@
+{
+    "tour": "storing",
+    "chapter": "monteur",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "monteur.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "De schakelaar staat nu op monteur. Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf.",
+            "hash": "5dff911e20baedab168226a486f85f79a793e024",
+            "start": 0,
+            "end": 7.132
+        },
+        {
+            "text": "Bovenaan staan de machine, de klant en wat er gemeld is. Status en prioriteit aanpassen doe je in de standaardweergave.",
+            "hash": "05ed188aa8c2f556853ce5d2a1000b53e72b632c",
+            "start": 8.132,
+            "end": 15.198
+        },
+        {
+            "text": "Met noteer bevindingen schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was.",
+            "hash": "3a49cc7c330643fd87353c5ddb54233ce4762617",
+            "start": 16.198,
+            "end": 22.857
+        },
+        {
+            "text": "Materiaal dat je hier boekt, komt ook op de werkbon. Daar staat bij dat het voor deze storing was.",
+            "hash": "e79715bff1acbbb88192fec3f38a086ac97864c2",
+            "start": 23.857,
+            "end": 29.383
+        },
+        {
+            "text": "Onderin sluit je de storing. Heb je nog niets genoteerd, dan vraagt Lavoro eerst of je dat wilt doen.",
+            "hash": "6fd749f3e8c47c520f68ddbd3410a1f51713f472",
+            "start": 30.383,
+            "end": 36.398
+        }
+    ]
+}
