@@ -3,13 +3,82 @@
         <SectionHeader v-if="!compact" :icon="ClipboardListIcon" title="Werkbontaken"
             subtitle="De taken die op deze werkbon uitgevoerd moeten worden." chapter="serviceorders">
             <template v-if="canCreate" #actions>
-                <button type="button" data-tour="werkbon.tasks.add" @click="addDrawerOpen = true"
+                <button type="button" data-tour="werkbon.tasks.add" :aria-expanded="addOpen" @click="addOpen = !addOpen"
                     class="inline-flex items-center gap-1.5 text-sm font-medium text-lavoro-blue dark:text-blue-400 hover:opacity-80 transition-opacity ml-2 sm:ml-0 justify-center py-3 sm:pt-2 px-3 sm:px-0 border-1 border-gray-200 dark:border-slate-700 rounded-lavoro-sm sm:border-0 cursor-pointer">
-                    <PlusIcon class="w-4 h-4" />
+                    <PlusIcon class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-45': addOpen }" />
                     <span class="hidden sm:inline">Taak toevoegen</span>
                 </button>
             </template>
         </SectionHeader>
+
+        <FoldPanel v-if="canCreate && !compact" :open="addOpen">
+            <form :class="[FOLDED_OPEN, 'mb-3 flex flex-col gap-4']" @submit.prevent="addInstance">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <ComboBox :options="taskOptions" v-model="newTaskId" label="Bestaande taak (optioneel)" data-tour="task.new.template"
+                        placeholder="Zoek een taak..." @update:modelValue="onNewTaskSelected" />
+                    <div>
+                        <label :for="`${fieldId}-title`" :class="FIELD_LABEL">Titel</label>
+                        <TextInput ref="newTitleInput" :id="`${fieldId}-title`" v-model="newTitle" class="mt-2"
+                            placeholder="Laat leeg om de taaknaam te gebruiken" />
+                    </div>
+                </div>
+                <div>
+                    <label :for="`${fieldId}-description`" :class="FIELD_LABEL">Omschrijving</label>
+                    <textarea :id="`${fieldId}-description`" v-model="newDescription" rows="2" placeholder="Omschrijving (optioneel)"
+                        class="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-600 ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:bg-slate-900 sm:text-sm sm:leading-6 resize-y" />
+                </div>
+                <div class="grid gap-4" :class="{ 'sm:grid-cols-[1fr_8rem]': newProductId }">
+                    <ComboBox :options="productOptions" v-model="newProductId" label="Product (optioneel)" data-tour="task.new.product"
+                        placeholder="Zoek een product...">
+                        <template #option="{ option, active }">
+                            <div>
+                                <span class="block">{{ option.name }}</span>
+                                <span v-if="option.attributes?.length"
+                                    :class="['block text-xs mt-0.5', active ? 'text-indigo-100' : 'text-gray-500 dark:text-slate-400']">
+                                    {{option.attributes.map(a => `${a.name}: ${a.value}`).join(' · ')}}
+                                </span>
+                            </div>
+                        </template>
+                    </ComboBox>
+                    <div v-if="newProductId">
+                        <label :for="`${fieldId}-quantity`" :class="FIELD_LABEL">Aantal</label>
+                        <input :id="`${fieldId}-quantity`" type="number" v-model.number="newQuantity" min="1" max="999"
+                            class="mt-2 block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 dark:text-white ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:bg-slate-900 sm:text-sm" />
+                    </div>
+                </div>
+                <FlexPartsFieldset v-if="newFlexParts.length" :parts="newFlexParts" :quantities="newFlexQuantities"
+                    :error="addForm.errors.flex_parts" :bundle-count="newQuantity"
+                    @change="(id, value) => newFlexQuantities[id] = value" />
+                <TaskCheckOptions v-model:per-unit="newChecksPerUnit" v-model:extras="newExtras" data-tour="task.new.checks"
+                    :quantity="newProductId ? newQuantity : 0" :checks="taskChecks" :checklists="taskChecklists" />
+                <div v-if="userRoles.length" data-tour="task.new.roles">
+                    <p :class="FIELD_LABEL">Rollen (optioneel)</p>
+                    <div class="mt-2 flex gap-2 flex-wrap">
+                        <button v-for="role in userRoles" :key="role.id" type="button"
+                            @click="toggleRoleId(newUserRoleIds, role.id)" :class="[
+                                'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
+                                newUserRoleIds.includes(role.id)
+                                    ? 'bg-lavoro-blue border-lavoro-blue text-white'
+                                    : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50',
+                            ]">
+                            {{ role.name }}
+                        </button>
+                    </div>
+                </div>
+                <p v-for="message in formErrors(addForm)" :key="message" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
+                <div class="flex justify-end gap-3">
+                    <button type="button" @click="addOpen = false"
+                        class="text-sm text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200">
+                        Sluiten
+                    </button>
+                    <button type="submit"
+                        :disabled="addForm.processing || (!newTaskId && !newTitle.trim() && !newDescription.trim())"
+                        class="px-4 py-1.5 rounded-lavoro-sm text-sm bg-lavoro-blue text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity">
+                        Toevoegen
+                    </button>
+                </div>
+            </form>
+        </FoldPanel>
 
         <p v-if="hiddenCount > 0" class="flex items-start gap-1.5 text-xs text-gray-500 dark:text-slate-400"
             :class="compact ? 'pb-1' : 'py-2 border-b border-gray-100 dark:border-slate-800/60'">
@@ -157,74 +226,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Add drawer -->
-        <DrawerComponent v-model="addDrawerOpen" title="Taak toevoegen">
-            <div class="p-4 sm:p-6 flex flex-col gap-4">
-                <ComboBox :options="taskOptions" v-model="newTaskId" label="Bestaande taak (optioneel)" data-tour="task.new.template"
-                    placeholder="Zoek een taak..." @update:modelValue="onNewTaskSelected" />
-                <TextInput v-model="newTitle" label="Titel" placeholder="Laat leeg om de taaknaam te gebruiken" />
-                <div>
-                    <label
-                        class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300 mb-2">Omschrijving</label>
-                    <textarea v-model="newDescription" rows="3" placeholder="Omschrijving (optioneel)"
-                        class="w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-600 ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:bg-slate-900 sm:text-sm sm:leading-6 resize-y" />
-                </div>
-                <ComboBox :options="productOptions" v-model="newProductId" label="Product (optioneel)" data-tour="task.new.product"
-                    placeholder="Zoek een product...">
-                    <template #option="{ option, active }">
-                        <div>
-                            <span class="block">{{ option.name }}</span>
-                            <span v-if="option.attributes?.length"
-                                :class="['block text-xs mt-0.5', active ? 'text-indigo-100' : 'text-gray-500 dark:text-slate-400']">
-                                {{option.attributes.map(a => `${a.name}: ${a.value}`).join(' · ')}}
-                            </span>
-                        </div>
-                    </template>
-                </ComboBox>
-                <div v-if="newProductId">
-                    <label
-                        class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300 mb-2">Aantal</label>
-                    <input type="number" v-model.number="newQuantity" min="1" max="999"
-                        class="w-full rounded-md border-0 py-1.5 px-3 text-gray-900 dark:text-white ring-1 ring-inset ring-gray-300 dark:ring-slate-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 dark:bg-slate-900 sm:text-sm" />
-                </div>
-                <FlexPartsFieldset v-if="newFlexParts.length" :parts="newFlexParts" :quantities="newFlexQuantities"
-                    :error="addForm.errors.flex_parts" :bundle-count="newQuantity"
-                    @change="(id, value) => newFlexQuantities[id] = value" />
-                <TaskCheckOptions v-model:per-unit="newChecksPerUnit" v-model:extras="newExtras" data-tour="task.new.checks"
-                    :quantity="newProductId ? newQuantity : 0" :checks="taskChecks" :checklists="taskChecklists" />
-                <div v-if="userRoles.length" data-tour="task.new.roles">
-                    <label
-                        class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300 mb-2">Rollen (optioneel)</label>
-                    <div class="flex gap-2 flex-wrap">
-                        <button v-for="role in userRoles" :key="role.id" type="button"
-                            @click="toggleRoleId(newUserRoleIds, role.id)" :class="[
-                                'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
-                                newUserRoleIds.includes(role.id)
-                                    ? 'bg-lavoro-blue border-lavoro-blue text-white'
-                                    : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50',
-                            ]">
-                            {{ role.name }}
-                        </button>
-                    </div>
-                </div>
-                <p v-for="message in formErrors(addForm)" :key="message" class="text-xs text-red-600 dark:text-red-400">{{ message }}</p>
-            </div>
-            <template #footer>
-                <div class="flex justify-end gap-3">
-                    <button type="button" @click="addDrawerOpen = false; newUserRoleIds = []"
-                        class="text-sm text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200">
-                        Annuleren
-                    </button>
-                    <button type="button"
-                        :disabled="addForm.processing || (!newTaskId && !newTitle.trim() && !newDescription.trim())"
-                        @click="addInstance"
-                        class="px-4 py-1.5 rounded-lavoro-sm text-sm bg-lavoro-blue text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity">
-                        Opslaan
-                    </button>
-                </div>
-            </template>
-        </DrawerComponent>
 
         <!-- Edit drawer -->
         <DrawerComponent v-model="editDrawerOpen" title="Taak bewerken">
@@ -477,7 +478,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, useId, useTemplateRef } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { Plus as PlusIcon, Trash2 as TrashIcon, EllipsisVertical as EllipsisVerticalIcon, ClipboardListIcon, PenLine as PenLineIcon, BadgeCheck as BadgeCheckIcon, AlertTriangle as AlertTriangleIcon, Ban as BanIcon, Check as CheckIcon, Package as PackageIcon, X as XIcon, EyeOff as EyeOffIcon, ListChecks as ListChecksIcon, Play as PlayIcon } from '@lucide/vue'
 import { hasPermission, nlDate, nlTime, taskInstanceTitle, taskInstanceDescription } from '@/Utilities/Utilities'
@@ -614,8 +615,13 @@ function toggleRoleId(list, id) {
     }
 }
 
-// ── Add drawer ────────────────────────────────────────────────────────────────
-const addDrawerOpen = ref(false)
+// ── Add form ──────────────────────────────────────────────────────────────────
+const addOpen = ref(false)
+const fieldId = useId()
+const newTitleInput = useTemplateRef('newTitleInput')
+
+/** Matches the label ComboBox draws, so the fields beside a picker line up with it. */
+const FIELD_LABEL = 'block text-xs font-bold mb-1.5 text-gray-600 dark:text-slate-300'
 const newTaskId = ref(null)
 const newTitle = ref('')
 const newDescription = ref('')
@@ -705,7 +711,6 @@ function addInstance() {
     addForm.post('/serviceordertaskinstances', {
         preserveScroll: true,
         onSuccess: () => {
-            addDrawerOpen.value = false
             newTaskId.value = null
             newTitle.value = ''
             newDescription.value = ''
@@ -716,6 +721,7 @@ function addInstance() {
             newExtras.value = emptyExtras()
             addForm.reset()
             addForm.service_order_id = props.serviceOrderId
+            newTitleInput.value?.focus()
         },
     })
 }
@@ -888,7 +894,7 @@ const formErrors = form => [...new Set(Object.entries(form.errors)
 
 const openInstanceId = ref(null)
 
-/** What a task's work and its materials look like, folded open under it in the monteursweergave. */
+/** What folds open in place: the form for a new task, and a task's work and materials in the monteursweergave. */
 const FOLDED_OPEN = 'mt-2 rounded-lavoro-sm border border-gray-200 bg-gray-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40'
 
 function actionLabel(instance) {
@@ -1128,17 +1134,20 @@ const FOLD_MILLISECONDS = 260
 const hasExample = computed(() => internalInstances.value.some(instance => instance.id < 0))
 
 /**
- * The werkbon rondleiding opens the drawer for a new task, and the work of a task
+ * The werkbon rondleiding folds open the form for a new task, and the work of a task
  * with machines or checks, one with checks first: in a drawer here, folded open in
  * place in the monteursweergave. It also opens the materials of a task, the
  * example's first. Nothing is saved by opening any of them.
  */
 useTour('werkbon', {
     openAddTask: () => {
-        if (!canCreate.value || addDrawerOpen.value) return null
-        addDrawerOpen.value = true
+        if (!canCreate.value || addOpen.value) return null
+        addOpen.value = true
 
-        return () => { addDrawerOpen.value = false }
+        return async () => {
+            addOpen.value = false
+            await new Promise((resolve) => setTimeout(resolve, FOLD_MILLISECONDS))
+        }
     },
     openTaskWork: () => {
         const open = internalInstances.value.filter((candidate) => summaries.value[candidate.id].hasWork && !candidate.is_cancelled)
