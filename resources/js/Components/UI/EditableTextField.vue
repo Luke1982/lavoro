@@ -43,10 +43,10 @@
             </button>
         </div>
 
-        <component :is="indicatorMeta.icon" v-if="!editing && indicatorMeta && decoration"
-            :class="['size-4 stroke-2 absolute right-2 top-4 -translate-y-1/2 pointer-events-none transition-opacity', indicatorMeta.class, { 'group-hover:opacity-0': !readonly && !disabled }]" />
-        <PencilSquareIcon v-if="!editing && !readonly && !disabled && decoration"
-            :class="['size-4 text-gray-400 dark:text-gray-300 absolute right-2 top-4 -translate-y-1/2 cursor-pointer transition-opacity', { 'opacity-0 group-hover:opacity-100': indicatorMeta }]"
+        <component :is="indicatorMeta.icon" v-if="indicatorMeta && decoration" v-show="!editing"
+            :class="['size-4 stroke-2 absolute right-2 top-4 -translate-y-1/2 pointer-events-none transition-opacity', indicatorMeta.class, { 'group-hover:opacity-0 pointer-coarse:opacity-0': !readonly && !disabled }]" />
+        <PencilSquareIcon v-if="!readonly && !disabled && decoration" v-show="!editing"
+            :class="['size-4 text-gray-400 dark:text-gray-300 absolute right-2 top-4 -translate-y-1/2 cursor-pointer transition-opacity', { 'opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100': indicatorMeta }]"
             @click="startEdit" />
         <!--
             Kept invisible rather than transparent until hover: a see-through button still
