@@ -1,10 +1,9 @@
 <template>
     <div class="flex items-center gap-3 py-3 border-b border-gray-100 dark:border-slate-700/60 last:border-0">
-        <!-- Arrow indicator (top-level only) -->
-        <div v-if="!isChild"
-            class="size-7 rounded-full border border-gray-200 dark:border-slate-600 flex items-center justify-center shrink-0">
-            <ChevronDownIcon v-if="hasChildren" class="size-5 text-gray-500 dark:text-slate-400" />
-            <ChevronRightIcon v-else class="size-5 text-gray-500 dark:text-slate-400" />
+        <!-- Arrow: on a keuring with deelkeuringen; the other rows keep its room -->
+        <div v-if="!isChild && arrowColumn" :class="[hasChildren ? '' : 'invisible',
+            'size-7 rounded-full border border-gray-200 dark:border-slate-600 flex items-center justify-center shrink-0']">
+            <ChevronDownIcon class="size-5 text-gray-500 dark:text-slate-400" />
         </div>
 
         <!-- Status icon + title (first column, indented for children) -->
@@ -15,7 +14,10 @@
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-semibold text-sm text-lavoro-dark dark:text-white">{{ title }}</span>
+                    <Link :href="`/servicejobs/${servicejob.id}`"
+                        class="font-semibold text-sm text-lavoro-dark dark:text-white hover:text-lavoro-blue dark:hover:text-blue-400 hover:underline">
+                        {{ title }}
+                    </Link>
                     <BadgeComponent v-if="!isChild && hasChildren" color="blue" :hasDot="false">Hoofdkeuring
                     </BadgeComponent>
                 </div>
@@ -70,7 +72,7 @@
 import { computed } from 'vue'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/vue'
 import { ShieldCheckIcon, ExclamationTriangleIcon, ClockIcon, CalendarDaysIcon, ArrowRightCircleIcon, TrashIcon } from '@heroicons/vue/24/outline'
-import { ChevronDownIcon, ChevronRightIcon, EllipsisVerticalIcon } from '@heroicons/vue/20/solid'
+import { ChevronDownIcon, EllipsisVerticalIcon } from '@heroicons/vue/20/solid'
 import { Link, useForm } from '@inertiajs/vue3'
 import { nlDate, hasPermission } from '@/Utilities/Utilities'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
@@ -79,6 +81,8 @@ const props = defineProps({
     servicejob: { type: Object, required: true },
     hasChildren: { type: Boolean, default: false },
     isChild: { type: Boolean, default: false },
+    /** Whether the list holds a keuring with deelkeuringen, and so keeps room for its arrow on every row. */
+    arrowColumn: { type: Boolean, default: true },
 })
 
 const title = computed(() => {

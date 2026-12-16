@@ -3,7 +3,7 @@
         <!-- Header -->
         <div
             class="hidden lg:flex items-center gap-3 py-3 border-b border-gray-200/70 dark:border-slate-700/60 text-xs font-semibold text-gray-400 uppercase bg-gray-50/60 dark:bg-slate-800/40">
-            <div class="flex-1 pl-12">Keuring</div>
+            <div :class="['flex-1', anyWithChildren ? 'pl-12' : 'pl-3']">Keuring</div>
             <div class="w-66 shrink-0">Huidige verloopdatum</div>
         </div>
         <!-- Groups -->
@@ -12,7 +12,8 @@
                 <!-- Vertical spine: bottom of parent arrow circle → centre of last child -->
                 <div v-if="group.children.length"
                     class="absolute left-[13px] top-12 bottom-16 w-0.5 bg-gray-200 dark:bg-slate-700 pointer-events-none" />
-                <ServiceJobRow :servicejob="group.job" :has-children="group.children.length > 0" />
+                <ServiceJobRow :servicejob="group.job" :has-children="group.children.length > 0"
+                    :arrow-column="anyWithChildren" />
                 <div v-if="group.children.length">
                     <div v-for="child in group.children" :key="child.id" class="relative pl-9">
                         <!-- Arched branch: spine reinforcement (top → centre) + curved turn right -->
@@ -50,4 +51,7 @@ const groupedItems = computed(() => {
             children: childrenByParent[parent.id] ?? [],
         }))
 })
+
+/** Only then do the rows keep room for the arrow that marks a keuring with deelkeuringen. */
+const anyWithChildren = computed(() => groupedItems.value.some(group => group.children.length))
 </script>

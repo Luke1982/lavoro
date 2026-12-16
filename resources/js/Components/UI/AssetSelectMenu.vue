@@ -1,11 +1,11 @@
 <template>
-    <Listbox as="div" :model-value="model" @update:model-value="onSelect"
+    <Listbox as="div" :model-value="model" :multiple="multiple" by="id" @update:model-value="onSelect"
         :class="{ 'border-1 rounded-lavoro-sm border-gray-200/70 dark:border-slate-700/70': needsBox }">
         <div class="relative">
             <ListboxButton
                 class="w-full flex items-center gap-3 rounded-lg bg-white dark:bg-lavoro-dark dark:ring-white/10 px-3 py-2.5 text-left focus:outline-none">
-                <template v-if="model">
-                    <img v-if="model.thumbnail_url" :src="model.thumbnail_url" :alt="model.name"
+                <template v-if="shown">
+                    <img v-if="shown.thumbnail_url" :src="shown.thumbnail_url" :alt="shown.name"
                         class="size-12 rounded-md object-contain bg-gray-50 dark:bg-slate-800/50 shrink-0" />
                     <div v-else class="size-12 rounded-md bg-gray-100 dark:bg-slate-700 shrink-0" />
                 </template>
@@ -13,16 +13,21 @@
 
                 <div class="relative flex-1 min-w-0 overflow-hidden">
                     <Transition :name="transitionName">
-                        <div v-if="model" :key="model.id" class="min-w-0">
-                            <p class="text-sm font-semibold text-lavoro-dark dark:text-white truncate">{{ model.name }}
+                        <div v-if="shown" :key="shown.id" class="min-w-0">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-lavoro-dark dark:text-white">
+                                <span class="truncate">{{ shown.name }}</span>
+                                <span v-if="others"
+                                    class="shrink-0 rounded-full bg-lavoro-blue/10 px-1.5 py-0.5 text-[11px] font-semibold text-lavoro-blue dark:text-blue-400">
+                                    +{{ others }}
+                                </span>
                             </p>
                             <p class="text-xs text-gray-400 dark:text-slate-400 truncate">
-                                {{ [model.category, model.article_number].filter(Boolean).join(' • ') }}
+                                {{ [shown.category, shown.article_number].filter(Boolean).join(' • ') }}
                             </p>
-                            <span v-if="model.location"
+                            <span v-if="shown.location"
                                 class="inline-flex items-center gap-1 mt-1 max-w-full rounded-full px-2 py-0.5 text-[11px] font-medium text-lavoro-blue dark:text-blue-400 ring-1 ring-inset ring-lavoro-blue/60">
                                 <Target class="size-3 shrink-0" />
-                                <span class="truncate">{{ [model.location.title, model.location.city].filter(Boolean).join(' · ') }}</span>
+                                <span class="truncate">{{ [shown.location.title, shown.location.city].filter(Boolean).join(' · ') }}</span>
                             </span>
                         </div>
                         <div v-else key="empty" class="min-w-0">
@@ -139,6 +144,11 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    /** Pick several: the model is then an array, and the button shows the last one picked. */
+    multiple: {
+        type: Boolean,
+        default: false,
+    },
 })
 
 const emit = defineEmits(['select'])
@@ -151,6 +161,14 @@ const direction = ref('down')
 const transitionName = computed(() => `asset-label-${direction.value}`)
 
 const search = ref('')
+
+const picked = computed(() => props.multiple ? model.value ?? [] : [model.value].filter(Boolean))
+
+const shown = computed(() => picked.value.at(-1) ?? null)
+
+const others = computed(() => Math.max(picked.value.length - 1, 0))
+
+const positionOf = (asset) => props.assets.findIndex(a => a.id === asset?.id)
 
 /**
  * The parts of a bundle count as its own text: someone who only knows the
@@ -168,20 +186,19 @@ const filteredAssets = computed(() => {
     })
 })
 
-function onSelect(asset) {
-    const oldIndex = props.assets.findIndex(a => a.id === model.value?.id)
-    const newIndex = props.assets.findIndex(a => a.id === asset?.id)
+/**
+ * Clicking the picked machine again lets go of it; in multiple mode Headless UI
+ * does that itself and appends a new pick, so the last one is the one shown.
+ */
+function onSelect(value) {
+    const next = props.multiple || value?.id !== model.value?.id ? value : null
+    const nextShown = props.multiple ? next.at(-1) ?? null : next
 
-    if (model.value?.id === asset?.id) {
-        direction.value = 'down'
-        model.value = null
-        emit('select', null)
-    } else {
-        direction.value = newIndex > oldIndex ? 'down' : 'up'
-        model.value = asset
-        emit('select', asset)
-    }
-    search.value = ''
+    direction.value = !nextShown || positionOf(nextShown) > positionOf(shown.value) ? 'down' : 'up'
+    model.value = next
+    emit('select', next)
+
+    if (!props.multiple) search.value = ''
 }
 </script>
 

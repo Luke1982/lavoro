@@ -490,7 +490,7 @@
                         ]
                     },
                     "title": "Keuringen",
-                    "text": "Onder **Keuringen** staan de machines die op deze werkbon gekeurd worden. Kies een machine en klik op **+ Keuring toevoegen**. Met **Meerdere machines** zet je in één keer alle actieve machines van de klant erop, of die van één locatie. Een machine van het bakje kun je hier ook neerleggen.",
+                    "text": "Onder **Keuringen** staan de machines die op deze werkbon gekeurd worden. Kies een of meer machines en klik op **+ Keuring toevoegen**. Met **Allemaal keuren** zet je in één keer alle actieve machines van de klant erop. Een machine van het bakje kun je hier ook neerleggen.",
                     "say": "Onder keuringen staan de machines die gekeurd worden. Met \"meerdere machines\" zet je er in één keer meer op."
                 },
                 {

@@ -51,6 +51,30 @@ class AddServiceJobsAction
     }
 
     /**
+     * Keuringen for the machines someone picked on the werkbon. Refused when every
+     * one of them already has a keuring on it.
+     *
+     * @param  array<int, int>  $asset_ids
+     * @return array{jobs: Collection<int, ServiceJob>, parts: array<int, ServiceJob>}
+     */
+    public function forChosenMachines(ServiceOrder $order, array $asset_ids): array
+    {
+        $machines = Asset::with(['product.brand', 'product.productType'])->whereKey($asset_ids)->get();
+
+        $added = $this->execute($order, $machines);
+
+        throw_if(
+            $added['jobs']->isEmpty(),
+            Refusal::class,
+            count($asset_ids) === 1
+                ? 'Deze machine heeft al een keuring op deze werkbon.'
+                : 'Deze machines hebben al een keuring op deze werkbon.',
+        );
+
+        return $added;
+    }
+
+    /**
      * @param  iterable<Asset>  $machines
      * @param  array<string, mixed>  $attributes  Fields every new keuring starts with; no outcome yet by default.
      * @return array{jobs: Collection<int, ServiceJob>, parts: array<int, ServiceJob>}

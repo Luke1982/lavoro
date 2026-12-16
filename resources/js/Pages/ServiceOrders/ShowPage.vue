@@ -184,27 +184,51 @@
                                 subtitle="Beheer en maak keuringen voor dit apparaat." chapter="inspections">
                                 <template v-if="mayAddServiceJobs && !serviceOrder.is_closed"
                                     #actions>
-                                    <AddServiceJobsMenu :service-order-id="serviceOrder.id" :assets="$props.customerAssets"
-                                        :present-asset-ids="serviceOrder.servicejobs.map(job => job.asset_id)" />
-                                    <button @click="addServiceJobFromSelectedAsset" :disabled="!selectedAsset"
-                                        :class="['px-3 sm:px-4 py-0.5 sm:py-2 rounded text-2xl sm:text-sm font-light sm:font-semibold text-white transition-opacity', selectedAsset ? 'bg-lavoro-blue hover:opacity-90 cursor-pointer' : 'bg-lavoro-blue opacity-40 cursor-not-allowed']">
-                                        + <span class="hidden sm:inline">Keuring toevoegen</span>
+                                    <AddAllServiceJobsButton :service-order-id="serviceOrder.id" :assets="$props.customerAssets"
+                                        :present-asset-ids="presentAssetIds" />
+                                    <button @click="addServiceJobsForSelectedAssets" :disabled="!selectedAssets.length || addingServiceJobs"
+                                        class="px-3 sm:px-4 py-0.5 sm:py-2 rounded text-2xl sm:text-sm font-light sm:font-semibold text-white bg-lavoro-blue transition-opacity cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
+                                        + <span class="hidden sm:inline">{{ selectedAssets.length > 1 ? 'Keuringen toevoegen' : 'Keuring toevoegen' }}</span>
                                     </button>
                                 </template>
                             </SectionHeader>
-                            <div v-if="mayAddServiceJobs"
+                            <div v-if="mayAddServiceJobs" v-auto-animate
                                 class="flex flex-col sm:flex-row justify-between divide-gray-200/70 dark:divide-slate-700/70 divide-x-1 ring-1 ring-gray-200/70 dark:ring-slate-700/70 rounded-lavoro-sm">
-                                <AssetSelectMenu v-model="selectedAsset" :assets="customerAssets"
+                                <AssetSelectMenu v-model="selectedAssets" :assets="customerAssets" multiple
+                                    placeholder="Kies een of meer machines"
                                     class="p-1 sm:p-4 sm:w-1/4 w-full sm:min-w-100" />
-                                <TitleValueIconComponent :icon="CalendarDaysIcon" title="Datum ingebruikname"
-                                    :value="selectedAsset?.date_in_service ?? '—'"
-                                    class="p-4 w-full sm:w-1/4 justify-center" />
-                                <TitleValueIconComponent :icon="CalendarDaysIcon" title="Volgende keuring"
-                                    :value="selectedAsset?.next_service_date ?? '—'"
-                                    class="p-4 w-full sm:w-1/4 justify-center" />
-                                <TitleValueIconComponent :icon="ClipboardDocumentListIcon" title="Totaal keuringen"
-                                    :value="selectedAsset ? String(selectedAsset.total_servicejobs) : '—'"
-                                    class="p-4 w-full sm:w-1/4 justify-center" />
+                                <p v-if="selectedAssets.length > 1"
+                                    class="p-4 w-full sm:w-3/4 flex items-center justify-center text-sm font-bold text-slate-400">
+                                    Meerdere geselecteerd
+                                </p>
+                                <template v-else>
+                                    <TitleValueIconComponent :icon="CalendarDaysIcon" title="Datum ingebruikname"
+                                        :value="selectedAsset?.date_in_service ?? '—'"
+                                        class="p-4 w-full sm:w-1/4 justify-center" />
+                                    <TitleValueIconComponent :icon="CalendarDaysIcon" title="Volgende keuring"
+                                        :value="selectedAsset?.next_service_date ?? '—'"
+                                        class="p-4 w-full sm:w-1/4 justify-center" />
+                                    <TitleValueIconComponent :icon="ClipboardDocumentListIcon" title="Totaal keuringen"
+                                        :value="selectedAsset ? String(selectedAsset.total_servicejobs) : '—'"
+                                        class="p-4 w-full sm:w-1/4 justify-center" />
+                                </template>
+                            </div>
+                            <div v-if="mayAddServiceJobs" v-auto-animate>
+                                <div v-if="selectedAssets.length > 1" class="mt-3 flex flex-wrap items-center gap-1.5">
+                                    <span class="mr-1 text-xs font-medium text-gray-500 dark:text-slate-400">
+                                        Keuringen voor {{ selectedAssets.length }} machines:
+                                    </span>
+                                    <span v-for="asset in selectedAssets" :key="asset.id"
+                                        v-tooltip="presentAssetIds.includes(asset.id) ? 'Heeft al een keuring op deze werkbon en wordt overgeslagen' : null"
+                                        :class="[
+                                            presentAssetIds.includes(asset.id)
+                                                ? 'text-gray-400 ring-gray-300 line-through dark:text-slate-500 dark:ring-slate-600'
+                                                : 'text-lavoro-blue ring-lavoro-blue/60 dark:text-blue-400',
+                                            'inline-flex max-w-64 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+                                        ]">
+                                        <span class="truncate">{{ [asset.name, asset.serial_number].filter(Boolean).join(' · ') }}</span>
+                                    </span>
+                                </div>
                             </div>
                             <ServiceJobsTable :servicejobs="serviceOrder.servicejobs" class="mt-4" />
                         </BoxComponent>
@@ -690,7 +714,7 @@ import StepsProgressBar from '@/Components/UI/StepsProgressBar.vue'
 import DocumentUploadComponent from '@/Components/DocumentUploadComponent.vue';
 import OpenStreetMapWidget from '@/Components/OpenStreetMapWidget.vue';
 import TaskInstancesWidget from '@/Components/ServiceOrders/TaskInstancesWidget.vue';
-import AddServiceJobsMenu from '@/Components/ServiceOrders/AddServiceJobsMenu.vue';
+import AddAllServiceJobsButton from '@/Components/ServiceOrders/AddAllServiceJobsButton.vue';
 import RunMacroMenu from '@/Components/Macros/RunMacroMenu.vue';
 import CopyServiceOrderDialog from '@/Components/ServiceOrders/CopyServiceOrderDialog.vue';
 import EventsWidget from '@/Components/ServiceOrders/EventsWidget.vue';
@@ -716,7 +740,6 @@ import ServiceOrderRemarksBox from '@/Components/ServiceOrders/ServiceOrderRemar
 import ServiceOrderPhotosBox from '@/Components/ServiceOrders/ServiceOrderPhotosBox.vue';
 import { useServiceOrderView } from '@/Composables/useServiceOrderView.js';
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js';
-import { imageFileUrl } from '@/Utilities/imageFiles.js';
 import TourButton from '@/Components/Tour/TourButton.vue';
 import { useTour, announceTourPage, leaveTourPage, onceIntoChapter } from '@/Composables/useTour';
 import { exampleTaskInstance, exampleTaskCompleted, exampleTaskSigned, exampleMacro } from '@/Tours/examples';
@@ -807,15 +830,6 @@ const selectedCustomer = computed(() =>
     props.customers.find(c => c.id === form.customer_id) ?? props.serviceOrder.customer
 );
 
-const internalAssets = props.customerAssets.slice().sort((a, b) =>
-    a.product.product_type.name.localeCompare(b.product.product_type.name)
-).map((asset) => {
-    return {
-        id: asset.id,
-        name: `${asset.product.product_type.name}: ${asset.product.brand.name} ${asset.product.model} (${asset.serial_number}), ${asset.status}. Verloopt op ${nlDate(asset.next_service_date)}`,
-        image_url: asset.product.images.length > 0 ? imageFileUrl(asset.product.images[0]) : null,
-    };
-});
 const internalTickets = ref([]);
 
 watch(
@@ -861,7 +875,9 @@ const customerAssets = computed(() =>
         }
     })
 );
-const selectedAsset = ref(customerAssets.value[0] ?? null);
+const selectedAssets = ref([]);
+const selectedAsset = computed(() => selectedAssets.value.length === 1 ? selectedAssets.value[0] : null);
+const presentAssetIds = computed(() => props.serviceOrder.servicejobs.map(job => job.asset_id));
 
 const ticketsLastUpdate = computed(() => {
     if (!props.serviceOrder.tickets.length) return null;
@@ -890,7 +906,6 @@ const ticketPriorityBadgeClass = (priority) => {
     return 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300';
 };
 
-const assetToCheck = ref(internalAssets[0]?.id || null);
 const ticketToSolve = ref(null);
 
 /**
@@ -1077,16 +1092,19 @@ function onStageChange(stage_id) {
     })
 }
 
-const newServicejobForm = useForm({
-    service_order_id: props.serviceOrder.id,
-    asset_id: assetToCheck.value,
-    outcome: 'Nog geen uitkomst',
-});
+const addingServiceJobs = ref(false);
 
-const addServiceJobFromSelectedAsset = () => {
-    if (!selectedAsset.value) return;
-    newServicejobForm.asset_id = selectedAsset.value.id;
-    newServicejobForm.post(`/servicejobs`, { preserveScroll: true });
+/** One keuring per machine picked in the selector; the selection empties once they are on the werkbon. */
+const addServiceJobsForSelectedAssets = () => {
+    addingServiceJobs.value = true;
+    router.post(`/serviceorders/${props.serviceOrder.id}/servicejobs`, { asset_ids: selectedAssets.value.map(asset => asset.id) }, {
+        preserveScroll: true,
+        onSuccess: (page) => {
+            if (!page.props.flash?.error) selectedAssets.value = [];
+        },
+        onError: (errors) => showError(Object.values(errors)[0]),
+        onFinish: () => addingServiceJobs.value = false,
+    });
 };
 
 const isReverting = ref(false);
