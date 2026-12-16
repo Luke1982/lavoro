@@ -90,8 +90,16 @@
 <EditableTextField v-model="form.cost_price" type="input" inputType="currency" label="Inkoopprijs"
                             :error="form.errors.cost_price" @revert="form.clearErrors('cost_price')" />
                         </div>
-                        <EditableTextField v-model="form.stock" type="input" label="Voorraad"
+                        <EditableTextField v-model="form.stock" type="input"
+                            :label="vehicleStocks.length ? 'Voorraad magazijn' : 'Voorraad'"
                             :error="form.errors.stock" @revert="form.clearErrors('stock')" />
+                        <EditableTextField v-if="vehicleStocks.length" readonly label="In voertuigen">
+                            <template #display>
+                                <span v-for="stock in vehicleStocks" :key="stock.vehicle_id" class="block">
+                                    {{ stock.vehicle_name }}: {{ stock.quantity.toLocaleString('nl-NL') }}
+                                </span>
+                            </template>
+                        </EditableTextField>
                         <EditableTextField v-model="form.min_stock" type="input" label="Min. voorraad"
                             :error="form.errors.min_stock" @revert="form.clearErrors('min_stock')" />
                         <EditableTextField v-model="form.max_stock" type="input" label="Max. voorraad"
@@ -252,6 +260,7 @@ const props = defineProps({
     allSuppliers:      { type: Array, default: () => [] },
     suppliersUseAjax:  { type: Boolean, default: false },
     activities:        { type: Array, default: () => [] },
+    vehicleStocks:     { type: Array, default: () => [] },
 });
 
 const { options: supplierOptions, searching: supplierSearching, search: searchSuppliers } =

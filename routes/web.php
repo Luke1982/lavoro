@@ -122,6 +122,7 @@ use App\Http\Controllers\UserRoleController;
 use App\Http\Controllers\UserTwoFactorController;
 use App\Http\Controllers\UserUnavailabilityController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleLoadController;
 use App\Http\Controllers\VehicleRegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -820,6 +821,11 @@ Route::group(
         Route::resource('tools', ToolController::class)
             ->except(['create', 'edit']);
         Route::get('tools/{tool}/label', [ToolLabelController::class, 'show'])->name('tools.label');
+        Route::get('vehicle-load/lookup', [VehicleLoadController::class, 'lookup'])->name('vehicle-load.lookup');
+        Route::post('vehicles/{vehicle}/materials/{material}/move', [VehicleLoadController::class, 'moveMaterial'])
+            ->name('vehicles.materials.move');
+        Route::post('vehicles/{vehicle}/tools/{tool}/move', [VehicleLoadController::class, 'moveTool'])
+            ->name('vehicles.tools.move');
 
         Route::post('users/{user}/unavailabilities', [UserUnavailabilityController::class, 'store'])
             ->name('users.unavailabilities.store');

@@ -4,6 +4,7 @@ namespace App\Domain\Signals\ServiceOrders;
 
 use App\Domain\Signals\BaseSignal;
 use App\Domain\Signals\Materials\ReportsStock;
+use App\Domain\Vehicles\VanStockChange;
 use App\Models\ServiceOrder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +26,7 @@ class MaterialQuantityChanged extends BaseSignal
         public array $related = [],
         public ?float $stock_before = null,
         public ?float $stock_after = null,
+        public ?VanStockChange $van = null,
     ) {
         parent::__construct();
     }
@@ -51,7 +53,7 @@ class MaterialQuantityChanged extends BaseSignal
 
     public function activityContext(): array
     {
-        return $this->related;
+        return [...$this->related, ...array_filter([$this->van?->vehicle])];
     }
 
     public function activityMetadata(): ?array
@@ -68,7 +70,8 @@ class MaterialQuantityChanged extends BaseSignal
 
     public function activityDescription(): ?string
     {
-        return 'Materiaal hoeveelheid aangepast: ' . $this->item_name . ' naar ' . $this->new_quantity . $this->taskSuffix();
+        return 'Materiaal hoeveelheid aangepast: ' . $this->item_name . ' naar ' . $this->new_quantity . $this->taskSuffix()
+            . self::vanSuffix($this->van, $this->new_quantity > (float) $this->previous_quantity ? 'uit' : 'terug in');
     }
 
     public function changes(): array
@@ -80,7 +83,7 @@ class MaterialQuantityChanged extends BaseSignal
             'new_value' => (string) $this->new_quantity,
             'old_label' => $this->previous_quantity === null ? null : (string) $this->previous_quantity,
             'new_label' => (string) $this->new_quantity,
-        ], ...self::stockChanges($this->stock_before, $this->stock_after)];
+        ], ...self::stockChanges($this->stock_before, $this->stock_after, $this->van)];
     }
 
     private function taskSuffix(): string

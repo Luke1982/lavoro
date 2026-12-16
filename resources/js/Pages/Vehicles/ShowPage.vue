@@ -81,6 +81,23 @@
                     </li>
                 </ul>
             </BoxComponent>
+
+            <BoxComponent v-if="materials">
+                <SectionHeader :icon="PackageIcon" title="Materialen in dit voertuig"
+                    subtitle="Wat er uit het magazijn is ingeladen. Inladen en uitladen gaat met de scanner op de telefoon." border />
+                <p v-if="!materials.length" class="text-sm text-gray-400 italic">Er ligt geen materiaal in dit voertuig.</p>
+                <ul v-else v-auto-animate class="divide-y divide-gray-100 dark:divide-slate-800">
+                    <li v-for="material in materials" :key="material.id" class="flex items-center gap-4 py-2 text-sm">
+                        <Link :href="`/materials/${material.id}`" class="min-w-0 flex-auto text-blue-500 hover:underline truncate">
+                            {{ material.name }}
+                        </Link>
+                        <span v-if="material.code" class="font-mono text-xs text-gray-500 dark:text-slate-400">{{ material.code }}</span>
+                        <span class="font-semibold tabular-nums">
+                            {{ material.quantity.toLocaleString('nl-NL') }}<span v-if="material.unit" class="font-normal text-gray-500 dark:text-slate-400"> {{ material.unit }}</span>
+                        </span>
+                    </li>
+                </ul>
+            </BoxComponent>
         </div>
 
         <div class="space-y-6">
@@ -96,7 +113,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
-import { HammerIcon, LogOutIcon, RefreshCwIcon, TimelineIcon, TrashIcon, TruckIcon } from '@lucide/vue'
+import { HammerIcon, LogOutIcon, PackageIcon, RefreshCwIcon, TimelineIcon, TrashIcon, TruckIcon } from '@lucide/vue'
 import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue'
@@ -113,6 +130,7 @@ import { brandsOf, modelsOf } from '@/Utilities/vehicleCatalog'
 const props = defineProps({
     vehicle: { type: Object, required: true },
     tools: { type: Array, default: null },
+    materials: { type: Array, default: null },
     otherTools: { type: Array, default: () => [] },
     catalog: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },

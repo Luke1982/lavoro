@@ -12,6 +12,7 @@ use App\Models\AssistantFilter;
 use App\Models\Tool;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleStock;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,16 @@ class VehicleController extends Controller
                     ->get(['id', 'name', 'code'])
                     ->map(fn (Tool $tool) => ['id' => $tool->id, 'name' => $tool->name . ' (' . $tool->code . ')'])
                 : [],
+            'materials' => $user->can('viewAny', VehicleStock::class)
+                ? $vehicle->stock()->where('quantity', '>', 0)->with('material.usageUnit')->get()
+                    ->map(fn (VehicleStock $stock) => [
+                        'id' => $stock->material_id,
+                        'name' => $stock->material->name,
+                        'code' => $stock->material->code,
+                        'quantity' => (float) $stock->quantity,
+                        'unit' => $stock->material->usageUnit?->name,
+                    ])->sortBy('name')->values()
+                : null,
             'catalog' => $may_update ? VehicleCatalog::options() : [],
             'users' => $may_update ? $this->drivable() : [],
         ]);

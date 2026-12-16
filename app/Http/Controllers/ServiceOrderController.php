@@ -738,7 +738,7 @@ class ServiceOrderController extends Controller
         Material $material,
         MateriableService $materiables
     ) {
-        $materiable_id = $materiables->attach($serviceorder, $material, $request->validated());
+        $materiable_id = $materiables->attach($serviceorder, $material, $request->validated(), $request->user());
 
         return $this->created($request, $materiable_id, 'Materiaal succesvol gekoppeld aan de werkbon.');
     }
@@ -761,7 +761,7 @@ class ServiceOrderController extends Controller
         string $materiable_id,
         MateriableService $materiables
     ) {
-        $materiables->update($serviceorder, $materiable_id, $request->validated());
+        $materiables->update($serviceorder, $materiable_id, $request->validated(), $request->user());
 
         return redirect()->back()
             ->with('success', 'Materiaal succesvol bijgewerkt.');

@@ -26,7 +26,7 @@ class ServiceOrderTaskInstanceMaterialController extends Controller
         Material $material,
         MateriableService $materiables
     ) {
-        $materiable_id = $materiables->attach($serviceordertaskinstance, $material, $request->validated());
+        $materiable_id = $materiables->attach($serviceordertaskinstance, $material, $request->validated(), $request->user());
 
         return $this->created($request, $materiable_id, 'Materiaal succesvol gekoppeld aan de taak.');
     }
@@ -37,7 +37,7 @@ class ServiceOrderTaskInstanceMaterialController extends Controller
         string $materiable_id,
         MateriableService $materiables
     ) {
-        $materiables->update($serviceordertaskinstance, $materiable_id, $request->validated());
+        $materiables->update($serviceordertaskinstance, $materiable_id, $request->validated(), $request->user());
 
         return redirect()->back()->with('success', 'Materiaal succesvol bijgewerkt.');
     }

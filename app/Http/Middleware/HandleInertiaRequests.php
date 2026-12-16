@@ -12,7 +12,9 @@ use App\Models\Central\Package;
 use App\Models\GeneralSetting;
 use App\Models\InternalAnnouncement;
 use App\Models\LedgerAccount;
+use App\Models\Material;
 use App\Models\Ticket;
+use App\Models\Vehicle;
 use App\Policies\AssistantPolicy;
 use App\Support\PageTitle;
 use Illuminate\Http\Request;
@@ -95,6 +97,8 @@ class HandleInertiaRequests extends Middleware
                     'use_assistant' => $assistant = AssistantPolicy::licensed() && ($request->user()?->can('use', Assistant::class) ?? false),
                     /** Only where a recording can be turned into text: a button that refuses every recording is worse than none. */
                     'speak_to_assistant' => $assistant && TranscriptionSetup::configured(),
+                    /** The scanner behind the plus button: whoever drives a vehicle and may read materials. */
+                    'load_vehicle' => $request->user()?->can('viewAny', Material::class) && $request->user()->can('load', Vehicle::class),
                 ],
             ],
             /**

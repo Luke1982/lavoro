@@ -13,11 +13,16 @@ use App\Domain\Signals\ServiceOrders\MaterialDetachedFromOrder;
 use App\Domain\Signals\ServiceOrders\MaterialQuantityChanged;
 use App\Domain\Signals\ServiceOrders\MaterialUnforeseenFlagChanged;
 use App\Domain\Signals\Signals;
+use App\Domain\Vehicles\StockMovement;
+use App\Domain\Vehicles\VanStock;
+use App\Domain\Vehicles\VanStockChange;
 use App\Exceptions\Refusal;
 use App\Models\FreeformMaterial;
 use App\Models\Material;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderTaskInstance;
+use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -32,15 +37,27 @@ use Illuminate\Support\Facades\DB;
  * Once the owner is done (lockedBecause()) every write here is refused, so a request sent
  * by hand or the assistant cannot move stock on a list the screen shows read-only.
  * release() is not a write on a living list and is never refused.
+ *
+ * A booking by someone who drives a vehicle takes from that vehicle first and the
+ * rest from the warehouse (VanStock::vehicleFor). The line keeps which vehicle and
+ * how much came out of it, so lowering the quantity or removing the line puts that
+ * part back in the vehicle and the rest in the warehouse.
  */
 class MateriableService
 {
+    public function __construct(private VanStock $van_stock) {}
+
     /**
+     * @param  ?User  $booked_by  whose vehicle it comes out of first; none for a booking nobody took out of a vehicle, such as a converted quote
      * @return int the id of the new line, which its changes and its removal name
      */
-    public function attach(Model $owner, Material $material, array $attributes): int
+    public function attach(Model $owner, Material $material, array $attributes, ?User $booked_by = null): int
     {
         $this->refuseWhenLocked($owner);
+
+        $quantity = (float) $attributes['quantity'];
+        $vehicle = $booked_by ? $this->van_stock->vehicleFor($booked_by, $material) : null;
+        $stock = $this->take($vehicle, $material, $quantity);
 
         $materials = $owner->materials();
         $now = $owner->freshTimestamp();
@@ -48,21 +65,22 @@ class MateriableService
             $materials->getForeignPivotKeyName() => $owner->getKey(),
             $materials->getMorphType() => $materials->getMorphClass(),
             $materials->getRelatedPivotKeyName() => $material->getKey(),
-            'quantity' => $attributes['quantity'],
+            'quantity' => $quantity,
             'unforseen' => $attributes['unforseen'] ?? false,
+            ...$this->vehiclePart($stock->van?->vehicle, $stock->fromVehicle()),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        [$stock_before, $stock_after] = $this->moveStock($material, -(float) $attributes['quantity']);
 
         $this->announce($owner, fn ($order, $task) => new MaterialAttachedToOrder(
             $order,
             $material->name,
-            (float) $attributes['quantity'],
+            $quantity,
             $task,
             [$material],
-            $stock_before,
-            $stock_after,
+            $stock->stock_before,
+            $stock->stock_after,
+            $stock->van,
         ));
 
         return $materiable_id;
@@ -86,7 +104,7 @@ class MateriableService
             return;
         }
 
-        [$stock_before, $stock_after] = $this->moveStock($material, $quantity);
+        $stock = $this->giveBack($record, $material, $quantity);
 
         $this->announce($owner, fn ($order, $task) => new MaterialDetachedFromOrder(
             $order,
@@ -94,12 +112,14 @@ class MateriableService
             $quantity,
             $task,
             [$material],
-            $stock_before,
-            $stock_after,
+            $stock->stock_before,
+            $stock->stock_after,
+            $stock->van,
         ));
     }
 
-    public function update(Model $owner, string $materiable_id, array $attributes): void
+    /** @param  ?User  $booked_by  whose vehicle more of it comes out of, when the line has none of its own */
+    public function update(Model $owner, string $materiable_id, array $attributes, ?User $booked_by = null): void
     {
         $this->refuseWhenLocked($owner);
 
@@ -110,20 +130,28 @@ class MateriableService
         $record = $this->lineOf($pivot_query);
         $material = Material::find($record->material_id);
 
-        $pivot_query->update($attributes);
-
         if (!$material) {
+            $pivot_query->update($attributes);
+
             return;
         }
 
         $old_quantity = $record->quantity !== null ? (float) $record->quantity : null;
         $new_quantity = array_key_exists('quantity', $attributes) ? (float) $attributes['quantity'] : $old_quantity;
+        $stock = new StockMovement;
+
+        if ($old_quantity !== null && $new_quantity > $old_quantity) {
+            $vehicle = $this->lineVehicle($record) ?? ($booked_by ? $this->van_stock->vehicleFor($booked_by, $material) : null);
+            $stock = $this->take($vehicle, $material, $new_quantity - $old_quantity);
+            $attributes += $this->vehiclePart($stock->van?->vehicle ?? $vehicle, (float) $record->from_vehicle + $stock->fromVehicle());
+        } elseif ($old_quantity !== null && $new_quantity < $old_quantity) {
+            $stock = $this->giveBack($record, $material, $old_quantity - $new_quantity);
+            $attributes += $this->vehiclePart($stock->van?->vehicle, (float) $record->from_vehicle - $stock->fromVehicle());
+        }
+
+        $pivot_query->update($attributes);
 
         if ($new_quantity !== $old_quantity) {
-            [$stock_before, $stock_after] = $old_quantity === null
-                ? [null, null]
-                : $this->moveStock($material, $old_quantity - $new_quantity);
-
             $this->announce($owner, fn ($order, $task) => new MaterialQuantityChanged(
                 $order,
                 $material->name,
@@ -131,8 +159,9 @@ class MateriableService
                 $new_quantity,
                 $task,
                 [$material],
-                $stock_before,
-                $stock_after,
+                $stock->stock_before,
+                $stock->stock_after,
+                $stock->van,
             ));
         }
 
@@ -233,13 +262,17 @@ class MateriableService
      */
     public function release(Model $owner, string $reason, bool $announce_lines = false): void
     {
-        $owner->loadMissing($announce_lines ? ['materials', 'freeformMaterials'] : ['materials']);
+        if ($announce_lines) {
+            $owner->loadMissing('freeformMaterials');
+        }
 
-        foreach ($owner->materials as $material) {
+        foreach ($owner->materials()->withPivot('vehicle_id', 'from_vehicle')->get() as $material) {
             $quantity = (float) ($material->pivot->quantity ?? 0);
 
             if ($quantity > 0) {
-                $this->restoreStock($material, $quantity, $reason);
+                $stock = $this->giveBack($material->pivot, $material, $quantity);
+
+                Signals::dispatch(new MaterialStockRestored($material, $quantity, $reason, $stock->stock_before, $stock->stock_after, $stock->van));
             }
 
             if ($announce_lines) {
@@ -348,33 +381,52 @@ class MateriableService
         }
     }
 
-    private function restoreStock(Material $material, float $quantity, string $reason): void
+    /** Takes $quantity for a line: what the vehicle holds of it first, the rest from the warehouse. */
+    private function take(?Vehicle $vehicle, Material $material, float $quantity): StockMovement
     {
-        [$stock_before, $stock_after] = $this->moveStock($material, $quantity);
+        $van = $vehicle ? $this->van_stock->take($vehicle, $material, $quantity) : null;
+        $from_warehouse = $quantity - ($van?->quantity ?? 0.0);
 
-        Signals::dispatch(new MaterialStockRestored($material, $quantity, $reason, $stock_before, $stock_after));
+        return $this->warehouse($material, -$from_warehouse, $van);
     }
 
     /**
-     * Books stock in or out, and hands back the stock before and after. Through the
-     * query builder, so the stock column raises no generic "Voorraad" entry: the named
-     * signal of every caller already tells the movement, with these two values. The
-     * material in hand is told the new stock, so nobody reads the old one off it.
-     *
-     * @return array{0: float, 1: float}
+     * Gives $quantity of a line back where it came from: as much as came out of
+     * its vehicle to that vehicle, the rest to the warehouse. A vehicle that is
+     * gone takes nothing back.
      */
-    private function moveStock(Material $material, float $change): array
+    private function giveBack(object $line, Material $material, float $quantity): StockMovement
     {
-        $stock = Material::query()->whereKey($material->getKey());
-        $stock_before = (float) (clone $stock)->value('stock');
+        $vehicle = $this->lineVehicle($line);
+        $to_vehicle = $vehicle ? min((float) $line->from_vehicle, $quantity) : 0.0;
+        $van = $to_vehicle > 0 ? $this->van_stock->put($vehicle, $material, $to_vehicle) : null;
 
-        (clone $stock)->increment('stock', $change);
+        return $this->warehouse($material, $quantity - $to_vehicle, $van);
+    }
 
-        $stock_after = (float) (clone $stock)->value('stock');
+    /** The warehouse part of a movement; the warehouse is left alone when there is none. */
+    private function warehouse(Material $material, float $change, ?VanStockChange $van): StockMovement
+    {
+        if ($change === 0.0) {
+            return new StockMovement($van);
+        }
 
-        $material->forceFill(['stock' => $stock_after])->syncOriginalAttribute('stock');
+        [$stock_before, $stock_after] = $material->moveStock($change);
 
-        return [$stock_before, $stock_after];
+        return new StockMovement($van, $stock_before, $stock_after);
+    }
+
+    private function lineVehicle(object $line): ?Vehicle
+    {
+        return $line->vehicle_id ? Vehicle::find($line->vehicle_id) : null;
+    }
+
+    /** @return array{vehicle_id: ?int, from_vehicle: float} what a line keeps of where it came from */
+    private function vehiclePart(?Vehicle $vehicle, float $from_vehicle): array
+    {
+        return $vehicle && $from_vehicle > 0
+            ? ['vehicle_id' => $vehicle->getKey(), 'from_vehicle' => $from_vehicle]
+            : ['vehicle_id' => null, 'from_vehicle' => 0];
     }
 
     private function taskTitle(Model $owner): ?string

@@ -84,6 +84,8 @@ Changing a line whose booking still waits changes that booking (`enqueue`): the 
 
 The count in stock stays as it was on the phone: others book from the same stock, so only the server knows it (`stock` in the test's `SERVER_ONLY`).
 
+A booking takes from the van of the mechanic who books it first, then from the warehouse (`VanStock`, called by `MateriableService`). The line remembers which van and how much came out of it (`materiables.vehicle_id`, `from_vehicle`), so a lower count or a removed line gives it back to the same van. A booking sent later is booked by the person who made it, so it also takes from their van. Loading and unloading with the scanner needs internet: the scanner says so and sends nothing.
+
 Without internet the material field searches the list on the phone by name and code (`useComboSearch`'s `whenUnreachable`, `searchMaterials`).
 
 ## The week in the planner

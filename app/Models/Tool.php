@@ -97,6 +97,21 @@ class Tool extends Model
         return route('tools.code', ['code' => $this->code]);
     }
 
+    /**
+     * The code in what a scanner read off a label: the label's QR code carries
+     * the address labelUrl() makes, a code typed or read from a sticker is the
+     * code itself.
+     */
+    public static function codeIn(string $scanned): string
+    {
+        $path = parse_url($scanned, PHP_URL_PATH);
+        $prefix = '/tools/code/';
+
+        return is_string($path) && str_contains($scanned, '://') && str_starts_with($path, $prefix)
+            ? rawurldecode(substr($path, strlen($prefix)))
+            : $scanned;
+    }
+
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);

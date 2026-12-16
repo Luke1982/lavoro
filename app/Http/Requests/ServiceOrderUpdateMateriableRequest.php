@@ -3,12 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ResolvesMateriableOwner;
+use App\Http\Requests\Concerns\ValidatesMaterialQuantity;
 use App\Models\Material;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ServiceOrderUpdateMateriableRequest extends FormRequest
 {
     use ResolvesMateriableOwner;
+    use ValidatesMaterialQuantity;
 
     public function authorize(): bool
     {
@@ -31,22 +33,14 @@ class ServiceOrderUpdateMateriableRequest extends FormRequest
             }
         }
 
-        $quantity_rule = ($material && !$material->divisable)
-            ? 'sometimes|integer|min:1'
-            : 'sometimes|numeric|min:0.01';
-
         return [
-            'quantity' => $quantity_rule,
+            'quantity' => $this->materialQuantityRule($material, 'sometimes'),
             'unforseen' => 'sometimes|boolean',
         ];
     }
 
     public function messages(): array
     {
-        return [
-            'quantity.integer' => 'Dit materiaal is niet deelbaar. Voer een heel getal in.',
-            'quantity.numeric' => 'Voer een geldig aantal in.',
-            'quantity.min' => 'Het aantal moet minimaal :min zijn.',
-        ];
+        return $this->materialQuantityMessages();
     }
 }

@@ -86,6 +86,7 @@ use App\Models\UserPlanGroup;
 use App\Models\UserRole;
 use App\Models\UserUnavailability;
 use App\Models\Vehicle;
+use App\Models\VehicleStock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\File;
@@ -141,6 +142,7 @@ final class RecordKinds
         Certification::class => 'certificering',
         Vehicle::class => 'voertuig',
         Tool::class => 'gereedschap',
+        VehicleStock::class => 'voorraad in voertuig',
         EventType::class => 'afspraaktype',
         Company::class => 'bedrijf',
         GeneralSetting::class => 'instelling',

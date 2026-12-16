@@ -61,14 +61,15 @@
             <ul data-tour="app.tabbar" class="flex items-end justify-around rounded-2xl bg-sidebar-card px-2 pt-2 pb-2 shadow-[0_8px_30px_rgba(2,6,23,0.45)] ring-1 ring-sidebar-border">
                 <li v-for="tab in shownTabs" :key="tab.id" class="flex-1">
                     <!-- De grote knop steekt boven de kaart uit, met zijn naam eronder. -->
-                    <button v-if="tab.variant === 'fab'" type="button" data-tour="app.tabbar.create" :aria-expanded="creating"
-                        :class="[TAB_CLASS, 'text-lavoro-blue dark:text-blue-400']" @click="creating = !creating">
+                    <button v-if="tab.variant === 'fab'" type="button" data-tour="app.tabbar.create"
+                        :aria-expanded="onlyScanner ? null : creating"
+                        :class="[TAB_CLASS, 'text-lavoro-blue dark:text-blue-400']" @click="pressFab">
                         <span ref="fabEls"
                             class="-mt-8 flex size-14 items-center justify-center rounded-full bg-lavoro-blue text-white shadow-lg transition-transform duration-200"
                             :class="creating ? 'rotate-45' : ''">
-                            <Plus class="size-7" />
+                            <component :is="onlyScanner ? ScanBarcode : Plus" class="size-7" />
                         </span>
-                        <span class="text-[11px] leading-none">{{ tab.label }}</span>
+                        <span class="text-[11px] leading-none">{{ onlyScanner ? 'Scannen' : tab.label }}</span>
                     </button>
 
                     <!--
@@ -113,14 +114,16 @@
         </Transition>
 
         <CreateDrawer v-model="drawerOpen" :action="drawerAction" />
+        <VanScanner v-model:open="scanning" />
     </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
-import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Plus, ScanBarcode } from '@lucide/vue'
 import CreateDrawer from '@/Components/Layout/CreateDrawer.vue'
+import VanScanner from '@/Components/Vehicles/VanScanner.vue'
 import { navIcon } from '@/Navigation/icons.js'
 import { useMenu } from '@/Composables/useMenu.js'
 import { useTabBar } from '@/Composables/useTabBar.js'
@@ -157,7 +160,7 @@ useTour('lavoro', {}, {
  */
 const TAB_CLASS = 'flex w-full flex-col items-center gap-y-1 py-2'
 
-const { mobileTabs: tabs, createActions: visibleActions } = useMenu()
+const { mobileTabs: tabs, fabActions: visibleActions } = useMenu()
 const { state: tray } = useTray()
 
 /**
@@ -179,12 +182,28 @@ const act = (action) => {
 const creating = ref(false)
 const drawerOpen = ref(false)
 const drawerAction = ref(null)
+const scanning = ref(false)
 const page = usePage()
 
-/** De keuze sluit de waaier en opent de la voor dat soort record. */
+/**
+ * Wie alleen mag scannen (een voertuig rijdt en verder niets aanmaakt), krijgt
+ * de scanner op de grote knop zelf, in plaats van een waaier met één keuze.
+ */
+const onlyScanner = computed(() => visibleActions.value.length === 1 && visibleActions.value[0].action === 'scan')
+
+const pressFab = () => {
+    if (onlyScanner.value) scanning.value = true
+    else creating.value = !creating.value
+}
+
+/** De keuze sluit de waaier en opent de la voor dat soort record, of de scanner. */
 const start = (action) => {
-    drawerAction.value = action
     creating.value = false
+    if (action.action === 'scan') {
+        scanning.value = true
+        return
+    }
+    drawerAction.value = action
     drawerOpen.value = true
 }
 

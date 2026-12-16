@@ -106,7 +106,6 @@ class NoSilentWritesTest extends TestCase
         'app/Services/CustomerUploadIntake.php::receiveImage' => 'its caller, CustomerUploadController::store, raises CustomerInfoUploaded once for the whole submission',
         'app/Services/CustomerUploadIntake.php::receiveNote' => 'its caller, CustomerUploadController::store, raises CustomerInfoUploaded once for the whole submission',
         'app/Services/MateriableService.php::attach' => 'announce() raises MaterialAttachedToOrder on the werkbon',
-        'app/Services/MateriableService.php::release' => 'stock coming back raises MaterialStockRestored; lines are announced for a task deleted alone, a whole werkbon by its deletion',
         'app/Services/TaskChecks/TaskCheckRows.php::write' => 'check copies laid out as a task is made or edited, told by the task\'s entry or TaskExtraChecksChanged',
         'app/Services/TaskChecks/TaskCheckUnits.php::linkMachines' => 'ties check copies to machines after TaskAssetsRegistered or a task edit; the registration is the fact',
         'app/Services/TaskChecks/TaskCheckUnits.php::relayout' => 'follows the task\'s "Checks per machine" change, which its history tells; only while nothing is ticked',

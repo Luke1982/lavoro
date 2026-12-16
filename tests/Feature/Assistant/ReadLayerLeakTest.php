@@ -65,6 +65,8 @@ use App\Models\User;
 use App\Models\UserPlanGroup;
 use App\Models\UserRole;
 use App\Models\UserUnavailability;
+use App\Models\Vehicle;
+use App\Models\VehicleStock;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
@@ -245,7 +247,8 @@ class ReadLayerLeakTest extends TestCase
         $this->make(PriceFormula::class, ['name' => 'Staffel']);
         $this->make(FaultSet::class, ['name' => 'Persen']);
         $this->make(ProductAttribute::class, ['name' => 'Vermogen']);
-        $this->make(Material::class, ['name' => 'Koperleiding']);
+        $copper = $this->make(Material::class, ['name' => 'Koperleiding']);
+        $this->make(VehicleStock::class, ['vehicle_id' => Vehicle::factory()->create()->id, 'material_id' => $copper->id, 'quantity' => 2]);
         $this->make(LedgerAccount::class, ['name' => 'Omzet']);
         $this->make(Supplier::class, ['name' => 'Groothandel']);
         $this->make(MaintenanceContractTemplate::class, ['name' => 'Jaarlijks']);

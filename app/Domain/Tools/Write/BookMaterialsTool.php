@@ -203,7 +203,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
 
         /** All of them or none: half of what was used reads as all of it. */
         try {
-            $booked = DB::transaction(fn () => array_map(function (array $line) use ($materiables, $resolved) {
+            $booked = DB::transaction(fn () => array_map(function (array $line) use ($materiables, $resolved, $call) {
                 $attributes = ['quantity' => $line['quantity'], 'unforseen' => $line['unforeseen']];
 
                 if ($line['material'] === null) {
@@ -212,7 +212,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
                     return ['line' => $this->lineText($line), 'free_line' => true];
                 }
 
-                $materiables->attach($resolved['owner'], $line['material'], $attributes);
+                $materiables->attach($resolved['owner'], $line['material'], $attributes, $call->user);
 
                 return array_filter([
                     'line' => $this->lineText($line),

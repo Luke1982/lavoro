@@ -16,6 +16,7 @@ use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\MaterialUsageUnit;
 use App\Models\Supplier;
+use App\Models\VehicleStock;
 use Illuminate\Support\Facades\DB;
 
 class MaterialController extends Controller
@@ -114,6 +115,14 @@ class MaterialController extends Controller
             'allSuppliers' => $all_suppliers,
             'suppliersUseAjax' => $supplier_count > 50,
             'activities' => $material->activities,
+            'vehicleStocks' => $material->vehicleStocks()->where('quantity', '>', 0)->with('vehicle')->get()
+                ->map(fn (VehicleStock $stock) => [
+                    'vehicle_id' => $stock->vehicle_id,
+                    'vehicle_name' => $stock->vehicle->name,
+                    'quantity' => (float) $stock->quantity,
+                ])
+                ->sortBy('vehicle_name')
+                ->values(),
         ]);
     }
 

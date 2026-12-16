@@ -4,6 +4,7 @@ namespace App\Domain\Signals\ServiceOrders;
 
 use App\Domain\Signals\BaseSignal;
 use App\Domain\Signals\Materials\ReportsStock;
+use App\Domain\Vehicles\VanStockChange;
 use App\Models\ServiceOrder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,6 +16,7 @@ class MaterialAttachedToOrder extends BaseSignal
      * @param  array<int, Model>  $related  Records this should also surface on.
      * @param  ?float  $stock_before  The material's stock before this booking moved it.
      * @param  ?float  $stock_after  Its stock after.
+     * @param  ?VanStockChange  $van  What came out of the vehicle of whoever booked it.
      */
     public function __construct(
         public ServiceOrder $service_order,
@@ -24,6 +26,7 @@ class MaterialAttachedToOrder extends BaseSignal
         public array $related = [],
         public ?float $stock_before = null,
         public ?float $stock_after = null,
+        public ?VanStockChange $van = null,
     ) {
         parent::__construct();
     }
@@ -50,7 +53,7 @@ class MaterialAttachedToOrder extends BaseSignal
 
     public function activityContext(): array
     {
-        return $this->related;
+        return [...$this->related, ...array_filter([$this->van?->vehicle])];
     }
 
     public function activityMetadata(): ?array
@@ -66,12 +69,12 @@ class MaterialAttachedToOrder extends BaseSignal
 
     public function activityDescription(): ?string
     {
-        return 'Materiaal toegevoegd: ' . $this->item_name . ' (aantal ' . $this->quantity . ')' . $this->taskSuffix();
+        return 'Materiaal toegevoegd: ' . $this->item_name . ' (aantal ' . $this->quantity . ')' . $this->taskSuffix() . self::vanSuffix($this->van, 'uit');
     }
 
     public function changes(): array
     {
-        return self::stockChanges($this->stock_before, $this->stock_after);
+        return self::stockChanges($this->stock_before, $this->stock_after, $this->van);
     }
 
     private function taskSuffix(): string

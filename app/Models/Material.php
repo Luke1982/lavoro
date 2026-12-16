@@ -10,6 +10,7 @@ use App\Models\Traits\HasIntegrations;
 use App\Models\Traits\RecordsHistory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property bool $divisable
@@ -160,6 +161,35 @@ class Material extends Model
     {
         return $this->morphToMany(Image::class, 'imageable')
             ->withPivot(['main']);
+    }
+
+    /** How many lie in each vehicle, beside the warehouse count in stock. */
+    public function vehicleStocks(): HasMany
+    {
+        return $this->hasMany(VehicleStock::class);
+    }
+
+    /**
+     * Moves the warehouse count by $change and hands back the count before and
+     * after. Through the query builder, so the stock column raises no generic
+     * "Voorraad" entry: the named signal of every caller already tells the
+     * movement, with these two values. This material is told the new count, so
+     * nobody reads the old one off it.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function moveStock(float $change): array
+    {
+        $stock = self::query()->whereKey($this->getKey());
+        $stock_before = (float) (clone $stock)->value('stock');
+
+        (clone $stock)->increment('stock', $change);
+
+        $stock_after = (float) (clone $stock)->value('stock');
+
+        $this->forceFill(['stock' => $stock_after])->syncOriginalAttribute('stock');
+
+        return [$stock_before, $stock_after];
     }
 
     public function suppliers()

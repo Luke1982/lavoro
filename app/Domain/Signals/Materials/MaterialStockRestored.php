@@ -3,6 +3,7 @@
 namespace App\Domain\Signals\Materials;
 
 use App\Domain\Signals\BaseSignal;
+use App\Domain\Vehicles\VanStockChange;
 use App\Models\Material;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,6 +17,7 @@ class MaterialStockRestored extends BaseSignal
         public string $reason,
         public ?float $stock_before = null,
         public ?float $stock_after = null,
+        public ?VanStockChange $van = null,
     ) {
         parent::__construct();
     }
@@ -40,13 +42,19 @@ class MaterialStockRestored extends BaseSignal
         return $this->material;
     }
 
+    /** @return array<int, Model> */
+    public function activityContext(): array
+    {
+        return array_filter([$this->van?->vehicle]);
+    }
+
     public function activityDescription(): ?string
     {
-        return 'Voorraad hersteld: +' . $this->quantity . ' door ' . $this->reason;
+        return 'Voorraad hersteld: +' . $this->quantity . ' door ' . $this->reason . self::vanSuffix($this->van, 'terug in');
     }
 
     public function changes(): array
     {
-        return self::stockChanges($this->stock_before, $this->stock_after);
+        return self::stockChanges($this->stock_before, $this->stock_after, $this->van);
     }
 }

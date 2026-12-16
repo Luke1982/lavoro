@@ -91,10 +91,14 @@ export function useMenu() {
      * zo: een onderdeel dat pas bestaat als er iets voor is ingesteld, zoals
      * grootboekrekeningen zodra een koppeling ze uitwisselt. Welke dat zijn
      * zegt de server in props.features.
+     *
+     * can is een oordeel van de server in props.auth.can, voor wat niet aan een
+     * recht alleen hangt: de scanner is er voor wie een voertuig rijdt.
      */
     const maySee = (item) => {
         if (item.module && !(page.props.tenant?.modules ?? []).includes(item.module)) return false
         if (item.feature && !page.props.features?.[item.feature]) return false
+        if (item.can) return !!page.props.auth?.can?.[item.can]
         if (item.superadminOnly) return isSuperAdmin.value
         if (item.adminOnly) return isAdmin.value
         if (item.explicitPermission) return (page.props.auth?.permissions || []).includes(item.explicitPermission)
@@ -151,18 +155,23 @@ export function useMenu() {
     )
 
     const cards = computed(() => menu.cards)
-    const createActions = computed(() => menu.createActions.filter(maySee))
+    /**
+     * Wat de plusknop op de telefoon aanbiedt, en zonder wat alleen op een
+     * telefoon zin heeft (de scanner) wat de knop Nieuw op het dashboard aanbiedt.
+     */
+    const fabActions = computed(() => menu.createActions.filter(maySee))
+    const createActions = computed(() => fabActions.value.filter((action) => !action.mobileOnly))
     const search = computed(() => menu.search)
     const mobileTabs = computed(() =>
         menu.mobileTabs
             .filter(maySee)
 
             /**
-             * De plusknop verdwijnt als er niets is dat deze persoon mag aanmaken.
-             * Hij heeft geen eigen recht, want wat hij opent zijn de rechten van de
-             * vier knoppen eronder; blijven die alle vier weg, dan opent hij niets.
+             * De plusknop verdwijnt als er niets is dat deze persoon mag aanmaken of
+             * scannen. Hij heeft geen eigen recht, want wat hij opent zijn de rechten
+             * van de knoppen eronder; blijven die allemaal weg, dan opent hij niets.
              */
-            .filter((tab) => tab.action !== 'create' || createActions.value.length > 0)
+            .filter((tab) => tab.action !== 'create' || fabActions.value.length > 0)
             .map((tab) => ({ ...tab, badgeValue: tab.badge ? badges.value[tab.badge] : null, active: isActive(tab) }))
     )
 
@@ -238,6 +247,7 @@ export function useMenu() {
         sections,
         cards,
         createActions,
+        fabActions,
         search,
         mobileTabs,
         destinations,

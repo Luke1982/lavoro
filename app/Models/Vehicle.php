@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Users\NameListChange;
 use App\Domain\Signals\Vehicles\VehicleDriversChanged;
+use App\Domain\Vehicles\VanStock;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
 use Database\Factories\VehicleFactory;
@@ -72,11 +73,18 @@ class Vehicle extends Model
      */
     private ?Collection $linked_at_deletion = null;
 
+    /** A vehicle that is deleted gives the materials in it back to the warehouse, each with its own entry on the material. */
     protected static function booted(): void
     {
         static::deleting(function (self $vehicle) {
             $vehicle->linked_at_deletion = $vehicle->drivers()->get()->concat($vehicle->tools()->get());
             $vehicle->drivers()->detach();
+
+            $van_stock = app(VanStock::class);
+
+            foreach ($vehicle->stock()->where('quantity', '>', 0)->with('material')->get() as $stock) {
+                $van_stock->unload($vehicle, $stock->material, (float) $stock->quantity);
+            }
         });
     }
 
@@ -105,6 +113,12 @@ class Vehicle extends Model
     public function tools(): HasMany
     {
         return $this->hasMany(Tool::class);
+    }
+
+    /** The materials in it and how many of each; changed only through VanStock. */
+    public function stock(): HasMany
+    {
+        return $this->hasMany(VehicleStock::class);
     }
 
     /**
