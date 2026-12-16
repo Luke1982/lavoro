@@ -183,6 +183,12 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceorder.close_without_photos');
     }
 
+    /** The remark minimums for closing a werkbon do not hold this person back; the other requirements do. */
+    public function closeWithoutRemarks(User $user, ServiceOrder $serviceOrder): bool
+    {
+        return $user->hasPermission('serviceorder.close_without_remarks');
+    }
+
     public function seeFinancials(User $user, ?ServiceOrder $serviceOrder = null): bool
     {
         return $user->hasPermission('serviceorder.see_financials');

@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * What a werkbon must have before it closes: every task finished or cancelled,
  * as many photos and remarks on each side as the administrator asks, and the
- * customer's signature. Who may close without photos is not held to the photo
- * minimums; everything else still holds for them.
+ * customer's signature. Who may close without photos or without remarks is
+ * let past those minimums; everything else still holds for them.
  *
  * The phase stepper and the bulk move ask the same question here. Asked in two
  * places, it would only take one forgotten rule for a bulk move to close a
@@ -20,6 +20,16 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class ClosingRequirements
 {
+    /**
+     * The minimums each right lets its holder past, the length of the remarks included.
+     *
+     * @var array<string, list<string>>
+     */
+    private const WAIVED_BY = [
+        'closeWithoutPhotos' => ['images', 'internal_images'],
+        'closeWithoutRemarks' => ['remarks', 'internal_remarks'],
+    ];
+
     /**
      * Every fase that closes the werkbon asks for them, the invoiced one too:
      * otherwise a jump straight to invoicing would close it with open tasks. A
@@ -49,14 +59,21 @@ class ClosingRequirements
 
         $minimums = ClosingMinimums::all();
 
-        if ($user->can('closeWithoutPhotos', $service_order)) {
-            $minimums = [...$minimums, ...array_fill_keys(ClosingMinimums::PHOTOS, 0)];
+        foreach (self::WAIVED_BY as $ability => $fields) {
+            if ($user->can($ability, $service_order)) {
+                $minimums = [...$minimums, ...array_fill_keys($fields, 0)];
+            }
         }
 
         foreach (ClosingMinimums::COUNTED as $field => ['relation' => $relation, 'one' => $one, 'many' => $many]) {
             $minimum = $minimums[$field];
+
+            if ($minimum === 0) {
+                continue;
+            }
+
             $length = ClosingMinimums::lengthOf($field);
-            $count = $minimum > 0 ? $this->countOf($service_order, $relation, $length) : 0;
+            $count = $this->countOf($service_order, $relation, $length);
 
             if ($count < $minimum) {
                 $unmet[] = ['field' => 'service_order_stage_id', 'short' => 'te weinig ' . $many,

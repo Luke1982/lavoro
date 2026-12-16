@@ -18,8 +18,9 @@ use Tests\TestCase;
  * administrator asks. The sides are counted apart: a photo for the customer
  * does not make up for a missing internal one, nor the other way round. The
  * werkbon's own fase change and the bulk move hold it to the same minimums.
- * Who may close without photos is let past the photo minimums, and only those.
- * The closer is not an admin: an admin holds every right, that one included.
+ * Who may close without photos is let past the photo minimums, who may close
+ * without remarks past the remark minimums, and each only past their own.
+ * The closer is not an admin: an admin holds every right, these included.
  */
 class ClosingMinimumsTest extends TestCase
 {
@@ -272,6 +273,55 @@ class ClosingMinimumsTest extends TestCase
                 'service_order_ids' => [$order->id],
                 'service_order_stage_id' => $this->closed->id,
             ]);
+
+        $this->assertClosed($order);
+    }
+
+    public function test_who_may_close_without_remarks_closes_with_too_few_or_too_short_remarks_on_either_side(): void
+    {
+        $this->minimums(['remarks' => 2, 'internal_remarks' => 1, 'internal_remarks_length' => 20]);
+        $order = $this->signedOrder();
+        $this->remarks($order, 1, internal: true);
+
+        $this->close($order, 'serviceorder.close_without_remarks')->assertSessionHasNoErrors();
+
+        $this->assertClosed($order);
+    }
+
+    public function test_who_may_close_without_remarks_is_still_held_to_the_photos(): void
+    {
+        $this->minimums(['images' => 1, 'remarks' => 1]);
+        $order = $this->signedOrder();
+
+        $this->close($order, 'serviceorder.close_without_remarks')->assertSessionHasErrors([
+            'service_order_stage_id' => 'Er is minimaal 1 foto voor de klant nodig om de werkbon te sluiten; er zijn er 0.',
+        ]);
+
+        $this->assertCount(1, session('errors')->get('service_order_stage_id'));
+        $this->assertStaysOpen($order);
+    }
+
+    public function test_the_bulk_move_lets_who_may_close_without_remarks_past_the_remark_minimums(): void
+    {
+        $this->minimums(['internal_remarks' => 1]);
+        $order = $this->signedOrder();
+
+        $this->actingAs($this->closer('serviceorder.close_without_remarks'))
+            ->post(route('serviceorders.bulk-update'), [
+                'service_order_ids' => [$order->id],
+                'service_order_stage_id' => $this->closed->id,
+            ]);
+
+        $this->assertClosed($order);
+    }
+
+    public function test_who_holds_both_rights_closes_without_photos_and_remarks(): void
+    {
+        $this->minimums(['images' => 1, 'internal_images' => 1, 'remarks' => 1, 'internal_remarks' => 1]);
+        $order = $this->signedOrder();
+
+        $this->close($order, 'serviceorder.close_without_photos', 'serviceorder.close_without_remarks')
+            ->assertSessionHasNoErrors();
 
         $this->assertClosed($order);
     }
