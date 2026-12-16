@@ -1,0 +1,34 @@
+{
+    "tour": "lavoro",
+    "chapter": "indeling",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "indeling.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Je deelt het dashboard zelf in. Klik op indeling aanpassen om te beginnen.",
+            "hash": "373bd4705526cf1ce44f1addd0956a430a0e81d9",
+            "start": 0,
+            "end": 4.412
+        },
+        {
+            "text": "Pak een tegel vast om hem te verschuiven. Met het hoekje rechtsonder maak je hem groter of kleiner. Met het oogje haal je hem weg. Er blijft nooit een gat over.",
+            "hash": "7c64c15197a9f5afcf7d3983879ea766fe465954",
+            "start": 5.412,
+            "end": 14.494
+        },
+        {
+            "text": "In de strook tegels staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten.",
+            "hash": "f21c015eb138827f903125d8421401b9ad2abdf9",
+            "start": 15.494,
+            "end": 23.373
+        },
+        {
+            "text": "Wat je verandert, wordt vanzelf bewaard. Met standaardindeling zet je alles terug. Met klaar stop je met aanpassen.",
+            "hash": "a650f1c1ba95a613cea92b4492930c4ed29e29e8",
+            "start": 24.373,
+            "end": 31.098
+        }
+    ]
+}

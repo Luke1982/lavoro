@@ -17,7 +17,7 @@
                             vergroot tegels op het dashboard zelf; met het oogje haal je er een weg.
                         </p>
                     </div>
-                    <div class="flex flex-none items-center gap-2">
+                    <div class="flex flex-none items-center gap-2" data-tour="dashboard.library.buttons">
                         <button type="button" :disabled="busy"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             @click="resetLayout">
@@ -114,6 +114,7 @@ import DashboardTile from '@/Components/Dashboard/DashboardTile.vue';
 import { fillGaps } from '@/Components/Dashboard/fillGaps';
 import { WIDGETS, dataFor, propsFor } from '@/Components/Dashboard/widgets';
 import { showError } from '@/Utilities/notification';
+import { temporarily, useTour } from '@/Composables/useTour';
 
 const props = defineProps({
     /** [{ key, x, y, w, h }] as this person placed them, or the standard layout. */
@@ -380,6 +381,21 @@ const dropFromLibrary = (widget) => {
 
     if (at) addTile(widget, at);
 };
+
+/**
+ * The rondleiding turns arranging on for its steps, and shows moving, resizing
+ * and hiding on one tile, the top left one, rather than on every tile at once.
+ */
+const firstTile = () => [...(wrapper.value?.querySelectorAll('[data-tour="dashboard.tile"]') ?? [])]
+    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+    .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left)[0]?.element ?? null;
+
+useTour('lavoro', { openArrange: () => temporarily(editing, true) }, {
+    spots: {
+        'dashboard.tile': firstTile,
+        'dashboard.tile.hide': () => firstTile()?.querySelector('[data-tour="dashboard.tile.hide"]') ?? null,
+    },
+});
 </script>
 
 <style>

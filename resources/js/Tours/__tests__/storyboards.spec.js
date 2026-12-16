@@ -10,9 +10,11 @@ import { NEW_PRODUCT } from '@/Tours/examples'
  *
  * A spot that was renamed in a component does not crash anything — the step
  * quietly turns into a card in the middle of the screen, pointing at nothing.
- * Nobody would notice until a customer did, so the source is read here instead:
- * every `data-tour="…"`, every `:data-tour` binding and every useTour()
- * registration, and every name in every storyboard is looked up in it.
+ * Nobody would notice until a customer did, so the source is read here instead.
+ * A spot is declared by a `data-tour="…"`, a `:data-tour` binding, a useTour()
+ * registration, a `tour="…"` or `search-tour="…"` handed to a component (the
+ * bulk bar), or a `tour: '…'` in a registry (the dashboard tiles); every name
+ * in every storyboard is looked up among them.
  */
 
 const root = globalThis.process.cwd()
@@ -141,6 +143,7 @@ function declarations() {
         const source = readFileSync(path, 'utf8')
         const file = relative(root, path)
         for (const found of source.matchAll(/(?<![:\w-])(?:data-tour|assistant-spot)="([^"]+)"/g)) spots.set(found[1], file)
+        for (const found of source.matchAll(/(?<![:\w-])(?:search-)?tour="([a-z][\w-]*\.[\w.-]+)"/g)) spots.set(found[1], file)
         for (const component of handsOnInternal) {
             const tag = new RegExp('<' + component + '\\b[^>]*?(?<![:\\w-])data-tour="([^"]+)"', 'g')
             for (const found of source.matchAll(tag)) spots.set(found[1] + '.internal', file)
@@ -148,6 +151,7 @@ function declarations() {
         for (const found of source.matchAll(/:data-tour="([^"]+)"/g)) {
             for (const name of found[1].matchAll(/'([a-z][\w.-]*)'/g)) spots.set(name[1], file)
         }
+        for (const found of source.matchAll(/\btour:\s*'([a-z][\w-]*\.[\w.-]+)'/g)) spots.set(found[1], file)
         if (file.endsWith('Tours/engine.js')) continue
         for (const call of useTourCalls(source)) {
             call.actions.forEach((name) => actions.set(call.tour + ':' + name, file))

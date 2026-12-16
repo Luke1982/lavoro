@@ -71,9 +71,9 @@
         },
         {
             "id": "dashboard",
-            "version": 1,
+            "version": 2,
             "title": "Het dashboard",
-            "summary": "De periode, iets nieuws maken, de tegels en de blokken.",
+            "summary": "De periode, iets nieuws maken en de tegels, met de kaart van keuringen en storingen.",
             "steps": [
                 {
                     "spot": "dashboard.period",
@@ -103,16 +103,79 @@
                 {
                     "spot": "dashboard.blocks",
                     "skipIfMissing": true,
-                    "title": "De blokken",
-                    "text": "Daaronder staan blokken met het werk van nu, zoals de **openstaande werkbonnen** per fase, een **kaart** met wat er gepland is en de **agenda** van vandaag. Welke blokken je ziet, hangt af van wat je mag.",
-                    "say": "Daaronder staan blokken met het werk van nu, zoals de agenda van vandaag. Welke blokken je ziet, hangt af van wat je mag."
+                    "title": "Het werk van nu",
+                    "text": "Andere tegels laten het werk van nu zien, zoals de **openstaande werkbonnen** per fase, een **kaart** met wat er in de periode gepland is en de **agenda** van vandaag. Welke tegels je ziet, hangt af van wat je mag.",
+                    "say": "Andere tegels laten het werk van nu zien, zoals de agenda van vandaag. Welke tegels je ziet, hangt af van wat je mag."
                 },
                 {
                     "spot": "dashboard.lists",
                     "skipIfMissing": true,
-                    "title": "Lijsten onderin",
-                    "text": "Onderin staan de **aankomende keuringen**, de **recente werkbonnen** en de **actieve storingen**. Klik op een regel om hem te openen, of op de link in de kop voor de hele lijst.",
-                    "say": "Onderin staan de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen."
+                    "title": "Lijsten",
+                    "text": "Er zijn ook lijsten: de **aankomende keuringen**, de **recente werkbonnen** en de **actieve storingen**. Klik op een regel om hem te openen, of op de link in de kop voor de hele lijst.",
+                    "say": "Er zijn ook lijsten: de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen."
+                },
+                {
+                    "spot": "dashboard.service_map",
+                    "skipIfMissing": true,
+                    "title": "Keuringen en storingen",
+                    "text": "Deze kaart toont de machines die binnen 60 dagen gekeurd moeten worden of al te laat zijn, en de open storingen. Een **oranje** speld heeft een open storing, een **rode** een keuring die te laat is, een **blauwe** alleen keuringen die nog komen. Klik op een speld voor de klant en wat er op dat adres speelt. Met **Storingen** en **Keuringen** rechtsboven laat je een soort weg.",
+                    "say": "Deze kaart toont de machines die binnenkort gekeurd moeten worden, of al te laat zijn. En de open storingen. Klik op een speld om te zien wat er op dat adres speelt."
+                },
+                {
+                    "requires": {
+                        "device": "phone"
+                    },
+                    "title": "Onder elkaar",
+                    "text": "Op een telefoon staan de tegels onder elkaar, in dezelfde volgorde als op een groot scherm. Het dashboard indelen doe je op een groot scherm.",
+                    "say": "Op een telefoon staan de tegels onder elkaar. Het dashboard indelen doe je op een groot scherm."
+                }
+            ]
+        },
+        {
+            "id": "indeling",
+            "version": 1,
+            "title": "Je eigen indeling",
+            "summary": "Tegels verschuiven, groter maken, weghalen en terugzetten. De rondleiding verandert niets aan je indeling.",
+            "requires": {
+                "device": "desktop"
+            },
+            "steps": [
+                {
+                    "spot": "dashboard.arrange",
+                    "skipIfMissing": true,
+                    "title": "Indeling aanpassen",
+                    "text": "Je deelt je dashboard zelf in; wat jij verschuift, ziet een collega niet. Klik op **Indeling aanpassen** om te beginnen. Dat kan op een groot scherm.",
+                    "say": "Je deelt het dashboard zelf in. Klik op indeling aanpassen om te beginnen."
+                },
+                {
+                    "spot": "dashboard.tile",
+                    "action": "openArrange",
+                    "skipIfMissing": true,
+                    "title": "Schuiven en vergroten",
+                    "text": "Elke tegel krijgt nu een blauwe rand. Pak een tegel vast en sleep hem naar een andere plek. Met het **hoekje rechtsonder** maak je hem groter of kleiner. Met het **oogje** haal je hem weg. De tegels eromheen schuiven en groeien mee, zodat er geen gat overblijft.",
+                    "say": "Pak een tegel vast om hem te verschuiven. Met het hoekje rechtsonder maak je hem groter of kleiner. Met het oogje haal je hem weg. Er blijft nooit een gat over.",
+                    "marks": [
+                        {
+                            "spot": "dashboard.tile.hide",
+                            "when": "oogje"
+                        }
+                    ]
+                },
+                {
+                    "spot": "dashboard.library",
+                    "action": "openArrange",
+                    "skipIfMissing": true,
+                    "title": "De strook Tegels",
+                    "text": "Bovenin staat de strook **Tegels**: de tegels die nu niet op je dashboard staan. Sleep er een naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten. Je ziet alleen tegels waar je het recht voor hebt.",
+                    "say": "In de strook tegels staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten."
+                },
+                {
+                    "spot": "dashboard.library.buttons",
+                    "action": "openArrange",
+                    "skipIfMissing": true,
+                    "title": "Bewaren",
+                    "text": "Wat je verandert, wordt vanzelf bewaard. Met **Standaardindeling** zet je alles terug zoals het begon, met **Klaar** stop je met aanpassen. De rondleiding verandert niets aan je indeling.",
+                    "say": "Wat je verandert, wordt vanzelf bewaard. Met standaardindeling zet je alles terug. Met klaar stop je met aanpassen."
                 }
             ]
         },

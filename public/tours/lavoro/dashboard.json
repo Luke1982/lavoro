@@ -1,7 +1,7 @@
 {
     "tour": "lavoro",
     "chapter": "dashboard",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "dashboard.mp3",
     "gap": 1,
@@ -25,16 +25,28 @@
             "end": 17.139
         },
         {
-            "text": "Daaronder staan blokken met het werk van nu, zoals de agenda van vandaag. Welke blokken je ziet, hangt af van wat je mag.",
-            "hash": "91a2082e21279e2d7d99ee4dbd6bbe8a8bda26cd",
+            "text": "Andere tegels laten het werk van nu zien, zoals de agenda van vandaag. Welke tegels je ziet, hangt af van wat je mag.",
+            "hash": "ba1103f230fdd13bc1b1a9df46773274d0b22c21",
             "start": 18.139,
-            "end": 24.898
+            "end": 24.804
         },
         {
-            "text": "Onderin staan de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen.",
-            "hash": "953a10e49ac6127eaea2d73d9bbccbf024a15cff",
-            "start": 25.898,
-            "end": 32.896
+            "text": "Er zijn ook lijsten: de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen.",
+            "hash": "c3a92564e13b79641f5227a3a4534ee56f6b6191",
+            "start": 25.804,
+            "end": 32.658
+        },
+        {
+            "text": "Deze kaart toont de machines die binnenkort gekeurd moeten worden, of al te laat zijn. En de open storingen. Klik op een speld om te zien wat er op dat adres speelt.",
+            "hash": "0bba40d8396e385ae8a848c66f6cef29131f6077",
+            "start": 33.658,
+            "end": 42.519
+        },
+        {
+            "text": "Op een telefoon staan de tegels onder elkaar. Het dashboard indelen doe je op een groot scherm.",
+            "hash": "5053b042d0f68314fb9d42f01f662d4cacb09e48",
+            "start": 43.519,
+            "end": 48.806
         }
     ]
 }
