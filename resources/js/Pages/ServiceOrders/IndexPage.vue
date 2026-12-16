@@ -55,16 +55,16 @@
             <div
                 class="hidden md:flex items-center font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm bg-lavoro-lightgray dark:bg-slate-800/50">
                 <div class="w-10 flex-none flex items-center justify-center">
-                    <AnimatedCheckbox :model-value="allCurrentPageSelected" @update:model-value="toggleSelectAll" />
+                    <AnimatedCheckbox :model-value="allOnPageSelected" @update:model-value="togglePage" />
                 </div>
                 <div class="flex-1 grid grid-cols-13 p-4">
-                    <div class="col-span-2">Klant</div>
-                    <div class="col-span-1">Datum opdracht</div>
-                    <div class="col-span-2">Beschrijving</div>
-                    <div class="col-span-2">Fase</div>
-                    <div class="col-span-2">Extern factuurnr.</div>
-                    <div class="col-span-2">Verzending</div>
-                    <div class="col-span-1">Uitvoeringsdata</div>
+                    <SortableColumnHeader class="col-span-2" column="customer">Klant</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="order_date">Datum opdracht</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="description">Beschrijving</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="stage">Fase</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="invoice">Extern factuurnr.</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="sent">Verzending</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="planned">Uitvoeringsdata</SortableColumnHeader>
                     <div class="col-span-1 text-right">Acties</div>
                 </div>
             </div>
@@ -72,8 +72,7 @@
                 <div v-for="so in serviceOrders.data" :key="so.id" role="row" data-tour="serviceorders.row"
                     class="flex items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
                     <div class="w-10 flex-none flex items-center justify-center self-stretch" data-cell="check">
-                        <AnimatedCheckbox :model-value="selectedIds.includes(so.id)"
-                            @update:model-value="toggleSelectServiceOrder(so.id)" />
+                        <AnimatedCheckbox :model-value="isSelected(so.id)" @update:model-value="toggle(so.id)" />
                     </div>
                     <div class="flex-1 grid grid-cols-13 p-4">
                         <div class="col-span-11 sm:col-span-2 flex flex-col">
@@ -183,19 +182,14 @@
         </div>
     </BoxComponent>
 
-    <BulkEditDrawer v-model:open="bulkEditOpen" :service-order-ids="selectedIds" :stages="stages" :types="types"
-        @saved="selectedIds = []" />
-
-    <SelectionBar :count="selectedIds.length" noun="werkbonnen" @clear="selectedIds = []">
-        <button type="button" data-tour="serviceorders.bulk" @click="bulkEditOpen = true"
-            class="bg-lavoro-blue text-white font-bold text-sm px-5 py-2 rounded-md hover:opacity-90">
-            Bewerken
-        </button>
-    </SelectionBar>
+    <BulkEditBar v-model:open="bulkEditOpen" :selection="selection" title="Werkbonnen bewerken" noun="werkbonnen"
+        ids-key="service_order_ids" url="/serviceorders/bulk-update" :fields="bulkFields" tour="serviceorders.bulk"
+        search-tour="serviceorders.bulk.search" />
 </template>
 
 <script setup>
-import SelectionBar from '@/Components/UI/SelectionBar.vue'
+import { withListSort } from '@/Composables/useListSort'
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted } from 'vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
@@ -208,7 +202,8 @@ import PageRecordCountComponent from '@/Components/UI/PageRecordCountComponent.v
 import AnimatedCheckbox from '@/Components/UI/AnimatedCheckbox.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import PlanInPlannerButton from '@/Components/ServiceOrders/PlanInPlannerButton.vue'
-import BulkEditDrawer from '@/Components/ServiceOrders/BulkEditDrawer.vue'
+import BulkEditBar from '@/Components/UI/BulkEditBar.vue'
+import { usePageSelection } from '@/Composables/usePageSelection'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { ClipboardDocumentListIcon } from '@heroicons/vue/24/outline'
 import { EyeIcon, RotateCcwIcon, TrashIcon } from '@lucide/vue'
@@ -217,7 +212,7 @@ import { patchServiceOrderStage } from '@/Utilities/serviceOrders'
 import { opensWithAssistantFilter } from '@/Utilities/assistantFilter'
 import { useTour } from '@/Composables/useTour'
 
-const { serviceOrders, stages, perPage } = defineProps({
+const { serviceOrders, stages, types, perPage } = defineProps({
     serviceOrders: { type: Object, required: true },
     stages: { type: Array, default: () => [] },
     types: { type: Array, default: () => [] },
@@ -266,10 +261,10 @@ onMounted(() => {
     }
 
     if (restored_stage || restored_needs_closing) {
-        router.get('/serviceorders', {
+        router.get('/serviceorders', withListSort({
             onlyStage: stageFilter.value.join(','),
             onlyNeedsClosing: needsClosingFilter.value ? '1' : undefined,
-        }, { replace: true, preserveState: true, preserveScroll: true })
+        }), { replace: true, preserveState: true, preserveScroll: true })
     }
 })
 
@@ -304,30 +299,23 @@ function clearAllFilters() {
     localStorage.removeItem('serviceOrderFilter_needsClosing')
 }
 
-const selectedIds = ref([])
-
-const allCurrentPageSelected = computed(() =>
-    serviceOrders.data.length > 0 &&
-    serviceOrders.data.every(so => selectedIds.value.includes(so.id))
-)
-
-function toggleSelectServiceOrder(id) {
-    const idx = selectedIds.value.indexOf(id)
-    if (idx === -1) selectedIds.value.push(id)
-    else selectedIds.value.splice(idx, 1)
-}
-
-function toggleSelectAll() {
-    if (allCurrentPageSelected.value) {
-        const pageIds = new Set(serviceOrders.data.map(so => so.id))
-        selectedIds.value = selectedIds.value.filter(id => !pageIds.has(id))
-    } else {
-        const existing = new Set(selectedIds.value)
-        serviceOrders.data.forEach(so => { if (!existing.has(so.id)) selectedIds.value.push(so.id) })
-    }
-}
+const selection = usePageSelection(() => serviceOrders.data)
+const { selectedIds, isSelected, toggle, allOnPageSelected, togglePage } = selection
 
 const bulkEditOpen = ref(false)
+
+const EMPTIES = 'Leeg laten maakt het veld leeg'
+
+const bulkFields = computed(() => [
+    { key: 'service_order_stage_id', label: 'Fase', kind: 'choice', options: stages, placeholder: 'Selecteer fase' },
+    { key: 'external_invoice_no', label: 'Extern factuurnummer', kind: 'text', placeholder: EMPTIES },
+    { key: 'external_purchaseorder_no', label: 'Externe referentie', kind: 'text', placeholder: EMPTIES },
+    { key: 'order_date', label: 'Datum opdracht', kind: 'date' },
+    hasPermission('serviceorder.change_type')
+        && { key: 'type', label: 'Type', kind: 'choice', options: types, placeholder: 'Selecteer type' },
+    hasPermission('serviceorder.see_financials')
+        && { key: 'financial_comments', label: 'Financieel commentaar', kind: 'textarea', placeholder: EMPTIES },
+].filter(Boolean))
 
 function updateInvoiceNo(so, val) {
     router.patch(`/serviceorders/${so.id}`, {

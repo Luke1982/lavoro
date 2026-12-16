@@ -58,8 +58,7 @@ class QuoteController extends Controller
             ->with(['customer:id,name', 'lines', 'lostReason:id,name'])
             ->tap(fn (Builder $query) => $this->filter($query, $list))
             ->tap(AssistantFilter::from($request))
-            ->orderByDesc('quote_date')
-            ->orderByDesc('id')
+            ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->orderByDesc('quote_date')))
             ->paginate(20)
             ->withQueryString()
             ->through(fn (Quote $quote) => [

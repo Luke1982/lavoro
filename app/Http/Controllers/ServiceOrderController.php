@@ -69,6 +69,7 @@ use App\Support\PdfDocument;
 use App\Support\ServiceOrderClosingText;
 use App\Traits\ReadsPerPage;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -124,8 +125,8 @@ class ServiceOrderController extends Controller
         }
 
         return inertia('ServiceOrders/IndexPage', [
-            'serviceOrders' => $query->orderByDesc($only_closed_stage ? 'closed_on' : 'order_date')
-                ->orderByDesc('id')
+            'serviceOrders' => $request->listSort()
+                ->apply($query, fn (Builder $query) => $query->orderByDesc($only_closed_stage ? 'closed_on' : 'order_date'))
                 ->paginate($per_page)->withQueryString()
                 ->through(fn (ServiceOrder $service_order) => $service_order->append('resolved_location')),
             'stages' => ServiceOrderStage::orderBy('order')->get(),
@@ -774,7 +775,7 @@ class ServiceOrderController extends Controller
     public function bulkUpdate(ServiceOrderBulkUpdateRequest $request, BulkFieldUpdate $bulk_field_update)
     {
         $order_ids = $request->validated('service_order_ids');
-        $fields = $request->fields();
+        $fields = $request->bulkChanges();
         $kept = $fields === [] ? '' : BulkFieldUpdate::summary($bulk_field_update->apply($order_ids, $fields));
         $and_kept = fn (string $message) => trim($message . ' ' . $kept);
 

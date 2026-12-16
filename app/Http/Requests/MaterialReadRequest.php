@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SortsList;
 use App\Models\Material;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Illuminate\Http\Request;
  */
 class MaterialReadRequest extends FormRequest
 {
+    use SortsList;
+
     public function authorize(): bool
     {
         $material = $this->route('material');
@@ -36,6 +39,20 @@ class MaterialReadRequest extends FormRequest
     {
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            ...$this->sortRules(),
+        ];
+    }
+
+    protected function sortColumns(): array
+    {
+        return [
+            'name' => 'name',
+            'code' => 'code',
+            'price' => 'price',
+            'divisable' => 'divisable',
+            'active' => 'is_active',
+            'category' => 'category.name',
+            'unit' => 'usageUnit.name',
         ];
     }
 }

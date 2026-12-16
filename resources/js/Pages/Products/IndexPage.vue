@@ -86,13 +86,13 @@
             <div
                 class="hidden md:flex items-center font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm bg-lavoro-lightgray dark:bg-slate-800/50">
                 <div class="w-10 flex-none flex items-center justify-center">
-                    <AnimatedCheckbox :model-value="allCurrentPageSelected" @update:model-value="toggleSelectAll" />
+                    <AnimatedCheckbox :model-value="allOnPageSelected" @update:model-value="togglePage" />
                 </div>
                 <div class="flex-1 grid grid-cols-12 p-4">
-                    <div class="col-span-4">Model</div>
-                    <div class="col-span-2">Merk</div>
-                    <div class="col-span-2">Producttype</div>
-                    <div class="col-span-2">Verkoopperiode</div>
+                    <SortableColumnHeader class="col-span-4" column="model">Model</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="brand">Merk</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="type">Producttype</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="sell">Verkoopperiode</SortableColumnHeader>
                     <div class="col-span-1">Bundel</div>
                     <div class="col-span-1 text-right">Acties</div>
                 </div>
@@ -101,8 +101,8 @@
                 <div v-for="product in displayProducts" :key="product.id" role="row" data-tour="products.row"
                     class="flex items-start sm:items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
                     <div class="w-10 flex-none flex items-start sm:items-center justify-center self-stretch pt-4">
-                        <AnimatedCheckbox data-cell="check" :model-value="selectedIds.includes(product.id)"
-                            @update:model-value="toggleSelectProduct(product.id)" />
+                        <AnimatedCheckbox data-cell="check" :model-value="isSelected(product.id)"
+                            @update:model-value="toggle(product.id)" />
                     </div>
                     <div class="flex-1 grid grid-cols-12 p-4">
                         <div class="col-span-10 sm:col-span-4 flex items-start sm:items-center gap-4">
@@ -243,78 +243,18 @@
         </template>
     </DrawerComponent>
 
-    <DrawerComponent v-model="bulkEditOpen" title="Producten bewerken"
-        :subtitle="`${selectedIds.length} producten geselecteerd`">
-        <div class="divide-y divide-gray-100 dark:divide-slate-700">
-            <div class="px-4 sm:px-6 py-4">
-                <p
-                    class="text-sm text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-900/40 rounded-md px-3 py-2 border-l-2 border-gray-200 dark:border-slate-600">
-                    Vink de velden aan die je wilt aanpassen. Niet-aangevinkte velden worden niet gewijzigd.
-                </p>
-            </div>
-            <div v-for="attr in drawerAttributes" :key="attr.id" class="flex items-start gap-3 px-4 sm:px-6 py-4">
-                <AnimatedCheckbox v-model="bulkEditChecked[attr.id]" class="mt-0.5 flex-shrink-0" />
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center flex-wrap gap-2 mb-2">
-                        <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ attr.name }}</span>
-                        <span v-if="attr.applicableCount < selectedIds.length"
-                            class="inline-flex items-center gap-1 text-xs text-amber-700 bg-amber-50 dark:bg-amber-900/20 dark:text-amber-400 px-2 py-0.5 rounded">
-                            ⚠ Geldt voor {{ attr.applicableCount }} van {{ selectedIds.length }} producten
-                        </span>
-                    </div>
-                    <ComboBox :options="attr.values.map(v => ({ id: v.id, name: v.value }))"
-                        v-model="bulkEditValues[attr.id]" :placeholder="`Selecteer ${attr.name.toLowerCase()}`"
-                        :disabled="!bulkEditChecked[attr.id]" />
-                </div>
-            </div>
-            <div class="flex items-start gap-3 px-4 sm:px-6 py-4">
-                <AnimatedCheckbox v-model="bulkEditChecked['_brand_']" class="mt-0.5 flex-shrink-0" />
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center flex-wrap gap-2 mb-2">
-                        <span class="text-sm font-semibold text-gray-900 dark:text-white">Merk</span>
-                    </div>
-                    <ComboBox :options="brands" v-model="bulkEditValues['_brand_']" placeholder="Selecteer merk"
-                        :disabled="!bulkEditChecked['_brand_']" />
-                </div>
-            </div>
-            <div class="flex items-start gap-3 px-4 sm:px-6 py-4">
-                <AnimatedCheckbox v-model="bulkEditChecked['_type_']" class="mt-0.5 flex-shrink-0" />
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center flex-wrap gap-2 mb-2">
-                        <span class="text-sm font-semibold text-gray-900 dark:text-white">Producttype</span>
-                    </div>
-                    <ComboBox :options="productTypes" v-model="bulkEditValues['_type_']"
-                        placeholder="Selecteer producttype" :disabled="!bulkEditChecked['_type_']" />
-                </div>
-            </div>
-        </div>
-        <template #footer>
-            <div class="flex justify-end gap-2">
-                <button type="button" @click="bulkEditOpen = false"
-                    class="px-4 py-2 text-sm font-medium bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700">
-                    Annuleren
-                </button>
-                <button type="button" @click="saveBulkEdit"
-                    class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90">
-                    Opslaan
-                </button>
-            </div>
-        </template>
-    </DrawerComponent>
-
-    <SelectionBar :count="selectedIds.length" noun="producten" @clear="selectedIds = []">
-        <button type="button" data-tour="products.bulk" @click="openBulkEditDrawer"
-            class="bg-lavoro-blue text-white font-bold text-sm px-5 py-2 rounded-md hover:opacity-90">
-            Bewerken
-        </button>
-    </SelectionBar>
+    <BulkEditBar :selection="selection" title="Producten bewerken" noun="producten" ids-key="product_ids"
+        url="/products/bulk-update" :fields="bulkFields" :transform="withAttributes" tour="products.bulk" />
 </template>
 
 <script setup>
-import SelectionBar from '@/Components/UI/SelectionBar.vue'
+import { withListSort } from '@/Composables/useListSort'
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { Link, useForm, router, usePage } from '@inertiajs/vue3'
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import DrawerComponent from '@/Components/UI/DrawerComponent.vue'
+import BulkEditBar from '@/Components/UI/BulkEditBar.vue'
+import { usePageSelection } from '@/Composables/usePageSelection'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import ImportUploadButton from '@/Components/Imports/ImportUploadButton.vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
@@ -350,98 +290,50 @@ const { products, brands, productTypes, productAttributes, ranges, perPage, canI
 const showProductDrawer = ref(false)
 const isCopyingProduct = ref(false)
 
-const selectedIds = ref([])
+const selection = usePageSelection(() => displayProducts.value)
+const { selectedIds, isSelected, toggle, allOnPageSelected, togglePage } = selection
 
-const allCurrentPageSelected = computed(() =>
-    displayProducts.value.length > 0 &&
-    displayProducts.value.every(p => selectedIds.value.includes(p.id))
-)
 
-function toggleSelectProduct(id) {
-    const idx = selectedIds.value.indexOf(id)
-    if (idx === -1) {
-        selectedIds.value.push(id)
-    } else {
-        selectedIds.value.splice(idx, 1)
-    }
-}
-
-function toggleSelectAll() {
-    if (allCurrentPageSelected.value) {
-        const pageIds = new Set(displayProducts.value.map(p => p.id))
-        selectedIds.value = selectedIds.value.filter(id => !pageIds.has(id))
-    } else {
-        const existing = new Set(selectedIds.value)
-        displayProducts.value.forEach(p => {
-            if (!existing.has(p.id)) selectedIds.value.push(p.id)
-        })
-    }
-}
-
-const bulkEditOpen = ref(false)
-const bulkEditChecked = reactive({})
-const bulkEditValues = reactive({})
-
+/** The kenmerken of the product types picked on this page, each saying how many of the picked products it fits. */
 const drawerAttributes = computed(() => {
-    if (!selectedIds.value.length) return []
-    const selectedTypeIds = new Set(
-        displayProducts.value
-            .filter(p => selectedIds.value.includes(p.id))
-            .map(p => p.product_type_id)
-    )
+    const picked = displayProducts.value.filter(product => isSelected(product.id))
+    const pickedTypeIds = new Set(picked.map(product => product.product_type_id))
+
     return productAttributes
-        .filter(attr => attr.product_type_ids.some(tid => selectedTypeIds.has(tid)))
-        .map(attr => {
-            const applicableCount = displayProducts.value.filter(
-                p => selectedIds.value.includes(p.id) &&
-                    attr.product_type_ids.includes(p.product_type_id)
-            ).length
-            return { ...attr, applicableCount }
-        })
+        .filter(attr => attr.product_type_ids.some(typeId => pickedTypeIds.has(typeId)))
+        .map(attr => ({
+            ...attr,
+            applicableCount: picked.filter(product => attr.product_type_ids.includes(product.product_type_id)).length,
+        }))
 })
 
-function openBulkEditDrawer() {
-    drawerAttributes.value.forEach(attr => {
-        bulkEditChecked[attr.id] = false
-        bulkEditValues[attr.id] = null
-    })
-    bulkEditChecked['_brand_'] = false
-    bulkEditValues['_brand_'] = null
-    bulkEditChecked['_type_'] = false
-    bulkEditValues['_type_'] = null
-    bulkEditOpen.value = true
-}
+const ATTRIBUTE = 'attribute_'
 
-function saveBulkEdit() {
-    const attributes = drawerAttributes.value
-        .filter(attr => bulkEditChecked[attr.id] && bulkEditValues[attr.id])
-        .map(attr => ({
-            product_attribute_id: attr.id,
-            product_attribute_value_id: bulkEditValues[attr.id]?.id ?? bulkEditValues[attr.id],
-        }))
+const bulkFields = computed(() => [
+    { key: 'brand_id', label: 'Merk', kind: 'choice', options: brands, placeholder: 'Selecteer merk' },
+    { key: 'product_type_id', label: 'Producttype', kind: 'choice', options: productTypes, placeholder: 'Selecteer producttype' },
+    { key: 'typical_certificate_days', label: 'Keuringstermijn (dagen)', kind: 'number', placeholder: 'Leeg laten volgt het producttype' },
+    { key: 'active', label: 'Actief', kind: 'switch' },
+    ...drawerAttributes.value.map(attr => ({
+        key: ATTRIBUTE + attr.id,
+        label: attr.name,
+        kind: 'choice',
+        options: attr.values.map(value => ({ id: value.id, name: value.value })),
+        placeholder: `Selecteer ${attr.name.toLowerCase()}`,
+        note: attr.applicableCount < selectedIds.value.length
+            ? `Geldt voor ${attr.applicableCount} van ${selectedIds.value.length} producten`
+            : null,
+    })),
+])
 
-    const payload = { product_ids: selectedIds.value }
+/** The kenmerken travel as one list of attribute and value; an attribute ticked without a value is left alone. */
+function withAttributes(changes) {
+    const attributes = Object.entries(changes)
+        .filter(([key, value]) => key.startsWith(ATTRIBUTE) && value)
+        .map(([key, value]) => ({ product_attribute_id: Number(key.slice(ATTRIBUTE.length)), product_attribute_value_id: value }))
+    const fields = Object.fromEntries(Object.entries(changes).filter(([key]) => !key.startsWith(ATTRIBUTE)))
 
-    if (bulkEditChecked['_brand_'] && bulkEditValues['_brand_']) {
-        payload.brand_id = bulkEditValues['_brand_']?.id ?? bulkEditValues['_brand_']
-    }
-    if (bulkEditChecked['_type_'] && bulkEditValues['_type_']) {
-        payload.product_type_id = bulkEditValues['_type_']?.id ?? bulkEditValues['_type_']
-    }
-    if (attributes.length) {
-        payload.attributes = attributes
-    }
-
-    if (!payload.brand_id && !payload.product_type_id && !payload.attributes) return
-
-    router.post('/products/bulk-update', payload, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-            bulkEditOpen.value = false
-            selectedIds.value = []
-        },
-    })
+    return attributes.length ? { ...fields, attributes } : fields
 }
 
 const {
@@ -562,7 +454,7 @@ onMounted(() => {
     brandToShow.value = lsBrands
     selectAttributeValues(lsAttrVals)
     selectRanges(lsRanges)
-    router.get('/products', filterParams.value, { replace: true, preserveState: true, preserveScroll: true })
+    router.get('/products', withListSort(filterParams.value), { replace: true, preserveState: true, preserveScroll: true })
 })
 
 const filterParams = computed(() => ({

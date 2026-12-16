@@ -11,8 +11,8 @@
         <div v-if="contacts.data?.length">
             <div
                 class="hidden md:grid grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-4">Naam</div>
-                <div class="col-span-4">E-mail</div>
+                <SortableColumnHeader class="col-span-4" column="name">Naam</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-4" column="email">E-mail</SortableColumnHeader>
                 <div class="col-span-3">Klant</div>
                 <div class="col-span-1 text-right">Acties</div>
             </div>
@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { ref } from 'vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import { UserIcon, TrashIcon } from '@heroicons/vue/24/outline'

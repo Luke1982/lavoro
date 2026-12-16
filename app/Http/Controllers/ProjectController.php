@@ -45,7 +45,7 @@ class ProjectController extends Controller
             ])
             ->tap(fn (Builder $query) => $this->filter($query, $list))
             ->tap(AssistantFilter::from($request))
-            ->tap(fn (Builder $query) => $this->sort($query, $list['sort'], $list['direction']))
+            ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->inNumberOrder()))
             ->paginate(20)
             ->withQueryString();
 
@@ -200,20 +200,5 @@ class ProjectController extends Controller
             ->when($list['search'] !== '', fn (Builder $q) => $q->matchesSearch(SearchTerm::like($list['search'])))
             ->when($list['manager'], fn (Builder $q, int $id) => $q->where('project_manager_id', $id))
             ->when($list['customer'], fn (Builder $q, int $id) => $q->where('customer_id', $id));
-    }
-
-    private function sort(Builder $query, ?string $column, string $direction): void
-    {
-        match ($column) {
-            null => $query->inNumberOrder(),
-            'number' => $query->inNumberOrder($direction),
-            'customer' => $query->orderBy(
-                Customer::select('name')->whereColumn('customers.id', 'projects.customer_id'),
-                $direction,
-            ),
-            default => $query->orderBy($column, $direction),
-        };
-
-        $query->orderByDesc('id');
     }
 }

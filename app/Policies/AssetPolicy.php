@@ -39,7 +39,8 @@ class AssetPolicy
         return Asset::visibleTo($user)->whereKey($asset->id)->exists();
     }
 
-    public function update(User $user, Asset $asset): bool
+    /** Editing machines does not depend on which machine, so it is asked of one machine or of many at once. */
+    public function update(User $user, ?Asset $asset = null): bool
     {
         return $user->isAdmin() || $user->hasPermission('asset.update');
     }

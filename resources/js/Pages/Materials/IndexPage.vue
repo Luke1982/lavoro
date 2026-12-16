@@ -23,17 +23,26 @@
     <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
         <div v-if="innerMaterials.length">
             <div
-                class="hidden lg:grid grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-3">Naam</div>
-                <div class="col-span-2">Code</div>
-                <div class="col-span-2">Prijs</div>
-                <div class="col-span-1">Deelbaar</div>
-                <div class="col-span-1">Actief</div>
-                <div class="col-span-2">Categorie</div>
-                <div class="col-span-1">Eenheid</div>
+                class="hidden lg:flex items-center font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm bg-lavoro-lightgray dark:bg-slate-800/50">
+                <div v-if="canBulkEdit" class="w-10 flex-none flex items-center justify-center">
+                    <AnimatedCheckbox :model-value="allOnPageSelected" @update:model-value="togglePage" />
+                </div>
+                <div class="flex-1 grid grid-cols-12 p-4">
+                    <SortableColumnHeader class="col-span-3" column="name">Naam</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="code">Code</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="price">Prijs</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="divisable">Deelbaar</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="active">Actief</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="category">Categorie</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="unit">Eenheid</SortableColumnHeader>
+                </div>
+                <div class="w-14 shrink-0" />
             </div>
             <div v-for="mat in innerMaterials" :key="mat.id" role="row" data-tour="materials.row"
                 class="flex items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
+                <div v-if="canBulkEdit" class="w-10 flex-none flex items-center justify-center self-stretch" data-cell="check">
+                    <AnimatedCheckbox :model-value="isSelected(mat.id)" @update:model-value="toggle(mat.id)" />
+                </div>
                 <div class="grid grid-cols-12 flex-1 p-4 items-center">
                 <div class="col-span-10 lg:col-span-3 flex items-center">
                     <EditableTextField :model-value="mat.name" :decoration="false"
@@ -127,9 +136,17 @@
             </div>
         </div>
     </BoxComponent>
+
+    <BulkEditBar :selection="selection" title="Materialen bewerken" noun="materialen" ids-key="material_ids"
+        url="/materials/bulk-update" :fields="bulkFields" />
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
+import AnimatedCheckbox from '@/Components/UI/AnimatedCheckbox.vue'
+import BulkEditBar from '@/Components/UI/BulkEditBar.vue'
+import { usePageSelection } from '@/Composables/usePageSelection'
+import { hasPermission } from '@/Utilities/Utilities'
 import { router, useForm, Link } from '@inertiajs/vue3'
 import { computed, reactive, ref } from 'vue'
 import CreateRecordForm from '@/Components/UI/CreateRecordForm.vue'
@@ -160,6 +177,17 @@ const { materials, categories, usageUnits, pullSources, canImport } = defineProp
 })
 
 const innerMaterials = computed(() => materials?.data || [])
+
+const canBulkEdit = hasPermission('material.update')
+const selection = usePageSelection(innerMaterials)
+const { isSelected, toggle, allOnPageSelected, togglePage } = selection
+
+const bulkFields = [
+    { key: 'material_category_id', label: 'Categorie', kind: 'choice', options: categories, placeholder: 'Selecteer categorie' },
+    { key: 'material_usage_unit_id', label: 'Gebruikseenheid', kind: 'choice', options: usageUnits, placeholder: 'Selecteer eenheid' },
+    { key: 'is_active', label: 'Actief', kind: 'switch' },
+    { key: 'divisable', label: 'Deelbaar', kind: 'switch' },
+]
 
 const materialFields = [
     { key: 'name', label: 'Naam', type: 'text' },

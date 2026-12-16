@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Products\SetProductAttributeValuesAction;
+use App\Actions\UpdateInBulk;
 use App\Domain\Pricing\RepricedContracts;
-use App\Domain\Signals\Signals;
 use App\Enums\DefaultMaterialPrompts;
 use App\Exceptions\Refusal;
 use App\Http\Requests\ProductBulkUpdateRequest;
@@ -31,7 +31,9 @@ use App\Models\Supplier;
 use App\Policies\QuotePolicy;
 use App\Services\ProductableService;
 use App\Traits\ReadsPerPage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -82,7 +84,7 @@ class ProductController extends Controller
                         'productAttributeValueables.value',
                     ])
                     ->tap(AssistantFilter::from($request))
-                    ->orderBy('model')
+                    ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->orderBy('model')))
                     ->paginate($this->perPage($request))
                     ->withQueryString()
                     ->through(function ($p) use ($copied_prices) {
@@ -342,27 +344,16 @@ class ProductController extends Controller
             ->with('extra', $product->load(['brand', 'productType']));
     }
 
-    public function bulkUpdate(ProductBulkUpdateRequest $request, SetProductAttributeValuesAction $set_values)
+    public function bulkUpdate(ProductBulkUpdateRequest $request, UpdateInBulk $update, SetProductAttributeValuesAction $set_values)
     {
         $repriced = RepricedContracts::before($request->validated('product_ids'));
+        $values = self::valuesByAttribute($request->validated('attributes', []));
 
-        Signals::asBatch(fn () => DB::transaction(function () use ($request, $set_values) {
-            $products = Product::whereIn('id', $request->validated('product_ids'))->get();
-            $changes = array_filter(
-                $request->safe()->only(['product_type_id', 'brand_id']),
-                fn ($value) => filled($value),
-            );
-
-            if ($changes !== []) {
-                $products->each(fn (Product $product) => $product->update($changes));
-            }
-
-            $values = self::valuesByAttribute($request->validated('attributes', []));
-
-            if ($values !== []) {
-                $set_values->handleMany($products, $values);
-            }
-        }));
+        $update->handle(
+            $request->selectedRecords(),
+            Arr::except($request->bulkChanges(), 'attributes'),
+            $values === [] ? null : fn (Collection $products) => $set_values->handleMany($products, $values),
+        );
 
         return redirect()->back()->with('success', 'Producten bijgewerkt.' . $repriced->feedback($request->user()));
     }

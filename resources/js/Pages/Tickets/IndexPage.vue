@@ -66,20 +66,17 @@
             <div
                 class="hidden lg:flex items-center font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm bg-lavoro-lightgray dark:bg-slate-800/50">
                 <div class="w-10 flex-none flex items-center justify-center">
-                    <AnimatedCheckbox
-                        :model-value="allCurrentPageSelected"
-                        @update:model-value="toggleSelectAll"
-                    />
+                    <AnimatedCheckbox :model-value="allOnPageSelected" @update:model-value="togglePage" />
                 </div>
                 <div class="flex-1 grid grid-cols-[repeat(18,minmax(0,1fr))] p-4">
-                    <div class="col-span-3">Onderwerp</div>
-                    <div class="col-span-2">Product</div>
-                    <div class="col-span-2">Type</div>
-                    <div class="col-span-1">Serienr.</div>
-                    <div class="col-span-2">Klant</div>
+                    <SortableColumnHeader class="col-span-3" column="subject">Onderwerp</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="product">Product</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="type">Type</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-1" column="serial">Serienr.</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="customer">Klant</SortableColumnHeader>
                     <div class="col-span-3">Adres</div>
-                    <div class="col-span-2">Prioriteit</div>
-                    <div class="col-span-2">Status</div>
+                    <SortableColumnHeader class="col-span-2" column="priority">Prioriteit</SortableColumnHeader>
+                    <SortableColumnHeader class="col-span-2" column="status">Status</SortableColumnHeader>
                     <div class="col-span-1 text-right">Acties</div>
                 </div>
             </div>
@@ -87,10 +84,8 @@
             <div v-for="ticket in tickets.data" :key="ticket.id" role="row" data-tour="tickets.row"
                 class="flex items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2">
                 <div class="w-10 flex-none flex items-center justify-center self-stretch">
-                    <AnimatedCheckbox data-cell="check"
-                        :model-value="selectedIds.includes(ticket.id)"
-                        @update:model-value="toggleSelectTicket(ticket.id)"
-                    />
+                    <AnimatedCheckbox data-cell="check" :model-value="isSelected(ticket.id)"
+                        @update:model-value="toggle(ticket.id)" />
                 </div>
                 <div class="flex-1 grid grid-cols-[repeat(18,minmax(0,1fr))] p-4">
                 <div class="col-span-[15] lg:col-span-3 flex flex-col">
@@ -188,63 +183,21 @@
         </div>
     </BoxComponent>
 
-    <DrawerComponent v-model="bulkEditOpen"
-        title="Storingen bewerken"
-        :subtitle="`${selectedIds.length} storingen geselecteerd`">
-        <div class="divide-y divide-gray-100 dark:divide-slate-700">
-            <div class="px-4 sm:px-6 py-4">
-                <p class="text-sm text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-900/40 rounded-md px-3 py-2 border-l-2 border-gray-200 dark:border-slate-600">
-                    Vink de velden aan die je wilt aanpassen. Niet-aangevinkte velden worden niet gewijzigd.
-                </p>
-            </div>
-            <div class="flex items-start gap-3 px-4 sm:px-6 py-4">
-                <AnimatedCheckbox
-                    v-model="bulkEditChecked['_status_']"
-                    class="mt-0.5 flex-shrink-0"
-                />
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center flex-wrap gap-2 mb-2">
-                        <span class="text-sm font-semibold text-gray-900 dark:text-white">Status</span>
-                    </div>
-                    <ComboBox
-                        :options="statusOptions"
-                        v-model="bulkEditValues['_status_']"
-                        placeholder="Selecteer status"
-                        :disabled="!bulkEditChecked['_status_']"
-                    />
-                </div>
-            </div>
-        </div>
-        <template #footer>
-            <div class="flex justify-end gap-2">
-                <button type="button" @click="bulkEditOpen = false"
-                    class="px-4 py-2 text-sm font-medium bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700">
-                    Annuleren
-                </button>
-                <button type="button" @click="saveBulkEdit"
-                    class="px-4 py-2 text-sm font-medium bg-lavoro-blue text-white rounded-md hover:opacity-90">
-                    Opslaan
-                </button>
-            </div>
-        </template>
-    </DrawerComponent>
-
-    <SelectionBar :count="selectedIds.length" noun="storingen" @clear="selectedIds = []">
-        <TraySelectionButton kind="ticket" :ids="selectedIds" data-tour="tickets.tray" @placed="selectedIds = []" />
-        <button type="button" data-tour="tickets.bulk" @click="openBulkEditDrawer"
-            class="bg-lavoro-blue text-white font-bold text-sm px-5 py-2 rounded-md hover:opacity-90">
-            Bewerken
-        </button>
-    </SelectionBar>
+    <BulkEditBar :selection="selection" title="Storingen bewerken" noun="storingen" ids-key="ticket_ids"
+        url="/tickets/bulk-update" :fields="bulkFields" tour="tickets.bulk">
+        <TraySelectionButton kind="ticket" :ids="selectedIds" data-tour="tickets.tray" @placed="selection.clear" />
+    </BulkEditBar>
 </template>
 
 <script setup>
-import SelectionBar from '@/Components/UI/SelectionBar.vue'
+import { withListSort } from '@/Composables/useListSort'
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import TraySelectionButton from '@/Components/Tray/TraySelectionButton.vue'
 import { Link, router } from '@inertiajs/vue3'
-import { computed, reactive, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import BoxComponent from '@/Components/BoxComponent.vue'
-import DrawerComponent from '@/Components/UI/DrawerComponent.vue'
+import BulkEditBar from '@/Components/UI/BulkEditBar.vue'
+import { usePageSelection } from '@/Composables/usePageSelection'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'
 import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
 import PageRecordCountComponent from '@/Components/UI/PageRecordCountComponent.vue'
@@ -316,70 +269,31 @@ onMounted(() => {
     selectedPriorities.value = lsPriorities
     statusCodeSearch.value = lsStatusCode
     selectedClosedByIds.value = lsClosedByIds
-    router.get('/tickets', {
+    router.get('/tickets', withListSort({
         statuses: lsStatuses.join(','),
         priorities: lsPriorities.join(','),
         status_code_search: lsStatusCode,
         closed_by_ids: lsClosedByIds.join(','),
-    }, { replace: true, preserveState: true, preserveScroll: true })
+    }), { replace: true, preserveState: true, preserveScroll: true })
 })
 
-const selectedIds = ref([])
+const selection = usePageSelection(() => props.tickets.data)
+const { selectedIds, isSelected, toggle, allOnPageSelected, togglePage } = selection
 
-const allCurrentPageSelected = computed(() =>
-    props.tickets.data.length > 0 &&
-    props.tickets.data.every(t => selectedIds.value.includes(t.id))
-)
 
-function toggleSelectTicket(id) {
-    const idx = selectedIds.value.indexOf(id)
-    if (idx === -1) selectedIds.value.push(id)
-    else selectedIds.value.splice(idx, 1)
-}
+/** The server takes a status and priority by their Dutch value, so that is what the options carry. */
+const byValue = options => options.map(option => ({ id: option.name, name: option.name }))
 
-function toggleSelectAll() {
-    if (allCurrentPageSelected.value) {
-        const pageIds = new Set(props.tickets.data.map(t => t.id))
-        selectedIds.value = selectedIds.value.filter(id => !pageIds.has(id))
-    } else {
-        const existing = new Set(selectedIds.value)
-        props.tickets.data.forEach(t => { if (!existing.has(t.id)) selectedIds.value.push(t.id) })
-    }
-}
-
-const bulkEditOpen = ref(false)
-const bulkEditChecked = reactive({})
-const bulkEditValues = reactive({})
-
-function openBulkEditDrawer() {
-    bulkEditChecked['_status_'] = false
-    bulkEditValues['_status_'] = null
-    bulkEditOpen.value = true
-}
-
-function saveBulkEdit() {
-    if (!bulkEditChecked['_status_'] || !bulkEditValues['_status_']) return
-
-    const selectedId = bulkEditValues['_status_']
-    const statusOption = props.statusOptions.find(o => o.id === selectedId)
-    if (!statusOption) return
-
-    router.post('/tickets/bulk-update', {
-        ticket_ids: selectedIds.value,
-        status: statusOption.name,
-    }, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-            bulkEditOpen.value = false
-            selectedIds.value = []
-        },
-    })
-}
+const bulkFields = computed(() => [
+    hasPermission('ticket.change_status')
+        && { key: 'status', label: 'Status', kind: 'choice', options: byValue(props.statusOptions), placeholder: 'Selecteer status' },
+    hasPermission('ticket.alter_priority')
+        && { key: 'priority', label: 'Prioriteit', kind: 'choice', options: byValue(props.priorityOptions), placeholder: 'Selecteer prioriteit' },
+].filter(Boolean))
 
 // Combobox options for the inline priority editor: id kept equal to the display
 // value so it can bind directly to ticket.priority without an id<->name lookup.
-const priorityRowOptions = computed(() => props.priorityOptions.map(o => ({ id: o.name, name: o.name })))
+const priorityRowOptions = computed(() => byValue(props.priorityOptions))
 
 function priorityBadgeColor(priority) {
     const p = (priority || '').toLowerCase()

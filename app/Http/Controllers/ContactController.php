@@ -12,6 +12,7 @@ use App\Http\Requests\ContactUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\Contact;
 use App\Models\Customer;
+use Illuminate\Database\Eloquent\Builder;
 
 class ContactController extends Controller
 {
@@ -26,8 +27,9 @@ class ContactController extends Controller
             )
             )
             ->tap(AssistantFilter::from($request))
-            ->orderBy('last_name')
-            ->orderBy('first_name')
+            ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query
+                ->orderBy('last_name')
+                ->orderBy('first_name')))
             ->paginate(25)
             ->appends(['search' => $search])
             ->withQueryString();

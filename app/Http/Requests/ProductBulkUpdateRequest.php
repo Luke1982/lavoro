@@ -2,14 +2,19 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Requests\Concerns\LimitsBulkSelection;
+use App\Http\Requests\Concerns\EditsFieldsInBulk;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
+use App\Rules\DbRange;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Changes a selection of products together: brand, type, keuringstermijn, whether
+ * they are active, and attribute values.
+ */
 class ProductBulkUpdateRequest extends FormRequest
 {
-    use LimitsBulkSelection;
+    use EditsFieldsInBulk;
 
     public function authorize(): bool
     {
@@ -19,16 +24,7 @@ class ProductBulkUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_ids' => $this->bulkSelectionRules(),
-            'product_ids.*' => ['integer', 'exists:products,id'],
-            'brand_id' => ['sometimes', 'nullable', 'integer', 'exists:brands,id'],
-            'product_type_id' => [
-                'sometimes',
-                'nullable',
-                'integer',
-                'exists:product_types,id',
-            ],
-            'attributes' => ['sometimes', 'array'],
+            ...$this->bulkRules(),
             'attributes.*.product_attribute_id' => ['required', 'integer', 'exists:product_attributes,id'],
             'attributes.*.product_attribute_value_id' => [
                 'required',
@@ -51,6 +47,26 @@ class ProductBulkUpdateRequest extends FormRequest
 
     public function messages(): array
     {
-        return $this->bulkSelectionMessages('product_ids', 'producten', 'bijwerken');
+        return [
+            ...$this->bulkMessages('producten'),
+            'brand_id.required' => 'Kies een merk.',
+            'product_type_id.required' => 'Kies een producttype.',
+        ];
+    }
+
+    protected function bulkModel(): string
+    {
+        return Product::class;
+    }
+
+    protected function bulkFieldRules(): array
+    {
+        return [
+            'brand_id' => ['sometimes', 'required', 'integer', 'exists:brands,id'],
+            'product_type_id' => ['sometimes', 'required', 'integer', 'exists:product_types,id'],
+            'typical_certificate_days' => ['sometimes', 'nullable', 'integer', 'min:1', DbRange::int()],
+            'active' => ['sometimes', 'required', 'boolean'],
+            'attributes' => ['sometimes', 'array'],
+        ];
     }
 }

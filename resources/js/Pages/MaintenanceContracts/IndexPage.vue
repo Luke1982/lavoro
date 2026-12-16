@@ -30,10 +30,12 @@
         <div v-if="maintenanceContracts.data?.length">
             <div
                 class="hidden md:grid md:grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-3">Klant</div>
-                <div class="col-span-2">Contract</div>
-                <div class="col-span-2">Periode</div>
-                <div class="col-span-2">Prijs</div>
+                <SortableColumnHeader class="col-span-3" column="customer">Klant</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="title">Contract</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="period">Periode</SortableColumnHeader>
+                <SortableColumnHeader v-if="hasPermission('maintenancecontract.see_financials')" class="col-span-2"
+                    column="price">Prijs</SortableColumnHeader>
+                <div v-else class="col-span-2">Prijs</div>
                 <div class="col-span-2">Status</div>
                 <div class="col-span-1 text-right">Acties</div>
             </div>
@@ -101,6 +103,8 @@
 </template>
 
 <script setup>
+import { withListSort } from '@/Composables/useListSort'
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { ref, computed, watch } from 'vue'
 import { Link, useForm, router } from '@inertiajs/vue3'
 import { ClipboardDocumentCheckIcon, TrashIcon } from '@heroicons/vue/24/outline'
@@ -157,7 +161,7 @@ const filterParams = computed(() => ({
 }))
 
 function applyFilters() {
-    router.get('/maintenancecontracts', withAssistantFilter({ ...filterParams.value, search: searchParam || undefined }), {
+    router.get('/maintenancecontracts', withAssistantFilter(withListSort({ ...filterParams.value, search: searchParam || undefined })), {
         preserveState: true,
         preserveScroll: true,
         replace: true,

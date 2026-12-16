@@ -452,6 +452,8 @@ Route::group(
             ->name('productattributevalueables.store');
         Route::post('assets/transfer-preview', [AssetController::class, 'transferPreview'])
             ->name('assets.transferPreview');
+        Route::post('assets/bulk-update', [AssetController::class, 'bulkUpdate'])
+            ->name('assets.bulk-update');
         Route::resource('assets', AssetController::class);
         Route::patch('assets/{asset}/location', [AssetController::class, 'updateLocation'])
             ->name('assets.updateLocation');
@@ -466,6 +468,8 @@ Route::group(
         Route::get('tickets/map', [TicketController::class, 'map'])
             ->name('tickets.map'); // requires ticket.see_all
         Route::resource('tickets', TicketController::class);
+        Route::post('materials/bulk-update', [MaterialController::class, 'bulkUpdate'])
+            ->name('materials.bulk-update');
         Route::resource('materials', MaterialController::class)
             ->except(['edit', 'create']);
         Route::post('materials/{material}/suppliers', [

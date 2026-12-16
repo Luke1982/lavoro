@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\NewMachineForm;
 use App\Support\ServiceOrderCards;
 use App\Traits\OffersContractTemplates;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class CustomerController extends Controller
@@ -58,7 +59,7 @@ class CustomerController extends Controller
                 ->orWhere('postal_country', 'like', "%{$search}%")
                 ->orWhere('location_code', 'like', "%{$search}%")))
             ->tap(AssistantFilter::from($request))
-            ->orderBy('name')
+            ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->orderBy('name')))
             ->paginate(25)
             ->appends(['search' => $search])
             ->withQueryString();

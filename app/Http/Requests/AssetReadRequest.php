@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Enums\AssetStatusses;
+use App\Http\Requests\Concerns\SortsList;
 use App\Models\Asset;
+use App\Support\ListSort;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,8 @@ use Illuminate\Validation\Rule;
  */
 class AssetReadRequest extends FormRequest
 {
+    use SortsList;
+
     public function authorize(): bool
     {
         $asset = $this->route('asset');
@@ -43,6 +47,21 @@ class AssetReadRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(AssetStatusses::class)],
             'tickets' => ['nullable', Rule::in(['any', 'open', 'pending'])],
+            ...$this->sortRules(),
+        ];
+    }
+
+    protected function sortColumns(): array
+    {
+        return [
+            'machine' => 'product.model',
+            'serial' => 'serial_number',
+            'in_service' => 'date_in_service',
+            'next_service' => 'next_service_date',
+            'status' => ListSort::inCaseOrder('status', AssetStatusses::class),
+            'open_tickets' => ListSort::selected('open_tickets_count'),
+            'pending_tickets' => ListSort::selected('pending_tickets_count'),
+            'closed_tickets' => ListSort::selected('closed_tickets_count'),
         ];
     }
 }

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Tickets\CreateTicketAction;
 use App\Actions\Tickets\NewTicket;
-use App\Domain\Signals\Signals;
+use App\Actions\UpdateInBulk;
 use App\Enums\TicketPriorities;
 use App\Enums\TicketStatusses;
 use App\Http\Requests\TicketBulkUpdateRequest;
@@ -27,8 +27,8 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\RoutePlanner;
 use App\Services\ServiceOrderEventWidget;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Inertia\Response;
 
 class TicketController extends Controller
@@ -77,8 +77,9 @@ class TicketController extends Controller
             $appends['closed_by_ids'] = $closed_by_ids_param;
         }
 
-        $tickets = $query->tap(AssistantFilter::from($request))
-            ->orderByDesc('created_at')->paginate(20)->appends($appends)->withQueryString();
+        $tickets = $request->listSort()
+            ->apply($query->tap(AssistantFilter::from($request)), fn (Builder $query) => $query->orderByDesc('created_at'))
+            ->paginate(20)->appends($appends)->withQueryString();
 
         $contracts_of = $request->user()->can('viewAny', MaintenanceContract::class)
             ? Asset::activeContractsCovering($tickets->getCollection()->pluck('asset_id')->filter()->all())
@@ -477,15 +478,12 @@ class TicketController extends Controller
      * customer are loaded up front: telling the customer otherwise costs a few
      * queries per storing.
      */
-    public function bulkUpdate(TicketBulkUpdateRequest $request)
+    public function bulkUpdate(TicketBulkUpdateRequest $request, UpdateInBulk $update)
     {
         $owners = ['asset.customer', 'asset.parentAsset.customer', 'asset.parentAsset.parentAsset.customer'];
 
-        Signals::asBatch(fn () => DB::transaction(fn () => Ticket::with($owners)
-            ->whereIn('id', $request->validated('ticket_ids'))
-            ->get()
-            ->each(fn (Ticket $ticket) => $ticket->update(['status' => $request->validated('status')]))));
+        $update->handle($request->selectedRecords()->with($owners), $request->bulkChanges());
 
-        return redirect()->back()->with('success', 'Status bijgewerkt.');
+        return redirect()->back()->with('success', 'Storingen bijgewerkt.');
     }
 }

@@ -12,22 +12,32 @@
 <script setup>
 import { computed } from 'vue'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from '@lucide/vue'
+import { useListSort } from '@/Composables/useListSort'
 
 /**
  * A column title that sorts its list. Each click moves one step: ascending, descending,
  * and then back to the list's own order, so a sort is undone where it was made.
+ *
+ * On a server-paged list it needs nothing but its column: it reads the sort from the
+ * address and visits the list sorted (useListSort). A list that keeps its sort
+ * elsewhere passes `sort` and `direction` and handles the `sort` event itself.
  */
 const props = defineProps({
     column: { type: String, required: true },
-    /** The column the list is sorted on now. */
-    sort: { type: String, required: true },
-    direction: { type: String, required: true },
+    /** The column the list is sorted on now; leave out to follow the address. */
+    sort: String,
+    direction: String,
 })
 
 const emit = defineEmits(['sort'])
 
-const active = computed(() => props.sort === props.column)
-const ascending = computed(() => props.direction === 'asc')
+const fromAddress = useListSort()
+const followsAddress = computed(() => props.sort === undefined)
+const currentSort = computed(() => followsAddress.value ? fromAddress.sort.value : props.sort)
+const currentDirection = computed(() => followsAddress.value ? fromAddress.direction.value : props.direction)
+
+const active = computed(() => currentSort.value === props.column)
+const ascending = computed(() => currentDirection.value === 'asc')
 const icon = computed(() => {
     if (!active.value) {
         return ChevronsUpDown
@@ -41,13 +51,18 @@ const ariaSort = computed(() => {
     return ascending.value ? 'ascending' : 'descending'
 })
 
-function cycle() {
+function next() {
     if (!active.value) {
-        emit('sort', { sort: props.column, direction: 'asc' })
-    } else if (ascending.value) {
-        emit('sort', { sort: props.column, direction: 'desc' })
+        return { sort: props.column, direction: 'asc' }
+    }
+    return ascending.value ? { sort: props.column, direction: 'desc' } : { sort: null, direction: null }
+}
+
+function cycle() {
+    if (followsAddress.value) {
+        fromAddress.sortBy(next())
     } else {
-        emit('sort', { sort: null, direction: null })
+        emit('sort', next())
     }
 }
 </script>

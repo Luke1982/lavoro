@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SortsList;
 use App\Models\Customer;
+use App\Support\ListSort;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 
@@ -23,6 +25,8 @@ use Illuminate\Http\Request;
  */
 class CustomerReadRequest extends FormRequest
 {
+    use SortsList;
+
     public function authorize(): bool
     {
         $customer = $this->route('customer');
@@ -36,6 +40,19 @@ class CustomerReadRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:255'],
+            ...$this->sortRules(),
+        ];
+    }
+
+    protected function sortColumns(): array
+    {
+        return [
+            'name' => 'name',
+            'city' => 'city',
+            'phone' => 'phone',
+            'open_tickets' => ListSort::selected('open_tickets_count'),
+            'pending_tickets' => ListSort::selected('pending_tickets_count'),
+            'closed_tickets' => ListSort::selected('closed_tickets_count'),
         ];
     }
 }

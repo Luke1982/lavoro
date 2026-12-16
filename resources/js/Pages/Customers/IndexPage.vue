@@ -80,12 +80,12 @@
         <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
             <div
                 class="hidden lg:grid grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-4">Klant</div>
-                <div class="col-span-3">Adres</div>
-                <div class="col-span-2">Telefoon</div>
-                <div class="col-span-1 text-center">Open stor.</div>
-                <div class="col-span-1 text-center">Lopend stor.</div>
-                <div class="col-span-1 text-center">Ges. stor.</div>
+                <SortableColumnHeader class="col-span-4" column="name">Klant</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-3" column="city">Adres</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="phone">Telefoon</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="open_tickets">Open stor.</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="pending_tickets">Lopend stor.</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="closed_tickets">Ges. stor.</SortableColumnHeader>
             </div>
             <div v-auto-animate>
                 <div v-for="customer in customers.data" :key="customer.id" role="row" data-tour="customers.row"
@@ -228,6 +228,7 @@
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { ChevronRightIcon } from '@heroicons/vue/20/solid';
 import { ChevronDownIcon, ArrowUpTrayIcon, ArrowDownTrayIcon, CloudArrowDownIcon } from '@heroicons/vue/24/outline';
 import { Link, router, useForm } from '@inertiajs/vue3';

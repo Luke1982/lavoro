@@ -29,6 +29,7 @@ use App\Models\ServiceOrderStage;
 use App\Services\MaintenanceContractServiceOrderGenerator;
 use App\Support\Money;
 use App\Traits\OffersContractTemplates;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -68,8 +69,9 @@ class MaintenanceContractController extends Controller
             };
         }
 
-        $maintenancecontracts = $query->tap(AssistantFilter::from($request))
-            ->orderByDesc('start_date')->paginate(20)->withQueryString();
+        $maintenancecontracts = $request->listSort()
+            ->apply($query->tap(AssistantFilter::from($request)), fn (Builder $query) => $query->orderByDesc('start_date'))
+            ->paginate(20)->withQueryString();
 
         if ($request->user()->can('seeFinancials', MaintenanceContract::class)) {
             $maintenancecontracts->getCollection()->makeVisible(MaintenanceContract::FINANCIAL_ATTRIBUTES);

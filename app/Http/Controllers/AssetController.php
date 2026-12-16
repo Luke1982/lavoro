@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\Assets\AttachChildAssetAction;
 use App\Actions\Assets\DetachChildAssetAction;
+use App\Actions\UpdateInBulk;
 use App\Enums\TicketStatusses;
 use App\Http\Requests\AssetAttachChildRequest;
+use App\Http\Requests\AssetBulkUpdateRequest;
 use App\Http\Requests\AssetChildStoreRequest;
 use App\Http\Requests\AssetDestroyRequest;
 use App\Http\Requests\AssetDetachParentRequest;
@@ -25,6 +27,7 @@ use App\Models\ProductType;
 use App\Services\AssetTransferService;
 use App\Support\NewMachineForm;
 use App\Traits\ReadsPerPage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
@@ -93,7 +96,7 @@ class AssetController extends Controller
 
         $assets = $query
             ->tap(AssistantFilter::from($request))
-            ->orderBy('next_service_date', 'ASC')
+            ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->orderBy('next_service_date')))
             ->paginate($this->perPage($request))
             ->appends(['search' => $search, ...$filters])
             ->withQueryString();
@@ -423,6 +426,13 @@ class AssetController extends Controller
 
         return redirect()->route('assets.show', $asset->id)
             ->with('success', 'Machine bijgewerkt.');
+    }
+
+    public function bulkUpdate(AssetBulkUpdateRequest $request, UpdateInBulk $update)
+    {
+        $update->handle($request->selectedRecords(), $request->bulkChanges());
+
+        return redirect()->back()->with('success', 'Machines bijgewerkt.');
     }
 
     public function updateLocation(AssetUpdateLocationRequest $request, Asset $asset)

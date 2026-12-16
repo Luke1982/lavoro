@@ -36,10 +36,10 @@
         <div v-if="jobs.data.length">
             <div
                 class="hidden lg:grid grid-cols-13 gap-x-2 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-3">Machine</div>
-                <div class="col-span-2">Klant</div>
-                <div class="col-span-2">Werkbon</div>
-                <div class="col-span-2">Afgerond</div>
+                <SortableColumnHeader class="col-span-3" column="machine">Machine</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="customer">Klant</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="service_order">Werkbon</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="completed_on">Afgerond</SortableColumnHeader>
                 <div class="col-span-3">Uitkomst</div>
                 <div class="col-span-1 text-right">Acties</div>
             </div>
@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { Link } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue'

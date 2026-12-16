@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\SortsList;
 use App\Models\Product;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,6 +15,8 @@ use Illuminate\Validation\Validator;
  */
 class ProductIndexRequest extends FormRequest
 {
+    use SortsList;
+
     private const ID_LIST = 'regex:/^\d+(,\d+)*$/';
 
     public function authorize(): bool
@@ -51,6 +54,7 @@ class ProductIndexRequest extends FormRequest
             'range.*' => ['array:min,max'],
             'range.*.min' => ['nullable', 'numeric'],
             'range.*.max' => ['nullable', 'numeric'],
+            ...$this->sortRules(),
         ];
     }
 
@@ -109,5 +113,15 @@ class ProductIndexRequest extends FormRequest
     private static function bound(mixed $bound): ?float
     {
         return is_numeric($bound) ? (float) $bound : null;
+    }
+
+    protected function sortColumns(): array
+    {
+        return [
+            'model' => 'model',
+            'brand' => 'brand.name',
+            'type' => 'productType.name',
+            'sell' => 'start_sell',
+        ];
     }
 }

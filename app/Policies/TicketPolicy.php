@@ -84,7 +84,13 @@ class TicketPolicy
         return $this->worksOn($user, $ticket)
             || $user->hasPermission('ticket.update')
             || ($request->has('status') && $this->changeStatus($user))
-            || ($request->has('priority') && $user->hasPermission('ticket.alter_priority'));
+            || ($request->has('priority') && $this->alterPriority($user));
+    }
+
+    /** A storing's priority alone, one storing or many at once. */
+    public function alterPriority(User $user): bool
+    {
+        return $user->hasPermission('ticket.alter_priority');
     }
 
     /** A storing's status alone, one storing or many at once. */

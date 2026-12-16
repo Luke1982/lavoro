@@ -35,6 +35,7 @@ use App\Support\PdfDocument;
 use App\Traits\ReadsPerPage;
 use Barryvdh\DomPDF\PDF as DompdfPdf;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -107,10 +108,10 @@ class ServiceJobController extends Controller
                 ->orWhereHas('childJobs', fn ($cq) => $cq->where('fault_count', '>', 0)));
         }
 
-        $jobs = $query
-            ->orderByRaw('completed_on is not null')
-            ->orderByDesc('completed_on')
-            ->orderByDesc('id')
+        $jobs = $request->listSort()
+            ->apply($query, fn (Builder $query) => $query
+                ->orderByRaw('completed_on is not null')
+                ->orderByDesc('completed_on'))
             ->paginate($per_page)
             ->withQueryString()
             ->through(fn (ServiceJob $job) => [

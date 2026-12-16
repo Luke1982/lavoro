@@ -21,6 +21,7 @@ import { router } from '@inertiajs/vue3'
 import TextInput from '@/Components/UI/TextInput.vue'
 import { Search, LoaderCircle, SquareChevronUpIcon } from '@lucide/vue'
 import debounce from 'lodash/debounce'
+import { withListSort } from '@/Composables/useListSort'
 import { withAssistantFilter } from '@/Utilities/assistantFilter'
 
 const props = defineProps({
@@ -52,7 +53,7 @@ function isSameAsCurrent(params) {
 }
 
 const doSearch = debounce((term) => {
-    const params = withAssistantFilter({ ...props.otherParams, [props.param]: term })
+    const params = withAssistantFilter(withListSort({ ...props.otherParams, [props.param]: term }))
     if (isSameAsCurrent(params)) {
         return
     }

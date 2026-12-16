@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Materials\CreateMaterialAction;
+use App\Actions\UpdateInBulk;
 use App\Domain\Integrations\Area;
 use App\Exceptions\Refusal;
+use App\Http\Requests\MaterialBulkUpdateRequest;
 use App\Http\Requests\MaterialDestroyRequest;
 use App\Http\Requests\MaterialReadRequest;
 use App\Http\Requests\MaterialStoreRequest;
@@ -17,6 +19,7 @@ use App\Models\MaterialCategory;
 use App\Models\MaterialUsageUnit;
 use App\Models\Supplier;
 use App\Models\VehicleStock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class MaterialController extends Controller
@@ -44,8 +47,9 @@ class MaterialController extends Controller
         }
 
         return inertia('Materials/IndexPage', [
-            'materials' => $query->tap(AssistantFilter::from($request))
-                ->orderBy('name')->paginate(20)->appends(['search' => $search])->withQueryString(),
+            'materials' => $request->listSort()
+                ->apply($query->tap(AssistantFilter::from($request)), fn (Builder $query) => $query->orderBy('name'))
+                ->paginate(20)->appends(['search' => $search])->withQueryString(),
             'categories' => MaterialCategory::orderBy('name')->get(),
             'usageUnits' => MaterialUsageUnit::orderBy('name')->get(),
             'search' => $search,
@@ -142,6 +146,13 @@ class MaterialController extends Controller
         $material->update($request->validated());
 
         return redirect()->back()->with('success', 'Materiaal is bijgewerkt.');
+    }
+
+    public function bulkUpdate(MaterialBulkUpdateRequest $request, UpdateInBulk $update)
+    {
+        $update->handle($request->selectedRecords(), $request->bulkChanges());
+
+        return redirect()->back()->with('success', 'Materialen bijgewerkt.');
     }
 
     /**

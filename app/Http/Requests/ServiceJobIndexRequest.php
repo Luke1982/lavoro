@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ServiceJobOutcomes;
+use App\Http\Requests\Concerns\SortsList;
 use App\Models\ServiceJob;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class ServiceJobIndexRequest extends FormRequest
 {
+    use SortsList;
+
     public const STATES = ['open', 'done'];
 
     public function authorize(): bool
@@ -31,6 +34,18 @@ class ServiceJobIndexRequest extends FormRequest
             'productType' => ['sometimes', 'nullable', 'integer', 'exists:product_types,id'],
             'onlyFaults' => ['sometimes', 'nullable', 'boolean'],
             'perPage' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            ...$this->sortRules(),
+        ];
+    }
+
+    protected function sortColumns(): array
+    {
+        return [
+            'machine' => 'asset.product.model',
+            'customer' => 'serviceOrder.customer.name',
+            'service_order' => 'service_order_id',
+            'completed_on' => 'completed_on',
+            'outcome' => 'outcome',
         ];
     }
 }

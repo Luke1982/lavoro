@@ -3,11 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\ServiceOrderTypes;
-use App\Http\Requests\Concerns\LimitsBulkSelection;
+use App\Http\Requests\Concerns\EditsFieldsInBulk;
 use App\Models\ServiceOrder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 /**
  * Changes a selection of werkbonnen together. Only the fields sent change, and
@@ -17,64 +16,50 @@ use Illuminate\Validation\Validator;
  */
 class ServiceOrderBulkUpdateRequest extends FormRequest
 {
-    use LimitsBulkSelection;
+    use EditsFieldsInBulk;
 
     public function authorize(): bool
     {
         return $this->user()->can('update', ServiceOrder::class)
-            && $this->seesEverySelected(ServiceOrder::class, 'service_order_ids');
+            && $this->seesTheSelection();
     }
 
     public function rules(): array
     {
         return [
-            'service_order_ids' => $this->sentFields() === []
-                ? ['required', 'array', 'min:1']
-                : $this->bulkSelectionRules(),
-            'service_order_ids.*' => ['integer', 'exists:service_orders,id'],
+            ...$this->bulkRules(),
+            ...($this->sentBulkFields() === [] ? ['service_order_ids' => ['required', 'array', 'min:1']] : []),
             'service_order_stage_id' => ['sometimes', 'required', 'integer', 'exists:service_order_stages,id'],
-            ...$this->fieldRules(),
         ];
-    }
-
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator) {
-            if (!$this->has('service_order_stage_id') && $this->sentFields() === []) {
-                $validator->errors()->add('service_order_ids', 'Vink minstens één veld aan om te wijzigen.');
-            }
-        });
-    }
-
-    /**
-     * The werkbon fields this request changes. The fase is not one of them: it
-     * moves by its own rules.
-     *
-     * @return array<string, mixed>
-     */
-    public function fields(): array
-    {
-        return $this->safe()->only(array_keys($this->fieldRules()));
     }
 
     public function messages(): array
     {
         return [
-            ...$this->bulkSelectionMessages('service_order_ids', 'werkbonnen', 'bijwerken'),
+            ...$this->bulkMessages('werkbonnen'),
             'service_order_stage_id.required' => 'Kies een fase.',
             'type.required' => 'Kies een type.',
             'order_date.date' => 'Datum opdracht moet een geldige datum zijn.',
         ];
     }
 
-    /**
-     * The fields this person may change on a werkbon, with their rules.
-     *
-     * @return array<string, array<int, mixed>>
-     */
-    private function fieldRules(): array
+    protected function bulkModel(): string
     {
-        return array_filter([
+        return ServiceOrder::class;
+    }
+
+    protected function changesSomething(): bool
+    {
+        return $this->has('service_order_stage_id') || $this->sentBulkFields() !== [];
+    }
+
+    /**
+     * The fields this person may change on a werkbon, with their rules. The fase is
+     * not one of them: it moves by its own rules.
+     */
+    protected function bulkFieldRules(): array
+    {
+        return [
             'external_invoice_no' => ['sometimes', 'nullable', 'string', 'max:255'],
             'external_purchaseorder_no' => ['sometimes', 'nullable', 'string', 'max:255'],
             'order_date' => ['sometimes', 'nullable', 'date'],
@@ -84,12 +69,6 @@ class ServiceOrderBulkUpdateRequest extends FormRequest
             'financial_comments' => $this->user()->can('seeFinancials', ServiceOrder::class)
                 ? ['sometimes', 'nullable', 'string']
                 : null,
-        ]);
-    }
-
-    /** @return array<int, string> */
-    private function sentFields(): array
-    {
-        return array_keys(array_intersect_key($this->fieldRules(), $this->all()));
+        ];
     }
 }

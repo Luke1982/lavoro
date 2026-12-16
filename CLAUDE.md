@@ -45,6 +45,8 @@ npm run fix:eslint
 -   When adding relationships, use proper morphs/`foreignIdFor` patterns.
 -   Validation belongs in Form Request `rules()` only; frontend only displays `form.errors`.
 -   Selecting/toggling in UI components: clicking a selected item deselects it — never add separate X / clear buttons.
+-   A sortable list column is one entry in its Form Request's `sortColumns()` (`SortsList`, `ListSort`) and a `<SortableColumnHeader column="…">` on the page; never a `sort()` method in a controller.
+-   Editing ticked rows together is `EditsFieldsInBulk` on the request, `UpdateInBulk` in the controller and `<BulkEditBar>` with `usePageSelection` on the page; never a page's own drawer, checked/values state or select-all code.
 -   String concatenation should always be done with spaces: $string . ' some other string'
 -   `docs/guide/handleiding.md` is the user manual the AI assistant answers from (`read_manual` tool). When user-facing behavior changes, update the relevant chapter in the same change.
 

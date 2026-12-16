@@ -17,13 +17,13 @@
         <div v-if="rows.length">
             <div role="row"
                 class="hidden lg:grid grid-cols-12 gap-x-2 font-bold text-sm rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <div class="col-span-2">Nummer</div>
-                <div class="col-span-4">Titel</div>
-                <div class="col-span-2">Klant</div>
-                <div class="col-span-1">Datum</div>
-                <div class="col-span-1">Geldig tot</div>
+                <SortableColumnHeader class="col-span-2" column="number">Nummer</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-4" column="title">Titel</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="customer">Klant</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1" column="quote_date">Datum</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1" column="valid_until">Geldig tot</SortableColumnHeader>
                 <div class="col-span-1 text-right">Bedrag</div>
-                <div class="col-span-1 text-right">Status</div>
+                <SortableColumnHeader class="col-span-1 text-right" column="status">Status</SortableColumnHeader>
             </div>
             <Link v-for="(quote, index) in rows" :key="quote.id" :href="`/quotes/${quote.id}`" role="row"
                 :data-tour="index === 0 ? 'quotes.row' : null"
@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { FilePenIcon } from '@lucide/vue'

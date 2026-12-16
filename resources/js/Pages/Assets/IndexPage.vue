@@ -51,90 +51,101 @@
 
     <BoxComponent padding="px-0 py-0 xl:px-0 xl:pt-0 xl:pb-0 sm:px-0 sm:pb-0 px-0 py-0">
         <div
-            class="hidden lg:grid grid-cols-12 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-            <div class="col-span-3">Machine</div>
-            <div class="col-span-2">Serienummer</div>
-            <div class="col-span-1">In dienst</div>
-            <div class="col-span-2">Volgende keuring</div>
-            <div class="col-span-1">Status</div>
-            <div class="col-span-1 text-center">Open</div>
-            <div class="col-span-1 text-center">Lopend</div>
-            <div class="col-span-1 text-center">Gesloten</div>
+            class="hidden lg:flex items-center font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm bg-lavoro-lightgray dark:bg-slate-800/50">
+            <div v-if="canBulkEdit" class="w-10 flex-none flex items-center justify-center">
+                <AnimatedCheckbox :model-value="allOnPageSelected" @update:model-value="togglePage" />
+            </div>
+            <div class="flex-1 grid grid-cols-12 p-4">
+                <SortableColumnHeader class="col-span-3" column="machine">Machine</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="serial">Serienummer</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1" column="in_service">In dienst</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-2" column="next_service">Volgende keuring</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1" column="status">Status</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="open_tickets">Open</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="pending_tickets">Lopend</SortableColumnHeader>
+                <SortableColumnHeader class="col-span-1 text-center" column="closed_tickets">Gesloten</SortableColumnHeader>
+            </div>
         </div>
         <div ref="rows" v-auto-animate>
             <div v-for="asset in assets.data" :key="asset.id" role="row"
-                class="relative grid grid-cols-12 p-4 text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors duration-300">
-                <div class="col-span-10 lg:col-span-3 flex items-center gap-3">
-                    <img class="size-10 flex-none rounded-full bg-gray-50 dark:bg-slate-800/50 object-cover"
-                        :src="asset.product.images.length > 0 ? imageFileUrl(asset.product.images[0]) : '/img/placeholder.png'"
-                        alt="" />
-                    <div class="min-w-0">
-                        <Link :href="`/assets/${asset.id}`"
-                            class="font-semibold text-gray-900 dark:text-gray-200 hover:underline">
-                            <span class="absolute inset-0" />
-                            {{ asset.product.brand.name }} {{ asset.product.model }}
-                        </Link>
-                        <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                            {{ asset.product.product_type.name }}
-                            <template v-if="asset.owning_customer">
-                                &middot;
-                                <Link :href="`/customers/${asset.owning_customer.id}`" class="relative underline">{{
-                                    asset.owning_customer.name }}</Link>
-                            </template>
+                class="relative flex items-center text-sm border-b-lavoro-gray-150 dark:border-b-slate-800 border-b-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors duration-300">
+                <div v-if="canBulkEdit" class="relative z-10 w-10 flex-none flex items-center justify-center self-stretch"
+                    data-cell="check">
+                    <AnimatedCheckbox :model-value="isSelected(asset.id)" @update:model-value="toggle(asset.id)" />
+                </div>
+                <div class="flex-1 grid grid-cols-12 p-4">
+                    <div class="col-span-10 lg:col-span-3 flex items-center gap-3">
+                        <img class="size-10 flex-none rounded-full bg-gray-50 dark:bg-slate-800/50 object-cover"
+                            :src="asset.product.images.length > 0 ? imageFileUrl(asset.product.images[0]) : '/img/placeholder.png'"
+                            alt="" />
+                        <div class="min-w-0">
+                            <Link :href="`/assets/${asset.id}`"
+                                class="font-semibold text-gray-900 dark:text-gray-200 hover:underline">
+                                <span class="absolute inset-0" />
+                                {{ asset.product.brand.name }} {{ asset.product.model }}
+                            </Link>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                {{ asset.product.product_type.name }}
+                                <template v-if="asset.owning_customer">
+                                    &middot;
+                                    <Link :href="`/customers/${asset.owning_customer.id}`" class="relative underline">{{
+                                        asset.owning_customer.name }}</Link>
+                                </template>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="col-span-2 hidden lg:flex items-center text-gray-600 dark:text-gray-300" data-cell="serial">
-                    {{ asset.serial_number || '—' }}
-                </div>
-                <div class="col-span-1 hidden lg:flex items-center text-gray-500 dark:text-gray-400 text-xs">
-                    {{ asset.date_in_service ? nlDate(asset.date_in_service) : '—' }}
-                </div>
-                <div class="col-span-2 hidden lg:flex items-center gap-1 text-xs" data-cell="next-service">
-                    <CalendarDateRangeIcon v-if="asset.next_service_date" class="size-4 text-gray-400 flex-none"
-                        aria-hidden="true" />
-                    <span
-                        :class="asset.next_service_date && new Date(asset.next_service_date) < new Date() ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-500 dark:text-gray-400'">
-                        {{ asset.next_service_date ? nlDate(asset.next_service_date) : '—' }}
-                    </span>
-                </div>
-                <div class="col-span-1 hidden lg:flex items-center">
-                    <span v-if="asset.status === 'Actief'"
-                        class="inline-flex items-center rounded-full bg-green-50 dark:bg-green-900/20 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300 ring-1 ring-green-600/20 dark:ring-green-500/30 ring-inset">Actief</span>
-                    <span v-else
-                        class="inline-flex items-center rounded-full bg-red-50 dark:bg-red-900/20 px-2 py-1 text-xs font-medium text-red-700 dark:text-red-300 ring-1 ring-red-600/10 dark:ring-red-500/30 ring-inset">{{
-                            asset.status }}</span>
-                </div>
-                <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
-                    <span v-if="asset.open_tickets_count > 0"
-                        class="inline-flex items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/20 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 ring-1 ring-blue-600/20 dark:ring-blue-500/30 ring-inset min-w-[1.75rem]">
-                        {{ asset.open_tickets_count }}
-                    </span>
-                    <span v-else class="text-gray-300 text-xs">—</span>
-                </div>
-                <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
-                    <span v-if="asset.pending_tickets_count > 0"
-                        class="inline-flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-amber-600/20 dark:ring-amber-500/30 ring-inset min-w-[1.75rem]">
-                        {{ asset.pending_tickets_count }}
-                    </span>
-                    <span v-else class="text-gray-300 text-xs">—</span>
-                </div>
-                <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
-                    <span v-if="asset.closed_tickets_count > 0"
-                        class="inline-flex items-center justify-center rounded-full bg-gray-100 dark:bg-slate-800 px-2 py-1 text-xs font-medium text-gray-600 dark:text-slate-400 ring-1 ring-gray-400/20 ring-inset min-w-[1.75rem]">
-                        {{ asset.closed_tickets_count }}
-                    </span>
-                    <span v-else class="text-gray-300 text-xs">—</span>
-                </div>
-                <div class="col-span-2 lg:hidden flex flex-col gap-1 items-end justify-center">
-                    <span v-if="asset.status === 'Actief'"
-                        class="inline-flex items-center rounded-full bg-green-50 dark:bg-green-900/20 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300 ring-1 ring-green-600/20 dark:ring-green-500/30 ring-inset">Actief</span>
-                    <span v-else
-                        class="inline-flex items-center rounded-full bg-red-50 dark:bg-red-900/20 px-2 py-1 text-xs font-medium text-red-700 dark:text-red-300 ring-1 ring-red-600/10 dark:ring-red-500/30 ring-inset">{{
-                            asset.status }}</span>
-                    <span class="text-xs text-gray-400">
-                        {{ asset.next_service_date ? nlDate(asset.next_service_date) : '' }}
-                    </span>
+                    <div class="col-span-2 hidden lg:flex items-center text-gray-600 dark:text-gray-300" data-cell="serial">
+                        {{ asset.serial_number || '—' }}
+                    </div>
+                    <div class="col-span-1 hidden lg:flex items-center text-gray-500 dark:text-gray-400 text-xs">
+                        {{ asset.date_in_service ? nlDate(asset.date_in_service) : '—' }}
+                    </div>
+                    <div class="col-span-2 hidden lg:flex items-center gap-1 text-xs" data-cell="next-service">
+                        <CalendarDateRangeIcon v-if="asset.next_service_date" class="size-4 text-gray-400 flex-none"
+                            aria-hidden="true" />
+                        <span
+                            :class="asset.next_service_date && new Date(asset.next_service_date) < new Date() ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-500 dark:text-gray-400'">
+                            {{ asset.next_service_date ? nlDate(asset.next_service_date) : '—' }}
+                        </span>
+                    </div>
+                    <div class="col-span-1 hidden lg:flex items-center">
+                        <span v-if="asset.status === 'Actief'"
+                            class="inline-flex items-center rounded-full bg-green-50 dark:bg-green-900/20 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300 ring-1 ring-green-600/20 dark:ring-green-500/30 ring-inset">Actief</span>
+                        <span v-else
+                            class="inline-flex items-center rounded-full bg-red-50 dark:bg-red-900/20 px-2 py-1 text-xs font-medium text-red-700 dark:text-red-300 ring-1 ring-red-600/10 dark:ring-red-500/30 ring-inset">{{
+                                asset.status }}</span>
+                    </div>
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
+                        <span v-if="asset.open_tickets_count > 0"
+                            class="inline-flex items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/20 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 ring-1 ring-blue-600/20 dark:ring-blue-500/30 ring-inset min-w-[1.75rem]">
+                            {{ asset.open_tickets_count }}
+                        </span>
+                        <span v-else class="text-gray-300 text-xs">—</span>
+                    </div>
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
+                        <span v-if="asset.pending_tickets_count > 0"
+                            class="inline-flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-amber-600/20 dark:ring-amber-500/30 ring-inset min-w-[1.75rem]">
+                            {{ asset.pending_tickets_count }}
+                        </span>
+                        <span v-else class="text-gray-300 text-xs">—</span>
+                    </div>
+                    <div class="col-span-1 hidden lg:flex items-center justify-center" data-cell="tickets">
+                        <span v-if="asset.closed_tickets_count > 0"
+                            class="inline-flex items-center justify-center rounded-full bg-gray-100 dark:bg-slate-800 px-2 py-1 text-xs font-medium text-gray-600 dark:text-slate-400 ring-1 ring-gray-400/20 ring-inset min-w-[1.75rem]">
+                            {{ asset.closed_tickets_count }}
+                        </span>
+                        <span v-else class="text-gray-300 text-xs">—</span>
+                    </div>
+                    <div class="col-span-2 lg:hidden flex flex-col gap-1 items-end justify-center">
+                        <span v-if="asset.status === 'Actief'"
+                            class="inline-flex items-center rounded-full bg-green-50 dark:bg-green-900/20 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300 ring-1 ring-green-600/20 dark:ring-green-500/30 ring-inset">Actief</span>
+                        <span v-else
+                            class="inline-flex items-center rounded-full bg-red-50 dark:bg-red-900/20 px-2 py-1 text-xs font-medium text-red-700 dark:text-red-300 ring-1 ring-red-600/10 dark:ring-red-500/30 ring-inset">{{
+                                asset.status }}</span>
+                        <span class="text-xs text-gray-400">
+                            {{ asset.next_service_date ? nlDate(asset.next_service_date) : '' }}
+                        </span>
+                    </div>
                 </div>
                 <ChevronRightIcon class="absolute right-4 top-1/2 -translate-y-1/2 size-5 text-gray-400"
                     aria-hidden="true" />
@@ -145,9 +156,16 @@
             <PaginationComponent v-if="assets.data.length" :paginator="assets" />
         </div>
     </BoxComponent>
+
+    <BulkEditBar :selection="selection" title="Machines bewerken" noun="machines" ids-key="asset_ids"
+        url="/assets/bulk-update" :fields="bulkFields" />
 </template>
 
 <script setup>
+import SortableColumnHeader from '@/Components/UI/SortableColumnHeader.vue';
+import AnimatedCheckbox from '@/Components/UI/AnimatedCheckbox.vue';
+import BulkEditBar from '@/Components/UI/BulkEditBar.vue';
+import { usePageSelection } from '@/Composables/usePageSelection';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { ChevronRightIcon } from '@heroicons/vue/20/solid';
 import { CalendarDateRangeIcon } from '@heroicons/vue/24/outline';
@@ -182,6 +200,10 @@ const props = defineProps({
     filters: { type: Object, default: () => ({}) },
 });
 
+const canBulkEdit = hasPermission('asset.update');
+const selection = usePageSelection(() => props.assets.data);
+const { isSelected, toggle, allOnPageSelected, togglePage } = selection;
+
 const ALL = 'all';
 
 /**
@@ -207,6 +229,11 @@ const FILTERS = {
         ],
     },
 };
+
+const bulkFields = [
+    { key: 'status', label: 'Status', kind: 'choice', options: FILTERS.status.options.filter(option => option.id !== ALL), placeholder: 'Selecteer status' },
+    { key: 'next_service_date', label: 'Volgende keuring', kind: 'date' },
+];
 
 const perFilter = value => Object.fromEntries(Object.keys(FILTERS).map(key => [key, value(key)]));
 

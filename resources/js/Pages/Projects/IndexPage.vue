@@ -18,21 +18,21 @@
         <div v-if="displayProjects.length">
             <div role="row" data-tour="projects.sort"
                 class="hidden lg:grid grid-cols-12 gap-x-2 font-bold text-sm border-b-lavoro-darkergray dark:border-b-slate-600 rounded-t-lavoro-sm p-4 bg-lavoro-lightgray dark:bg-slate-800/50">
-                <SortableColumnHeader class="col-span-1" column="number" v-bind="sorting" @sort="sortBy">
+                <SortableColumnHeader class="col-span-1" column="number">
                     Nummer
                 </SortableColumnHeader>
-                <SortableColumnHeader class="col-span-3" column="title" v-bind="sorting" @sort="sortBy">
+                <SortableColumnHeader class="col-span-3" column="title">
                     Titel
                 </SortableColumnHeader>
-                <SortableColumnHeader class="col-span-2" column="customer" v-bind="sorting" @sort="sortBy">
+                <SortableColumnHeader class="col-span-2" column="customer">
                     Klant
                 </SortableColumnHeader>
                 <div class="col-span-1">Leider</div>
-                <SortableColumnHeader class="col-span-1" column="end_date" v-bind="sorting" @sort="sortBy">
+                <SortableColumnHeader class="col-span-1" column="end_date">
                     Einde
                 </SortableColumnHeader>
                 <div class="col-span-2">Voortgang</div>
-                <SortableColumnHeader class="col-span-1" column="status" v-bind="sorting" @sort="sortBy">
+                <SortableColumnHeader class="col-span-1" column="status">
                     Status
                 </SortableColumnHeader>
                 <div class="col-span-1 text-right">Acties</div>
@@ -128,7 +128,6 @@ import TourButton from '@/Components/Tour/TourButton.vue'
 import { EyeIcon, TrashIcon, FolderKanbanIcon } from '@lucide/vue'
 import { hasPermission, nlDate, projectStatusClass } from '@/Utilities/Utilities'
 import { useComboSearch } from '@/Composables/useComboSearch'
-import { useQueryParams } from '@/Composables/useQueryParams'
 import { useTour } from '@/Composables/useTour'
 import { defaultStatusWith } from '@/Utilities/assistantFilter'
 
@@ -139,7 +138,7 @@ const props = defineProps({
     users: { type: Array, default: () => [] },
     statuses: { type: Array, default: () => [] },
     templates: { type: Array, default: () => [] },
-    /** The filters and sorting in effect, defaults included. */
+    /** The filters in effect, defaults included. */
     list: { type: Object, required: true },
 })
 
@@ -148,7 +147,6 @@ const RUNNING = 'running'
 const showCreateDrawer = ref(false)
 const header = ref(null)
 const displayProjects = computed(() => props.projects?.data || [])
-const { visit } = useQueryParams()
 
 const { options: customerOptions, searching: customersSearching, search: searchCustomers } =
     useComboSearch('customers', props.customers, props.customersUseAjax)
@@ -189,15 +187,7 @@ const otherParams = computed(() => ({
     status: props.list.status === defaultStatus.value ? undefined : props.list.status,
     manager: props.list.manager ?? undefined,
     customer: props.list.customer ?? undefined,
-    sort: props.list.sort ?? undefined,
-    direction: props.list.sort ? props.list.direction : undefined,
 }))
-
-const sorting = computed(() => ({ sort: props.list.sort ?? '', direction: props.list.direction }))
-
-function sortBy({ sort, direction }) {
-    visit({ sort, direction })
-}
 
 function share(part, whole) {
     return whole ? Math.round((part / whole) * 100) + '%' : '0%'
