@@ -12,12 +12,16 @@
             De keuzes stijgen op vanaf de knop, één voor één en met de laatste
             bovenaan: van onder naar boven gelezen staat wat het dichtst bij je
             duim zit ook het dichtst bij de knop die je net indrukte.
+
+            Ze schieten iets voorbij hun plek en veren terug, en draaien
+            onderweg recht. Bij het weggaan wippen ze eerst een tikje omhoog, als
+            aanloop, en duiken dan de balk weer in.
         -->
         <TransitionGroup tag="ul" class="fixed inset-x-0 bottom-28 z-[45] h-0"
-            enter-active-class="will-change-transform transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-            enter-from-class="translate-y-[26rem]" enter-to-class="translate-y-0"
-            leave-active-class="will-change-transform transition-transform duration-200 ease-in"
-            leave-from-class="translate-y-0" leave-to-class="translate-y-[26rem]">
+            enter-active-class="transition-[translate,scale,rotate,opacity] will-change-[translate,scale,rotate,opacity] duration-500 ease-[cubic-bezier(0.34,1.9,0.64,1)] motion-reduce:transition-none"
+            enter-from-class="translate-y-[26rem] scale-50 -rotate-12 opacity-0"
+            leave-active-class="transition-[translate,scale,rotate,opacity] will-change-[translate,scale,rotate,opacity] duration-300 ease-[cubic-bezier(0.6,-0.28,0.735,0.045)] motion-reduce:transition-none"
+            leave-to-class="translate-y-[26rem] scale-50 rotate-12 opacity-0">
             <!--
                 Tussen de donkere laag en de balk in: ze schuiven onder de balk
                 vandaan het scherm in, alsof ze eronder lagen te wachten.
@@ -25,14 +29,18 @@
                 Elk item staat op een vaste plek boven de knop in plaats van in een
                 rij die meegroeit. Anders schuift de hele stapel op zodra er een
                 bijkomt, en dat schokkerige opschuiven is wat je ziet flikkeren.
+
+                Die plek is de hele breedte van het scherm, dus alleen de knop
+                zelf vangt een tik: naast de knop raak je de donkere laag, en
+                die sluit de keuzes.
             -->
             <li v-for="(action, index) in (creating ? visibleActions : [])" :key="action.id"
-                class="absolute inset-x-0 flex justify-center" :style="{
+                class="pointer-events-none absolute inset-x-0 flex justify-center" :style="{
                     bottom: ((visibleActions.length - 1 - index) * 3.75) + 'rem',
                     transitionDelay: ((visibleActions.length - 1 - index) * 60) + 'ms',
                 }">
                 <button type="button" @click="start(action)"
-                    class="flex items-center gap-x-3 rounded-full bg-sidebar-card py-2.5 pr-5 pl-2.5 shadow-lg ring-1 ring-sidebar-border">
+                    class="pointer-events-auto flex items-center gap-x-3 rounded-full bg-sidebar-card py-2.5 pr-5 pl-2.5 shadow-lg ring-1 ring-sidebar-border">
                     <span class="flex size-9 items-center justify-center rounded-full bg-lavoro-blue text-white">
                         <component :is="navIcon(action.icon)" class="size-5" />
                     </span>
@@ -64,10 +72,16 @@
                     <button v-if="tab.variant === 'fab'" type="button" data-tour="app.tabbar.create"
                         :aria-expanded="onlyScanner ? null : creating"
                         :class="[TAB_CLASS, 'text-lavoro-blue dark:text-blue-400']" @click="pressFab">
+                        <!--
+                            Het kruisje draait en niet de cirkel: een gedraaide
+                            cirkel draait zijn schaduw mee en meet hoger, en dan
+                            schuift wat boven de balk zweeft mee omhoog.
+                        -->
                         <span ref="fabEls"
-                            class="-mt-8 flex size-14 items-center justify-center rounded-full bg-lavoro-blue text-white shadow-lg transition-transform duration-200"
-                            :class="creating ? 'rotate-45' : ''">
-                            <component :is="onlyScanner ? ScanBarcode : Plus" class="size-7" />
+                            class="-mt-8 flex size-14 items-center justify-center rounded-full bg-lavoro-blue text-white shadow-lg">
+                            <component :is="onlyScanner ? ScanBarcode : Plus"
+                                class="size-7 transition-transform duration-300 ease-[cubic-bezier(0.34,1.9,0.64,1)] motion-reduce:transition-none"
+                                :class="creating ? 'rotate-[135deg]' : ''" />
                         </span>
                         <span class="text-[11px] leading-none">{{ onlyScanner ? 'Scannen' : tab.label }}</span>
                     </button>
