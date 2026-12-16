@@ -72,7 +72,7 @@
             <div
                 class="@container min-w-0 flex-auto rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
                 <label for="remark-input" class="sr-only">Voeg je opmerking toe</label>
-                <textarea id="remark-input" v-model="form.content" rows="2" placeholder="Plaats een opmerking..."
+                <textarea id="remark-input" ref="input" v-model="form.content" rows="2" :placeholder="placeholder"
                     class="block w-full resize-none border-0 bg-transparent px-4 py-3 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:ring-0 focus:outline-none" />
                 <div
                     class="flex flex-wrap items-center justify-end gap-1 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 p-1">
@@ -103,6 +103,7 @@ import axios from 'axios';
 
 const {
     comments, remarkableType, remarkableId, disabled, internal, sided, customerSideClosed, apiMode, title, subtitle, bare,
+    placeholder,
 } = defineProps({
     comments: Array,
     title: {
@@ -145,10 +146,21 @@ const {
     bare: {
         type: Boolean,
         default: false
+    },
+    placeholder: {
+        type: String,
+        default: 'Plaats een opmerking...'
     }
 })
 
 const emit = defineEmits(['created', 'deleted'])
+
+const input = ref(null)
+
+/** For a button elsewhere on the page that means "write one now": the field, ready to type in. */
+defineExpose({
+    focus: () => input.value?.focus({ preventScroll: true }),
+})
 
 const page = usePage();
 

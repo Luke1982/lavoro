@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\BooksForATicket;
 use App\Http\Requests\Concerns\ResolvesMateriableOwner;
 use App\Http\Requests\Concerns\ValidatesMaterialQuantity;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ServiceOrderAttachMaterialRequest extends FormRequest
 {
+    use BooksForATicket;
     use ResolvesMateriableOwner;
     use ValidatesMaterialQuantity;
 
@@ -27,11 +29,12 @@ class ServiceOrderAttachMaterialRequest extends FormRequest
         return [
             'quantity' => $this->materialQuantityRule($this->route('material')),
             'unforseen' => 'sometimes|boolean',
+            ...$this->ticketContextRules(),
         ];
     }
 
     public function messages(): array
     {
-        return $this->materialQuantityMessages();
+        return [...$this->materialQuantityMessages(), ...$this->ticketContextMessages()];
     }
 }

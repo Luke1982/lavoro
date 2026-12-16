@@ -1,17 +1,26 @@
 <template>
-    <div class="flex items-center justify-between gap-4 mb-6">
-        <div class="flex items-center min-w-0">
-            <Link href="/tickets" class="text-slate-400 text-sm font-medium">Storingen</Link>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-6"
+        :class="isMonteurView ? 'mx-auto max-w-3xl' : ''">
+        <div v-if="!isMonteurView" class="flex items-center min-w-0">
+            <Link href="/tickets" class="text-slate-400 text-sm font-medium flex-none">Storingen</Link>
             <ChevronRightIcon class="size-4 text-gray-400 mx-2 flex-none" />
-            <span class="text-slate-800 dark:text-slate-200 font-bold text-sm">Ticket voor s/n #{{
+            <span class="text-slate-800 dark:text-slate-200 font-bold text-sm truncate">Ticket voor s/n #{{
                 ticket.asset.serial_number }}</span>
         </div>
-        <div class="flex items-center gap-2">
-            <TourButton tour="storing" />
+        <div class="flex w-full sm:w-auto sm:ml-auto items-stretch gap-2">
+            <TourButton v-if="!isMonteurView" tour="storing" />
+            <SegmentedToggle v-if="ticket.service_order_id" v-model="view" :options="viewOptions"
+                class="flex-1 sm:flex-none" />
         </div>
     </div>
 
-    <TwoThirdsOneThird>
+    <TicketMechanicView v-if="isMonteurView" :ticket="ticket" :materials="ticketMaterials"
+        :freeform-materials="ticketFreeformMaterials" :all-materials="allMaterials"
+        :materials-use-ajax="materialsUseAjax" :material-categories="materialCategories"
+        :material-usage-units="materialUsageUnits" :may-change-status="mayChangeStatus"
+        :viewer-executes="viewerExecutes" @set-status="setStatus" />
+
+    <TwoThirdsOneThird v-else>
         <template #main>
             <BoxComponent class="mb-4" data-tour="ticket.header">
                 <div class="flex items-start justify-between gap-3 sm:gap-4">
@@ -383,8 +392,6 @@ import {
     CalendarDaysIcon,
     CalendarIcon,
     ChatBubbleBottomCenterTextIcon,
-    ChevronDownIcon,
-    ChevronUpIcon,
     ClipboardDocumentListIcon,
     ClockIcon,
     DocumentTextIcon,
@@ -393,7 +400,6 @@ import {
     ExclamationCircleIcon,
     FlagIcon,
     HashtagIcon,
-    MinusIcon,
     PuzzlePieceIcon,
     TrashIcon,
     UserIcon,
@@ -401,7 +407,11 @@ import {
 import { MenuItem } from '@headlessui/vue';
 import DropdownMenu from '@/Components/UI/DropdownMenu.vue';
 import { ChevronRightIcon } from '@heroicons/vue/24/outline';
-import { BellOff, BellPlus, FilePen, Siren, TimelineIcon } from '@lucide/vue';
+import { BellOff, BellPlus, FilePen, HardHat, LayoutList, Siren, TimelineIcon } from '@lucide/vue';
+import SegmentedToggle from '@/Components/UI/SegmentedToggle.vue';
+import TicketMechanicView from '@/Components/Tickets/Mechanic/TicketMechanicView.vue';
+import { useServiceOrderView } from '@/Composables/useServiceOrderView.js';
+import { ticketPriorityTrend, ticketStatusColor, ticketStatusTile } from '@/Utilities/tickets.js';
 import QuoteCreateDrawer from '@/Components/Quotes/QuoteCreateDrawer.vue';
 import { useTray, useTrayRecord } from '@/Composables/useTray.js';
 import TrayPlaceButton from '@/Components/Tray/TrayPlaceButton.vue';
@@ -426,7 +436,24 @@ const props = defineProps({
     userRoles: { type: Array, default: () => [] },
     defaultLeadingColor: { type: String, default: 'event' },
     worksOnIt: { type: Boolean, default: false },
+    /** Whether the reader executes the werkbon this storing is on: then the monteursweergave is where they start. */
+    viewerExecutes: { type: Boolean, default: false },
+    ticketMaterials: { type: Array, default: () => [] },
+    ticketFreeformMaterials: { type: Array, default: () => [] },
+    allMaterials: { type: Array, default: () => [] },
+    materialsUseAjax: { type: Boolean, default: false },
+    materialCategories: { type: Array, default: () => [] },
+    materialUsageUnits: { type: Array, default: () => [] },
 });
+
+/** Alleen een storing op een werkbon heeft een monteur; zonder werkbon is er alleen de standaard. */
+const { view } = useServiceOrderView(() => props.viewerExecutes, 'storing');
+const isMonteurView = computed(() => !!props.ticket.service_order_id && view.value === 'monteur');
+
+const viewOptions = [
+    { value: 'standaard', label: 'Standaard', icon: LayoutList },
+    { value: 'monteur', label: 'Monteur', icon: HardHat },
+];
 
 /** Wie op de open werkbon van deze storing gepland staat, werkt hem bij zonder rechten op storingen. */
 const mayEdit = computed(() => props.worksOnIt || hasPermission('ticket.update'));
@@ -490,14 +517,12 @@ const form = useForm({
     status_code: props.ticket.status_code ?? '',
 });
 
-const statusBadgeColor = computed(() => {
-    const s = props.ticket.status.toLowerCase();
-    if (s === 'open') return 'red';
-    if (s === 'in behandeling') return 'orange';
-    if (s === 'wacht op terugkoppeling klant') return 'purple';
-    if (s === 'gesloten') return 'green';
-    return 'gray';
-});
+const statusBadgeColor = computed(() => ticketStatusColor(props.ticket.status));
+
+/** Een status gekozen buiten het veld, zoals de knop om te sluiten: dezelfde weg als het veld zelf. */
+function setStatus(name) {
+    form.status = props.statusses.find(s => s.name === name)?.id ?? form.status;
+}
 
 const priorityBadgeColor = computed(() => {
     const p = props.ticket.priority.toLowerCase();
@@ -507,23 +532,10 @@ const priorityBadgeColor = computed(() => {
 });
 
 /** Header tile, tinted by status so it agrees with the badge beside the title. */
-const STATUS_TILES = {
-    red: { bg: 'bg-red-500/10', text: 'text-red-600 dark:text-red-400' },
-    orange: { bg: 'bg-orange-500/10', text: 'text-orange-600 dark:text-orange-400' },
-    purple: { bg: 'bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400' },
-    green: { bg: 'bg-green-500/10', text: 'text-green-600 dark:text-green-400' },
-    gray: { bg: 'bg-gray-500/10', text: 'text-gray-600 dark:text-slate-300' },
-};
-
-const statusTileClasses = computed(() => STATUS_TILES[statusBadgeColor.value] ?? STATUS_TILES.gray);
+const statusTileClasses = computed(() => ticketStatusTile(props.ticket.status));
 
 /** Priority as a direction rather than a second badge next to the status one. */
-const priorityTrend = computed(() => {
-    const p = props.ticket.priority.toLowerCase();
-    if (p === 'hoog') return { icon: ChevronUpIcon, class: 'text-red-500 dark:text-red-400' };
-    if (p === 'normaal') return { icon: MinusIcon, class: 'text-amber-500 dark:text-amber-400' };
-    return { icon: ChevronDownIcon, class: 'text-green-500 dark:text-green-400' };
-});
+const priorityTrend = computed(() => ticketPriorityTrend(props.ticket.priority));
 
 const priorityIndex = computed(() => props.priorities.findIndex(p => p.id === form.priority));
 

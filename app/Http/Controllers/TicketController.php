@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Tickets\CreateTicketAction;
 use App\Actions\Tickets\NewTicket;
 use App\Actions\UpdateInBulk;
+use App\Domain\ServiceOrders\MaterialPickerOptions;
 use App\Enums\TicketPriorities;
 use App\Enums\TicketStatusses;
 use App\Http\Requests\TicketBulkUpdateRequest;
@@ -404,12 +405,35 @@ class TicketController extends Controller
             'userRoles' => UserRole::orderBy('name')->get(['id', 'name', 'color']),
             'defaultLeadingColor' => GeneralSetting::get('planner_leading_color', 'event'),
             'worksOnIt' => $request->user()->can('worksOn', $ticket),
+            ...$this->mechanicProps($ticket, $request->user()),
 
             /** Null als deze storing niet gevolgd wordt; anders het abonnement om weer uit te zetten. */
             'subscriptionId' => NotificationSubscription::where('user_id', $request->user()->id)
                 ->forRecord($ticket)
                 ->value('id'),
         ]);
+    }
+
+    /**
+     * What the monteursweergave adds: whether this person executes the werkbon the
+     * storing is on (then that view is where they start), and the materials booked
+     * for this storing on that werkbon, with what the picker needs to book more.
+     * Prices stay out: the storing page shows none, whoever reads it.
+     *
+     * @return array<string, mixed>
+     */
+    private function mechanicProps(Ticket $ticket, User $user): array
+    {
+        if (!$ticket->service_order_id) {
+            return ['viewerExecutes' => false];
+        }
+
+        return [
+            'viewerExecutes' => ServiceOrder::assignedTo($user)->whereKey($ticket->service_order_id)->exists(),
+            'ticketMaterials' => $ticket->materialLines()->each->makeHidden('price'),
+            'ticketFreeformMaterials' => $ticket->freeformMaterialLines(),
+            ...(new MaterialPickerOptions)->props(false),
+        ];
     }
 
     /**

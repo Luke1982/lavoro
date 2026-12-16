@@ -9,6 +9,7 @@ use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\RecordsHistory;
 use App\Models\Traits\RemarkableTrait;
 use Database\Factories\TicketFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -159,6 +160,35 @@ class Ticket extends Model
     public function serviceOrder(): BelongsTo
     {
         return $this->belongsTo(ServiceOrder::class);
+    }
+
+    /**
+     * The catalogue materials booked for this storing. They are lines of its
+     * werkbon, which owns them for stock and invoicing; each names this storing
+     * as what it was used for.
+     *
+     * @return Collection<int, Material>
+     */
+    public function materialLines(): Collection
+    {
+        return $this->serviceOrder?->materials()
+            ->wherePivot('context_type', $this->getMorphClass())
+            ->wherePivot('context_id', $this->getKey())
+            ->with(['category', 'usageUnit'])
+            ->get() ?? new Collection;
+    }
+
+    /**
+     * The lines typed by hand for this storing, on its werkbon like the others.
+     *
+     * @return Collection<int, FreeformMaterial>
+     */
+    public function freeformMaterialLines(): Collection
+    {
+        return $this->serviceOrder?->freeformMaterials()
+            ->where('context_type', $this->getMorphClass())
+            ->where('context_id', $this->getKey())
+            ->get() ?? new Collection;
     }
 
     public function images()

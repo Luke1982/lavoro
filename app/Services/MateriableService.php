@@ -42,6 +42,10 @@ use Illuminate\Support\Facades\DB;
  * rest from the warehouse (VanStock::vehicleFor). The line keeps which vehicle and
  * how much came out of it, so lowering the quantity or removing the line puts that
  * part back in the vehicle and the rest in the warehouse.
+ *
+ * A line may name what on its werkbon it was used for (its context): a storing,
+ * when it was booked from the storing's own screen. The werkbon still owns it;
+ * every fact about the line also lands on that storing's timeline.
  */
 class MateriableService
 {
@@ -49,10 +53,16 @@ class MateriableService
 
     /**
      * @param  ?User  $booked_by  whose vehicle it comes out of first; none for a booking nobody took out of a vehicle, such as a converted quote
+     * @param  ?Model  $context  what on the werkbon it was used for, such as a storing
      * @return int the id of the new line, which its changes and its removal name
      */
-    public function attach(Model $owner, Material $material, array $attributes, ?User $booked_by = null): int
-    {
+    public function attach(
+        Model $owner,
+        Material $material,
+        array $attributes,
+        ?User $booked_by = null,
+        ?Model $context = null
+    ): int {
         $this->refuseWhenLocked($owner);
 
         $quantity = (float) $attributes['quantity'];
@@ -68,6 +78,8 @@ class MateriableService
             'quantity' => $quantity,
             'unforseen' => $attributes['unforseen'] ?? false,
             ...$this->vehiclePart($stock->van?->vehicle, $stock->fromVehicle()),
+            'context_type' => $context?->getMorphClass(),
+            'context_id' => $context?->getKey(),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -77,7 +89,7 @@ class MateriableService
             $material->name,
             $quantity,
             $task,
-            [$material],
+            [$material, ...array_filter([$context])],
             $stock->stock_before,
             $stock->stock_after,
             $stock->van,
@@ -111,7 +123,7 @@ class MateriableService
             $material->name,
             $quantity,
             $task,
-            [$material],
+            [$material, ...$this->contextOf($record)],
             $stock->stock_before,
             $stock->stock_after,
             $stock->van,
@@ -158,7 +170,7 @@ class MateriableService
                 $old_quantity,
                 $new_quantity,
                 $task,
-                [$material],
+                [$material, ...$this->contextOf($record)],
                 $stock->stock_before,
                 $stock->stock_after,
                 $stock->van,
@@ -174,21 +186,26 @@ class MateriableService
                 $material->name,
                 (bool) $attributes['unforseen'],
                 $task,
+                $this->contextOf($record),
             ));
         }
     }
 
-    public function createFreeform(Model $owner, array $attributes): FreeformMaterial
+    /** @param  ?Model  $context  what on the werkbon it was used for, such as a storing */
+    public function createFreeform(Model $owner, array $attributes, ?Model $context = null): FreeformMaterial
     {
         $this->refuseWhenLocked($owner);
 
-        $freeform = $owner->freeformMaterials()->create($attributes);
+        $freeform = $owner->freeformMaterials()->make($attributes);
+        $freeform->context()->associate($context);
+        $freeform->save();
 
         $this->announce($owner, fn ($order, $task) => new FreeformMaterialAdded(
             $order,
             $attributes['description'],
             (float) $attributes['quantity'],
             $task,
+            $this->contextOf($freeform),
         ));
 
         return $freeform;
@@ -222,6 +239,7 @@ class MateriableService
                 $previous_quantity,
                 (float) $freeform->quantity,
                 $task,
+                $this->contextOf($freeform),
             ));
         }
 
@@ -231,6 +249,7 @@ class MateriableService
                 $description,
                 (bool) $freeform->unforseen,
                 $task,
+                $this->contextOf($freeform),
             ));
         }
     }
@@ -244,6 +263,7 @@ class MateriableService
             $freeform->description,
             (float) $freeform->quantity,
             $task,
+            $this->contextOf($freeform),
         ));
 
         $freeform->delete();
@@ -427,6 +447,24 @@ class MateriableService
         return $vehicle && $from_vehicle > 0
             ? ['vehicle_id' => $vehicle->getKey(), 'from_vehicle' => $from_vehicle]
             : ['vehicle_id' => null, 'from_vehicle' => 0];
+    }
+
+    /**
+     * The record a line was used for, as a list to add to what its facts also
+     * surface on: empty for a line on the werkbon alone, or when that record is
+     * gone.
+     *
+     * @return array<int, Model>
+     */
+    private function contextOf(object $line): array
+    {
+        $type = $line->context_type ?? null;
+
+        if (!$type || !is_subclass_of($type, Model::class)) {
+            return [];
+        }
+
+        return array_filter([$type::find($line->context_id)]);
     }
 
     private function taskTitle(Model $owner): ?string

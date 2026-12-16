@@ -9,10 +9,15 @@ import { usePage } from '@inertiajs/vue3'
  * voor deze gebruiker: een planner die ook weleens uitvoert en liever de
  * standaard houdt, hoeft niet op elke werkbon opnieuw om te schakelen.
  *
+ * Een storing heeft dezelfde twee weergaven met een eigen geheugen: wie op
+ * werkbonnen de standaard kiest, wil op de storing waar hij aan werkt nog
+ * steeds de korte monteursweergave.
+ *
  * @param {import('vue').MaybeRefOrGetter<boolean>} viewerExecutes
+ * @param {'werkbon'|'storing'} [screen]
  */
-export function useServiceOrderView(viewerExecutes) {
-    const key = 'lavoro_werkbon_view_' + (usePage().props.auth?.user?.id ?? 'guest')
+export function useServiceOrderView(viewerExecutes, screen = 'werkbon') {
+    const key = 'lavoro_' + screen + '_view_' + (usePage().props.auth?.user?.id ?? 'guest')
 
     function readChoice() {
         try {

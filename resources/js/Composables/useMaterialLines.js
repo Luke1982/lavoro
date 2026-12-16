@@ -62,6 +62,18 @@ export function useMaterialLines({ serviceOrderId, endpointBase = null, taskInst
         return !!line.task_instance_id && line.task_instance_id !== toValue(taskInstanceId)
     }
 
+    /**
+     * What a line was booked for, when that is not this list itself: another task, or a
+     * storing on the werkbon. A task the viewer may not see arrives without a label and
+     * gets no tag.
+     */
+    function lineTags(line) {
+        return [
+            isForeign(line) && line.task_label && { kind: 'task', text: 'Taak: ' + line.task_label },
+            line.ticket_label && { kind: 'ticket', text: 'Storing: ' + line.ticket_label },
+        ].filter(Boolean)
+    }
+
     function canEditLine(line) {
         return !isForeign(line)
             && (isFreeform(line) ? permissions.canUpdateFreeform.value : permissions.canUpdate.value)
@@ -105,6 +117,7 @@ export function useMaterialLines({ serviceOrderId, endpointBase = null, taskInst
         ...permissions,
         base,
         isForeign,
+        lineTags,
         canEditLine,
         canRemoveLine,
         quantityError,

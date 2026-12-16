@@ -1,5 +1,5 @@
 <template>
-    <TransitionRoot as="template" :show="open" appear>
+    <TransitionRoot as="template" :show="open" appear @after-leave="nextTick(() => emit('closed'))">
         <Dialog :class="['relative', layerClass]" @close="$emit('update:open', false)">
             <TransitionChild as="template" enter="ease-out duration-300" :enter-from="backdropHidden"
                 enter-to="opacity-100 dialog-shown" leave="ease-in duration-200" leave-from="opacity-100 dialog-shown" :leave-to="backdropHidden"
@@ -49,7 +49,7 @@
 <script setup>
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
-import { reactive } from 'vue'
+import { nextTick, reactive } from 'vue'
 
 defineProps({
     open: { type: Boolean, required: true },
@@ -60,7 +60,11 @@ defineProps({
     layerClass: { type: String, default: 'z-50' },
 })
 
-defineEmits(['update:open'])
+/**
+ * `closed` once the dialog has faded out and left the page, which until then it
+ * holds out of reach: the moment to put the cursor somewhere else on the page.
+ */
+const emit = defineEmits(['update:open', 'closed'])
 
 /**
  * Where the panel and backdrop start and end, and while the dialog is resting

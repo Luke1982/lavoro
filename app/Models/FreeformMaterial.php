@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * @property float $quantity
@@ -24,6 +25,12 @@ class FreeformMaterial extends Model
     ];
 
     public function freeformmateriable()
+    {
+        return $this->morphTo();
+    }
+
+    /** What on its werkbon the line was used for, such as a storing; null for the werkbon alone. */
+    public function context(): MorphTo
     {
         return $this->morphTo();
     }

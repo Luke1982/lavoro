@@ -14,6 +14,7 @@ use App\Domain\ServiceOrders\BulkFieldUpdate;
 use App\Domain\ServiceOrders\BulkStageMove;
 use App\Domain\ServiceOrders\Crew;
 use App\Domain\ServiceOrders\DailyPhotos;
+use App\Domain\ServiceOrders\MaterialPickerOptions;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCustomerChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderEmailed;
 use App\Domain\Signals\Signals;
@@ -45,8 +46,6 @@ use App\Models\EventUserExecution;
 use App\Models\GeneralSetting;
 use App\Models\IntegrationConnection;
 use App\Models\Material;
-use App\Models\MaterialCategory;
-use App\Models\MaterialUsageUnit;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ServiceOrder;
@@ -281,10 +280,9 @@ class ServiceOrderController extends Controller
 
         $service_order->setRelation('taskInstances', $visible_instances);
 
-        $material_count = Material::count();
-        $material_options = $material_count <= 50 ? Material::with('usageUnit')->get() : collect();
+        $sees_financials = $user->can('seeFinancials', $service_order);
 
-        if ($user->can('seeFinancials', $service_order)) {
+        if ($sees_financials) {
             $service_order->makeVisible(ServiceOrder::FINANCIAL_ATTRIBUTES);
         } else {
             /**
@@ -294,7 +292,6 @@ class ServiceOrderController extends Controller
              */
             $service_order->materials
                 ->concat($all_task_instances->flatMap->materials)
-                ->concat($material_options)
                 ->each->makeHidden('price');
         }
 
@@ -347,10 +344,7 @@ class ServiceOrderController extends Controller
             'remarksAndPhotosLayout' => RemarksAndPhotosLayout::current(),
             'eventWidgetEvents' => $event_widget->events($service_order, $user),
             'plannedAfterToday' => $event_widget->plannedAfterToday($service_order),
-            'allMaterials' => $material_options,
-            'materialsUseAjax' => $material_count > 50,
-            'materialCategories' => MaterialCategory::orderBy('name')->get(['id', 'name']),
-            'materialUsageUnits' => MaterialUsageUnit::orderBy('name')->get(['id', 'name']),
+            ...(new MaterialPickerOptions)->props($sees_financials),
             'customFields' => $service_order->allCustomFieldsWithValues(),
             'stages' => $stages_with_meta,
             'closedStageId' => ServiceOrderStage::where('is_closed_state', true)->value('id'),
@@ -389,10 +383,22 @@ class ServiceOrderController extends Controller
     /**
      * Swaps the task instance each line carries for the two scalars the frontend needs: the
      * id it edits through, and a label that is only filled in when the user may see the task.
+     * A line booked for one of the werkbon's storingen says which, as ticket_label.
      */
     private function labelTaskLines(Collection $lines, Collection $visible_instance_ids): Collection
     {
-        return $lines->each(function (Model $line) use ($visible_instance_ids) {
+        $ticket_of = function (Model $line): ?int {
+            $row = $line->pivot ?? $line;
+
+            return $row->context_type === Ticket::class ? $row->context_id : null;
+        };
+        $tickets = Ticket::whereIn('id', $lines->map($ticket_of)->filter()->unique())->pluck('subject', 'id');
+
+        return $lines->each(function (Model $line) use ($visible_instance_ids, $ticket_of, $tickets) {
+            $ticket_id = $ticket_of($line);
+
+            $line->setAttribute('ticket_label', $ticket_id ? ($tickets[$ticket_id] ?? 'Storing #' . $ticket_id) : null);
+
             $task_instance = $line->task_instance;
 
             $line->setAttribute('task_instance_id', $task_instance?->id);
@@ -739,7 +745,13 @@ class ServiceOrderController extends Controller
         Material $material,
         MateriableService $materiables
     ) {
-        $materiable_id = $materiables->attach($serviceorder, $material, $request->validated(), $request->user());
+        $materiable_id = $materiables->attach(
+            $serviceorder,
+            $material,
+            $request->lineAttributes(),
+            $request->user(),
+            $request->ticketContext()
+        );
 
         return $this->created($request, $materiable_id, 'Materiaal succesvol gekoppeld aan de werkbon.');
     }

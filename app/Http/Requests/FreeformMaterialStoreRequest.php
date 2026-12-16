@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\BooksForATicket;
 use App\Http\Requests\Concerns\ResolvesMateriableOwner;
 use App\Models\FreeformMaterial;
 use Illuminate\Foundation\Http\FormRequest;
 
 class FreeformMaterialStoreRequest extends FormRequest
 {
+    use BooksForATicket;
     use ResolvesMateriableOwner;
 
     /**
@@ -35,6 +37,7 @@ class FreeformMaterialStoreRequest extends FormRequest
             'quantity' => ['required', 'numeric', 'min:0.01'],
             'description' => ['required', 'string', 'max:255'],
             'unforseen' => ['sometimes', 'boolean'],
+            ...$this->ticketContextRules(),
         ];
     }
 
@@ -43,6 +46,7 @@ class FreeformMaterialStoreRequest extends FormRequest
         return [
             'quantity.numeric' => 'Voer een geldig aantal in.',
             'quantity.min' => 'Het aantal moet minimaal :min zijn.',
+            ...$this->ticketContextMessages(),
         ];
     }
 }

@@ -301,6 +301,11 @@ const webAndApi = (route) => [route, { ...route, path: '/api' + route.path }]
  * owner's own lines under `materials` and `freeform_materials`, and the werkbon
  * page all of them together under `combinedMaterials` and
  * `combinedFreeformMaterials`, a task's line there carrying the task's id and name.
+ *
+ * A werkbon line booked for one of its storingen (`ticket_id`) is also on that
+ * storing's page, under `ticketMaterials` and `ticketFreeformMaterials`, as the
+ * werkbon's own line without task fields, and without a price: the storing page
+ * never shows one.
  */
 const LINE_OWNERS = {
     serviceorder: { kind: 'ServiceOrder', param: 'order' },
@@ -308,8 +313,8 @@ const LINE_OWNERS = {
 }
 
 const LINE_KINDS = {
-    catalogue: { own: 'materials', combined: 'combinedMaterials', idOf: (line) => line.pivot?.id },
-    freeform: { own: 'freeform_materials', combined: 'combinedFreeformMaterials', idOf: (line) => line.id },
+    catalogue: { own: 'materials', combined: 'combinedMaterials', ticket: 'ticketMaterials', idOf: (line) => line.pivot?.id },
+    freeform: { own: 'freeform_materials', combined: 'combinedFreeformMaterials', ticket: 'ticketFreeformMaterials', idOf: (line) => line.id },
 }
 
 /**
@@ -324,6 +329,20 @@ function eachLineList(props, owner, kind, entry, change) {
     })
 
     if (found && Array.isArray(props[kind.combined])) change(props[kind.combined], task)
+}
+
+/**
+ * Calls `change` with the storing page's list of this kind when the page is a
+ * storing on this werkbon. A new line goes there only when it was booked for
+ * that storing; a change or removal finds its line by id.
+ */
+function ticketLineList(props, owner, kind, entry, change) {
+    const ticket = props.ticket
+    if (owner.kind !== 'ServiceOrder' || !ticket || !Array.isArray(props[kind.ticket])) return
+    if (String(ticket.service_order_id) !== String(entry.params[owner.param])) return
+    if (entry.method === 'post' && String(entry.data?.ticket_id ?? '') !== String(ticket.id)) return
+
+    change(props[kind.ticket])
 }
 
 const taskLabel = (task) => task ? (task.title || task.service_order_task?.title || 'Taak zonder titel') : null
@@ -369,12 +388,26 @@ function lineMade(entry, kind, task) {
     return { ...material, pivot: { id: entry.temp_id, material_id: material.id, quantity, unforseen }, ...where }
 }
 
+/** A new werkbon line as its storing's page shows it: no task, and no price. */
+function ticketLineMade(entry, kind) {
+    const line = lineMade(entry, kind, null)
+    for (const field of ['task_instance_id', 'task_label', 'price']) delete line[field]
+
+    return line
+}
+
 function materialLineRoutes(base, owner) {
-    const add = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list, task) => {
-        if (!list.some((line) => String(kind.idOf(line)) === entry.temp_id)) list.push(lineMade(entry, kind, task))
+    /** Runs `change` on every list that holds this owner's lines; `made` builds the line a new booking shows there. */
+    const everyList = (change) => (kind) => (props, entry) => {
+        eachLineList(props, owner, kind, entry, (list, task) => change(list, kind, entry, () => lineMade(entry, kind, task)))
+        ticketLineList(props, owner, kind, entry, (list) => change(list, kind, entry, () => ticketLineMade(entry, kind)))
+    }
+
+    const add = everyList((list, kind, entry, made) => {
+        if (!list.some((line) => String(kind.idOf(line)) === entry.temp_id)) list.push(made())
     })
 
-    const change = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list) => {
+    const change = everyList((list, kind, entry) => {
         for (const line of list.filter((candidate) => String(kind.idOf(candidate)) === String(entry.params.id))) {
             const target = kind === LINE_KINDS.catalogue ? line.pivot : line
             assignSent(target, entry.data, kind === LINE_KINDS.catalogue ? ['quantity'] : ['quantity', 'description'])
@@ -382,7 +415,7 @@ function materialLineRoutes(base, owner) {
         }
     })
 
-    const removeLine = (kind) => (props, entry) => eachLineList(props, owner, kind, entry, (list) => {
+    const removeLine = everyList((list, kind, entry) => {
         for (let index = list.length - 1; index >= 0; index--) {
             if (String(kind.idOf(list[index])) === String(entry.params.id)) list.splice(index, 1)
         }

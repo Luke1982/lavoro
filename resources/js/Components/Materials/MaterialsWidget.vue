@@ -62,9 +62,9 @@
                                 material.name }}</span>
                             <span v-if="material.code" class="text-xs text-gray-400 dark:text-slate-500">Artikelnummer:
                                 {{ material.code }}</span>
-                            <span v-if="isForeign(material) && material.task_label"
-                                class="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
-                                Taak: {{ material.task_label }}
+                            <span v-for="tag in lineTags(material)" :key="tag.kind" :class="TAG_COLORS[tag.kind]"
+                                class="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                                {{ tag.text }}
                             </span>
                         </div>
                     </div>
@@ -147,9 +147,9 @@
                             <span v-else class="font-semibold text-sm text-gray-900 dark:text-slate-100 truncate">{{
                                 freeform.description }}</span>
                             <span class="text-xs text-gray-400 dark:text-slate-500">Vrije regel</span>
-                            <span v-if="isForeign(freeform) && freeform.task_label"
-                                class="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
-                                Taak: {{ freeform.task_label }}
+                            <span v-for="tag in lineTags(freeform)" :key="tag.kind" :class="TAG_COLORS[tag.kind]"
+                                class="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                                {{ tag.text }}
                             </span>
                         </div>
                     </div>
@@ -287,7 +287,7 @@ const {
     base,
     canSeeFinancials,
     canBook,
-    isForeign,
+    lineTags,
     canEditLine,
     canRemoveLine,
     quantityError,
@@ -304,6 +304,12 @@ const showFinancial = ref(false)
 const showUnforseen = computed(() => props.type === 'installation' || props.type === 'mixed')
 const locked = computed(() => props.isClosed || props.sentToAdministration)
 const canAdd = computed(() => !locked.value && canBook.value)
+
+/** A line booked for a task in indigo, for a storing in the red of an open storing. */
+const TAG_COLORS = {
+    task: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300',
+    ticket: 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300',
+}
 
 function getMaterialIcon(material) {
     return getIconByName(material.category?.icon ?? null)

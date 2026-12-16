@@ -101,6 +101,8 @@ import { searchMaterials as searchMaterialsOnPhone } from '@/Offline/materials.j
 const props = defineProps({
     /** Where the line is booked: the werkbon, or a task instance. */
     endpoint: { type: String, required: true },
+    /** Sent with every booking, such as the storing on the werkbon it is for. */
+    bookingFields: { type: Object, default: () => ({}) },
     allMaterials: { type: Array, default: () => [] },
     materialsUseAjax: { type: Boolean, default: false },
     categories: { type: Array, default: () => [] },
@@ -203,6 +205,7 @@ function add() {
             quantity,
             unforseen: unforseen.value,
             ...(ownLine && { description }),
+            ...props.bookingFields,
         }))
         .post(props.endpoint + (ownLine ? '/freeform-materials' : '/materials/' + choice.value), {
             preserveScroll: true,

@@ -137,6 +137,7 @@ class OfflineMatchesServerTest extends TestCase
             'materials' => $material->id,
             'orderline' => $lines->attach($order, $material, ['quantity' => 2]),
             'taskline' => $lines->attach($task, $material, ['quantity' => 1]),
+            'ticketline' => $lines->attach($order, $material, ['quantity' => 1], null, $ticket),
             'orderfreeline' => $order->freeformMaterials()->create(['quantity' => 1, 'description' => 'Kabelbinders'])->id,
             'taskfreeline' => $task->freeformMaterials()->create(['quantity' => 4, 'description' => 'Pluggen'])->id,
         ];
@@ -169,6 +170,14 @@ class OfflineMatchesServerTest extends TestCase
         return [
             ...$this->materialLineSaves('serviceorders/:serviceorders', 'orderline', 'orderfreeline'),
             ...$this->materialLineSaves('serviceordertaskinstances/:serviceordertaskinstances', 'taskline', 'taskfreeline'),
+            'storing materiaal geboekt' => ['method' => 'post', 'path' => '/serviceorders/:serviceorders/materials/:materials', 'data' => [
+                'quantity' => 2, 'unforseen' => false, 'ticket_id' => $this->ids['tickets'],
+            ]],
+            'storing vrije regel geboekt' => ['method' => 'post', 'path' => '/serviceorders/:serviceorders/freeform-materials', 'data' => [
+                'quantity' => 1, 'unforseen' => true, 'description' => 'Pakking', 'ticket_id' => $this->ids['tickets'],
+            ]],
+            'storing materiaal aangepast' => ['method' => 'put', 'path' => '/serviceorders/:serviceorders/materials/:ticketline', 'data' => ['quantity' => 4]],
+            'storing materiaal verwijderd' => ['method' => 'delete', 'path' => '/serviceorders/:serviceorders/materials/:ticketline', 'data' => []],
             'keurpunt' => ['method' => 'put', 'path' => '/servicecheckinstances/:servicecheckinstances', 'data' => [
                 'values' => [$this->ids['servicecheckvalues']], 'description' => 'Lekt bij de koppeling', 'switch_state' => true,
             ]],

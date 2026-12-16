@@ -1,6 +1,6 @@
 <template>
     <component :is="bare ? 'div' : BoxComponent" v-if="canSee" v-bind="bare ? {} : { padding: 'p-4 sm:p-5' }">
-        <SectionHeader v-if="!bare" :icon="Package" title="Materialen" chapter="materials">
+        <SectionHeader v-if="!bare" :icon="Package" title="Materialen" :subtitle="subtitle" chapter="materials">
             <template v-if="canAdd" #actions>
                 <button type="button" data-tour="mechanic.materials.add" :aria-expanded="adding" @click="adding = !adding"
                     class="inline-flex items-center gap-1.5 rounded-lavoro-sm px-3 py-2 text-sm font-semibold ring-1 transition-colors"
@@ -17,8 +17,9 @@
         <div v-auto-animate>
             <div v-if="(adding || bare) && canAdd" class="mb-3"
                 :class="bare ? '' : 'rounded-lavoro-sm bg-gray-50 p-3 dark:bg-slate-800/60'">
-                <MaterialPicker :endpoint="base" :all-materials="allMaterials" :materials-use-ajax="materialsUseAjax"
-                    :categories="categories" :usage-units="usageUnits" :show-unforseen="showUnforseen" stacked />
+                <MaterialPicker :endpoint="base" :booking-fields="bookingFields" :all-materials="allMaterials"
+                    :materials-use-ajax="materialsUseAjax" :categories="categories" :usage-units="usageUnits"
+                    :show-unforseen="showUnforseen" stacked />
             </div>
         </div>
 
@@ -141,6 +142,10 @@ const props = defineProps({
     taskInstanceId: { type: Number, default: null },
     /** Zonder kader en kop, met het formulier al open: de materialen onder een taak. */
     bare: { type: Boolean, default: false },
+    /** Gaat mee met elke boeking: de storing op de werkbon waarvoor het materiaal is. */
+    bookingFields: { type: Object, default: () => ({}) },
+    /** Een regel onder de kop, zoals waar het geboekte materiaal terechtkomt. */
+    subtitle: { type: String, default: '' },
 })
 
 const {
@@ -148,6 +153,7 @@ const {
     base,
     canBook,
     isForeign,
+    lineTags,
     canEditLine,
     canRemoveLine,
     quantityError,
@@ -170,7 +176,7 @@ const rows = computed(() => [
         freeform: false,
         line: material,
         name: material.name,
-        note: isForeign(material) && material.task_label ? 'Taak: ' + material.task_label : '',
+        note: lineNote(material),
         code: material.code,
         quantity: material.pivot.quantity,
         unit: material.usage_unit?.name ?? '',
@@ -181,13 +187,16 @@ const rows = computed(() => [
         freeform: true,
         line: freeform,
         name: freeform.description,
-        note: ['Vrije regel', isForeign(freeform) && freeform.task_label && 'Taak: ' + freeform.task_label].filter(Boolean).join(' · '),
+        note: ['Vrije regel', lineNote(freeform)].filter(Boolean).join(' · '),
         code: null,
         quantity: freeform.quantity,
         unit: '',
         unforseen: !!freeform.unforseen,
     })),
 ])
+
+/** Waarvoor een regel geboekt is, als dat iets anders is dan deze lijst zelf, in één grijze regel. */
+const lineNote = (line) => lineTags(line).map(tag => tag.text).join(' · ')
 
 /** 10.00 als 10 en 2.50 als 2,5: een aantal, geen databasekolom. */
 function formatQuantity(quantity) {
