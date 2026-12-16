@@ -128,7 +128,7 @@
         </Transition>
 
         <CreateDrawer v-model="drawerOpen" :action="drawerAction" />
-        <VanScanner v-model:open="scanning" />
+        <PlusScanner v-model:open="scanning" />
     </div>
 </template>
 
@@ -137,7 +137,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { ChevronLeft, ChevronRight, Plus, ScanBarcode } from '@lucide/vue'
 import CreateDrawer from '@/Components/Layout/CreateDrawer.vue'
-import VanScanner from '@/Components/Vehicles/VanScanner.vue'
+import PlusScanner from '@/Components/Scanner/PlusScanner.vue'
 import { navIcon } from '@/Navigation/icons.js'
 import { useMenu } from '@/Composables/useMenu.js'
 import { useTabBar } from '@/Composables/useTabBar.js'
@@ -200,8 +200,8 @@ const scanning = ref(false)
 const page = usePage()
 
 /**
- * Wie alleen mag scannen (een voertuig rijdt en verder niets aanmaakt), krijgt
- * de scanner op de grote knop zelf, in plaats van een waaier met één keuze.
+ * Wie alleen mag scannen en verder niets aanmaakt, krijgt de scanner op de
+ * grote knop zelf, in plaats van een waaier met één keuze.
  */
 const onlyScanner = computed(() => visibleActions.value.length === 1 && visibleActions.value[0].action === 'scan')
 

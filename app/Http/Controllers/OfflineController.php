@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Domain\Offline\OfflineDay;
 use App\Domain\Offline\OfflineMaterials;
+use App\Domain\Offline\OfflineProducts;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Requests\OfflineDayRequest;
 use App\Http\Requests\OfflineMaterialsRequest;
+use App\Http\Requests\OfflineProductsRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +25,12 @@ class OfflineController extends Controller
     public function materials(OfflineMaterialsRequest $request): JsonResponse
     {
         return response()->json(OfflineMaterials::since($request->date('since')));
+    }
+
+    /** The product codes and the tasks that deliver them, for scanning on the phone. */
+    public function products(OfflineProductsRequest $request): JsonResponse
+    {
+        return response()->json(OfflineProducts::since($request->date('since'), $request->user()));
     }
 
     /**

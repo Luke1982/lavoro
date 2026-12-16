@@ -258,7 +258,7 @@
         { "id": "nieuwe-storing", "label": "Storing", "icon": "TriangleAlert", "href": "/tickets/create", "permission": "ticket.create" },
         { "id": "nieuwe-afspraak", "label": "Afspraak", "icon": "CalendarDays", "href": "/planner", "permission": "event.create" },
         { "id": "nieuwe-klant", "label": "Klant", "icon": "Users", "href": "/customers", "permission": "customer.create" },
-        { "id": "scannen", "label": "Scannen", "icon": "ScanBarcode", "action": "scan", "can": "load_vehicle", "mobileOnly": true }
+        { "id": "scannen", "label": "Scannen", "icon": "ScanBarcode", "action": "scan", "can": "scan", "mobileOnly": true }
     ],
     "mobileTabs": [
         { "id": "menu", "label": "Menu", "icon": "Menu", "action": "menu" },

@@ -12,14 +12,16 @@ Mechanics keep working when the phone has no connection: the pages they need are
 | `Offline/outbox.js` | The queue in IndexedDB and the sender. |
 | `Offline/snapshots.js` | Pages, answers and photo files, as the server sent them. |
 | `Offline/day.js` | Downloads today's werkbonnen in advance, and the planner's list of this week and the next. |
-| `Offline/materials.js` | The material list on the phone, for finding a scanned code without asking the server. |
-| `Offline/db.js` | IndexedDB `lavoro-offline` (version 2), tables `pages`, `responses`, `files`, `outbox`, `materials`, `meta`. |
+| `Offline/codes.js` | A list the phone keeps for finding a scanned code without asking the server (`keptCodeList`). |
+| `Offline/materials.js`, `Offline/products.js` | The material list and the product list, each a `keptCodeList`. |
+| `Offline/db.js` | IndexedDB `lavoro-offline` (version 3), tables `pages`, `responses`, `files`, `outbox`, `materials`, `products`, `meta`. |
 | `Composables/useNetworkStatus.js` | Online means: the phone has a network **and** the last request to the server did not fail for lack of a connection. Once a request fails, `/up` is asked every 10 s until it answers. |
 | `resources/service-worker.js` | Keeps `/offline-shell` and the build. Serves the shell for a navigation that fails, and a photo from IndexedDB when `/files/images/...` fails. |
 | `ReplaysOfflineSaves` (middleware, web + api) | Carries out each save id once; dates a replayed save at the moment it was made. |
 | `OfflineContext` | Holds that moment during the request; `BaseSignal` reads it for `occurred_at` and `via = 'offline'`. |
 | `OfflineDay` / `GET /offline/day` | The addresses of the planner and of today's werkbonnen, keuringen, storingen and appointment answers for the logged-in person. |
 | `OfflineMaterials` / `GET /offline/materials` | The material list for scanning: whole, or with `since` what changed plus the ids of all materials. |
+| `OfflineProducts` / `GET /offline/products` | The product list for scanning, the same way, with the open tasks that deliver a product. |
 | `GET /offline-shell` | The app without anybody's data, for the service worker to keep. |
 
 ## A request, step by step
@@ -62,13 +64,17 @@ The times window gets `missing_photos` as data: per werkbon its label, the day a
 
 Every row carries `store`, the shared prop `offlineStore`: an HMAC of tenant key and user id with `APP_KEY` (`OfflineDay::storeKey`). Record ids start at 1 in every tenant, so the key has to name both. Neither id is on the client. The last key is in `meta.active_store` for the shell and the service worker. Logging out asks before throwing away waiting saves, then removes that login's rows and the key.
 
-## The material list
+## The material and product lists
 
-Scanning a barcode looks the code up on the phone, in the `materials` table, by the multi-entry index `codes` (`<login>|<code in lower case>`); a lookup takes under a millisecond at 50,000 materials. Only when the phone finds nothing, or the list was never downloaded, does the scanner ask `GET /combo/materials/code`. The two match a code by the same rule (`FindMaterialsByCodeAction`, `materials.js`): whole codes, any case, the article code, the vendor code and every supplier's article number, a 12-digit UPC also as a 13-digit EAN with a leading zero. The server answers in the phone's shape (`OfflineMaterials::row`), so the scanner treats both alike.
+Scanning a barcode looks the code up on the phone, in the `materials` table, by the multi-entry index `codes` (`<login>|<code in lower case>`); a lookup takes under a millisecond at 50,000 materials. Only when the phone finds nothing, or the list was never downloaded, does the scanner ask `GET /combo/materials/code`. The two match a code by the same rule (`ScannedCode` on the server, `codes.js` on the phone): whole codes, any case, the article code, the vendor code and every supplier's article number, a 12-digit UPC also as a 13-digit EAN with a leading zero. The server answers in the phone's shape (`OfflineMaterials::row`), so the scanner treats both alike.
 
 `syncMaterials` runs at start, in the foreground, when the connection returns and when the scanner opens, at most every ten minutes per login, for anyone with `material.read`; someone who lost that right loses the list, and logging out waits for a download under way before removing it. The first time it takes the whole list; after that `since` the last `synced_at`, minus five minutes on the server for a save still under way, and the ids of every material so the phone drops deleted ones. Once a day it takes the whole list again. The rows go in and the deleted ones go out in one transaction (`putAndKeep`). The list holds codes, name, unit and stock, never a price.
 
-A supplier's article number lives in the `suppliables` pivot, and its name on the supplier, where a removed link or a deleted supplier leaves no date. `MarkMaterialsChangedForPhones` moves the materials' `updated_at` (quietly: the signal is the history entry) on every link, change and unlink, and when a supplier is renamed or deleted, so the next `since` carries it. A new way to change what the list holds must move `updated_at` too. A renamed unit raises no signal and reaches phones with the next whole list.
+A supplier's article number lives in the `suppliables` pivot, and its name on the supplier, where a removed link or a deleted supplier leaves no date. `MarkScannedCodesChangedForPhones` moves the materials' and products' `updated_at` (quietly: the signal is the history entry) on every link, change and unlink, and when a supplier is renamed or deleted, so the next `since` carries it. A new way to change what the list holds must move `updated_at` too. A renamed unit raises no signal and reaches phones with the next whole list.
+
+Both lists are one module, `codes.js` (`keptCodeList`): the download, the `since` window, the daily whole list, the code index and forgetting are written once; `materials.js` and `products.js` say only where the list comes from, who may keep it and a row's own codes by their Dutch name (`ownCodes`); the suppliers' article numbers and `matched_on` are the module's, as `ScannedCode::matchedOn` does them on the server. A row is kept under `item`. Version 3 of the database added the `products` table and cleared the materials of version 2, which kept a row under `material`, so phones take the whole list again.
+
+The product list (`OfflineProducts`, `GET /offline/products`) is for whoever may scan (`ScannerPolicy`): the products they may see plus those their open tasks deliver, each with `can_open`, and beside it in `meta` the deliveries themselves (`ProductDeliveries`: open, not cancelled tasks on the open werkbonnen they are planned for, that they see, with the product ids each delivers, a bundle's parts included). The deliveries come whole every time: planning changes them without a date on any product. A product that becomes visible through a new machine has no new date either, and arrives with the next whole list. The scanner behind the plus button asks the server (`GET /scan/lookup`, `ScanController`) and uses the phone's list only when the server cannot be reached. A task is opened by its werkbon's address with `#taak-<id>`: the kept page is found by path and query, so the hash does not get in the way, and `TaskInstancesWidget` opens that task.
 
 The service worker opens the database without a version number and closes it after each read, so a new version made by the app is never held up by it. A tab still running older code can hold it up: `openDb` then gives up after three seconds and the app works without the phone's storage until that tab is gone. A new version needs an `oldVersion` step in `openDb`, never a fresh `createObjectStore` for a table that exists.
 

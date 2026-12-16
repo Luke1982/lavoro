@@ -93,7 +93,7 @@ export function useMenu() {
      * zegt de server in props.features.
      *
      * can is een oordeel van de server in props.auth.can, voor wat niet aan een
-     * recht alleen hangt: de scanner is er voor wie een voertuig rijdt.
+     * recht alleen hangt, zoals de scanner (ScannerPolicy).
      */
     const maySee = (item) => {
         if (item.module && !(page.props.tenant?.modules ?? []).includes(item.module)) return false

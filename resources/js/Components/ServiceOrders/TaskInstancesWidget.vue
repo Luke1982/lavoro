@@ -96,7 +96,7 @@
         </p>
 
         <div v-if="compact" class="flex flex-col gap-2" v-auto-animate>
-            <div v-for="instance in internalInstances" :key="instance.id"
+            <div v-for="instance in internalInstances" :key="instance.id" :id="'taak-' + instance.id"
                 :data-tour="openInstanceId === null || openInstanceId === instance.id ? 'mechanic.task' : null">
                 <WorkItemRow :icon="ListChecksIcon" tone="green" :title="taskInstanceTitle(instance)"
                     :subtitle="taskInstanceDescription(instance) || productLine(instance)"
@@ -140,7 +140,7 @@
             <div v-if="internalInstances.length === 0" class="text-sm text-gray-400 dark:text-slate-500 py-2">
                 {{ hiddenCount > 0 ? 'Verder staan er geen taken op deze bon.' : 'Nog geen taken toegevoegd.' }}
             </div>
-            <div v-for="instance in internalInstances" :key="instance.id" data-tour="werkbon.task"
+            <div v-for="instance in internalInstances" :key="instance.id" :id="'taak-' + instance.id" data-tour="werkbon.task"
                 class="flex items-start gap-3 py-3 border-b border-gray-100 dark:border-slate-800/60 last:border-0">
                 <CheckboxComponent :key="`cb-${instance.id}-${checkboxResetKeys[instance.id] ?? 0}`"
                     :model-value="instance.is_complete"
@@ -478,8 +478,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, useId, useTemplateRef } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { ref, reactive, computed, watch, onMounted, useId, useTemplateRef } from 'vue'
+import { useForm, usePage } from '@inertiajs/vue3'
 import { Plus as PlusIcon, Trash2 as TrashIcon, EllipsisVertical as EllipsisVerticalIcon, ClipboardListIcon, PenLine as PenLineIcon, BadgeCheck as BadgeCheckIcon, AlertTriangle as AlertTriangleIcon, Ban as BanIcon, Check as CheckIcon, Package as PackageIcon, X as XIcon, EyeOff as EyeOffIcon, ListChecks as ListChecksIcon, Play as PlayIcon } from '@lucide/vue'
 import { hasPermission, nlDate, nlTime, taskInstanceTitle, taskInstanceDescription } from '@/Utilities/Utilities'
 import BoxComponent from '@/Components/BoxComponent.vue'
@@ -922,6 +922,22 @@ function openSerialDrawer(instance) {
     serialInstanceId.value = instance.id
     serialDrawerOpen.value = true
 }
+
+/**
+ * A werkbon opened at #taak-12 opens that task's work, as its Uitvoeren button
+ * does: the scanner sends a mechanic here for the product they scanned
+ * (ProductChoice). Inertia scrolls the row into view by its id.
+ */
+const page = usePage()
+
+onMounted(() => {
+    const named = Number(page.url.match(/#taak-(\d+)$/)?.[1])
+    const instance = internalInstances.value.find((candidate) => candidate.id === named)
+    if (!instance || !summaries.value[instance.id].hasWork) return
+
+    if (props.compact) openInstanceId.value = instance.id
+    else openSerialDrawer(instance)
+})
 
 function completeFromPanel(instance) {
     serialDrawerOpen.value = false

@@ -16,6 +16,7 @@ use App\Domain\Integrations\Registers\RdwVehicleRegister;
 use App\Domain\Letterhead\Letterhead;
 use App\Domain\Offline\OfflineContext;
 use App\Domain\Planning\TechnicianAvailability;
+use App\Domain\Scanning\Scanner;
 use App\Domain\Signals\ActivityBuffer;
 use App\Domain\Signals\Signals;
 use App\Domain\Tools\ToolRegistry;
@@ -47,6 +48,7 @@ use App\Policies\CalendarGrantPolicy;
 use App\Policies\EventPolicy;
 use App\Policies\LetterheadPolicy;
 use App\Policies\Rme\RmePolicy;
+use App\Policies\ScannerPolicy;
 use App\Policies\StandardAttachmentPolicy;
 use App\Policies\StandardEmailPolicy;
 use App\Policies\UserUnavailabilityPolicy;
@@ -242,6 +244,7 @@ class AppServiceProvider extends ServiceProvider
             || $user->hasPermission('ticket.see_all'));
 
         Gate::policy(Assistant::class, AssistantPolicy::class);
+        Gate::policy(Scanner::class, ScannerPolicy::class);
         Gate::policy(EventModel::class, EventPolicy::class);
         Gate::policy(CalendarGrant::class, CalendarGrantPolicy::class);
         Gate::policy(UserUnavailability::class, UserUnavailabilityPolicy::class);

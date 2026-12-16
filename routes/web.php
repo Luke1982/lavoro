@@ -87,6 +87,7 @@ use App\Http\Controllers\Rme\RmeController;
 use App\Http\Controllers\Rme\RmeSettingsController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RoutePlanController;
+use App\Http\Controllers\ScanController;
 use App\Http\Controllers\ServiceCheckController;
 use App\Http\Controllers\ServiceCheckGroupController;
 use App\Http\Controllers\ServiceCheckInstanceController;
@@ -133,6 +134,7 @@ Route::group(
 
         Route::get('offline/day', [OfflineController::class, 'day'])->name('offline.day');
         Route::get('offline/materials', [OfflineController::class, 'materials'])->name('offline.materials');
+        Route::get('offline/products', [OfflineController::class, 'products'])->name('offline.products');
 
         Route::get('files/images/{image}', [FileController::class, 'image'])->name('files.image');
         Route::get('files/images/{image}/original', [FileController::class, 'imageOriginal'])->name('files.imageOriginal');
@@ -828,7 +830,7 @@ Route::group(
         Route::resource('tools', ToolController::class)
             ->except(['create', 'edit']);
         Route::get('tools/{tool}/label', [ToolLabelController::class, 'show'])->name('tools.label');
-        Route::get('vehicle-load/lookup', [VehicleLoadController::class, 'lookup'])->name('vehicle-load.lookup');
+        Route::get('scan/lookup', [ScanController::class, 'lookup'])->name('scan.lookup');
         Route::post('vehicles/{vehicle}/materials/{material}/move', [VehicleLoadController::class, 'moveMaterial'])
             ->name('vehicles.materials.move');
         Route::post('vehicles/{vehicle}/tools/{tool}/move', [VehicleLoadController::class, 'moveTool'])

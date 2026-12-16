@@ -10,7 +10,7 @@
  * - responses: answers to axios GETs that a screen fetches itself
  * - files: photos as blobs, by their address under /files/images
  * - outbox: saves that still have to go to the server
- * - materials: the material list, for finding a scanned code (materials.js)
+ * - materials, products: the lists for finding a scanned code (codes.js)
  * - meta: single values, such as which login was active last
  *
  * The service worker opens the same database (resources/service-worker.js) to
@@ -18,7 +18,7 @@
  * version the app made, and never makes the database itself.
  */
 export const DB_NAME = 'lavoro-offline'
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 
 const STORES_BY_LOGIN = ['pages', 'responses', 'files']
 
@@ -36,6 +36,30 @@ function promised(request) {
 
 export function available() {
     return typeof indexedDB !== 'undefined'
+}
+
+function keptCodeTable(db, name) {
+    const table = db.createObjectStore(name, { keyPath: ['store', 'id'] })
+    table.createIndex('store', 'store')
+    table.createIndex('codes', 'codes', { multiEntry: true })
+}
+
+/**
+ * Version 2 kept a material under `material`, the shared list (codes.js) keeps
+ * every row under `item`: the old rows and the dates they were fetched at go,
+ * so the next sync takes the whole list again.
+ */
+function forgetOldMaterialList(upgrade) {
+    upgrade.objectStore('materials').clear()
+
+    const cursor = upgrade.objectStore('meta').openCursor()
+    cursor.onsuccess = () => {
+        const row = cursor.result
+        if (!row) return
+
+        if (String(row.key).startsWith('materials:')) row.delete()
+        row.continue()
+    }
 }
 
 /**
@@ -70,9 +94,11 @@ export function openDb() {
                     db.createObjectStore('meta', { keyPath: 'key' })
                 }
                 if (event.oldVersion < 2) {
-                    const materials = db.createObjectStore('materials', { keyPath: ['store', 'id'] })
-                    materials.createIndex('store', 'store')
-                    materials.createIndex('codes', 'codes', { multiEntry: true })
+                    keptCodeTable(db, 'materials')
+                }
+                if (event.oldVersion < 3) {
+                    keptCodeTable(db, 'products')
+                    if (event.oldVersion === 2) forgetOldMaterialList(request.transaction)
                 }
             }
             request.onsuccess = () => {
