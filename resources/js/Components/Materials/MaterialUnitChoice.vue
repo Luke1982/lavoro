@@ -10,8 +10,8 @@
                         : 'bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50',
                 ]">
                 {{ option.name }}<span v-if="option.hint" class="opacity-70"> · {{ option.hint }}</span>
-                <TriangleAlertIcon v-if="option.leavesStock" class="inline size-3.5 -mt-0.5 ml-1"
-                    v-tooltip="'Deze eenheid heeft geen inhoud: boeken erin verandert de voorraad niet.'" />
+                <TriangleAlertIcon v-if="option.stockWarning" class="inline size-3.5 -mt-0.5 ml-1"
+                    v-tooltip="option.stockWarning" />
             </button>
         </div>
         <p v-if="error" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ error }}</p>
@@ -42,14 +42,22 @@ const options = computed(() => {
     const own = props.material?.usage_unit?.name ?? 'eigen eenheid'
 
     return [
-        { key: 'own', id: null, name: own, hint: '', leavesStock: false },
+        { key: 'own', id: null, name: own, hint: '', stockWarning: '' },
         ...(props.material?.units ?? []).map(unit => ({
             key: unit.id,
             id: unit.id,
             name: unit.name,
             hint: unitContents(unit, own),
-            leavesStock: !countsStock(unit),
+            stockWarning: stockWarning(unit, own),
         })),
     ]
 })
+
+/** The tooltip on a unit without contents: booking in it leaves the stock alone. Empty for any other unit. */
+function stockWarning(unit, own) {
+    if (countsStock(unit)) return ''
+
+    const name = unit.name.toLowerCase()
+    return `Er is niet ingevuld hoeveel ${own.toLowerCase()} er in een ${name} gaat. Boek je per ${name}, dan blijft de voorraad gelijk.`
+}
 </script>

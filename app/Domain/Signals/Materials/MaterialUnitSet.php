@@ -60,7 +60,7 @@ class MaterialUnitSet extends BaseSignal
         return $this->is_new
             ? 'Eenheid ' . $this->unit->name . ' toegevoegd aan ' . $this->material->name . ': '
                 . ($this->unit->factor === null
-                    ? 'zonder inhoud, de voorraad blijft gelijk'
+                    ? 'telt niet mee in de voorraad'
                     : '1 ' . $this->unit->name . ' is ' . Quantity::human($this->unit->factor) . ' ' . $own)
                 . ($this->unit->price !== null ? ', ' . Money::euros($this->unit->price) : '')
             : 'Eenheid ' . $this->unit->name . ' bij ' . $this->material->name . ': ' . ChangeSentence::of($this->changes());

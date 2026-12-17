@@ -33,11 +33,14 @@ trait ValidatesMaterialUnit
             $factor = $this->has('factor') ? $this->input('factor') : $unit?->factor;
             $price = $this->has('price') ? $this->input('price') : $unit?->price;
 
-            if (blank($factor) && blank($price)) {
-                $validator->errors()->add(
-                    $this->has('price') ? 'price' : 'factor',
-                    'Vul een verkoopprijs in: zonder inhoud valt die niet uit de materiaalprijs te rekenen.'
-                );
+            if (filled($factor) || filled($price)) {
+                return;
+            }
+
+            if ($this->has('price')) {
+                $validator->errors()->add('price', 'Vul een verkoopprijs in. Zolang niet is ingevuld hoeveel erin gaat, kan Lavoro die niet uitrekenen.');
+            } else {
+                $validator->errors()->add('factor', 'Dit mag alleen leeg als de eenheid een eigen verkoopprijs heeft. Vul die eerst in.');
             }
         }];
     }
@@ -47,7 +50,7 @@ trait ValidatesMaterialUnit
         return [
             'material_usage_unit_id.not_in' => 'Dit is al de eigen eenheid van het materiaal.',
             'material_usage_unit_id.unique' => 'Deze eenheid staat er al bij.',
-            'factor.gt' => 'Een eenheid bevat meer dan 0. Weet je het niet, laat het dan leeg.',
+            'factor.gt' => 'Vul een getal groter dan 0 in, of laat het leeg als je het niet weet.',
         ];
     }
 }

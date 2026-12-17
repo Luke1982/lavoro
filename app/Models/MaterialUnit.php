@@ -60,7 +60,7 @@ class MaterialUnit extends Model
     {
         $own = $this->material->usageUnit?->name;
         $contents = $this->factor === null
-            ? 'voorraad blijft gelijk'
+            ? 'telt niet mee in de voorraad'
             : Quantity::human($this->factor) . ($own ? ' ' . $own : '');
 
         return $this->name . ' (' . $contents . ')';

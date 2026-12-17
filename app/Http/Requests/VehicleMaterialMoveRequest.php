@@ -32,7 +32,7 @@ class VehicleMaterialMoveRequest extends FormRequest
         return [
             'direction.required' => 'Kies of het in het voertuig gaat of eruit.',
             ...$this->materialQuantityMessages(),
-            'material_unit_id.exists' => 'Kies een eenheid met een inhoud: een eenheid zonder inhoud telt niet in de voorraad.',
+            'material_unit_id.exists' => 'Kies een andere eenheid. Bij deze is niet ingevuld hoeveel erin gaat, dus Lavoro weet niet hoeveel de voorraad verandert.',
         ];
     }
 }

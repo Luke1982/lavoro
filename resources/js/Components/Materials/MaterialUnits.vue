@@ -14,27 +14,27 @@
         <div v-auto-animate>
             <div v-if="adding && canUpdate"
                 class="mb-4 p-0 sm:p-4 sm:border rounded-lavoro-sm border-gray-200/70 dark:border-slate-700 dark:bg-slate-800/50">
-                <div class="flex flex-col md:flex-row md:items-start gap-3">
-                    <div class="flex flex-col w-full md:w-40 shrink-0">
+                <div class="grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto] md:gap-y-0">
+                    <div :class="field">
                         <span :class="label">Eenheid</span>
                         <ComboBox v-model="form.material_usage_unit_id" :options="addable" placeholder="Kies er een"
                             :has-error="Boolean(form.errors.material_usage_unit_id)"
                             :error-message="form.errors.material_usage_unit_id" />
                     </div>
-                    <div class="flex flex-col w-full min-w-0 md:flex-[3]">
-                        <span :class="label">{{ pickedName ? howMany(pickedName) : `Hoeveel ${base} gaat erin?` }}</span>
+                    <div :class="field">
+                        <span :class="label">{{ howMany }}</span>
                         <TextInput v-model="form.factor" type="number" step="any" :min="0"
                             placeholder="Leeg als je het niet weet"
                             :has-error="Boolean(form.errors.factor)" :error-message="form.errors.factor" />
                     </div>
-                    <div class="flex flex-col w-full min-w-0 md:flex-[2]">
-                        <span :class="label">{{ pickedName ? `Verkoopprijs per ${lower(pickedName)}` : 'Verkoopprijs' }}</span>
+                    <div :class="field">
+                        <span :class="label">{{ picked ? `Verkoopprijs per ${picked}` : 'Verkoopprijs' }}</span>
                         <TextInput v-model="form.price" type="number" step="0.01" :min="0"
-                            :placeholder="form.factor ? `Leeg: ${nlCurrency(defaultPrice(form.factor))}` : 'Nodig zonder inhoud'"
+                            :placeholder="form.factor ? `Leeg: ${nlCurrency(defaultPrice(form.factor))}` : 'Vul een prijs in'"
                             :has-error="Boolean(form.errors.price)" :error-message="form.errors.price" />
                     </div>
                     <button type="button" @click="add" :disabled="!canAdd" :class="[
-                        'w-full md:w-auto md:mt-4.5 px-4 py-2 rounded-md text-sm font-medium transition-colors shrink-0',
+                        'md:col-start-4 md:row-start-2 md:self-start px-4 py-2 rounded-md text-sm font-medium transition-colors',
                         canAdd
                             ? 'bg-lavoro-blue text-white hover:bg-lavoro-blue/90 cursor-pointer'
                             : 'bg-gray-300 dark:bg-slate-700 text-gray-500 dark:text-slate-400 cursor-not-allowed',
@@ -42,9 +42,11 @@
                         Toevoegen
                     </button>
                 </div>
-                <p v-if="pickedName && !form.factor" :class="warning" class="mt-3">
-                    <TriangleAlertIcon class="size-4 shrink-0" />
-                    Zonder inhoud verandert boeken in {{ lower(pickedName) }} de voorraad niet. Geef de eenheid dan een eigen verkoopprijs.
+                <p v-if="picked && !form.factor" :class="warning" class="mt-3">
+                    <TriangleAlertIcon class="size-4 shrink-0 mt-0.5" />
+                    Weet je niet hoeveel {{ base }} er in een {{ picked }} gaat? Dan blijft de voorraad gelijk als iemand dit
+                    materiaal per {{ picked }} boekt. Vul dan wel zelf een verkoopprijs per {{ picked }} in: die kan Lavoro niet
+                    uitrekenen.
                 </p>
             </div>
         </div>
@@ -67,32 +69,26 @@
 
                     <div class="col-span-6 md:col-span-1 mt-2 md:mt-0 md:pr-4">
                         <span :class="cellLabel">Inhoud</span>
-                        <EditableTextField v-if="canUpdate" input-type="number" :model-value="unit.factor" :bordered="false"
+                        <EditableTextField input-type="number" :model-value="unit.factor" :readonly="!canUpdate" :bordered="false"
                             :error="errors[unit.id]?.factor ?? ''" class="pt-2"
                             @update="value => save(unit, { factor: value === '' ? null : value })" @revert="clearErrors(unit)">
                             <template #display>
                                 <span v-if="countsStock(unit)" class="text-sm">{{ unitContents(unit, base) }}</span>
                                 <span v-else :class="warning">
-                                    <TriangleAlertIcon class="size-4 shrink-0" />
-                                    <span>Geen inhoud<span class="block text-xs font-normal">Voorraad blijft gelijk</span></span>
+                                    <TriangleAlertIcon class="size-4 shrink-0 mt-0.5" />
+                                    <span>Onbekend<span class="block text-xs font-normal">Telt niet mee in de voorraad</span></span>
                                 </span>
                             </template>
                         </EditableTextField>
-                        <span v-else-if="countsStock(unit)" class="text-sm text-gray-700 dark:text-slate-300">{{ unitContents(unit, base) }}</span>
-                        <span v-else :class="warning">
-                            <TriangleAlertIcon class="size-4 shrink-0" />
-                            <span>Geen inhoud<span class="block text-xs font-normal">Voorraad blijft gelijk</span></span>
-                        </span>
                     </div>
 
                     <div class="col-span-6 md:col-span-1 mt-2 md:mt-0 md:pr-4">
                         <span :class="cellLabel">Verkoopprijs</span>
-                        <EditableTextField v-if="canUpdate" input-type="currency" :model-value="unit.price" :bordered="false"
+                        <EditableTextField input-type="currency" :model-value="unit.price" :readonly="!canUpdate" :bordered="false"
                             :error="errors[unit.id]?.price ?? ''" class="pt-2"
                             @update="value => save(unit, { price: value === '' ? null : value })" @revert="clearErrors(unit)">
                             <template #display><span :class="priceClass(unit)">{{ priceText(unit) }}</span></template>
                         </EditableTextField>
-                        <span v-else :class="priceClass(unit)">{{ priceText(unit) }}</span>
                     </div>
 
                     <div v-if="canUpdate" class="absolute top-2 right-2 md:static md:col-span-1 flex justify-end pr-0 sm:pr-2">
@@ -129,7 +125,8 @@ import { countsStock, unitContents } from '@/Utilities/materialUnits.js'
  * The other units a material can be booked in: how many of its own unit one
  * holds, and a sale price of its own. Without one it sells for that many times
  * the material's price, which the price column shows greyed out. A unit whose
- * contents are left empty leaves the stock as it is, and says so in amber.
+ * contents are left empty ("Onbekend") leaves the stock as it is, and says so
+ * in amber.
  */
 const props = defineProps({
     material: { type: Object, required: true },
@@ -140,17 +137,18 @@ const props = defineProps({
 
 const lower = name => (name ?? '').toLowerCase()
 
-/** The material's own unit, as it reads in a sentence: "meter". */
-const base = computed(() => lower(props.usageUnits.find(unit => unit.id === props.material.material_usage_unit_id)?.name) || 'eenheid')
+/** A usage unit's name as it reads in a sentence: "kilogram"; empty for none. */
+const nameOf = id => lower(props.usageUnits.find(unit => unit.id === id)?.name)
 
-/** "Hoeveel meter gaat er in een kilogram?" */
-const howMany = name => `Hoeveel ${base.value} gaat er in een ${lower(name)}?`
+/** The material's own unit: "meter". */
+const base = computed(() => nameOf(props.material.material_usage_unit_id) || 'eenheid')
 
 const addable = computed(() => props.usageUnits.filter(unit => unit.id !== props.material.material_usage_unit_id
     && !props.units.some(existing => existing.material_usage_unit_id === unit.id)))
 
+const field = 'flex flex-col min-w-0 md:grid md:row-span-2 md:grid-rows-subgrid'
 const label = 'text-xs font-bold text-slate-400 dark:text-slate-300 mb-0.5 block'
-const warning = 'flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400'
+const warning = 'flex items-start gap-1.5 text-sm text-amber-600 dark:text-amber-400'
 const cellLabel = 'text-xs text-slate-500 dark:text-slate-400 font-medium block md:hidden'
 
 const columns = computed(() => props.canUpdate
@@ -175,8 +173,16 @@ function priceClass(unit) {
 const endpoint = `/materials/${props.material.id}/units`
 
 const adding = ref(false)
-const form = useForm({ material_usage_unit_id: null, factor: null, price: null })
-const pickedName = computed(() => props.usageUnits.find(unit => unit.id === form.material_usage_unit_id)?.name ?? null)
+const form = useForm({ material_usage_unit_id: null, factor: '', price: '' })
+
+/** The unit being added: "kilogram"; empty until one is picked. */
+const picked = computed(() => nameOf(form.material_usage_unit_id))
+
+/** "Hoeveel meter gaat er in een kilogram?" */
+const howMany = computed(() => picked.value
+    ? `Hoeveel ${base.value} gaat er in een ${picked.value}?`
+    : `Hoeveel ${base.value} gaat erin?`)
+
 const canAdd = computed(() => Boolean(form.material_usage_unit_id) && !form.processing)
 
 function add() {

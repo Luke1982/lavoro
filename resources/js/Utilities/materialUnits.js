@@ -17,7 +17,7 @@ export function countsStock(unit) {
 
 /** How much of the material's own unit one of another unit holds: "12 meter". */
 export function unitContents(unit, ownName) {
-    if (!countsStock(unit)) return 'voorraad blijft gelijk'
+    if (!countsStock(unit)) return 'telt niet mee in de voorraad'
 
     return [formatQuantity(unit.factor), ownName].filter(Boolean).join(' ')
 }
