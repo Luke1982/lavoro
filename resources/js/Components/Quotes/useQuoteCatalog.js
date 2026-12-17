@@ -6,8 +6,9 @@ import { nlCurrency } from '@/Utilities/Utilities'
 /**
  * Zoeken in wat je kunt aanbieden, terwijl je typt: producten en materialen, of
  * alleen één van de twee. De keuzes staan klaar voor een ComboBox, met de prijs
- * erbij en bij een product hoeveel materialen er standaard meekomen; elke keuze
- * draagt ook het hele resultaat, voor CatalogOption.
+ * erbij en bij een product hoeveel materialen er standaard meekomen en hoeveel
+ * optionele onderdelen het heeft; elke keuze draagt ook het hele resultaat, voor
+ * CatalogOption.
  */
 export function useQuoteCatalog(quoteId, only = null) {
     const results = ref([])
@@ -17,9 +18,20 @@ export function useQuoteCatalog(quoteId, only = null) {
         id: item.key,
         name: (only ? '' : (item.type === 'product' ? 'Product: ' : 'Materiaal: '))
             + `${item.name}, ${nlCurrency(item.price)}`
-            + (item.defaults?.length ? ` (+${item.defaults.length} materialen)` : ''),
+            + alongWith(item),
         item,
     })))
+
+    /** What a product brings along, after its price: " (+2 materialen, +1 optioneel onderdeel)". */
+    function alongWith(item) {
+        const optionalParts = item.parts?.filter(part => !part.is_required).length ?? 0
+        const along = [
+            item.defaults?.length ? `+${item.defaults.length} materialen` : null,
+            optionalParts ? `+${optionalParts} ${optionalParts > 1 ? 'optionele onderdelen' : 'optioneel onderdeel'}` : null,
+        ].filter(Boolean)
+
+        return along.length ? ` (${along.join(', ')})` : ''
+    }
 
     const search = debounce(async (q) => {
         if (!q) return

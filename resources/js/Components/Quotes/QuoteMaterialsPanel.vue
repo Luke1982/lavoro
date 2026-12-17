@@ -3,7 +3,7 @@
         <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-slate-200"
             @click="open = !open">
             <PackageIcon class="size-4 text-gray-500" />
-            Materialen ({{ rows.length }})
+            {{ title }} ({{ rows.length }})
             <ChevronDownIcon class="ml-auto size-4 text-gray-400 transition-transform" :class="open ? 'rotate-180' : ''" />
         </button>
 
@@ -68,9 +68,9 @@ import { BOXED_FIELD, COLUMNS } from '@/Components/Quotes/quoteColumns'
 import { useQuoteCatalog } from '@/Components/Quotes/useQuoteCatalog'
 
 /**
- * The materials under one product: open or closed, in an order that is dragged,
- * and with a field to add another from the catalogue, or, typed in with
- * "Anders, namelijk", one that is not in it. Whether it is open is the
+ * The materials and parts under one product: open or closed, in an order that
+ * is dragged, and with a field to add another from the catalogue, or, typed in
+ * with "Anders, namelijk", one that is not in it. Whether it is open is the
  * page's to say, so "alles uitvouwen" reaches every product at once.
  */
 const props = defineProps({
@@ -92,6 +92,7 @@ watch(open, () => { settled.value = false })
 
 const rows = ref([...props.product.children])
 watch(() => props.product.children, (children) => { rows.value = [...children] })
+const title = computed(() => rows.value.some(row => row.kind === 'product') ? 'Onderdelen en materialen' : 'Materialen')
 
 const adding = ref(false)
 const choice = ref(null)

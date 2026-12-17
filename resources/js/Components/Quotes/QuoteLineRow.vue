@@ -115,6 +115,12 @@
                                 {{ line.choice_group ? 'Geen alternatief meer' : 'Alternatief voor de regel erboven' }}
                             </button>
                         </MenuItem>
+                        <MenuItem v-if="requiredParts.length" v-slot="{ active }">
+                            <button type="button" :class="menuItem(active)" @click="priceParts(!partsInPrice)">
+                                <BoxesIcon class="size-4" />
+                                {{ partsInPrice ? 'Verplichte onderdelen apart prijzen' : 'Verplichte onderdelen in de prijs' }}
+                            </button>
+                        </MenuItem>
                         <MenuItem v-if="!isText" v-slot="{ active }">
                             <button type="button" :class="menuItem(active)" @click="patch({ is_provisional: !line.is_provisional })">
                                 <CircleDashedIcon class="size-4" />
@@ -130,7 +136,7 @@
                         <MenuItem v-slot="{ active }">
                             <button type="button" :class="menuItem(active, true)" @click="remove">
                                 <Trash2Icon class="size-4" />
-                                Verwijderen{{ line.children?.length ? ', met de materialen' : '' }}
+                                Verwijderen{{ line.children?.length ? ', met wat eronder staat' : '' }}
                             </button>
                         </MenuItem>
                     </DropdownMenu>
@@ -146,7 +152,7 @@ import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { MenuItem } from '@headlessui/vue'
 import {
-    AlignLeftIcon, CircleDashedIcon, EllipsisVerticalIcon, GripVerticalIcon, MapPinIcon, PackageIcon, PercentIcon, SplitIcon,
+    AlignLeftIcon, BoxesIcon, CircleDashedIcon, EllipsisVerticalIcon, GripVerticalIcon, MapPinIcon, PackageIcon, PercentIcon, SplitIcon,
     StarIcon, Trash2Icon, WrenchIcon,
 } from '@lucide/vue'
 import {
@@ -165,7 +171,9 @@ import { nlCurrency, nlQuantity } from '@/Utilities/Utilities'
  * below it, through the slot. An optional line is tinted and carries a box:
  * ticked, it counts in the total and the customer finds it ticked. An
  * alternative carries a round button instead: of its set, the one picked counts.
- * Where a line goes, such as "woonkamer", is noted under it.
+ * Where a line goes, such as "woonkamer", is noted under it. The required parts
+ * under a product are either in its price or priced apart, switched from the menu
+ * for this line alone.
  *
  * The page keys a row on its id and its updated_at, so a row whose line changed
  * on the server, also by a listener, starts again from what the server holds.
@@ -211,6 +219,9 @@ const form = useForm({
 
 const discounting = ref(false)
 
+const requiredParts = computed(() => (props.line.children ?? []).filter(child => child.part === 'required'))
+const partsInPrice = computed(() => requiredParts.value.every(child => child.in_product_price))
+
 const isExample = computed(() => props.line.id < 0)
 const saveField = useSaveField(form, () => url.value, () => props.line)
 
@@ -223,6 +234,11 @@ function patch(changes) {
     router.patch(url.value, changes, { preserveScroll: true })
 }
 
+function priceParts(inPrice) {
+    if (isExample.value) return
+    router.put(`${url.value}/parts-in-price`, { in_price: inPrice }, { preserveScroll: true })
+}
+
 function toggleAlternative() {
     if (isExample.value) return
     router.post(`${url.value}/alternative`, {}, { preserveScroll: true })
@@ -230,7 +246,7 @@ function toggleAlternative() {
 
 function remove() {
     if (isExample.value) return
-    const along = props.line.children?.length ? ` en de ${props.line.children.length} materialen eronder` : ''
+    const along = props.line.children?.length ? ` en de ${props.line.children.length} regels eronder` : ''
     if (!confirm(`${props.line.description}${along} van de offerte halen?`)) return
     router.delete(url.value, { preserveScroll: true })
 }

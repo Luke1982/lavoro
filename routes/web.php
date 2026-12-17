@@ -368,6 +368,8 @@ Route::group(
                     ->name('quotes.lines.update');
                 Route::post('quotes/{quote}/lines/{line}/alternative', [QuoteLineController::class, 'alternative'])
                     ->name('quotes.lines.alternative');
+                Route::put('quotes/{quote}/lines/{line}/parts-in-price', [QuoteLineController::class, 'partsInPrice'])
+                    ->name('quotes.lines.partsInPrice');
                 Route::delete('quotes/{quote}/lines/{line}', [QuoteLineController::class, 'destroy'])
                     ->name('quotes.lines.destroy');
                 Route::patch('products/{product}/quote-materials', [ProductMaterialDefaultController::class, 'source'])

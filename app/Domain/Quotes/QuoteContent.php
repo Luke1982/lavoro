@@ -24,6 +24,7 @@ final class QuoteContent
     private const LINE_FIELDS = [
         'kind', 'item_type', 'item_id', 'description', 'details', 'location_note', 'quantity', 'unit', 'unit_price',
         'cost_price', 'vat_percent', 'discount_percent', 'is_optional', 'is_chosen', 'is_provisional', 'choice_group',
+        'part', 'in_product_price',
     ];
 
     /** @return array{quote: array<string, mixed>, lines: array<int, array<string, mixed>>} */

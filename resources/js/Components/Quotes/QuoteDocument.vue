@@ -101,11 +101,12 @@ const CELL = {
 
 const price = (line, amount) => nlCurrency(props.layout.incl_vat ? amount * (1 + Number(line.vat_percent) / 100) : amount)
 
+/** A required part included in its product's price is named with its quantity, and its price is not shown. */
 const columns = computed(() => [
     { key: 'quantity', label: 'Aantal', cell: CELL.quantity, value: line => `${nlQuantity(line.quantity)} ${line.unit ?? ''}` },
-    { key: 'unit_price', label: 'Prijs', cell: CELL.amount, value: line => price(line, line.unit_price) },
-    { key: 'vat', label: 'Btw', cell: CELL.narrow, value: line => `${nlQuantity(line.vat_percent)}%` },
-    { key: 'line_total', label: 'Totaal', cell: CELL.amount, value: line => price(line, line.net) },
+    { key: 'unit_price', label: 'Prijs', cell: CELL.amount, value: line => line.in_product_price ? 'inbegrepen' : price(line, line.unit_price) },
+    { key: 'vat', label: 'Btw', cell: CELL.narrow, value: line => line.in_product_price ? '' : `${nlQuantity(line.vat_percent)}%` },
+    { key: 'line_total', label: 'Totaal', cell: CELL.amount, value: line => line.in_product_price ? '' : price(line, line.net) },
 ].filter(column => props.layout[column.key]))
 
 const isOut = (line) => isChoosable(line) && !chosen.value.includes(line.id)

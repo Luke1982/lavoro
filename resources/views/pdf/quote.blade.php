@@ -20,12 +20,14 @@
     $hasProvisional = $lines->contains(fn ($line) => $line['is_provisional'] ?? false);
     $choiceStarts = $lines->filter(fn ($line) => $line['choice_group'] ?? null)->unique('choice_group')->pluck('id')->all();
     $cells = function (array $line) use ($columns, $price) {
+        $in_product_price = $line['in_product_price'] ?? false;
+
         return collect(array_keys($columns))->map(fn ($column) => match ($column) {
             'quantity' => Quantity::human($line['quantity']) . ' ' . ($line['unit'] ?? ''),
-            'unit_price' => $price($line, $line['unit_price']),
+            'unit_price' => $in_product_price ? 'inbegrepen' : $price($line, $line['unit_price']),
             'discount' => $line['discount_percent'] ? Quantity::human($line['discount_percent']) . '%' : '',
-            'vat' => Quantity::human($line['vat_percent']) . '%',
-            'line_total' => $price($line, $line['net']),
+            'vat' => $in_product_price ? '' : Quantity::human($line['vat_percent']) . '%',
+            'line_total' => $in_product_price ? '' : $price($line, $line['net']),
         })->all();
     };
 @endphp

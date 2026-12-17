@@ -6,6 +6,7 @@ use App\Actions\ServiceOrders\CreateServiceOrderAction;
 use App\Actions\ServiceOrders\NewServiceOrder;
 use App\Actions\Tasks\BookInstallationMaterialsAction;
 use App\Actions\Tasks\CreateTaskInstanceAction;
+use App\Domain\Quotes\QuoteParts;
 use App\Domain\Signals\Quotes\QuoteConvertedToServiceOrder;
 use App\Domain\Signals\Signals;
 use App\Enums\QuoteLineKinds;
@@ -27,12 +28,12 @@ use Illuminate\Support\Facades\DB;
  * What was taken goes over; an option the customer left out does not, nor an
  * alternative they did not pick, and a text has nothing to do. Where a line
  * goes ("woonkamer") goes along in its name, so the monteur knows which unit
- * belongs where. A product becomes a task with that product and
- * quantity, so the monteur registers the machines on completion, and the
- * materials that came along with it are booked under that task, followed by
- * what it takes to install the product that the quote did not already hold. Other
- * materials go on the werkbon as planned, and a line of its own becomes a free
- * line. Prices stay on the quote: a werkbon line does not carry one.
+ * belongs where. A product becomes a task with that product and quantity, so
+ * the monteur registers the machines on completion, with the parts settled on
+ * the sale (QuoteParts::forTask). The materials that came along with it are
+ * booked under that task, followed by what it takes to install the product that
+ * the quote did not already hold. Other materials go on the werkbon as planned,
+ * and a line of its own becomes a free line. Prices stay on the quote: a werkbon line does not carry one.
  *
  * Everything goes through the paths a werkbon is always filled through, so the
  * stock moves and the werkbon's timeline tells it as usual.
@@ -92,14 +93,19 @@ class ConvertQuoteToServiceOrderAction
     /** @param Collection<int, QuoteLine> $children */
     private function asTask(ServiceOrder $order, QuoteLine $line, Collection $children): void
     {
+        $product = $line->item instanceof Product ? $line->item : null;
+        $units = max(1, (int) round($line->quantity));
+        [$part_lines, $materials] = $children->partition(fn (QuoteLine $child) => $child->part !== null);
+        [$part_rows, $unlisted_parts] = QuoteParts::forTask($product, $part_lines, $units);
+
         $task = $this->create_task->execute([
             'service_order_id' => $order->id,
-            'product_id' => $line->item instanceof Product ? $line->item->id : null,
-            'quantity' => max(1, (int) round($line->quantity)),
+            'product_id' => $product?->id,
+            'quantity' => $units,
             'title' => self::named($line),
-        ], book_materials: false);
+        ], part_rows: $part_rows, book_materials: false);
 
-        foreach ($children as $child) {
+        foreach ($materials->concat($unlisted_parts) as $child) {
             $this->book($task, $child);
         }
 

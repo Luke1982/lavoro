@@ -43,7 +43,7 @@
         <p v-if="error" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
 
-    <CompanionMaterialsDialog :open="asking" :product="picked" :quantity="Number(quantity) || 1"
+    <ProductCompanionsDialog :open="asking" :product="picked" :quantity="Number(quantity) || 1"
         :errors="productForm.errors" :processing="productForm.processing" @cancel="asking = false" @confirm="addProduct" />
 </template>
 
@@ -56,7 +56,7 @@ import CatalogOption from '@/Components/Quotes/CatalogOption.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import DropdownMenu from '@/Components/UI/DropdownMenu.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
-import CompanionMaterialsDialog from '@/Components/Quotes/CompanionMaterialsDialog.vue'
+import ProductCompanionsDialog from '@/Components/Quotes/ProductCompanionsDialog.vue'
 import MaterialUnitChoice from '@/Components/Materials/MaterialUnitChoice.vue'
 import { COLUMNS, menuItem } from '@/Components/Quotes/quoteColumns'
 import { useQuoteCatalog } from '@/Components/Quotes/useQuoteCatalog'
@@ -65,7 +65,7 @@ import { temporarily, useTour } from '@/Composables/useTour'
 /**
  * Putting something on a quote. A product or material is searched for, and an
  * option is the same search with the line marked optional; a product with
- * materials to ask about opens the question first. A line of one's own and a
+ * parts or materials to settle opens the question first. A line of one's own and a
  * text go on at once, to be filled in where they land.
  */
 const props = defineProps({
@@ -92,7 +92,7 @@ const unitId = ref(undefined)
 const needsUnit = computed(() => picked.value?.type === 'material' && (picked.value.units?.length ?? 0) > 0 && unitId.value === undefined)
 watch(choice, () => { unitId.value = undefined })
 
-const productForm = useForm({ product_id: null, quantity: 1, materials: [], is_optional: false })
+const productForm = useForm({ product_id: null, quantity: 1, materials: [], parts: [], parts_in_price: false, is_optional: false })
 const lineForm = useForm({ kind: null, material_id: null, material_unit_id: null, quantity: 1, unit: null, description: null, is_optional: false })
 
 const busy = computed(() => productForm.processing || lineForm.processing)
@@ -117,16 +117,16 @@ function add() {
         lineForm.post(`/quotes/${props.quoteId}/lines`, { preserveScroll: true, onSuccess: reset })
         return
     }
-    if (picked.value.defaults.some(row => row.prompt !== 'always')) {
+    if (picked.value.defaults.some(row => row.prompt !== 'always') || picked.value.parts.length) {
         productForm.clearErrors()
         asking.value = true
         return
     }
-    addProduct([])
+    addProduct()
 }
 
-function addProduct(materials) {
-    Object.assign(productForm, { product_id: picked.value.id, quantity: quantity.value, materials, is_optional: optional.value })
+function addProduct({ materials = [], parts = [], parts_in_price = false } = {}) {
+    Object.assign(productForm, { product_id: picked.value.id, quantity: quantity.value, materials, parts, parts_in_price, is_optional: optional.value })
     productForm.post(`/quotes/${props.quoteId}/products`, {
         preserveScroll: true,
         onSuccess: () => { asking.value = false; reset() },

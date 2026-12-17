@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\QuoteLineKinds;
+use App\Enums\QuoteLineParts;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  *
  * cost_price is hidden: a quote travels to people who may sell but not see the
  * margin. QuoteController makes it visible for quote.see_margins.
+ *
+ * A line under a product may be one of its parts (part). A required part in the
+ * product's price (in_product_price) is named with its quantity and counts for
+ * nothing; what it costs still counts towards the margin.
  */
 class QuoteLine extends Model
 {
@@ -27,6 +32,7 @@ class QuoteLine extends Model
         'kind',
         'item_type',
         'item_id',
+        'part',
         'position',
         'description',
         'details',
@@ -41,6 +47,7 @@ class QuoteLine extends Model
         'is_optional',
         'is_chosen',
         'is_provisional',
+        'in_product_price',
         'choice_group',
     ];
 
@@ -57,6 +64,8 @@ class QuoteLine extends Model
             'is_optional' => 'boolean',
             'is_chosen' => 'boolean',
             'is_provisional' => 'boolean',
+            'part' => QuoteLineParts::class,
+            'in_product_price' => 'boolean',
             'choice_group' => 'integer',
         ];
     }
@@ -126,10 +135,10 @@ class QuoteLine extends Model
         ]);
     }
 
-    /** The line total excluding VAT, after its discount, in cents. Text lines are worth nothing. */
+    /** The line total excluding VAT, after its discount, in cents. Text lines and parts in their product's price are worth nothing. */
     public function netCents(): int
     {
-        if (!$this->kindEnum()->isPriced()) {
+        if (!$this->kindEnum()->isPriced() || $this->in_product_price) {
             return 0;
         }
 

@@ -2,6 +2,8 @@
     <button v-if="editable" type="button" class="draghandle cursor-grab text-gray-300 hover:text-gray-500 dark:text-slate-600" aria-label="Verslepen">
         <GripVerticalIcon class="size-4" />
     </button>
+    <BoxIcon v-if="line.kind === 'product'" class="size-4 flex-none text-lavoro-blue dark:text-blue-400"
+        v-tooltip="line.part === 'required' ? 'Verplicht onderdeel van dit product' : 'Optioneel onderdeel van dit product'" />
     <div class="min-w-0 flex-1 basis-40">
         <input v-if="editable" v-model="form.description" @change="save('description')" :class="GHOST_FIELD" aria-label="Omschrijving" />
         <span v-else>{{ line.description }}</span>
@@ -19,13 +21,17 @@
         </select>
         <span v-else class="text-gray-500">{{ line.unit }}</span>
     </div>
-    <div :class="COLUMNS.price">
+    <div v-if="line.in_product_price" :class="COLUMNS.price" class="text-right text-gray-500 dark:text-slate-400"
+        v-tooltip="'Zit in de prijs van het product'">
+        inbegrepen
+    </div>
+    <div v-else :class="COLUMNS.price">
         <CurrencyInput v-if="editable" v-model="form.unit_price" @change="save('unit_price')" :ring="false"
             class="rounded-md hover:ring-1 hover:ring-gray-200 dark:hover:ring-slate-600 text-right" aria-label="Prijs per stuk" />
         <div v-else class="text-right tabular-nums">{{ nlCurrency(line.unit_price) }}</div>
     </div>
     <div :class="COLUMNS.vat" class="hidden @4xl:block" />
-    <div :class="COLUMNS.total" class="text-right tabular-nums">{{ nlCurrency(line.net) }}</div>
+    <div :class="COLUMNS.total" class="text-right tabular-nums">{{ line.in_product_price ? '' : nlCurrency(line.net) }}</div>
     <div :class="COLUMNS.actions" class="flex justify-end pr-3">
         <button v-if="editable" type="button" @click="remove" v-tooltip="'Verwijderen'"
             class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-gray-400 hover:text-red-600">
@@ -37,13 +43,16 @@
 <script setup>
 import { computed } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
-import { GripVerticalIcon, Trash2Icon } from '@lucide/vue'
+import { BoxIcon, GripVerticalIcon, Trash2Icon } from '@lucide/vue'
 import { COLUMNS, GHOST_FIELD, NO_SPIN, unitChoices } from '@/Components/Quotes/quoteColumns'
 import { useSaveField } from '@/Components/Quotes/useSaveField'
 import CurrencyInput from '@/Components/UI/CurrencyInput.vue'
 import { nlCurrency, nlQuantity } from '@/Utilities/Utilities'
 
-/** A material under a product: quiet until it is pointed at, saved the moment a field is left. */
+/**
+ * A material or a part under a product: quiet until it is pointed at, saved the moment a
+ * field is left. A required part included in the product's price has no price to set.
+ */
 const props = defineProps({
     quoteId: { type: Number, required: true },
     line: { type: Object, required: true },

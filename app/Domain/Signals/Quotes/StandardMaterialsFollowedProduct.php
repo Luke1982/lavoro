@@ -8,9 +8,9 @@ use App\Models\QuoteLine;
 use App\Support\Quantity;
 
 /**
- * The quantity of a product changed and the materials under it that nobody had
- * adjusted by hand changed with it: three units instead of two, three brackets
- * instead of two. The line is the product they followed.
+ * The quantity of a product changed and the materials and parts under it that
+ * nobody had adjusted by hand changed with it: three units instead of two, three
+ * brackets instead of two. The line is the product they followed.
  */
 class StandardMaterialsFollowedProduct extends QuoteLineSignal
 {
@@ -27,7 +27,7 @@ class StandardMaterialsFollowedProduct extends QuoteLineSignal
 
     public static function label(): string
     {
-        return 'Materialen aangepast aan aantal product';
+        return 'Onderdelen en materialen aangepast aan aantal product';
     }
 
     public function activityCategory(): string

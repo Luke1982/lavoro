@@ -19,6 +19,7 @@ final class QuoteLineTree
     private const FOR_CUSTOMER = [
         'id', 'parent_id', 'kind', 'description', 'details', 'location_note', 'quantity', 'unit', 'unit_price',
         'vat_percent', 'discount_percent', 'is_optional', 'is_chosen', 'is_provisional', 'choice_group',
+        'in_product_price',
     ];
 
     /** @return array<int, array<string, mixed>> */

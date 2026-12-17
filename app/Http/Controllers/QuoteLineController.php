@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Quotes\AddProductToQuoteAction;
 use App\Actions\Quotes\AddQuoteLineAction;
+use App\Actions\Quotes\PriceQuotePartsAction;
 use App\Actions\Quotes\RemoveQuoteLineAction;
 use App\Actions\Quotes\ReorderQuoteLinesAction;
 use App\Actions\Quotes\ToggleQuoteAlternativeAction;
@@ -11,6 +12,7 @@ use App\Actions\Quotes\UpdateQuoteLineAction;
 use App\Enums\QuoteLineKinds;
 use App\Http\Requests\QuoteLineAlternativeRequest;
 use App\Http\Requests\QuoteLineDestroyRequest;
+use App\Http\Requests\QuoteLinePartsPriceRequest;
 use App\Http\Requests\QuoteLinesOrderRequest;
 use App\Http\Requests\QuoteLineStoreRequest;
 use App\Http\Requests\QuoteLineUpdateRequest;
@@ -27,8 +29,10 @@ class QuoteLineController extends Controller
             $quote,
             Product::findOrFail($request->validated('product_id')),
             (float) $request->validated('quantity'),
-            $request->validated('materials', []),
-            $request->boolean('is_optional'),
+            chosen: $request->validated('materials', []),
+            optional: $request->boolean('is_optional'),
+            parts: $request->validated('parts', []),
+            parts_in_price: $request->boolean('parts_in_price'),
         );
 
         return redirect()->back();
@@ -67,6 +71,18 @@ class QuoteLineController extends Controller
         ToggleQuoteAlternativeAction $toggle,
     ) {
         $toggle->execute($line);
+
+        return redirect()->back();
+    }
+
+    /** Puts the required parts under the product into its price, or prices them apart. */
+    public function partsInPrice(
+        QuoteLinePartsPriceRequest $request,
+        Quote $quote,
+        QuoteLine $line,
+        PriceQuotePartsAction $price,
+    ) {
+        $price->execute($line, $request->boolean('in_price'));
 
         return redirect()->back();
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Products\QuoteMaterials;
 use App\Domain\Quotes\CatalogPhoto;
+use App\Domain\Quotes\QuoteParts;
 use App\Http\Requests\QuoteCatalogSearchRequest;
 use App\Models\Material;
 use App\Models\MaterialUnit;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 /**
  * What can be offered, searched as the person types: active products and
  * materials in one list, with their sale price, or only one of the two. A product carries its standard
- * materials, so the screen can ask about them the moment it is picked. Each
+ * materials and its parts, so the screen can ask about them the moment it is picked. Each
  * comes with its photo and what tells two alike apart: a product's type and
  * article number, a material's code, unit and, for whoever may read
  * materials, its stock, and the start of either's description.
@@ -40,7 +41,7 @@ class QuoteCatalogController extends Controller
                 ->where('model', 'like', $like)
                 ->orWhere('part_no', 'like', $like)
                 ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like)))
-            ->with(['brand', 'productType', ...QuoteMaterials::RELATIONS, ...CatalogPhoto::RELATIONS[Product::class]])
+            ->with(['brand', 'productType', ...QuoteMaterials::RELATIONS, 'productables.childProduct.brand', ...CatalogPhoto::RELATIONS[Product::class]])
             ->orderBy('model')
             ->limit(self::LIMIT)
             ->get()
@@ -51,6 +52,7 @@ class QuoteCatalogController extends Controller
                 'name' => $product->display_name,
                 'price' => (float) ($product->retail_price ?? 0),
                 'defaults' => QuoteMaterials::of($product)->map->toMaterialDefaultOption()->values(),
+                'parts' => QuoteParts::options($product),
                 'image' => CatalogPhoto::of($product),
                 'type_name' => $product->productType?->name,
                 'part_no' => $product->part_no,
