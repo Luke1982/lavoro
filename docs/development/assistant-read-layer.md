@@ -393,6 +393,41 @@ model passed it on as "er zijn er geen". It cannot tell a real nothing from a
 mistake unless it is told, and the prompt tells it to read `let_op` before it
 answers.
 
+## Seeing what the screens show
+
+`open_page` (`OpenPageTool`) opens a page as the person asking and returns what
+their screen gets: `PageReader` sends a GET to the page's own route through
+`RouteRunner::open`, as an Inertia visit (`X-Inertia`, the current asset
+version), as the person, through the same middleware, form request, policy and
+controller. So a chapter a page gives only some people (a product's
+installation materials only to whoever may change products) is only in their
+answer, and a chapter added to a page is readable the day it is added,
+without a kind, a noun or a tool. The kinds above are for counting, searching and filtering
+across records; a page is for what one screen shows.
+
+- Only routes an action may also go through (`Action::reachable`: the signed-in
+  app's, not the assistant's own, not `#[NotForTheAssistant]`), and only an
+  Inertia page comes back: a download, a JSON route or a redirect out of the
+  app is refused. Redirects within the app are followed, three at most. An
+  address with another host is refused, not read as a path.
+- A page that sends the person back with an error (a `Refusal`, a query its
+  form request does not accept) is answered with that error, as the screen
+  shows it, and not with the page the redirect leads to, which is the one
+  they came from.
+- It runs as a rehearsal: rolled back, mail, queues and outgoing calls faked,
+  disks noted, session and cookies put back. Opening a page changes nothing.
+- What Inertia shares with every page (`Inertia::getShared()`: who is logged
+  in, the menu's counters) is left out, except `moduleBlocks`, which is the
+  page's content.
+- Long texts are cut at 1500 characters and files named, not sent
+  (`Fields::withoutFileData`). While the page is over 60000 characters of
+  JSON, the largest list is halved, never below ten items; that is nearly
+  always a catalogue sent for a picker (every material), so the record's own
+  lists stay whole. A cut list ends with "… en nog N", and `let_op` says so.
+
+`PageContext` gives the address of the page the person is on, put together
+from the matched parts, so "deze" is one `open_page` away.
+
 ## Doing what the screens do
 
 `perform_action` runs any action a person can take on a screen: every route of

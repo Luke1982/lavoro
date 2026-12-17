@@ -115,8 +115,13 @@ class ToolSchemaBudgetTest extends TestCase
      * materialen, producten, gebruikers, aankondigingen, meldingen, extra velden
      * and koppelingen, each one more name and its chapters in offer_tour (about
      * 190 bytes), so every chapter of the manual has something to show.
+     *
+     * 56100 on 2026-12-17 for open_page (about 580 bytes): the assistant opens a
+     * page as the person asking and sees what they see, after it told somebody
+     * Lavoro did not keep the installation materials of a product that were on
+     * the screen in front of them.
      */
-    private const ROOM_FOR = 55500;
+    private const ROOM_FOR = 56100;
 
     public function test_the_tool_definitions_do_not_quietly_balloon(): void
     {

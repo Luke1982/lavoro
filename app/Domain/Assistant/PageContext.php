@@ -17,7 +17,8 @@ use App\Domain\Assistant\Reading\RecordKinds;
  *
  * The pages and their nouns come from RecordKinds, the same words the history
  * search and the read tool accept, so a page the assistant is told about is a
- * page it can look up without translating.
+ * page it can look up without translating, and its address is one open_page
+ * opens, to see what the person sees on it.
  */
 class PageContext
 {
@@ -46,14 +47,20 @@ class PageContext
         $pages = RecordKinds::recordPages();
 
         if ($is_id && isset($pages[$resource])) {
-            return 'De gebruiker kijkt naar ' . RecordKinds::noun($pages[$resource]) . ' #' . (int) $id . '. '
+            return 'De gebruiker kijkt naar ' . RecordKinds::noun($pages[$resource]) . ' #' . (int) $id . ' (' . self::address($resource, (int) $id) . '). '
                 . 'Als de vraag "deze" of "dit" bevat zonder verder iets te noemen, gaat het daarover.';
         }
 
         if ($id === null && ($screen = RecordKinds::screenName($resource)) !== null) {
-            return 'De gebruiker kijkt naar ' . $screen . '.';
+            return 'De gebruiker kijkt naar ' . $screen . ' (' . self::address($resource) . ').';
         }
 
         return '';
+    }
+
+    /** The page's address, put together from the parts matched above rather than copied from the browser. */
+    private static function address(string $resource, ?int $id = null): string
+    {
+        return '/' . $resource . ($id === null ? '' : '/' . $id);
     }
 }

@@ -183,28 +183,38 @@ final class Action
         return $kind === null ? '' : RecordKinds::noun($kind);
     }
 
+    /**
+     * Whether the assistant may go through this route at all: one of the
+     * signed-in app's, handled by a controller method, not the assistant's own
+     * and not marked as only the browser's business. What an action may do and
+     * what a page shows is then the route's own business.
+     */
+    public static function reachable(Route $route): bool
+    {
+        $uses = $route->getActionName();
+
+        if (!str_contains($uses, '@') || !in_array('auth', $route->gatherMiddleware(), true)) {
+            return false;
+        }
+
+        [$controller, $controller_method] = explode('@', $uses, 2);
+
+        return method_exists($controller, $controller_method)
+            && !str_starts_with(class_basename($controller), 'Assistant')
+            && (new \ReflectionMethod($controller, $controller_method))->getAttributes(NotForTheAssistant::class) === [];
+    }
+
     private static function from(Route $route): ?self
     {
         $methods = array_values(array_intersect(self::CHANGING, $route->methods()));
         $name = $route->getName();
 
-        $uses = $route->getActionName();
-
-        if ($methods === [] || $name === null || !str_contains($uses, '@') || !in_array('auth', $route->gatherMiddleware(), true)) {
+        if ($methods === [] || $name === null || !self::reachable($route)) {
             return null;
         }
 
-        [$controller, $controller_method] = explode('@', $uses, 2);
-
-        if (!method_exists($controller, $controller_method) || str_starts_with(class_basename($controller), 'Assistant')) {
-            return null;
-        }
-
+        [$controller, $controller_method] = explode('@', $route->getActionName(), 2);
         $reflection = new \ReflectionMethod($controller, $controller_method);
-
-        if ($reflection->getAttributes(NotForTheAssistant::class) !== []) {
-            return null;
-        }
 
         $request = null;
         $types = [];

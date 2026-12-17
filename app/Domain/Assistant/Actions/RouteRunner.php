@@ -4,6 +4,7 @@ namespace App\Domain\Assistant\Actions;
 
 use App\Domain\Assistant\Reading\RecordKinds;
 use App\Domain\Signals\ChangeSentence;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Activity;
 use App\Models\ActivityChange;
 use App\Models\User;
@@ -76,26 +77,36 @@ final class RouteRunner
      */
     public function rehearse(Action $action, array $parameters, array $data, User $user, array $files = []): Outcome
     {
-        $held = $this->holdBackWhatLeaves();
+        [$outcome, $recorded, $effects, $contacted] = $this->heldBack(function (array $held) use ($action, $parameters, $data, $user, $files) {
+            $since = (int) Activity::query()->max('id');
+            $level = DB::connection()->transactionLevel();
+            $outcome = $this->send($action, $parameters, $data, $user, $files);
 
-        try {
-            [$outcome, $recorded, $effects, $contacted] = RolledBack::run(function () use ($action, $parameters, $data, $user, $held, $files) {
-                $since = (int) Activity::query()->max('id');
-                $level = DB::connection()->transactionLevel();
-                $outcome = $this->send($action, $parameters, $data, $user, $files);
-
-                return [
-                    $outcome,
-                    $this->recorded($since, $user),
-                    [...$this->sent($held['disks']), ...$this->afterSaving($level)],
-                    Http::recorded()->isNotEmpty(),
-                ];
-            });
-        } finally {
-            $this->letGoAgain($held);
-        }
+            return [
+                $outcome,
+                $this->recorded($since, $user),
+                [...$this->sent($held['disks']), ...$this->afterSaving($level)],
+                Http::recorded()->isNotEmpty(),
+            ];
+        });
 
         return $outcome->with(array_values(array_unique([...$this->named($recorded), ...$effects])), $contacted);
+    }
+
+    /**
+     * A page as the person's browser gets it when they click to it: a GET to
+     * $path answered as Inertia's page (the component and its props), through
+     * the same middleware, form request, policy and controller, so it holds
+     * exactly what their screen would show. Run like a rehearsal: whatever the
+     * page does on the way (marking something read, a call out) is not kept and
+     * does not leave, which is why what it flashed is read here, before the
+     * session is put back.
+     *
+     * @return array{0: Response, 1: array<string, mixed>} the response, and what the page flashed
+     */
+    public function open(string $path, User $user): array
+    {
+        return $this->heldBack(fn () => [$this->visit($path, $user), $this->flashed($this->session())]);
     }
 
     /**
@@ -129,9 +140,8 @@ final class RouteRunner
      */
     private function send(Action $action, array $parameters, array $data, User $user, array $files): Outcome
     {
-        $outer = app('request');
         $session = $this->session();
-        $request = $this->requestFor($action, $parameters, $data, $files, $outer instanceof Request ? $outer : null, $session);
+        $request = $this->requestFor($action, $parameters, $data, $files, $session);
 
         /** The request that goes is the action that was named, whatever was put in its parameters. */
         try {
@@ -144,15 +154,40 @@ final class RouteRunner
             return Outcome::refused('Deze gegevens leiden naar een andere actie dan ' . $action->name . '.');
         }
 
+        $response = $this->through($request, $user);
+
+        return $this->outcomeOf($response, $this->flashed($session));
+    }
+
+    /**
+     * The visit Inertia's own router makes when someone clicks to a page: the
+     * same headers, so a controller that answers a JSON request differently
+     * (expectsJson) answers this one as it answers the click.
+     */
+    private function visit(string $path, User $user): Response
+    {
+        $request = Request::create($path, 'GET', [], $this->sessionCookie($this->session()), [], [
+            ...$this->serverOf(),
+            'HTTP_ACCEPT' => 'text/html, application/xhtml+xml',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+            'HTTP_X_INERTIA' => 'true',
+        ]);
+        $request->headers->set('X-Inertia-Version', (string) app(HandleInertiaRequests::class)->version($request));
+
+        return $this->through($request, $user);
+    }
+
+    /** Sends $request through the application as $user, and puts back the request the person is in. */
+    private function through(Request $request, User $user): Response
+    {
+        $outer = app('request');
+
         try {
-            $response = $this->asThePerson($user, fn () => app(Kernel::class)->handle($request));
-            $flashed = $this->flashed($session);
+            return $this->asThePerson($user, fn () => app(Kernel::class)->handle($request));
         } finally {
             app()->instance('request', $outer);
             Facade::clearResolvedInstance('request');
         }
-
-        return $this->outcomeOf($response, $flashed);
     }
 
     /**
@@ -180,18 +215,29 @@ final class RouteRunner
      * @param  array<string, mixed>  $data
      * @param  array<string, UploadedFile>  $files
      */
-    private function requestFor(Action $action, array $parameters, array $data, array $files, ?Request $outer, Session $session): Request
+    private function requestFor(Action $action, array $parameters, array $data, array $files, Session $session): Request
     {
-        $server = $outer === null ? [] : array_intersect_key($outer->server->all(), array_flip([
-            'HTTP_HOST', 'SERVER_NAME', 'SERVER_PORT', 'HTTPS', 'REMOTE_ADDR', 'HTTP_USER_AGENT', 'HTTP_REFERER',
-        ]));
-
         return Request::create(route($action->name, $parameters, false), $action->method, $data, $this->sessionCookie($session), $files, [
-            ...$server,
+            ...$this->serverOf(),
             'HTTP_ACCEPT' => 'application/json',
             'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
             'HTTP_X_CSRF_TOKEN' => $session->token(),
         ]);
+    }
+
+    /**
+     * Where the person's own request came from: the host the routes answer to and
+     * the browser it came in by, nothing else of theirs.
+     *
+     * @return array<string, mixed>
+     */
+    private function serverOf(): array
+    {
+        $outer = app('request');
+
+        return !$outer instanceof Request ? [] : array_intersect_key($outer->server->all(), array_flip([
+            'HTTP_HOST', 'SERVER_NAME', 'SERVER_PORT', 'HTTPS', 'REMOTE_ADDR', 'HTTP_USER_AGENT', 'HTTP_REFERER',
+        ]));
     }
 
     /**
@@ -384,6 +430,26 @@ final class RouteRunner
         }
 
         return [];
+    }
+
+    /**
+     * Runs $work rolled back, with everything that would leave or stay held back
+     * (holdBackWhatLeaves), and puts it all back after, whatever happens.
+     *
+     * @template T
+     *
+     * @param  Closure(array<string, mixed>): T  $work  given what was held back
+     * @return T
+     */
+    private function heldBack(Closure $work): mixed
+    {
+        $held = $this->holdBackWhatLeaves();
+
+        try {
+            return RolledBack::run(fn () => $work($held));
+        } finally {
+            $this->letGoAgain($held);
+        }
     }
 
     /**

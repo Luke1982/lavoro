@@ -21,6 +21,7 @@ use App\Domain\Tools\Read\ListMacrosTool;
 use App\Domain\Tools\Read\MakeSpreadsheetTool;
 use App\Domain\Tools\Read\NoteFileTool;
 use App\Domain\Tools\Read\OfferTourTool;
+use App\Domain\Tools\Read\OpenPageTool;
 use App\Domain\Tools\Read\ReadDocumentationTool;
 use App\Domain\Tools\Read\ReadFaultsTool;
 use App\Domain\Tools\Read\ReadFileTool;
@@ -122,6 +123,7 @@ return [
         FindQuoteTool::class,
         DraftQuoteTool::class,
         ReadRecordsTool::class,
+        OpenPageTool::class,
         MakeSpreadsheetTool::class,
         PerformActionTool::class,
         SearchEverywhereTool::class,
