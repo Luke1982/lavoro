@@ -3,22 +3,24 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
-use App\Models\Role;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
 use App\Models\User;
+use Tests\Concerns\CreatesAuthenticatedUsers;
 use Tests\TestCase;
 
+/**
+ * A werkbon only closes once the customer signed it, name and signature both.
+ * The closer is not an admin: an admin holds every right, closing without a
+ * signature included.
+ */
 class ServiceOrderClosingTest extends TestCase
 {
+    use CreatesAuthenticatedUsers;
 
-    private function admin_user(): User
+    private function closer(): User
     {
-        $user = User::factory()->create();
-        $role = Role::firstOrCreate(['name' => 'admin']);
-        $user->roles()->attach($role->id);
-
-        return $user;
+        return $this->userWithPermissions('serviceorder.read', 'serviceorder.update');
     }
 
     private function open_and_closed_stages(): array
@@ -51,7 +53,7 @@ class ServiceOrderClosingTest extends TestCase
 
     public function test_service_order_can_be_closed_when_name_and_signature_are_present(): void
     {
-        $admin = $this->admin_user();
+        $closer = $this->closer();
         [$open_stage, $closed_stage] = $this->open_and_closed_stages();
 
         $service_order = $this->service_order_in_open_stage($open_stage, [
@@ -59,7 +61,7 @@ class ServiceOrderClosingTest extends TestCase
             'signature_base64' => 'data:image/png;base64,abc123',
         ]);
 
-        $response = $this->actingAs($admin)->patch("/serviceorders/{$service_order->id}", [
+        $response = $this->actingAs($closer)->patch("/serviceorders/{$service_order->id}", [
             'customer_id' => $service_order->customer_id,
             'service_order_stage_id' => $closed_stage->id,
         ]);
@@ -74,7 +76,7 @@ class ServiceOrderClosingTest extends TestCase
 
     public function test_service_order_cannot_be_closed_without_signed_by(): void
     {
-        $admin = $this->admin_user();
+        $closer = $this->closer();
         [$open_stage, $closed_stage] = $this->open_and_closed_stages();
 
         $service_order = $this->service_order_in_open_stage($open_stage, [
@@ -82,7 +84,7 @@ class ServiceOrderClosingTest extends TestCase
             'signature_base64' => 'data:image/png;base64,abc123',
         ]);
 
-        $response = $this->actingAs($admin)->patch("/serviceorders/{$service_order->id}", [
+        $response = $this->actingAs($closer)->patch("/serviceorders/{$service_order->id}", [
             'customer_id' => $service_order->customer_id,
             'service_order_stage_id' => $closed_stage->id,
         ]);
@@ -96,7 +98,7 @@ class ServiceOrderClosingTest extends TestCase
 
     public function test_service_order_cannot_be_closed_without_signature(): void
     {
-        $admin = $this->admin_user();
+        $closer = $this->closer();
         [$open_stage, $closed_stage] = $this->open_and_closed_stages();
 
         $service_order = $this->service_order_in_open_stage($open_stage, [
@@ -104,7 +106,7 @@ class ServiceOrderClosingTest extends TestCase
             'signature_base64' => null,
         ]);
 
-        $response = $this->actingAs($admin)->patch("/serviceorders/{$service_order->id}", [
+        $response = $this->actingAs($closer)->patch("/serviceorders/{$service_order->id}", [
             'customer_id' => $service_order->customer_id,
             'service_order_stage_id' => $closed_stage->id,
         ]);
@@ -118,7 +120,7 @@ class ServiceOrderClosingTest extends TestCase
 
     public function test_service_order_cannot_be_closed_without_signed_by_or_signature(): void
     {
-        $admin = $this->admin_user();
+        $closer = $this->closer();
         [$open_stage, $closed_stage] = $this->open_and_closed_stages();
 
         $service_order = $this->service_order_in_open_stage($open_stage, [
@@ -126,7 +128,7 @@ class ServiceOrderClosingTest extends TestCase
             'signature_base64' => null,
         ]);
 
-        $response = $this->actingAs($admin)->patch("/serviceorders/{$service_order->id}", [
+        $response = $this->actingAs($closer)->patch("/serviceorders/{$service_order->id}", [
             'customer_id' => $service_order->customer_id,
             'service_order_stage_id' => $closed_stage->id,
         ]);

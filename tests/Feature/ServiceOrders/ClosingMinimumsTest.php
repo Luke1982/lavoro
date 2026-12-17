@@ -19,7 +19,8 @@ use Tests\TestCase;
  * does not make up for a missing internal one, nor the other way round. The
  * werkbon's own fase change and the bulk move hold it to the same minimums.
  * Who may close without photos is let past the photo minimums, who may close
- * without remarks past the remark minimums, and each only past their own.
+ * without remarks past the remark minimums, who may close without a signature
+ * past the signature, and each only past their own.
  * The closer is not an admin: an admin holds every right, these included.
  */
 class ClosingMinimumsTest extends TestCase
@@ -50,6 +51,11 @@ class ClosingMinimumsTest extends TestCase
             'signed_by' => 'Jan Klant',
             'signature_base64' => 'data:image/png;base64,abc',
         ]);
+    }
+
+    private function unsignedOrder(): ServiceOrder
+    {
+        return tap($this->signedOrder())->update(['signed_by' => null, 'signature_base64' => null]);
     }
 
     private function minimums(array $minimums): void
@@ -322,6 +328,52 @@ class ClosingMinimumsTest extends TestCase
 
         $this->close($order, 'serviceorder.close_without_photos', 'serviceorder.close_without_remarks')
             ->assertSessionHasNoErrors();
+
+        $this->assertClosed($order);
+    }
+
+    public function test_an_unsigned_werkbon_stays_open(): void
+    {
+        $order = $this->unsignedOrder();
+
+        $this->close($order)->assertSessionHasErrors([
+            'service_order_stage_id' => 'De werkbon moet ondertekend zijn door de klant voordat deze gesloten kan worden.',
+        ]);
+
+        $this->assertStaysOpen($order);
+    }
+
+    public function test_who_may_close_without_a_signature_closes_an_unsigned_werkbon(): void
+    {
+        $order = $this->unsignedOrder();
+
+        $this->close($order, 'serviceorder.close_without_signature')->assertSessionHasNoErrors();
+
+        $this->assertClosed($order);
+    }
+
+    public function test_who_may_close_without_a_signature_is_still_held_to_the_minimums(): void
+    {
+        $this->minimums(['remarks' => 1]);
+        $order = $this->unsignedOrder();
+
+        $this->close($order, 'serviceorder.close_without_signature')->assertSessionHasErrors([
+            'service_order_stage_id' => 'Er is minimaal 1 opmerking voor de klant nodig om de werkbon te sluiten; er zijn er 0.',
+        ]);
+
+        $this->assertCount(1, session('errors')->get('service_order_stage_id'));
+        $this->assertStaysOpen($order);
+    }
+
+    public function test_the_bulk_move_lets_who_may_close_without_a_signature_close_an_unsigned_werkbon(): void
+    {
+        $order = $this->unsignedOrder();
+
+        $this->actingAs($this->closer('serviceorder.close_without_signature'))
+            ->post(route('serviceorders.bulk-update'), [
+                'service_order_ids' => [$order->id],
+                'service_order_stage_id' => $this->closed->id,
+            ]);
 
         $this->assertClosed($order);
     }

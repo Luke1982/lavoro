@@ -111,6 +111,10 @@
 
         <template #footer>
             <div v-if="!serviceOrder.is_closed && isEditing" class="flex items-center justify-end gap-4">
+                <button v-if="mayCloseUnsigned" type="button" @click="emit('close-unsigned')"
+                    class="mr-auto cursor-pointer text-sm text-gray-600 underline hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-200">
+                    Werkbon sluiten zonder handtekening
+                </button>
                 <p v-if="missingForConfirm" class="text-sm text-gray-500 dark:text-slate-400">{{ missingForConfirm }}</p>
                 <button type="button" :disabled="!canConfirm" @click="triggerConfirm" :class="[
                     'px-4 py-2 text-sm font-semibold text-white rounded-md',
@@ -154,9 +158,11 @@ const props = defineProps({
     freeformMaterials: { type: Array, default: () => [] },
     /** Whether an appointment of this werkbon falls on a later day: the work may not be done yet. */
     plannedAfterToday: { type: Boolean, default: false },
+    /** Whether the reader may close this werkbon as it is, unsigned. */
+    mayCloseUnsigned: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:open', 'confirm', 'update-work-completed']);
+const emit = defineEmits(['update:open', 'confirm', 'update-work-completed', 'close-unsigned']);
 
 const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
 

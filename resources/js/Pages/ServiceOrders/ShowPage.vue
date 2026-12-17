@@ -666,6 +666,7 @@
     <CloseServiceOrderModal v-model:open="showCloseModal" :service-order="serviceOrder"
         :all-task-instances="allTaskInstances" :materials="combinedMaterials"
         :freeform-materials="combinedFreeformMaterials" :planned-after-today="plannedAfterToday"
+        :may-close-unsigned="mayCloseUnsigned" @close-unsigned="closeViaStage"
         @confirm="handleSignatureConfirm" @update-work-completed="updateWorkCompleted" />
 
     <ModalDialog :open="showOpenTasksAlert" @update:open="showOpenTasksAlert = $event"
@@ -1035,11 +1036,12 @@ const hiddenTaskCount = computed(
 );
 
 function closeViaStage() {
-    if (!isSigned.value) {
+    if (!isSigned.value && !mayCloseUnsigned.value) {
         alert('Vul zowel de naam als de handtekening in om de werkbon te kunnen afsluiten.')
         return
     }
-    if (!confirm('Weet je zeker dat je de werkbon wilt sluiten? Je kunt er daarna geen wijzigingen meer in aanbrengen.')) {
+    const withoutSignature = isSigned.value ? '' : ' zonder handtekening van de klant'
+    if (!confirm('Weet je zeker dat je de werkbon' + withoutSignature + ' wilt sluiten? Je kunt er daarna geen wijzigingen meer in aanbrengen.')) {
         return
     }
     onStageChange(props.closedStageId)
@@ -1511,6 +1513,10 @@ const isSigned = computed(() => {
     const sig = (props.serviceOrder.signature_base64 ?? '').toString().trim();
     return name.length > 0 && sig.length > 0;
 });
+
+/** The sign-off overview offers to close an open, unsigned werkbon to whoever may, as long as there is a closing fase to go to. */
+const mayCloseUnsigned = computed(() => !isSigned.value && !props.serviceOrder.is_closed && props.closedStageId !== null
+    && hasPermission('serviceorder.close') && hasPermission('serviceorder.close_without_signature'));
 
 const hasSignatureToClear = computed(() =>
     !!(props.serviceOrder.signed_by ?? '').toString().trim()

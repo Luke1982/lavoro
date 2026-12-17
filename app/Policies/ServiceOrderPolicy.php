@@ -189,6 +189,12 @@ class ServiceOrderPolicy
         return $user->hasPermission('serviceorder.close_without_remarks');
     }
 
+    /** The customer's signature for closing a werkbon does not hold this person back; the other requirements do. */
+    public function closeWithoutSignature(User $user, ServiceOrder $serviceOrder): bool
+    {
+        return $user->hasPermission('serviceorder.close_without_signature');
+    }
+
     public function seeFinancials(User $user, ?ServiceOrder $serviceOrder = null): bool
     {
         return $user->hasPermission('serviceorder.see_financials');

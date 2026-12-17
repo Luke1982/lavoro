@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * What a werkbon must have before it closes: every task finished or cancelled,
  * as many photos and remarks on each side as the administrator asks, and the
- * customer's signature. Who may close without photos or without remarks is
- * let past those minimums; everything else still holds for them.
+ * customer's signature. Who may close without photos, without remarks or
+ * without a signature is let past that requirement; the others still hold.
  *
  * The phase stepper and the bulk move ask the same question here. Asked in two
  * places, it would only take one forgotten rule for a bulk move to close a
@@ -81,7 +81,9 @@ class ClosingRequirements
             }
         }
 
-        if (blank($service_order->signed_by) || blank($service_order->signature_base64)) {
+        $unsigned = blank($service_order->signed_by) || blank($service_order->signature_base64);
+
+        if ($unsigned && !$user->can('closeWithoutSignature', $service_order)) {
             $unmet[] = ['field' => 'service_order_stage_id', 'short' => 'niet ondertekend',
                 'message' => 'De werkbon moet ondertekend zijn door de klant voordat deze gesloten kan worden.'];
         }
