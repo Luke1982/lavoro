@@ -16,6 +16,7 @@ use App\Models\Customer;
 use App\Models\Integrationable;
 use App\Models\IntegrationConnection;
 use App\Models\IntegrationRun;
+use App\Models\Material;
 use App\Models\ServiceOrder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -79,8 +80,10 @@ class ServiceOrderSender
         $order->load([
             'customer.billingCustomer',
             'materials.ledgerAccount',
+            'materials.units',
             'taskInstances.serviceOrderTask',
             'taskInstances.materials.ledgerAccount',
+            'taskInstances.materials.units',
             'serviceOrderStage',
         ]);
 
@@ -198,11 +201,11 @@ class ServiceOrderSender
             }
 
             $lines[] = new SalesLineData(
-                description: (string) $material->name . ($material->task_instance
+                description: (string) $material->name . $this->otherUnit($material) . ($material->task_instance
                     ? ' (gebruikt voor ' . ($material->task_instance->effective_title ?: 'taak zonder titel') . ')'
                     : ''),
                 quantity: (float) $material->pivot->quantity,
-                unit_price: (float) ($material->price ?? 0),
+                unit_price: $material->lineUnitPrice($material->pivot),
                 vat_percent: self::VAT_PERCENT,
                 article_id: $material->externalId($connection),
                 code: $material->code,
@@ -220,5 +223,11 @@ class ServiceOrderSender
             memo: $order->external_purchaseorder_no,
             warnings: $warnings,
         );
+    }
+
+    /** A line booked in another unit than the material's own names it, so its quantity and price read right: " (Doos)". */
+    private function otherUnit(Material $material): string
+    {
+        return $material->pivot->material_unit_id ? ' (' . $material->unitName($material->pivot->material_unit_id) . ')' : '';
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Domain\Offline;
 
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\Supplier;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
@@ -33,7 +34,7 @@ class OfflineMaterials
 
         Material::query()
             ->when($since, fn ($query) => $query->where('updated_at', '>=', $since->copy()->subMinutes(self::OVERLAP_MINUTES)))
-            ->with(['usageUnit:id,name', 'suppliers:id,name'])
+            ->with(['usageUnit:id,name', 'suppliers:id,name', 'units'])
             ->select(['id', 'name', 'code', 'vendor_code', 'stock', 'is_active', 'is_service', 'material_usage_unit_id'])
             ->lazyById(2000)
             ->each(function (Material $material) use (&$materials): void {
@@ -66,6 +67,15 @@ class OfflineMaterials
             'is_active' => $material->is_active,
             'is_service' => $material->is_service,
             'usage_unit' => $material->usageUnit ? ['id' => $material->usageUnit->id, 'name' => $material->usageUnit->name] : null,
+            'units' => $material->units
+                ->map(fn (MaterialUnit $unit) => [
+                    'id' => $unit->id,
+                    'material_usage_unit_id' => $unit->material_usage_unit_id,
+                    'factor' => $unit->factor,
+                    'name' => $unit->name,
+                ])
+                ->values()
+                ->all(),
             'article_numbers' => $material->suppliers
                 ->filter(fn (Supplier $supplier) => filled($supplier->pivot->article_number))
                 ->map(fn (Supplier $supplier) => ['supplier' => $supplier->name, 'number' => $supplier->pivot->article_number])

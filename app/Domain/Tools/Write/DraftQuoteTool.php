@@ -5,6 +5,7 @@ namespace App\Domain\Tools\Write;
 use App\Actions\Quotes\AddProductToQuoteAction;
 use App\Actions\Quotes\AddQuoteLineAction;
 use App\Actions\Quotes\CreateQuoteAction;
+use App\Domain\Products\QuoteMaterials;
 use App\Domain\Quotes\QuoteLineDrafts;
 use App\Domain\Signals\Signals;
 use App\Domain\Tools\ChecksBeforeConfirming;
@@ -267,7 +268,7 @@ class DraftQuoteTool implements ChecksBeforeConfirming, Confirmable, Tool
 
         $products = Product::where('active', true)
             ->whereIn('id', array_filter(array_map('intval', array_column($asked, 'product_id'))))
-            ->with(['brand', 'materialDefaults.material.usageUnit'])
+            ->with(['brand', ...QuoteMaterials::RELATIONS])
             ->get()
             ->keyBy('id');
 

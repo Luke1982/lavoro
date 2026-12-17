@@ -48,9 +48,11 @@ class ProjectFigures
             'events.executions',
             'materials.category',
             'materials.usageUnit',
+            'materials.units',
             'freeformMaterials',
             'taskInstances.materials.category',
             'taskInstances.materials.usageUnit',
+            'taskInstances.materials.units',
             'taskInstances.freeformMaterials',
         ])->get();
 
@@ -160,8 +162,10 @@ class ProjectFigures
     private function materialLine(ServiceOrder $order, Material $material, ?string $task): array
     {
         $quantity = (float) $material->pivot->quantity;
-        $sale = round($quantity * (float) $material->price, 2);
-        $cost = round($quantity * (float) $material->cost_price, 2);
+        $unit_price = $material->lineUnitPrice($material->pivot);
+        $unit_cost = $material->lineUnitCostPrice($material->pivot);
+        $sale = round($quantity * $unit_price, 2);
+        $cost = round($quantity * $unit_cost, 2);
 
         return [
             'Werkbon' => $order->number,
@@ -170,12 +174,12 @@ class ProjectFigures
             'Code' => $material->code,
             'Omschrijving' => $material->name,
             'Categorie' => $material->category?->name,
-            'Eenheid' => $material->usageUnit?->name,
+            'Eenheid' => $material->unitName($material->pivot->material_unit_id),
             'Aantal' => $quantity,
-            'Prijs per eenheid' => (float) $material->price,
+            'Prijs per eenheid' => $unit_price,
             'Verkoopwaarde' => $sale,
             'Onvoorzien' => (bool) $material->pivot->unforseen,
-            'Kostprijs per eenheid' => (float) $material->cost_price,
+            'Kostprijs per eenheid' => $unit_cost,
             'Kostprijs' => $cost,
             'Marge' => round($sale - $cost, 2),
         ];

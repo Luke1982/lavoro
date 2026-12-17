@@ -430,7 +430,7 @@ class TicketController extends Controller
 
         return [
             'viewerExecutes' => ServiceOrder::assignedTo($user)->whereKey($ticket->service_order_id)->exists(),
-            'ticketMaterials' => $ticket->materialLines()->each->makeHidden('price'),
+            'ticketMaterials' => $ticket->materialLines()->each->hidePrices(),
             'ticketFreeformMaterials' => $ticket->freeformMaterialLines(),
             ...(new MaterialPickerOptions)->props(false),
         ];

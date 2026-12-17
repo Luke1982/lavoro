@@ -10,6 +10,7 @@ use App\Domain\Tools\ToolCall;
 use App\Domain\Tools\ToolProfile;
 use App\Domain\Tools\ToolResult;
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\User;
 
 /**
@@ -81,7 +82,7 @@ class FindMaterialTool implements Tool
         $like = $call->likeArgument('query');
 
         $query = Material::query()
-            ->with('usageUnit:id,name')
+            ->with(['usageUnit:id,name', 'units'])
             ->when($like !== null, fn ($q) => $q->where(fn ($inner) => $inner
                 ->where('name', 'like', $like)
                 ->orWhere('code', 'like', $like)
@@ -138,6 +139,7 @@ class FindMaterialTool implements Tool
             'name' => $material->name,
             'code' => $material->code,
             'unit' => $material->usageUnit?->name,
+            'other_units' => $material->units->map(fn (MaterialUnit $unit) => $unit->described())->values()->all() ?: null,
             'divisible' => $material->divisable,
             'service' => $material->is_service ?: null,
             'inactive' => $material->is_active ? null : true,

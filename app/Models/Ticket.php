@@ -174,7 +174,7 @@ class Ticket extends Model
         return $this->serviceOrder?->materials()
             ->wherePivot('context_type', $this->getMorphClass())
             ->wherePivot('context_id', $this->getKey())
-            ->with(['category', 'usageUnit'])
+            ->with(['category', 'usageUnit', 'units'])
             ->get() ?? new Collection;
     }
 

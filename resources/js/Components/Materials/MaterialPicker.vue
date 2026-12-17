@@ -57,6 +57,8 @@
                         class="flex-grow" />
                 </div>
             </div>
+            <MaterialUnitChoice v-if="chosenMaterial" v-model="unitId" :material="chosenMaterial"
+                :error="form.errors.material_unit_id" class="w-full" :class="stacked ? '' : 'md:w-auto'" />
             <div class="flex flex-col w-full" :class="stacked ? '' : 'md:w-28'">
                 <span class="text-xs font-bold text-slate-400 dark:text-slate-300 mb-0.5">Aantal</span>
                 <TextInput v-model="form.quantity" type="number" placeholder="Aantal"
@@ -81,13 +83,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { WandIcon, XCircleIcon } from '@lucide/vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import ScanMaterialButton from '@/Components/Materials/ScanMaterialButton.vue'
+import MaterialUnitChoice from '@/Components/Materials/MaterialUnitChoice.vue'
 import { useComboSearch } from '@/Composables/useComboSearch'
 import { useMaterialPermissions } from '@/Composables/useMaterialLines.js'
 import { searchMaterials as searchMaterialsOnPhone } from '@/Offline/materials.js'
@@ -123,7 +126,16 @@ const choice = ref(null)
 const form = useForm({ quantity: 1, description: '' })
 
 const isOwnLine = computed(() => !canCreate.value || choice.value === OWN_LINE)
-const canSubmit = computed(() => !form.processing && (!canCreate.value || !!choice.value))
+
+/**
+ * The unit it is booked in: undefined until asked and answered, for a material
+ * with more than its own; null for its own unit.
+ */
+const unitId = ref(undefined)
+const needsUnit = computed(() => !isOwnLine.value && (chosenMaterial.value?.units?.length ?? 0) > 0)
+
+const canSubmit = computed(() => !form.processing && (!canCreate.value || !!choice.value)
+    && (!needsUnit.value || unitId.value !== undefined))
 
 /**
  * A line typed by hand starts as onvoorzien and a catalogue material as voorzien, as
@@ -153,6 +165,13 @@ const comboMaterials = computed(() => {
 
     return choice.value === OWN_LINE ? [...catalogue, { id: OWN_LINE, name: form.description }] : catalogue
 })
+
+/** The catalogue material chosen, with its units. */
+const chosenMaterial = computed(() => choice.value === OWN_LINE
+    ? null
+    : materialOptions.value.find(material => material.id === choice.value) ?? null)
+
+watch(choice, () => { unitId.value = undefined })
 
 function chooseOwnLine(description) {
     form.description = description
@@ -205,12 +224,14 @@ function add() {
             quantity,
             unforseen: unforseen.value,
             ...(ownLine && { description }),
+            ...(!ownLine && { material_unit_id: unitId.value ?? null }),
             ...props.bookingFields,
         }))
         .post(props.endpoint + (ownLine ? '/freeform-materials' : '/materials/' + choice.value), {
             preserveScroll: true,
             onSuccess: () => {
                 choice.value = null
+                unitId.value = undefined
                 unforseenChoice.value = null
                 form.reset()
                 emit('added')

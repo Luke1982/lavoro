@@ -114,7 +114,7 @@ class ComboSearchController extends Controller
 
         $results = Material::query()
             ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
-            ->with('usageUnit')
+            ->with(['usageUnit', 'units'])
             ->orderBy('name')
             ->limit(25)
             ->get();

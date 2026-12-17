@@ -16,18 +16,22 @@ enum DefaultMaterialPrompts: string
     /** Asked, but left off unless the person ticks it. */
     case suggest = 'suggest';
 
+    /** Not taken along: a material needed to install the product that is left off its quotes. */
+    case never = 'never';
+
     public function label(): string
     {
         return match ($this) {
             self::always => 'Altijd meenemen',
             self::ask => 'Vragen, standaard aan',
             self::suggest => 'Voorstellen, standaard uit',
+            self::never => 'Niet meenemen',
         };
     }
 
     public function isAsked(): bool
     {
-        return $this !== self::always;
+        return $this === self::ask || $this === self::suggest;
     }
 
     /** @return array<int, array{id: string, name: string}> */

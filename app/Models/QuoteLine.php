@@ -33,6 +33,7 @@ class QuoteLine extends Model
         'location_note',
         'quantity',
         'unit',
+        'material_unit_id',
         'unit_price',
         'cost_price',
         'vat_percent',

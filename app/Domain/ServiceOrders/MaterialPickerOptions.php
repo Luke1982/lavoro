@@ -24,7 +24,7 @@ class MaterialPickerOptions
     /** The catalogue the screen receives, empty when it is searched instead. */
     private function materials(): Collection
     {
-        return $this->materials ??= $this->searched() ? collect() : Material::with('usageUnit')->get();
+        return $this->materials ??= $this->searched() ? collect() : Material::with(['usageUnit', 'units'])->get();
     }
 
     private function searched(): bool
@@ -33,18 +33,31 @@ class MaterialPickerOptions
     }
 
     /**
+     * Only the catalogue, for a screen that picks materials without making new ones.
+     *
      * @param  bool  $with_prices  whether this reader may see what a material costs on a werkbon
-     * @return array{allMaterials: Collection, materialsUseAjax: bool, materialCategories: Collection, materialUsageUnits: Collection}
+     * @return array{allMaterials: Collection, materialsUseAjax: bool}
      */
-    public function props(bool $with_prices): array
+    public function catalogue(bool $with_prices): array
     {
         if (!$with_prices) {
-            $this->materials()->each->makeHidden('price');
+            $this->materials()->each->hidePrices();
         }
 
         return [
             'allMaterials' => $this->materials(),
             'materialsUseAjax' => $this->searched(),
+        ];
+    }
+
+    /**
+     * @param  bool  $with_prices  whether this reader may see what a material costs on a werkbon
+     * @return array{allMaterials: Collection, materialsUseAjax: bool, materialCategories: Collection, materialUsageUnits: Collection}
+     */
+    public function props(bool $with_prices): array
+    {
+        return [
+            ...$this->catalogue($with_prices),
             'materialCategories' => MaterialCategory::orderBy('name')->get(['id', 'name']),
             'materialUsageUnits' => MaterialUsageUnit::orderBy('name')->get(['id', 'name']),
         ];

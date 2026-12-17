@@ -6,7 +6,9 @@ use App\Actions\Products\ProductComponentAction;
 use App\Actions\Suppliers\SupplierLinkAction;
 use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Faults\FaultSets;
+use App\Enums\ProductMaterialPurposes;
 use App\Enums\ProductTreePlace;
+use App\Enums\QuoteMaterialSources;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\RecordsHistory;
@@ -51,6 +53,7 @@ class Product extends Model
         'active' => 'Actief',
         'warranty' => 'Garantie',
         'ledger_account_id' => 'Grootboekrekening',
+        'quote_materials' => 'Materialen op offertes',
     ];
 
     protected array $activity_relations = [
@@ -62,6 +65,7 @@ class Product extends Model
     protected array $activity_formats = [
         'retail_price' => [Money::class, 'euros'],
         'purchase_price' => [Money::class, 'euros'],
+        'quote_materials' => [QuoteMaterialSources::class, 'labelOf'],
     ];
 
     /** The product page shows both prices only to whoever may see them, and so does the trail. */
@@ -161,6 +165,7 @@ class Product extends Model
         'active',
         'warranty',
         'ledger_account_id',
+        'quote_materials',
     ];
 
     /**
@@ -287,6 +292,21 @@ class Product extends Model
     {
         return $this->hasMany(Productable::class)
             ->where('productable_type', Material::class)
+            ->where('purpose', ProductMaterialPurposes::quote->value)
+            ->whereHas('material')
+            ->orderBy('position')
+            ->orderBy('id');
+    }
+
+    /**
+     * The materials needed to install this product, booked on a werkbon taak that
+     * delivers it. One may be left out when a given optional part comes along.
+     */
+    public function installationMaterials()
+    {
+        return $this->hasMany(Productable::class)
+            ->where('productable_type', Material::class)
+            ->where('purpose', ProductMaterialPurposes::installation->value)
             ->whereHas('material')
             ->orderBy('position')
             ->orderBy('id');

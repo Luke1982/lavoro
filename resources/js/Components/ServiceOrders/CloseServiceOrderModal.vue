@@ -149,6 +149,7 @@ import { useScrollLock } from '@/Composables/useScrollLock.js';
 import { imageFileUrl, customerImagesOf } from '@/Utilities/imageFiles.js';
 import { imageLightboxDescription } from '@/Utilities/imageCaptions.js';
 import { nlQuantity } from '@/Utilities/Utilities.js';
+import { lineUnitName } from '@/Utilities/materialUnits.js';
 
 const props = defineProps({
     open: { type: Boolean, required: true },
@@ -204,7 +205,7 @@ const materialRows = computed(() => [
     ...props.materials.map(material => ({
         key: 'material-' + material.pivot.id,
         name: material.name,
-        quantity: nlQuantity(material.pivot.quantity) + (material.usage_unit ? ' ' + material.usage_unit.name : ''),
+        quantity: [nlQuantity(material.pivot.quantity), lineUnitName(material)].filter(Boolean).join(' '),
     })),
     ...props.freeformMaterials.map(freeform => ({
         key: 'freeform-' + freeform.id,

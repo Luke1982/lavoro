@@ -429,10 +429,16 @@
                 </div>
             </template>
 
-            <!-- Chapter 5: Offertes (alleen met de module offertes) -->
-            <template v-if="materialDefaults" #chapter-5>
+            <!-- Montage (wie het product mag wijzigen), dan Offertes (alleen met de module offertes) -->
+            <template v-if="installationMaterials" #chapter-5>
+                <ProductMaterialDefaults :product-id="product.id" :defaults="installationMaterials" purpose="installation"
+                    :optional-parts="optionalChildProducts" :all-materials="allMaterials"
+                    :materials-use-ajax="materialsUseAjax" data-tour="product.installation" />
+            </template>
+            <template v-if="materialDefaults" #[`chapter-${quotesChapter}`]>
                 <ProductMaterialDefaults :product-id="product.id" :defaults="materialDefaults"
-                    :prompts="materialDefaultPrompts" />
+                    :prompts="materialDefaultPrompts" :source="product.quote_materials" :sources="quoteMaterialSources"
+                    :all-materials="allMaterials" :materials-use-ajax="materialsUseAjax" data-tour="product.quotes" />
             </template>
         </ChapterContents>
     </ChaptersComponent>
@@ -554,9 +560,15 @@ const props = defineProps({
     productSuppliers: { type: Array, default: () => [] },
     allSuppliers: { type: Array, default: () => [] },
     suppliersUseAjax: { type: Boolean, default: false },
+    /** Null for whoever may not change the product; the Montage chapter is then left out. */
+    installationMaterials: { type: Array, default: null },
     /** Null without the quotes module or the right to set them; the chapter is then left out. */
     materialDefaults: { type: Array, default: null },
     materialDefaultPrompts: { type: Array, default: () => [] },
+    quoteMaterialSources: { type: Array, default: () => [] },
+    /** The material picker's catalogue, for either chapter: whole when short, else searched. */
+    allMaterials: { type: Array, default: () => [] },
+    materialsUseAjax: { type: Boolean, default: false },
     machineOption: { type: Object, required: true },
 });
 
@@ -586,9 +598,14 @@ const chapters = [
     `Gerelateerde producten (${props.childProducts.length + props.parentProducts.length})`,
     `Documenten (${props.product.documents.length})`,
     `Leveranciers (${props.productSuppliers.length})`,
+    ...(props.installationMaterials ? [`Montage (${props.installationMaterials.length})`] : []),
     ...(props.materialDefaults ? [`Offertes (${props.materialDefaults.length})`] : []),
 ]
 
+const quotesChapter = props.installationMaterials ? 6 : 5
+
+/** A material needed to install this product may be left out when one of these comes along. */
+const optionalChildProducts = computed(() => props.childProducts.filter(rel => !rel.is_required))
 
 watch([
     () => form.model,

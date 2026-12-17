@@ -31,11 +31,7 @@ class AddQuoteLineAction
 
         $attributes = [
             ...match ($kind) {
-                QuoteLineKinds::material => QuoteLineDrafts::forMaterial(
-                    $quote,
-                    Material::findOrFail($data['material_id']),
-                    (float) ($data['quantity'] ?? 1),
-                ),
+                QuoteLineKinds::material => $this->materialLine($quote, $data),
                 QuoteLineKinds::free => [
                     'kind' => $kind->value,
                     'quantity' => 1,
@@ -60,5 +56,21 @@ class AddQuoteLineAction
         Signals::dispatch(new QuoteLineAdded($quote, $line));
 
         return $line;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function materialLine(Quote $quote, array $data): array
+    {
+        $material = Material::with(['usageUnit', 'units'])->findOrFail($data['material_id']);
+
+        return QuoteLineDrafts::forMaterial(
+            $quote,
+            $material,
+            (float) ($data['quantity'] ?? 1),
+            $material->unitOf($data['material_unit_id'] ?? null),
+        );
     }
 }

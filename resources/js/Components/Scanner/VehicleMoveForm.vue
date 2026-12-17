@@ -27,6 +27,8 @@
             </ScanTile>
         </div>
 
+        <MaterialUnitChoice v-if="hit.kind === 'material'" v-model="unitId" :material="stockMaterial" class="text-center" />
+
         <div v-if="hit.kind === 'material'" class="flex items-center justify-center gap-3">
             <button type="button" aria-label="Eén minder" @click="step(-1)"
                 class="flex size-11 items-center justify-center rounded-full border border-gray-300 text-gray-700 dark:border-slate-600 dark:text-slate-200">
@@ -44,7 +46,7 @@
             <p v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
         </Transition>
 
-        <button type="submit" :disabled="!direction || !vehicleId || busy"
+        <button type="submit" :disabled="!direction || !vehicleId || busy || needsUnit"
             class="rounded-md bg-lavoro-blue px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:opacity-40">
             {{ submitLabel }}
         </button>
@@ -64,6 +66,8 @@ import {
     Wrench as WrenchIcon,
 } from '@lucide/vue'
 import ScanTile from '@/Components/Scanner/ScanTile.vue'
+import MaterialUnitChoice from '@/Components/Materials/MaterialUnitChoice.vue'
+import { countsStock, unitName } from '@/Utilities/materialUnits.js'
 import { fadeUp } from '@/Utilities/transitions.js'
 import { showSuccess } from '@/Utilities/notification.js'
 import { requestFailureMessage } from '@/Utilities/requestFailure.js'
@@ -124,11 +128,23 @@ watch(tiles, (shown) => {
     if (shown.find((tile) => tile.direction === direction.value)?.disabled) direction.value = null
 }, { immediate: true })
 
+/**
+ * The material as far as its stock moves: a unit that does not say what it holds
+ * moves nothing, so it is not offered here.
+ */
+const stockMaterial = computed(() => ({ ...props.hit.item, units: (props.hit.item.units ?? []).filter(countsStock) }))
+
+/** The unit a material moves in: undefined until chosen, for a material with more than its own. */
+const unitId = ref(undefined)
+const needsUnit = computed(() => props.hit.kind === 'material' && stockMaterial.value.units.length > 0 && unitId.value === undefined)
+const chosenUnitName = computed(() => unitName(props.hit.item, unitId.value))
+
+watch(() => props.hit.item?.id, () => { unitId.value = undefined })
 watch(() => props.hit, () => { error.value = '' })
 
 const submitLabel = computed(() => {
     if (!direction.value) return 'Kies inladen of uitladen'
-    const what = props.hit.kind === 'material' ? number(quantity.value) + ' × ' : ''
+    const what = props.hit.kind === 'material' ? number(quantity.value) + ' ' + (chosenUnitName.value || '×') + ' ' : ''
 
     return (direction.value === 'in' ? 'Inladen: ' : 'Uitladen: ') + what + props.hit.item.name
 })
@@ -142,7 +158,9 @@ const step = (change) => { quantity.value = Math.max(1, Number(quantity.value ||
 async function move() {
     const { kind, item } = props.hit
     const url = '/vehicles/' + vehicleId.value + (kind === 'tool' ? '/tools/' : '/materials/') + item.id + '/move'
-    const data = kind === 'tool' ? { direction: direction.value } : { direction: direction.value, quantity: quantity.value }
+    const data = kind === 'tool'
+        ? { direction: direction.value }
+        : { direction: direction.value, quantity: quantity.value, material_unit_id: unitId.value ?? null }
 
     busy.value = true
     error.value = ''

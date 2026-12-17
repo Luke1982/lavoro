@@ -117,7 +117,7 @@ final class QuoteOrigins
         }
 
         $origin->load([
-            'tickets', 'materials.usageUnit', 'freeformMaterials', 'taskInstances.materials.usageUnit',
+            'tickets', 'materials.usageUnit', 'materials.units', 'freeformMaterials', 'taskInstances.materials.usageUnit', 'taskInstances.materials.units',
             'taskInstances.freeformMaterials', 'events.executingUsers', 'events.executions',
         ]);
 
@@ -131,11 +131,12 @@ final class QuoteOrigins
             ...$origin->allMaterials()->map(fn (Material $material) => [
                 'key' => 'material:' . $material->pivot->id,
                 'label' => $material->name,
-                'detail' => Quantity::human($material->pivot->quantity ?? 1) . ' ' . $material->usageUnit?->name,
+                'detail' => Quantity::human($material->pivot->quantity ?? 1) . ' ' . $material->unitName($material->pivot->material_unit_id),
                 'line' => fn (Quote $quote) => QuoteLineDrafts::forMaterial(
                     $quote,
                     $material,
                     (float) ($material->pivot->quantity ?? 1),
+                    $material->findUnit($material->pivot->material_unit_id),
                 ),
             ])->all(),
             ...$origin->allFreeformMaterials()->map(fn (FreeformMaterial $material) => [

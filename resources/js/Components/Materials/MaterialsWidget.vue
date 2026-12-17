@@ -77,14 +77,12 @@
                                 :error="quantityError(material)"
                                 @update="val => updateLine(material, { quantity: Number(val) })">
                                 <template #display>
-                                    <span class="text-xs">{{ material.pivot.quantity }}{{ material.usage_unit ? ' ' +
-                                        material.usage_unit.name
-                                        : '' }}</span>
+                                    <span class="text-xs">{{ material.pivot.quantity }} {{ lineUnitName(material) }}</span>
                                 </template>
                             </EditableTextField>
                         </template>
                         <span v-else class="text-sm text-gray-700 dark:text-slate-300">
-                            {{ material.pivot.quantity }}{{ material.usage_unit ? ' ' + material.usage_unit.name : '' }}
+                            {{ material.pivot.quantity }} {{ lineUnitName(material) }}
                         </span>
                     </div>
 
@@ -101,17 +99,15 @@
                     <!-- Price per unit -->
                     <div v-if="showFinancial" class="col-span-6 md:col-span-2 mt-2 md:mt-0 pl-0 sm:pl-3">
                         <span class="text-xs text-slate-500 dark:text-slate-400 font-medium block sm:hidden">Prijs per {{
-                            material.usage_unit ? ' ' +
-                                material.usage_unit.name
-                                : 'eenheid' }}</span>
-                        <span class="text-sm text-gray-700 dark:text-slate-300">{{ nlCurrency(material.price) }}</span>
+                            lineUnitName(material) || 'eenheid' }}</span>
+                        <span class="text-sm text-gray-700 dark:text-slate-300">{{ nlCurrency(lineUnitPrice(material)) }}</span>
                     </div>
 
                     <!-- Line total -->
                     <div v-if="showFinancial" class="col-span-5 md:col-span-2 mt-2 md:mt-0">
                         <span class="text-xs text-slate-500 dark:text-slate-400 font-medium block sm:hidden">Totaal</span>
                         <span class="text-sm font-medium text-gray-900 dark:text-slate-100">
-                            {{ nlCurrency(Number(material.pivot.quantity) * Number(material.price)) }}
+                            {{ nlCurrency(lineTotal(material)) }}
                         </span>
                     </div>
 
@@ -221,6 +217,7 @@ import { Package, Plus as PlusIcon, Trash2 as TrashIcon, Pencil as PencilIcon } 
 import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import { getIconByName } from '@/Utilities/lucideIconMap.js'
 import { nlCurrency } from '@/Utilities/Utilities.js'
+import { lineTotal, lineUnitName, lineUnitPrice } from '@/Utilities/materialUnits.js'
 import EditableTextField from '@/Components/UI/EditableTextField.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import SectionHeader from '@/Components/UI/SectionHeader.vue'
@@ -326,12 +323,12 @@ const unforseenCount = computed(() =>
 )
 
 const subtotal = computed(() =>
-    props.materials.reduce((sum, m) => sum + Number(m.pivot.quantity) * Number(m.price), 0)
+    props.materials.reduce((sum, m) => sum + lineTotal(m), 0)
 )
 const forseenSubtotal = computed(() =>
-    props.materials.filter(m => !m.pivot.unforseen).reduce((sum, m) => sum + Number(m.pivot.quantity) * Number(m.price), 0)
+    props.materials.filter(m => !m.pivot.unforseen).reduce((sum, m) => sum + lineTotal(m), 0)
 )
 const unforseenSubtotal = computed(() =>
-    props.materials.filter(m => !!m.pivot.unforseen).reduce((sum, m) => sum + Number(m.pivot.quantity) * Number(m.price), 0)
+    props.materials.filter(m => !!m.pivot.unforseen).reduce((sum, m) => sum + lineTotal(m), 0)
 )
 </script>

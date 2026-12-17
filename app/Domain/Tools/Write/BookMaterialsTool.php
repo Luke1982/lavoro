@@ -15,6 +15,7 @@ use App\Exceptions\Refusal;
 use App\Http\Requests\FreeformMaterialStoreRequest;
 use App\Http\Requests\ServiceOrderAttachMaterialRequest;
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Services\MateriableService;
@@ -35,9 +36,11 @@ use Illuminate\Support\Facades\DB;
  * asked of the two form requests, and whether the werkbon or task still takes
  * materials of MateriableService, so neither rule has a copy here.
  *
- * The unit somebody said is checked against the material's own. Koelleiding
- * kept per roll and booked as "2" is two rolls off the shelf, and nothing about
- * that line would look wrong afterwards.
+ * The unit somebody said is checked against the material's own and its other
+ * units, and the line is booked in the one it names. Koelleiding kept per roll
+ * and booked as "2" is two rolls off the shelf, and nothing about that line
+ * would look wrong afterwards. A material with other units is not booked until
+ * it is said in which, as the screen asks it.
  */
 class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWhatWasAgreed, Tool
 {
@@ -61,7 +64,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
     {
         return 'Boekt gebruikt materiaal op een werkbon of een taak ervan; de voorraad gaat mee omlaag. '
             . 'Zoek het eerst met find_materials. Niet in de catalogus: description zonder material_id '
-            . '(vrije regel). Zet de genoemde eenheid in unit.';
+            . '(vrije regel). Zet de eenheid in unit; verplicht bij meer eenheden (other_units).';
     }
 
     public function inputSchema(): array
@@ -156,7 +159,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
 
             /** The same material twice takes from what the first line left. */
             $before = $stock[$material->id] ?? (float) $material->stock;
-            $stock[$material->id] = $before - $line['quantity'];
+            $stock[$material->id] = $before - $line['quantity'] * MaterialUnit::stockFactorOf($line['unit']);
 
             return $this->lineText($line)
                 . ' (voorraad ' . Quantity::human($before) . ' → ' . Quantity::human($stock[$material->id]) . ')';
@@ -185,7 +188,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
                 $line['material']?->id,
                 $line['material'] === null ? $line['description'] : null,
                 $line['quantity'],
-                $line['material']?->usageUnit?->name,
+                $line['unit']?->name ?? $line['material']?->usageUnit?->name,
                 $line['unforeseen'],
             ], $resolved['lines']),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -204,7 +207,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
         /** All of them or none: half of what was used reads as all of it. */
         try {
             $booked = DB::transaction(fn () => array_map(function (array $line) use ($materiables, $resolved, $call) {
-                $attributes = ['quantity' => $line['quantity'], 'unforseen' => $line['unforeseen']];
+                $attributes = ['quantity' => $line['quantity'], 'unforseen' => $line['unforeseen'], 'material_unit_id' => $line['unit']?->id];
 
                 if ($line['material'] === null) {
                     $materiables->createFreeform($resolved['owner'], $attributes + ['description' => $line['description']]);
@@ -275,7 +278,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
             return ToolResult::failed('Hooguit ' . self::MOST_LINES . ' regels in één keer; boek de rest apart.');
         }
 
-        $materials = Material::with('usageUnit:id,name')
+        $materials = Material::with(['usageUnit:id,name', 'units'])
             ->whereIn('id', array_filter(array_map(fn (array $line) => (int) ($line['material_id'] ?? 0), $given)))
             ->get()
             ->keyBy('id');
@@ -319,7 +322,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
      *
      * @param  array<string, mixed>  $line
      * @param  Collection<int, Material>  $materials
-     * @return ToolResult|array{material: ?Material, description: string, label: string, quantity: float, unforeseen: bool}
+     * @return ToolResult|array{material: ?Material, unit: ?MaterialUnit, description: string, label: string, quantity: float, unforeseen: bool}
      */
     private function checkedLine(array $line, $materials, bool $sees_materials): ToolResult|array
     {
@@ -341,9 +344,9 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
         }
 
         $label = $sees_materials ? $material->name : 'materiaal #' . $material->id;
-        $unit_problem = $this->unitProblem($material, $label, (string) ($line['unit'] ?? ''));
+        $unit = $this->unitOf($material, $label, (string) ($line['unit'] ?? ''));
 
-        return $unit_problem ?? $this->asTheFormWouldTake($line, $material, $material->name, $label);
+        return $unit instanceof ToolResult ? $unit : $this->asTheFormWouldTake($line, $material, $material->name, $label, $unit);
     }
 
     /**
@@ -363,15 +366,16 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
 
     /**
      * @param  array<string, mixed>  $line
-     * @return ToolResult|array{material: ?Material, description: string, label: string, quantity: float, unforeseen: bool}
+     * @return ToolResult|array{material: ?Material, unit: ?MaterialUnit, description: string, label: string, quantity: float, unforeseen: bool}
      */
-    private function asTheFormWouldTake(array $line, ?Material $material, string $description, string $label): ToolResult|array
+    private function asTheFormWouldTake(array $line, ?Material $material, string $description, string $label, ?MaterialUnit $unit = null): ToolResult|array
     {
         $said = $line['unforeseen'] ?? null;
 
         $data = array_filter([
             'quantity' => $line['quantity'] ?? null,
             'unforseen' => $said === null ? null : ToolCall::booleanFrom($said),
+            'material_unit_id' => $unit?->id,
         ], fn ($value) => $value !== null) + ($material === null ? ['description' => $description] : []);
 
         $validator = $material === null
@@ -386,6 +390,7 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
 
         return [
             'material' => $material,
+            'unit' => $unit,
             'description' => $description,
             'label' => $label,
             'quantity' => (float) $validated['quantity'],
@@ -393,17 +398,32 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
         ];
     }
 
-    private function unitProblem(Material $material, string $label, string $said): ?ToolResult
+    /**
+     * The unit a line names: null for the material's own usage unit, or one of its
+     * other units. A material with other units is not booked until it is said in
+     * which, as the screen asks it too; a unit it does not have is refused, never
+     * converted.
+     */
+    private function unitOf(Material $material, string $label, string $said): MaterialUnit|ToolResult|null
     {
-        $unit = $material->usageUnit?->name;
+        $own = $material->usageUnit?->name;
+        $choices = array_filter([$own, ...$material->units->map(fn (MaterialUnit $unit) => $unit->described())->all()]);
 
-        if ($unit === null || trim($said) === '' || $this->sameUnit($unit, $said)) {
+        if (trim($said) === '') {
+            return $material->units->isEmpty() ? null : ToolResult::failed(
+                $label . ' kan geboekt worden per ' . implode(', ', $choices) . '. Er is niets geboekt. Vraag in welke eenheid.'
+            );
+        }
+
+        if ($own === null || $this->sameUnit($own, $said)) {
             return null;
         }
 
-        return ToolResult::failed(
-            $label . ' wordt geboekt per ' . $unit . ', niet per ' . trim($said) . '. '
-                . 'Er is niets geboekt. Vraag hoeveel ' . $unit . ' het is; reken niet zelf om.'
+        $other = $material->units->first(fn (MaterialUnit $unit) => $this->sameUnit((string) $unit->name, $said));
+
+        return $other ?? ToolResult::failed(
+            $label . ' wordt geboekt per ' . implode(', ', $choices) . ', niet per ' . trim($said) . '. '
+                . 'Er is niets geboekt. Vraag hoeveel het is in een van die eenheden; reken niet zelf om.'
         );
     }
 
@@ -419,10 +439,10 @@ class BookMaterialsTool implements ChecksBeforeConfirming, Confirmable, SealsWha
         return self::SAME_UNIT[$plain] ?? $plain;
     }
 
-    /** @param array{material: ?Material, description: string, label: string, quantity: float, unforeseen: bool} $line */
+    /** @param array{material: ?Material, unit: ?MaterialUnit, description: string, label: string, quantity: float, unforeseen: bool} $line */
     private function lineText(array $line): string
     {
-        $unit = $line['material']?->usageUnit?->name;
+        $unit = ($line['unit'] ?? null)?->name ?? $line['material']?->usageUnit?->name;
 
         return Quantity::human($line['quantity']) . ($unit ? ' ' . $unit . ' ' : 'x ') . $line['label']
             . ($line['unforeseen'] ? ', onvoorzien' : '');

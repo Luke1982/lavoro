@@ -119,6 +119,7 @@ class MaterialController extends Controller
             'allSuppliers' => $all_suppliers,
             'suppliersUseAjax' => $supplier_count > 50,
             'activities' => $material->activities,
+            'units' => $material->units,
             'vehicleStocks' => $material->vehicleStocks()->where('quantity', '>', 0)->with('vehicle')->get()
                 ->map(fn (VehicleStock $stock) => [
                     'vehicle_id' => $stock->vehicle_id,

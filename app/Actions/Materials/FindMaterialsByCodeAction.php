@@ -34,7 +34,7 @@ class FindMaterialsByCodeAction
                 ->whereIn('code', $scanned->spellings)
                 ->orWhereIn('vendor_code', $scanned->spellings)
                 ->orWhereHas('suppliers', fn ($suppliers) => $suppliers->whereIn('suppliables.article_number', $scanned->spellings)))
-            ->with(['usageUnit:id,name', 'suppliers:id,name'])
+            ->with(['usageUnit:id,name', 'suppliers:id,name', 'units'])
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->limit(25)

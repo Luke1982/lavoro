@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Products\QuoteMaterials;
 use App\Domain\Quotes\CatalogPhoto;
 use App\Http\Requests\QuoteCatalogSearchRequest;
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Support\RichText;
@@ -38,7 +40,7 @@ class QuoteCatalogController extends Controller
                 ->where('model', 'like', $like)
                 ->orWhere('part_no', 'like', $like)
                 ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like)))
-            ->with(['brand', 'productType', 'materialDefaults.material.usageUnit', ...CatalogPhoto::RELATIONS[Product::class]])
+            ->with(['brand', 'productType', ...QuoteMaterials::RELATIONS, ...CatalogPhoto::RELATIONS[Product::class]])
             ->orderBy('model')
             ->limit(self::LIMIT)
             ->get()
@@ -48,7 +50,7 @@ class QuoteCatalogController extends Controller
                 'id' => $product->id,
                 'name' => $product->display_name,
                 'price' => (float) ($product->retail_price ?? 0),
-                'defaults' => $product->materialDefaults->map->toMaterialDefaultOption(),
+                'defaults' => QuoteMaterials::of($product)->map->toMaterialDefaultOption()->values(),
                 'image' => CatalogPhoto::of($product),
                 'type_name' => $product->productType?->name,
                 'part_no' => $product->part_no,
@@ -58,7 +60,7 @@ class QuoteCatalogController extends Controller
         $materials = $only === 'products' ? collect() : Material::query()
             ->where('is_active', true)
             ->where(fn (Builder $query) => $query->where('name', 'like', $like)->orWhere('code', 'like', $like))
-            ->with(['usageUnit', ...CatalogPhoto::RELATIONS[Material::class]])
+            ->with(['usageUnit', 'units', ...CatalogPhoto::RELATIONS[Material::class]])
             ->orderBy('name')
             ->limit(self::LIMIT)
             ->get()
@@ -68,6 +70,13 @@ class QuoteCatalogController extends Controller
                 'id' => $material->id,
                 'name' => $material->name,
                 'unit' => $material->usageUnit?->name,
+                'usage_unit' => $material->usageUnit?->only(['id', 'name']),
+                'units' => $material->units->map(fn (MaterialUnit $unit) => [
+                    'id' => $unit->id,
+                    'name' => $unit->name,
+                    'factor' => $unit->factor,
+                    'price' => $unit->salePrice(),
+                ])->values(),
                 'price' => (float) ($material->price ?? 0),
                 'image' => CatalogPhoto::of($material),
                 'code' => $material->code,

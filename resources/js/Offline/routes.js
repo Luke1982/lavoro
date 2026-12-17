@@ -351,9 +351,11 @@ const taskLabel = (task) => task ? (task.title || task.service_order_task?.title
 const unforseenFlag = (value) => (truthy(value) ? 1 : 0)
 
 /**
- * The material as the werkbon shows it: name, code and unit from the list on
+ * The material as the werkbon shows it: name, code and units from the list on
  * the phone; the price only when the page already has it, as the list on the
  * phone holds no prices and the page holds them only for whoever may see them.
+ * Its other units come from the page when it has them, with their prices as the
+ * page has those.
  */
 async function bookedMaterial({ material: id }) {
     const props = usePage()?.props ?? {}
@@ -368,6 +370,7 @@ async function bookedMaterial({ material: id }) {
         name: material.name,
         code: material.code ?? null,
         usage_unit: material.usage_unit ?? null,
+        units: on_page?.units ?? material.units ?? [],
         category: on_page?.category ?? null,
         ...(on_page && 'price' in on_page ? { price: on_page.price } : {}),
     }
@@ -383,15 +386,19 @@ function lineMade(entry, kind, task) {
         return { id: entry.temp_id, description: entry.data.description, quantity, unforseen, ...where }
     }
 
-    const material = entry.about ?? { id: Number(entry.params.material), name: 'Materiaal', code: null, usage_unit: null }
+    const material = entry.about ?? { id: Number(entry.params.material), name: 'Materiaal', code: null, usage_unit: null, units: [] }
+    const material_unit_id = entry.data.material_unit_id ?? null
+    const unit = material_unit_id === null ? null : (material.units ?? []).find((option) => String(option.id) === String(material_unit_id))
+    const unit_factor = unit ? (unit.factor ?? 0) : 1
 
-    return { ...material, pivot: { id: entry.temp_id, material_id: material.id, quantity, unforseen }, ...where }
+    return { ...material, pivot: { id: entry.temp_id, material_id: material.id, material_unit_id, quantity, unit_factor, unforseen }, ...where }
 }
 
 /** A new werkbon line as its storing's page shows it: no task, and no price. */
 function ticketLineMade(entry, kind) {
     const line = lineMade(entry, kind, null)
     for (const field of ['task_instance_id', 'task_label', 'price']) delete line[field]
+    if (line.units) line.units = line.units.map((unit) => Object.fromEntries(Object.entries(unit).filter(([key]) => key !== 'price')))
 
     return line
 }

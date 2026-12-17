@@ -107,6 +107,9 @@
                     </div>
                 </div>
             </BoxComponent>
+
+            <MaterialUnits :material="{ ...material, material_usage_unit_id: form.material_usage_unit_id, price: form.price }"
+                :units="units" :usage-units="usageUnits" :can-update="hasPermission('material.update')" />
         </div>
 
         <div class="space-y-6">
@@ -135,6 +138,7 @@ import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
 import SupplierLinks from '@/Components/Suppliers/SupplierLinks.vue';
+import MaterialUnits from '@/Components/Materials/MaterialUnits.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import { hasPermission } from '@/Utilities/Utilities';
 
@@ -148,6 +152,7 @@ const props = defineProps({
     suppliersUseAjax:  { type: Boolean, default: false },
     activities:        { type: Array, default: () => [] },
     vehicleStocks:     { type: Array, default: () => [] },
+    units:             { type: Array, default: () => [] },
 });
 
 const form = useForm({

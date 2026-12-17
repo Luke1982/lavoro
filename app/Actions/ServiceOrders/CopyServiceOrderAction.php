@@ -8,9 +8,13 @@ use App\Domain\Signals\CustomFields\CustomFieldValuesChanged;
 use App\Domain\Signals\ServiceOrders\ServiceOrderCopied;
 use App\Domain\Signals\Signals;
 use App\Models\CustomField;
+use App\Models\FreeformMaterial;
+use App\Models\Material;
+use App\Models\Productable;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderTaskInstance;
 use App\Models\User;
+use App\Services\MateriableService;
 use App\Services\TaskChecks\PickedExtras;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +26,11 @@ use Illuminate\Support\Facades\DB;
  * type and description, the vrije velden, the machines to keur and the tasks with
  * their checks. What happened on the original does not: no appointments, storingen,
  * materials, photos, remarks or signatures, and every task and keuring starts open.
- * A storing belongs on one werkbon, and materials are what was actually used.
+ * A storing belongs on one werkbon, and the materials on the werkbon itself or
+ * booked as unforeseen are what was actually used. A task's planned materials are
+ * what the work needs, so they come along with the task and are taken from stock
+ * again; a cancelled original task hands its planned materials back first, so they
+ * move to the copy instead of being held twice.
  *
  * Tasks and keuringen come along only for whoever may add them, and only the tasks
  * this person can see on the original.
@@ -37,6 +45,7 @@ class CopyServiceOrderAction
         private readonly CreateServiceOrderAction $create_order,
         private readonly CreateTaskInstanceAction $create_task,
         private readonly CancelTaskInstanceAction $cancel_task,
+        private readonly MateriableService $materials,
     ) {}
 
     public function execute(ServiceOrder $original, User $user, bool $cancel_open_tasks = false): ServiceOrder
@@ -62,8 +71,10 @@ class CopyServiceOrderAction
             Signals::dispatch(new ServiceOrderCopied($copy, $original));
 
             if ($cancel_open_tasks) {
-                $this->stillOpen($tasks)->each(fn (ServiceOrderTaskInstance $task) => $this->cancel_task
-                    ->execute($task, 'Overgezet naar werkbon ' . $copy->number));
+                $this->stillOpen($tasks)->each(function (ServiceOrderTaskInstance $task) use ($copy) {
+                    $this->handBackPlannedMaterials($task);
+                    $this->cancel_task->execute($task, 'Overgezet naar werkbon ' . $copy->number);
+                });
             }
 
             return $copy;
@@ -124,7 +135,13 @@ class CopyServiceOrderAction
         return ServiceOrderTaskInstance::visibleTo($user)
             ->where('service_order_id', $original->id)
             ->where('is_cancelled', false)
-            ->with(['userRoles', 'productables', 'checks'])
+            ->with([
+                'userRoles',
+                'productables',
+                'checks',
+                'materials' => fn ($query) => $query->wherePivot('unforseen', false),
+                'freeformMaterials' => fn ($query) => $query->where('unforseen', false),
+            ])
             ->orderBy('id')
             ->get();
     }
@@ -142,6 +159,10 @@ class CopyServiceOrderAction
 
     private function copyTask(ServiceOrderTaskInstance $task, ServiceOrder $copy): void
     {
+        $part_rows = $task->productables
+            ->map(fn (Productable $row) => ['product_id' => $row->product_id, 'quantity' => $row->quantity])
+            ->all();
+
         $new_task = $this->create_task->execute([
             'service_order_id' => $copy->id,
             'service_order_task_id' => $task->service_order_task_id,
@@ -150,15 +171,30 @@ class CopyServiceOrderAction
             'checks_per_unit' => $task->checks_per_unit,
             'title' => $task->title,
             'description' => $task->description,
-        ], PickedExtras::on($task));
+        ], PickedExtras::on($task), $part_rows, book_materials: false);
 
         $new_task->userRoles()->sync($task->userRoles->modelKeys());
 
-        foreach ($task->productables as $productable) {
-            $new_task->productables()->create([
-                'product_id' => $productable->product_id,
-                'quantity' => $productable->quantity,
-            ]);
-        }
+        $this->copyPlannedMaterials($task, $new_task);
+    }
+
+    private function copyPlannedMaterials(ServiceOrderTaskInstance $task, ServiceOrderTaskInstance $new_task): void
+    {
+        $task->materials->each(fn (Material $material) => $this->materials->attach(
+            $new_task,
+            $material,
+            ['quantity' => (float) $material->pivot->quantity, 'material_unit_id' => $material->pivot->material_unit_id, 'unforseen' => false],
+        ));
+
+        $task->freeformMaterials->each(fn (FreeformMaterial $freeform) => $this->materials->createFreeform(
+            $new_task,
+            ['description' => $freeform->description, 'quantity' => $freeform->quantity, 'unforseen' => false],
+        ));
+    }
+
+    private function handBackPlannedMaterials(ServiceOrderTaskInstance $task): void
+    {
+        $task->materials->each(fn (Material $material) => $this->materials->detach($task, (string) $material->pivot->id));
+        $task->freeformMaterials->each(fn (FreeformMaterial $freeform) => $this->materials->deleteFreeform($task, $freeform));
     }
 }

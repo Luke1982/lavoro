@@ -4,6 +4,7 @@ namespace App\Actions\Quotes;
 
 use App\Actions\ServiceOrders\CreateServiceOrderAction;
 use App\Actions\ServiceOrders\NewServiceOrder;
+use App\Actions\Tasks\BookInstallationMaterialsAction;
 use App\Actions\Tasks\CreateTaskInstanceAction;
 use App\Domain\Signals\Quotes\QuoteConvertedToServiceOrder;
 use App\Domain\Signals\Signals;
@@ -28,7 +29,8 @@ use Illuminate\Support\Facades\DB;
  * goes ("woonkamer") goes along in its name, so the monteur knows which unit
  * belongs where. A product becomes a task with that product and
  * quantity, so the monteur registers the machines on completion, and the
- * materials that came along with it are booked under that task. Other
+ * materials that came along with it are booked under that task, followed by
+ * what it takes to install the product that the quote did not already hold. Other
  * materials go on the werkbon as planned, and a line of its own becomes a free
  * line. Prices stay on the quote: a werkbon line does not carry one.
  *
@@ -41,6 +43,7 @@ class ConvertQuoteToServiceOrderAction
         private readonly CreateServiceOrderAction $create_order,
         private readonly CreateTaskInstanceAction $create_task,
         private readonly MateriableService $materials,
+        private readonly BookInstallationMaterialsAction $installation,
     ) {}
 
     public function execute(Quote $quote): ServiceOrder
@@ -94,11 +97,13 @@ class ConvertQuoteToServiceOrderAction
             'product_id' => $line->item instanceof Product ? $line->item->id : null,
             'quantity' => max(1, (int) round($line->quantity)),
             'title' => self::named($line),
-        ]);
+        ], book_materials: false);
 
         foreach ($children as $child) {
             $this->book($task, $child);
         }
+
+        $this->installation->execute($task);
     }
 
     private static function named(QuoteLine $line): string
@@ -106,11 +111,15 @@ class ConvertQuoteToServiceOrderAction
         return $line->description . ($line->location_note ? ' (' . $line->location_note . ')' : '');
     }
 
-    /** A catalogue material as planned material; anything else, or a material since removed, as a free line. */
+    /** A catalogue material as planned material, in the unit it was offered in; anything else, or a material since removed, as a free line. */
     private function book(Model $owner, QuoteLine $line): void
     {
         if ($line->item instanceof Material) {
-            $this->materials->attach($owner, $line->item, ['quantity' => $line->quantity, 'unforseen' => false]);
+            $this->materials->attach($owner, $line->item, [
+                'quantity' => $line->quantity,
+                'material_unit_id' => $line->material_unit_id,
+                'unforseen' => false,
+            ]);
 
             return;
         }

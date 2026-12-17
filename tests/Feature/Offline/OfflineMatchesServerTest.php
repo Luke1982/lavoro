@@ -8,6 +8,8 @@ use App\Enums\DailyPhotosEnforcement;
 use App\Models\Asset;
 use App\Models\Customer;
 use App\Models\Material;
+use App\Models\MaterialUnit;
+use App\Models\MaterialUsageUnit;
 use App\Models\Product;
 use App\Models\Remark;
 use App\Models\ServiceCheck;
@@ -109,7 +111,13 @@ class OfflineMatchesServerTest extends TestCase
         $instance->values()->attach($values->first()->id);
         $ticket = Ticket::factory()->create(['asset_id' => $asset->id, 'service_order_id' => $order->id, 'status' => 'Open']);
         $task = ServiceOrderTaskInstance::create(['service_order_id' => $order->id, 'description' => 'Airco plaatsen']);
-        $material = Material::create(['name' => 'Filter F7', 'code' => 'F7-100', 'stock' => 10, 'price' => 5]);
+        $material = Material::create(['name' => 'Filter F7', 'code' => 'F7-100', 'stock' => 100, 'price' => 5]);
+        $box = MaterialUnit::create([
+            'material_id' => $material->id,
+            'material_usage_unit_id' => MaterialUsageUnit::create(['name' => 'doos'])->id,
+            'factor' => 12,
+            'price' => 55,
+        ]);
         $lines = app(MateriableService::class);
 
         $remarks = collect([$order, $ticket, $instance])->map(function ($record) {
@@ -135,6 +143,7 @@ class OfflineMatchesServerTest extends TestCase
             'events' => $event->id,
             'customers' => $order->customer_id,
             'materials' => $material->id,
+            'boxes' => $box->id,
             'orderline' => $lines->attach($order, $material, ['quantity' => 2]),
             'taskline' => $lines->attach($task, $material, ['quantity' => 1]),
             'ticketline' => $lines->attach($order, $material, ['quantity' => 1], null, $ticket),
@@ -170,6 +179,9 @@ class OfflineMatchesServerTest extends TestCase
         return [
             ...$this->materialLineSaves('serviceorders/:serviceorders', 'orderline', 'orderfreeline'),
             ...$this->materialLineSaves('serviceordertaskinstances/:serviceordertaskinstances', 'taskline', 'taskfreeline'),
+            'werkbon materiaal geboekt per doos' => ['method' => 'post', 'path' => '/serviceorders/:serviceorders/materials/:materials', 'data' => [
+                'quantity' => 2, 'unforseen' => false, 'material_unit_id' => $this->ids['boxes'],
+            ]],
             'storing materiaal geboekt' => ['method' => 'post', 'path' => '/serviceorders/:serviceorders/materials/:materials', 'data' => [
                 'quantity' => 2, 'unforseen' => false, 'ticket_id' => $this->ids['tickets'],
             ]],

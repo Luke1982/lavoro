@@ -21,7 +21,7 @@ trait HasMaterials
     public function materials(): MorphToMany
     {
         return $this->morphToMany(Material::class, 'materiable')
-            ->withPivot('quantity', 'unforseen', 'id', 'context_type', 'context_id')
+            ->withPivot('quantity', 'unforseen', 'id', 'context_type', 'context_id', 'material_unit_id', 'unit_factor')
             ->withTimestamps();
     }
 

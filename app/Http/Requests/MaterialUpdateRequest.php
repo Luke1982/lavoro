@@ -6,6 +6,7 @@ use App\Models\Material;
 use App\Rules\DbRange;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class MaterialUpdateRequest extends FormRequest
 {
@@ -28,7 +29,11 @@ class MaterialUpdateRequest extends FormRequest
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'material_category_id' => 'nullable|exists:material_categories,id',
-            'material_usage_unit_id' => 'nullable|exists:material_usage_units,id',
+            'material_usage_unit_id' => [
+                'nullable',
+                'exists:material_usage_units,id',
+                Rule::notIn($this->route('material')->units()->pluck('material_usage_unit_id')->all()),
+            ],
             'price' => ['nullable', 'numeric', 'min:0', DbRange::decimal(10, 2)],
             'code' => 'nullable|string|max:255',
             'vendor_code' => 'nullable|string|max:255',
@@ -56,6 +61,13 @@ class MaterialUpdateRequest extends FormRequest
 
         return [
             'cost_price' => ['nullable', 'numeric', 'min:0', DbRange::decimal(10, 2)],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'material_usage_unit_id.not_in' => 'Dit materiaal heeft deze eenheid al als extra eenheid. Haal hem daar eerst weg.',
         ];
     }
 }

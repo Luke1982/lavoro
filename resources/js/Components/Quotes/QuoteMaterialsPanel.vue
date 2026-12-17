@@ -34,10 +34,12 @@
                                     <CatalogOption :item="option.item" :active="active" />
                                 </template>
                             </ComboBox>
+                            <MaterialUnitChoice v-if="pickedMaterial" v-model="unitId" :material="pickedMaterial"
+                                :error="form.errors.material_unit_id" />
                             <div :class="COLUMNS.quantity">
                                 <input v-model="form.quantity" type="number" step="any" min="0" :class="BOXED_FIELD" aria-label="Aantal" />
                             </div>
-                            <button type="button" :disabled="!choice || form.processing" @click="add"
+                            <button type="button" :disabled="!choice || form.processing || needsUnit" @click="add"
                                 class="rounded-md bg-lavoro-blue px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
                                 Toevoegen
                             </button>
@@ -59,6 +61,7 @@ import { router, useForm } from '@inertiajs/vue3'
 import { VueDraggableNext as draggable } from 'vue-draggable-next'
 import { ChevronDownIcon, PackageIcon, PlusIcon } from '@lucide/vue'
 import CatalogOption from '@/Components/Quotes/CatalogOption.vue'
+import MaterialUnitChoice from '@/Components/Materials/MaterialUnitChoice.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import QuoteMaterialRow from '@/Components/Quotes/QuoteMaterialRow.vue'
 import { BOXED_FIELD, COLUMNS } from '@/Components/Quotes/quoteColumns'
@@ -93,7 +96,13 @@ watch(() => props.product.children, (children) => { rows.value = [...children] }
 const adding = ref(false)
 const choice = ref(null)
 const { options, searching, search, find } = useQuoteCatalog(props.quoteId, 'materials')
-const form = useForm({ kind: 'material', material_id: null, quantity: 1, parent_id: props.product.id })
+const form = useForm({ kind: 'material', material_id: null, material_unit_id: null, quantity: 1, parent_id: props.product.id })
+
+/** The material picked, and its unit: undefined until chosen, for a material with more than its own. */
+const pickedMaterial = computed(() => find(choice.value) ?? null)
+const unitId = ref(undefined)
+const needsUnit = computed(() => (pickedMaterial.value?.units?.length ?? 0) > 0 && unitId.value === undefined)
+watch(choice, () => { unitId.value = undefined })
 const own = useForm({ kind: 'free', description: '', quantity: 1, unit: 'stuk', parent_id: props.product.id })
 const error = computed(() => form.errors.material_id || form.errors.parent_id || own.errors.description || own.errors.parent_id || null)
 
@@ -108,7 +117,8 @@ function addOwn(description) {
 }
 
 function add() {
-    form.material_id = find(choice.value)?.id ?? null
+    form.material_id = pickedMaterial.value?.id ?? null
+    form.material_unit_id = unitId.value ?? null
     form.post(`/quotes/${props.quoteId}/lines`, {
         preserveScroll: true,
         onSuccess: () => { choice.value = null; form.quantity = 1 },

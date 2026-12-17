@@ -2,6 +2,7 @@
 
 namespace App\Listeners\Quotes;
 
+use App\Domain\Products\QuoteMaterials;
 use App\Domain\Signals\Quotes\QuoteLineChanged;
 use App\Domain\Signals\Quotes\StandardMaterialsFollowedProduct;
 use App\Domain\Signals\Signals;
@@ -27,7 +28,7 @@ class MaterialsFollowProductQuantity
         }
 
         [$before, $after] = array_map('floatval', $signal->fields['quantity']);
-        $per_unit = $product->materialDefaults()->pluck('quantity', 'productable_id');
+        $per_unit = QuoteMaterials::of($product)->pluck('quantity', 'productable_id');
         $followed = [];
 
         foreach ($signal->line->children()->where('item_type', Material::class)->get() as $child) {

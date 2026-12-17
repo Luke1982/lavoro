@@ -112,6 +112,7 @@ import SectionHeader from '@/Components/UI/SectionHeader.vue'
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import MaterialPicker from '@/Components/Materials/MaterialPicker.vue'
 import { useMaterialLines } from '@/Composables/useMaterialLines.js'
+import { lineUnitName } from '@/Utilities/materialUnits.js'
 
 /**
  * De materialen voor wie op locatie werkt: naam en aantal, verder niets. Wie op
@@ -179,7 +180,7 @@ const rows = computed(() => [
         note: lineNote(material),
         code: material.code,
         quantity: material.pivot.quantity,
-        unit: material.usage_unit?.name ?? '',
+        unit: lineUnitName(material),
         unforseen: !!material.pivot.unforseen,
     })),
     ...props.freeformMaterials.map(freeform => ({

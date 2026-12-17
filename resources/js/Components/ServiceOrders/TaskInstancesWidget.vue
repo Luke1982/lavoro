@@ -49,13 +49,16 @@
                 <FlexPartsFieldset v-if="newFlexParts.length" :parts="newFlexParts" :quantities="newFlexQuantities"
                     :error="addForm.errors.flex_parts" :bundle-count="newQuantity"
                     @change="(id, value) => newFlexQuantities[id] = value" />
+                <OptionalPartsFieldset v-if="newOptionalParts.length" :parts="newOptionalParts" :chosen="newChosenParts"
+                    :error="addForm.errors.optional_parts" data-tour="task.new.parts"
+                    @toggle="id => toggleInList(newChosenParts, id)" />
                 <TaskCheckOptions v-model:per-unit="newChecksPerUnit" v-model:extras="newExtras" data-tour="task.new.checks"
                     :quantity="newProductId ? newQuantity : 0" :checks="taskChecks" :checklists="taskChecklists" />
                 <div v-if="userRoles.length" data-tour="task.new.roles">
                     <p :class="FIELD_LABEL">Rollen (optioneel)</p>
                     <div class="mt-2 flex gap-2 flex-wrap">
                         <button v-for="role in userRoles" :key="role.id" type="button"
-                            @click="toggleRoleId(newUserRoleIds, role.id)" :class="[
+                            @click="toggleInList(newUserRoleIds, role.id)" :class="[
                                 'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
                                 newUserRoleIds.includes(role.id)
                                     ? 'bg-lavoro-blue border-lavoro-blue text-white'
@@ -258,6 +261,8 @@
                 <FlexPartsFieldset v-if="editFlexParts.length" :parts="editFlexParts" :quantities="editFlexQuantities"
                     :error="editForm.errors.flex_parts" :bundle-count="editQuantity"
                     @change="(id, value) => editFlexQuantities[id] = value" />
+                <OptionalPartsFieldset v-if="editOptionalParts.length" :parts="editOptionalParts" :chosen="editChosenParts"
+                    :error="editForm.errors.optional_parts" @toggle="id => toggleInList(editChosenParts, id)" />
                 <TaskCheckOptions v-model:per-unit="editChecksPerUnit" v-model:extras="editExtras"
                     :quantity="editProductId ? editQuantity : 0" :locked="editHasTicks" :checks="taskChecks"
                     :checklists="taskChecklists" />
@@ -266,7 +271,7 @@
                         class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300 mb-2">Rollen (optioneel)</label>
                     <div class="flex gap-2 flex-wrap">
                         <button v-for="role in userRoles" :key="role.id" type="button"
-                            @click="toggleRoleId(editUserRoleIds, role.id)" :class="[
+                            @click="toggleInList(editUserRoleIds, role.id)" :class="[
                                 'px-3 py-1.5 rounded-md text-sm font-medium border transition-colors',
                                 editUserRoleIds.includes(role.id)
                                     ? 'bg-lavoro-blue border-lavoro-blue text-white'
@@ -495,6 +500,7 @@ import SectionHeader from '@/Components/UI/SectionHeader.vue'
 import MaterialsWidget from '@/Components/Materials/MaterialsWidget.vue'
 import MaterialsCompact from '@/Components/ServiceOrders/Mechanic/MaterialsCompact.vue'
 import FlexPartsFieldset from '@/Components/ServiceOrders/FlexPartsFieldset.vue'
+import OptionalPartsFieldset from '@/Components/ServiceOrders/OptionalPartsFieldset.vue'
 import WorkItemRow from '@/Components/ServiceOrders/WorkItemRow.vue'
 import TaskWorkPanel from '@/Components/ServiceOrders/Tasks/TaskWorkPanel.vue'
 import TaskProgressBadges from '@/Components/ServiceOrders/Tasks/TaskProgressBadges.vue'
@@ -522,6 +528,7 @@ const props = defineProps({
     materialUsageUnits: { type: Array, default: () => [] },
     /** Every bundle's parts, keyed by the bundle product, so a taak can fill in the vrije aantallen. */
     bundlePartsByProduct: { type: Object, default: () => ({}) },
+    optionalPartsByProduct: { type: Object, default: () => ({}) },
     /** The library of checks and checklists, for the extras picked on a task. */
     taskChecks: { type: Array, default: () => [] },
     taskChecklists: { type: Array, default: () => [] },
@@ -606,7 +613,7 @@ const productOptions = computed(() => props.products.map(p => ({
     search: p.search ?? '',
 })))
 
-function toggleRoleId(list, id) {
+function toggleInList(list, id) {
     const idx = list.indexOf(id)
     if (idx === -1) {
         list.push(id)
@@ -629,6 +636,7 @@ const newProductId = ref(null)
 const newQuantity = ref(1)
 const newUserRoleIds = ref([])
 const newFlexQuantities = reactive({})
+const newChosenParts = ref([])
 
 const addForm = useForm({
     service_order_id: props.serviceOrderId,
@@ -640,6 +648,7 @@ const addForm = useForm({
     is_complete: false,
     user_role_ids: [],
     flex_parts: [],
+    optional_parts: [],
     checks_per_unit: false,
     extra_check_ids: [],
     extra_checklist_ids: [],
@@ -681,7 +690,24 @@ function flexPartsPayload(quantities, parts) {
 
 const newFlexParts = computed(() => flexPartsOf(newProductId.value))
 
-watch(newProductId, (productId) => seedFlexQuantities(newFlexQuantities, flexPartsOf(productId)))
+/** The optional parts the taak asks about: whether each comes along with every unit it delivers. */
+function optionalPartsOf(productId) {
+    return props.optionalPartsByProduct[productId] ?? []
+}
+
+/** The optional parts a saved taak delivers: its rows that are not flex aantallen. */
+function chosenPartsOf(instance, parts) {
+    const ids = new Set((instance?.productables ?? []).map(row => row.product_id))
+
+    return parts.filter(part => ids.has(part.child_product_id)).map(part => part.child_product_id)
+}
+
+const newOptionalParts = computed(() => optionalPartsOf(newProductId.value))
+
+watch(newProductId, (productId) => {
+    seedFlexQuantities(newFlexQuantities, flexPartsOf(productId))
+    newChosenParts.value = []
+})
 
 function onNewTaskSelected(id) {
     if (id) {
@@ -703,6 +729,7 @@ function addInstance() {
     addForm.description = newDescription.value.trim() || null
     addForm.user_role_ids = newUserRoleIds.value
     addForm.flex_parts = flexPartsPayload(newFlexQuantities, newFlexParts.value)
+    addForm.optional_parts = newChosenParts.value
     addForm.checks_per_unit = !!(newProductId.value && newQuantity.value > 1 && newChecksPerUnit.value)
     addForm.extra_check_ids = newExtras.value.check_ids
     addForm.extra_checklist_ids = newExtras.value.checklist_ids
@@ -735,6 +762,7 @@ const editProductId = ref(null)
 const editQuantity = ref(1)
 const editUserRoleIds = ref([])
 const editFlexQuantities = reactive({})
+const editChosenParts = ref([])
 
 const editForm = useForm({
     title: '',
@@ -743,6 +771,7 @@ const editForm = useForm({
     quantity: 1,
     user_role_ids: [],
     flex_parts: [],
+    optional_parts: [],
     checks_per_unit: false,
     extra_check_ids: [],
     extra_checklist_ids: [],
@@ -754,6 +783,7 @@ const editExtras = ref(emptyExtras())
 const editHasTicks = computed(() => (editingInstance.value?.checks ?? []).some(check => check.is_done))
 
 const editFlexParts = computed(() => flexPartsOf(editProductId.value))
+const editOptionalParts = computed(() => optionalPartsOf(editProductId.value))
 
 function openEditDrawer(instance) {
     editingInstance.value = instance
@@ -763,6 +793,7 @@ function openEditDrawer(instance) {
     editQuantity.value = instance.quantity ?? 1
     editUserRoleIds.value = (instance.user_roles ?? []).map(r => r.id)
     seedFlexQuantities(editFlexQuantities, flexPartsOf(instance.product_id), instance)
+    editChosenParts.value = chosenPartsOf(instance, optionalPartsOf(instance.product_id))
     editChecksPerUnit.value = !!instance.checks_per_unit
     editExtras.value = extrasOf(instance.checks)
     editForm.clearErrors()
@@ -777,11 +808,10 @@ function openEditDrawer(instance) {
 watch(editProductId, (productId) => {
     const instance = editingInstance.value
 
-    seedFlexQuantities(
-        editFlexQuantities,
-        flexPartsOf(productId),
-        productId === (instance?.product_id ?? null) ? instance : null,
-    )
+    const saved = productId === (instance?.product_id ?? null) ? instance : null
+
+    seedFlexQuantities(editFlexQuantities, flexPartsOf(productId), saved)
+    editChosenParts.value = chosenPartsOf(saved, optionalPartsOf(productId))
 })
 
 function saveEdit() {
@@ -791,6 +821,7 @@ function saveEdit() {
     editForm.quantity = editProductId.value ? editQuantity.value : 1
     editForm.user_role_ids = editUserRoleIds.value
     editForm.flex_parts = flexPartsPayload(editFlexQuantities, editFlexParts.value)
+    editForm.optional_parts = editChosenParts.value
     editForm.checks_per_unit = editProductId.value && editQuantity.value > 1
         ? !!editChecksPerUnit.value
         : !!editingInstance.value.checks_per_unit && editHasTicks.value

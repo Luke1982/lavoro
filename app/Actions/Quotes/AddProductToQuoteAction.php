@@ -2,6 +2,7 @@
 
 namespace App\Actions\Quotes;
 
+use App\Domain\Products\QuoteMaterials;
 use App\Domain\Quotes\QuoteGuard;
 use App\Domain\Quotes\QuoteLineDrafts;
 use App\Domain\Signals\Quotes\QuoteProductAdded;
@@ -41,7 +42,7 @@ class AddProductToQuoteAction
                 ...QuoteLineDrafts::forProduct($quote, $product, $quantity),
                 'is_optional' => $optional,
             ]);
-            $defaults = $product->materialDefaults()->with('material.usageUnit')->get()->keyBy('id');
+            $defaults = QuoteMaterials::of($product)->keyBy('id');
             $materials = [];
 
             foreach ($chosen as $choice) {
@@ -49,7 +50,7 @@ class AddProductToQuoteAction
 
                 if ($default?->prompt->isAsked()) {
                     $materials[] = $line->addChild(
-                        QuoteLineDrafts::forMaterial($quote, $default->material, (float) $choice['quantity'])
+                        QuoteLineDrafts::forMaterial($quote, $default->material, (float) $choice['quantity'], $default->materialUnit())
                     );
                 }
             }

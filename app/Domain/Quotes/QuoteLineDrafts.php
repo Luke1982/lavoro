@@ -2,9 +2,11 @@
 
 namespace App\Domain\Quotes;
 
+use App\Domain\Products\QuoteMaterials;
 use App\Enums\DefaultMaterialPrompts;
 use App\Enums\QuoteLineKinds;
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\Product;
 use App\Models\Productable;
 use App\Models\Quote;
@@ -39,32 +41,36 @@ final class QuoteLineDrafts
     /**
      * The materials a product always brings onto a quote, for this many of it:
      * the standard quantity for every unit offered. One rule for the quote
-     * itself and for a proposal showing what the quote will hold. Read from
-     * the product's loaded defaults when it has them.
+     * itself and for a proposal showing what the quote will hold, from
+     * wherever the product's quote materials come (QuoteMaterials).
      *
      * @return array<int, array<string, mixed>>
      */
     public static function standardMaterialsFor(Quote $quote, Product $product, float $quantity): array
     {
-        $defaults = $product->relationLoaded('materialDefaults')
-            ? $product->materialDefaults
-            : $product->materialDefaults()->where('prompt', DefaultMaterialPrompts::always->value)->with('material.usageUnit')->get();
-
-        return $defaults
+        return QuoteMaterials::of($product)
             ->filter(fn (Productable $default) => $default->prompt === DefaultMaterialPrompts::always)
             ->map(fn (Productable $default) => self::forMaterial(
                 $quote,
                 $default->material,
                 round($default->quantity * $quantity, 2),
+                $default->materialUnit(),
             ))
             ->values()
             ->all();
     }
 
-    /** @return array<string, mixed> */
-    public static function forMaterial(Quote $quote, Material $material, float $quantity): array
+    /**
+     * A material in its own usage unit, or in one of its other units with that
+     * unit's price and as many times the cost price as it holds; a unit that does
+     * not say what it holds has no cost price to go by.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forMaterial(Quote $quote, Material $material, float $quantity, ?MaterialUnit $unit = null): array
     {
         $material->loadMissing('usageUnit');
+        $factor = $unit ? $unit->factor : 1.0;
 
         return [
             'kind' => QuoteLineKinds::material->value,
@@ -73,9 +79,10 @@ final class QuoteLineDrafts
             'description' => $material->name,
             'details' => $material->description,
             'quantity' => $quantity,
-            'unit' => $material->usageUnit?->name,
-            'unit_price' => (float) ($material->price ?? 0),
-            'cost_price' => $material->cost_price !== null ? (float) $material->cost_price : null,
+            'unit' => $unit?->name ?? $material->usageUnit?->name,
+            'material_unit_id' => $unit?->id,
+            'unit_price' => $unit?->salePrice() ?? (float) ($material->price ?? 0),
+            'cost_price' => $material->cost_price !== null && $factor !== null ? round((float) $material->cost_price * $factor, 2) : null,
             'vat_percent' => $quote->default_vat_percent,
         ];
     }

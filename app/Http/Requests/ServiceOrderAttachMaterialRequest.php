@@ -28,6 +28,7 @@ class ServiceOrderAttachMaterialRequest extends FormRequest
     {
         return [
             'quantity' => $this->materialQuantityRule($this->route('material')),
+            'material_unit_id' => $this->materialUnitRule($this->route('material')),
             'unforseen' => 'sometimes|boolean',
             ...$this->ticketContextRules(),
         ];

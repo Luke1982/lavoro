@@ -6,7 +6,6 @@ use App\Actions\Tasks\CancelTaskInstanceAction;
 use App\Actions\Tasks\CreateTaskInstanceAction;
 use App\Actions\Tasks\RemoveTaskAssetsAction;
 use App\Domain\Signals\Signals;
-use App\Domain\Signals\Tasks\TaskBundleQuantitiesChanged;
 use App\Domain\Signals\Tasks\TaskCompletionChanged;
 use App\Domain\Signals\Tasks\TaskSignatureRemoved;
 use App\Domain\Signals\Tasks\TaskSigned;
@@ -22,6 +21,7 @@ use App\Models\ServiceOrderTaskInstance;
 use App\Services\TaskChecks\TaskCompletionGuard;
 use App\Services\TaskChecks\TaskInstanceChecks;
 use App\Services\TaskInstanceBundleService;
+use App\Services\TaskInstanceParts;
 use Illuminate\Support\Facades\DB;
 
 class ServiceOrderTaskInstanceController extends Controller
@@ -29,9 +29,8 @@ class ServiceOrderTaskInstanceController extends Controller
     public function store(ServiceOrderTaskInstanceStoreRequest $request, CreateTaskInstanceAction $create)
     {
         DB::transaction(function () use ($request, $create) {
-            $instance = $create->execute($request->taskColumns(), $request->extraChecks());
+            $instance = $create->execute($request->taskColumns(), $request->extraChecks(), $request->partRows());
             $this->syncVisibility($instance, $request->validated('user_role_ids', []), announce: false);
-            $this->syncFlexQuantities($instance, $request->validated('flex_parts', []), announce: false);
         });
 
         return redirect()->back()->with('success', 'Taak is toegevoegd');
@@ -42,10 +41,11 @@ class ServiceOrderTaskInstanceController extends Controller
         ServiceOrderTaskInstance $serviceordertaskinstance,
         TaskInstanceBundleService $bundles,
         TaskInstanceChecks $checks,
+        TaskInstanceParts $parts,
     ) {
         $instance = $serviceordertaskinstance;
 
-        DB::transaction(function () use ($request, $instance, $bundles, $checks) {
+        DB::transaction(function () use ($request, $instance, $bundles, $checks, $parts) {
             $was_per_unit = (bool) $instance->checks_per_unit;
 
             $instance->update($request->taskColumns());
@@ -57,8 +57,8 @@ class ServiceOrderTaskInstanceController extends Controller
 
             $checks->followEdit($instance, $was_per_unit, $request->extraChecks());
 
-            if ($request->has('flex_parts')) {
-                $this->syncFlexQuantities($instance, $request->validated('flex_parts', []));
+            if ($request->hasAny(['flex_parts', 'optional_parts'])) {
+                $parts->sync($instance, $request->partRows());
             }
 
             $instance->load(['product', 'assets']);
@@ -66,63 +66,6 @@ class ServiceOrderTaskInstanceController extends Controller
         });
 
         return redirect()->back()->with('success', 'Taak is bijgewerkt');
-    }
-
-    /**
-     * The aantallen filled in for the bundle parts that leave theirs open, rewritten as a
-     * whole. They are productables hanging off the taak instead of off a product: same
-     * relation, different owner, because a flex part settles its number when it is sold.
-     *
-     * Told on the werkbon only when an existing taak is edited: a new taak's own
-     * "aangemaakt" entry already stands for everything it was made with.
-     *
-     * @param  array<int, array{product_id: int, quantity: int}>  $rows
-     */
-    private function syncFlexQuantities(ServiceOrderTaskInstance $instance, array $rows, bool $announce = true): void
-    {
-        $before = $announce ? $this->flexQuantities($instance) : [];
-
-        $instance->productables()->delete();
-
-        foreach ($rows as $row) {
-            if ((int) $row['quantity'] < 1) {
-                continue;
-            }
-
-            $instance->productables()->create([
-                'product_id' => $row['product_id'],
-                'quantity' => $row['quantity'],
-            ]);
-        }
-
-        if (!$announce) {
-            return;
-        }
-
-        $instance->load('productables');
-
-        $signal = new TaskBundleQuantitiesChanged(
-            $instance->serviceOrder,
-            $instance,
-            $instance->timelineTitle(),
-            $before,
-            $this->flexQuantities($instance),
-        );
-
-        if ($signal->changes() !== []) {
-            Signals::dispatch($signal);
-        }
-    }
-
-    /** @return array<int, array{name: string, quantity: int}> */
-    private function flexQuantities(ServiceOrderTaskInstance $instance): array
-    {
-        return $instance->productables()->with('product')->get()
-            ->mapWithKeys(fn ($productable) => [$productable->product_id => [
-                'name' => $productable->product?->display_name ?? ('Product #' . $productable->product_id),
-                'quantity' => (int) $productable->quantity,
-            ]])
-            ->all();
     }
 
     /**

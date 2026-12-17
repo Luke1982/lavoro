@@ -41,4 +41,29 @@ class ProductableService
             ])->values()->all())
             ->all();
     }
+
+    /**
+     * The optional parts a werkbon taak asks about per product: whether each comes along,
+     * with the aantal the product gives it. Keyed by the product they belong to.
+     *
+     * @return array<int, array<int, array{child_product_id: int, name: string, quantity: float, relation_name: string}>>
+     */
+    public static function optionalPartsMap(): array
+    {
+        return Product::query()
+            ->whereHas('productables', fn ($parts) => $parts->where('is_required', false))
+            ->with(['productables.childProduct.brand', 'productables.childProduct.productType', 'productables.productRelation'])
+            ->get()
+            ->mapWithKeys(fn (Product $product) => [$product->id => TaskInstanceBundleService::optionalParts($product)
+                ->map(fn (Productable $part) => [
+                    'child_product_id' => (int) $part->productable_id,
+                    'name' => $part->childProduct->display_name . ' (' . $part->childProduct->productType->name . ')',
+                    'quantity' => $part->quantity,
+                    'relation_name' => $part->productRelation?->name ?? 'Onderdeel',
+                ])
+                ->values()
+                ->all()])
+            ->filter()
+            ->all();
+    }
 }

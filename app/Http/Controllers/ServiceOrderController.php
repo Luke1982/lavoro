@@ -196,6 +196,7 @@ class ServiceOrderController extends Controller
             'tickets.asset.product.productType',
             'materials.category',
             'materials.usageUnit',
+            'materials.units',
             'freeformMaterials',
             'activities' => function ($q) {
                 $q->visibleTo(Auth::user())
@@ -210,6 +211,7 @@ class ServiceOrderController extends Controller
             'taskInstances.userRoles',
             'taskInstances.materials.category',
             'taskInstances.materials.usageUnit',
+            'taskInstances.materials.units',
             'taskInstances.freeformMaterials',
             'taskInstances.product.brand',
             'taskInstances.product.productType',
@@ -292,7 +294,7 @@ class ServiceOrderController extends Controller
              */
             $service_order->materials
                 ->concat($all_task_instances->flatMap->materials)
-                ->each->makeHidden('price');
+                ->each->hidePrices();
         }
 
         $stages = ServiceOrderStage::orderBy('order')
@@ -377,6 +379,7 @@ class ServiceOrderController extends Controller
                 ->get()
                 ->map->toComboOption(),
             'bundlePartsByProduct' => ProductableService::bundlePartsMap(),
+            'optionalPartsByProduct' => ProductableService::optionalPartsMap(),
         ]);
     }
 
@@ -606,9 +609,11 @@ class ServiceOrderController extends Controller
             'tickets.asset.product.brand',
             'tickets.asset.product.productType',
             'materials.usageUnit',
+            'materials.units',
             'freeformMaterials',
             'taskInstances.serviceOrderTask',
             'taskInstances.materials.usageUnit',
+            'taskInstances.materials.units',
             'taskInstances.freeformMaterials',
             'taskInstances.assets',
             'taskInstances.checks.asset',
@@ -651,9 +656,9 @@ class ServiceOrderController extends Controller
 
         $map_material = fn ($material) => [
             'quantity' => $material->pivot->quantity,
-            'unit' => $material->usageUnit?->name,
+            'unit' => $material->unitName($material->pivot->material_unit_id),
             'description' => $material->name . $used_for($material),
-            'price' => $material->price,
+            'price' => $material->lineUnitPrice($material->pivot),
             'has_price' => true,
         ];
         $map_freeform = fn ($freeform) => [

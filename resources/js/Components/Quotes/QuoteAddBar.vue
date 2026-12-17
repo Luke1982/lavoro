@@ -30,10 +30,12 @@
                     <CatalogOption :item="option.item" :active="active" />
                 </template>
             </ComboBox>
+            <MaterialUnitChoice v-if="picked?.type === 'material'" v-model="unitId" :material="picked"
+                :error="lineForm.errors.material_unit_id" />
             <div :class="COLUMNS.quantity">
                 <TextInput v-model="quantity" type="number" aria-label="Aantal" />
             </div>
-            <button type="button" @click="add" :disabled="!picked || busy"
+            <button type="button" @click="add" :disabled="!picked || busy || needsUnit"
                 class="rounded-md bg-lavoro-blue px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50">
                 {{ mode === 'option' ? 'Als optie toevoegen' : 'Toevoegen' }}
             </button>
@@ -46,7 +48,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { MenuItem } from '@headlessui/vue'
 import { AlignLeftIcon, ChevronDownIcon, PackageIcon, PlusIcon, StarIcon, WrenchIcon } from '@lucide/vue'
@@ -55,6 +57,7 @@ import ComboBox from '@/Components/UI/ComboBox.vue'
 import DropdownMenu from '@/Components/UI/DropdownMenu.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import CompanionMaterialsDialog from '@/Components/Quotes/CompanionMaterialsDialog.vue'
+import MaterialUnitChoice from '@/Components/Materials/MaterialUnitChoice.vue'
 import { COLUMNS, menuItem } from '@/Components/Quotes/quoteColumns'
 import { useQuoteCatalog } from '@/Components/Quotes/useQuoteCatalog'
 import { temporarily, useTour } from '@/Composables/useTour'
@@ -84,8 +87,13 @@ const asking = ref(false)
 const { options, searching, search, find } = useQuoteCatalog(props.quoteId)
 const picked = computed(() => find(choice.value))
 
+/** The unit a material goes on in: undefined until chosen, for a material with more than its own. */
+const unitId = ref(undefined)
+const needsUnit = computed(() => picked.value?.type === 'material' && (picked.value.units?.length ?? 0) > 0 && unitId.value === undefined)
+watch(choice, () => { unitId.value = undefined })
+
 const productForm = useForm({ product_id: null, quantity: 1, materials: [], is_optional: false })
-const lineForm = useForm({ kind: null, material_id: null, quantity: 1, unit: null, description: null, is_optional: false })
+const lineForm = useForm({ kind: null, material_id: null, material_unit_id: null, quantity: 1, unit: null, description: null, is_optional: false })
 
 const busy = computed(() => productForm.processing || lineForm.processing)
 const error = computed(() => productForm.errors.product_id || productForm.errors.quantity
@@ -104,7 +112,7 @@ function start(kind) {
 function add() {
     if (picked.value.type === 'material') {
         Object.assign(lineForm, {
-            kind: 'material', material_id: picked.value.id, quantity: quantity.value, unit: null, description: null, is_optional: optional.value,
+            kind: 'material', material_id: picked.value.id, material_unit_id: unitId.value ?? null, quantity: quantity.value, unit: null, description: null, is_optional: optional.value,
         })
         lineForm.post(`/quotes/${props.quoteId}/lines`, { preserveScroll: true, onSuccess: reset })
         return
@@ -129,6 +137,7 @@ function addOwn(kind) {
     Object.assign(lineForm, {
         kind,
         material_id: null,
+        material_unit_id: null,
         quantity: kind === 'text' ? 0 : 1,
         unit: kind === 'text' ? null : 'uur',
         description: kind === 'text' ? 'Nieuwe kop' : 'Nieuwe regel',

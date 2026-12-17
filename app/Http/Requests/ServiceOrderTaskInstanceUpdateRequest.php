@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ReadsTaskInstanceForm;
-use App\Http\Requests\Concerns\ValidatesFlexQuantities;
+use App\Http\Requests\Concerns\ValidatesTaskParts;
 use App\Models\Product;
 use App\Models\ServiceOrderTaskInstance;
 use App\Services\TaskChecks\TaskCheckExtras;
@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
 class ServiceOrderTaskInstanceUpdateRequest extends FormRequest
 {
     use ReadsTaskInstanceForm;
-    use ValidatesFlexQuantities;
+    use ValidatesTaskParts;
 
     public function authorize(): Response
     {
@@ -35,15 +35,15 @@ class ServiceOrderTaskInstanceUpdateRequest extends FormRequest
             'user_role_ids' => ['sometimes', 'array'],
             'user_role_ids.*' => ['integer', 'exists:user_roles,id'],
             'checks_per_unit' => ['sometimes', 'boolean'],
-        ], $this->extraCheckRules(), $this->flexQuantityRules());
+        ], $this->extraCheckRules(), $this->taskPartRules());
     }
 
     /**
      * Registered machines point at the task that delivered them, so the product they were
      * registered under can no longer move, the aantal can no longer drop below the bundles
      * already standing at the customer, and a flex aantal can no longer drop below what is
-     * in a bundle — each would strand a real machine against a task that no longer claims
-     * to have delivered it.
+     * in a bundle, nor can an optional part with machines registered be unticked — each
+     * would strand a real machine against a task that no longer claims to have delivered it.
      */
     public function after(): array
     {
@@ -68,8 +68,9 @@ class ServiceOrderTaskInstanceUpdateRequest extends FormRequest
                     ? Product::with('productables.childProduct')->find($this->input('product_id'))
                     : $instance->product;
 
-                if ($this->has('flex_parts') || $product_changed) {
+                if ($this->hasAny(['flex_parts', 'optional_parts']) || $product_changed) {
                     $this->validateFlexQuantities($validator, $product);
+                    $this->validateOptionalParts($validator, $product);
 
                     if ($validator->errors()->isNotEmpty()) {
                         return;
@@ -93,6 +94,7 @@ class ServiceOrderTaskInstanceUpdateRequest extends FormRequest
 
                 $this->checkQuantity($validator, $instance, $product);
                 $this->checkFlexQuantities($validator, $instance, $product);
+                $this->checkOptionalParts($validator, $instance, $product);
             },
         ];
     }
@@ -209,6 +211,33 @@ class ServiceOrderTaskInstanceUpdateRequest extends FormRequest
                 'flex_parts',
                 'Er zijn al ' . $per_bundle . ' machines van ' . $label
                     . ' in één bundel geregistreerd; kies geen lager aantal.'
+            );
+
+            return;
+        }
+    }
+
+    private function checkOptionalParts(
+        Validator $validator,
+        ServiceOrderTaskInstance $instance,
+        ?Product $product,
+    ): void {
+        if (!$this->has('optional_parts') || !$product?->bundle || $validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        $ticked = array_map('intval', $this->input('optional_parts', []));
+        $registered = $instance->assets->whereNotNull('parent_asset_id')->pluck('product_id')->map(fn ($id) => (int) $id);
+
+        foreach (TaskInstanceBundleService::optionalParts($product) as $product_id => $part) {
+            if (in_array($product_id, $ticked, true) || !$registered->contains($product_id)) {
+                continue;
+            }
+
+            $validator->errors()->add(
+                'optional_parts',
+                'Er is al een machine van ' . ($part->childProduct?->display_name ?? 'dit onderdeel')
+                    . ' geregistreerd; dat onderdeel blijft meekomen.'
             );
 
             return;

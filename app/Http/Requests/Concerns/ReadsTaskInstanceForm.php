@@ -46,6 +46,6 @@ trait ReadsTaskInstanceForm
      */
     public function taskColumns(): array
     {
-        return collect($this->validated())->except([...self::EXTRA_KEYS, 'user_role_ids', 'flex_parts'])->all();
+        return collect($this->validated())->except([...self::EXTRA_KEYS, 'user_role_ids', 'flex_parts', 'optional_parts'])->all();
     }
 }

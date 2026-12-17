@@ -50,6 +50,7 @@ use App\Http\Controllers\MaintenanceContractTemplateController;
 use App\Http\Controllers\MaterialCategoryController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialSupplierController;
+use App\Http\Controllers\MaterialUnitController;
 use App\Http\Controllers\MaterialUsageUnitController;
 use App\Http\Controllers\MeasurementUnitController;
 use App\Http\Controllers\ModuleFieldController;
@@ -66,6 +67,7 @@ use App\Http\Controllers\ProductAttributeProductTypeController;
 use App\Http\Controllers\ProductAttributeValueableController;
 use App\Http\Controllers\ProductAttributeValueController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductInstallationMaterialController;
 use App\Http\Controllers\ProductMaterialDefaultController;
 use App\Http\Controllers\ProductRelationController;
 use App\Http\Controllers\ProductSupplierController;
@@ -368,6 +370,8 @@ Route::group(
                     ->name('quotes.lines.alternative');
                 Route::delete('quotes/{quote}/lines/{line}', [QuoteLineController::class, 'destroy'])
                     ->name('quotes.lines.destroy');
+                Route::patch('products/{product}/quote-materials', [ProductMaterialDefaultController::class, 'source'])
+                    ->name('products.quoteMaterials.source');
                 Route::post('products/{product}/material-defaults', [ProductMaterialDefaultController::class, 'store'])
                     ->name('products.materialDefaults.store');
                 Route::patch(
@@ -432,6 +436,16 @@ Route::group(
             ProductSupplierController::class,
             'destroy',
         ])->name('products.suppliers.destroy');
+        Route::post('products/{product}/installation-materials', [ProductInstallationMaterialController::class, 'store'])
+            ->name('products.installationMaterials.store');
+        Route::patch(
+            'products/{product}/installation-materials/{installationMaterial}',
+            [ProductInstallationMaterialController::class, 'update']
+        )->scopeBindings()->name('products.installationMaterials.update');
+        Route::delete(
+            'products/{product}/installation-materials/{installationMaterial}',
+            [ProductInstallationMaterialController::class, 'destroy']
+        )->scopeBindings()->name('products.installationMaterials.destroy');
         Route::resource('brands', BrandController::class)->except(['show', 'edit', 'create']);
         Route::resource('producttypes', ProductTypeController::class)->except(['show', 'edit', 'create']);
         Route::post('products/bulk-update', [ProductController::class, 'bulkUpdate'])
@@ -477,6 +491,14 @@ Route::group(
             ->name('materials.bulk-update');
         Route::resource('materials', MaterialController::class)
             ->except(['edit', 'create']);
+        Route::post('materials/{material}/units', [MaterialUnitController::class, 'store'])
+            ->name('materials.units.store');
+        Route::patch('materials/{material}/units/{unit}', [MaterialUnitController::class, 'update'])
+            ->scopeBindings()
+            ->name('materials.units.update');
+        Route::delete('materials/{material}/units/{unit}', [MaterialUnitController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('materials.units.destroy');
         Route::post('materials/{material}/suppliers', [
             MaterialSupplierController::class,
             'store',

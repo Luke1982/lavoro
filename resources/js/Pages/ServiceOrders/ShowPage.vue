@@ -204,7 +204,8 @@
                             :is-closed="serviceOrder.is_closed" :type="serviceOrder.type"
                             :all-materials="allMaterials" :materials-use-ajax="materialsUseAjax"
                             :material-categories="materialCategories" :material-usage-units="materialUsageUnits"
-                            :bundle-parts-by-product="bundlePartsByProduct" :hidden-count="hiddenTaskCount"
+                            :bundle-parts-by-product="bundlePartsByProduct" :optional-parts-by-product="optionalPartsByProduct"
+                            :hidden-count="hiddenTaskCount"
                             class="my-4" />
                         <BoxComponent v-if="mayReadServiceJobs" class="my-4" data-tour="werkbon.inspections"
                             v-tray-drop="{ accepts: ['asset'], target: { type: 'serviceorder', id: serviceOrder.id }, label: 'een keuring op deze werkbon te zetten' }">
@@ -729,6 +730,7 @@ import CustomerTransferModal from '@/Components/UI/CustomerTransferModal.vue';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import CustomerContactField from '@/Components/Customers/CustomerContactField.vue';
 import { canMakeQuotes, nlDate, nlTime, hasPermission, hasAnyPermission, projectLabel, serviceOrderPillText, serviceOrderPillColorClasses, mapAssetForSelect, taskInstanceTitle, locationSourceLabel, eventTitle } from '@/Utilities/Utilities';
+import { lineTotal } from '@/Utilities/materialUnits.js';
 import { openInNewTab } from '@/Utilities/download.js';
 import { mayPlanServiceOrder } from '@/Utilities/serviceOrders';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
@@ -815,6 +817,7 @@ const props = defineProps({
     contacts: { type: Array, default: () => [] },
     products: { type: Array, default: () => [] },
     bundlePartsByProduct: { type: Object, default: () => ({}) },
+    optionalPartsByProduct: { type: Object, default: () => ({}) },
     userRoles: { type: Array, default: () => [] },
     projects: { type: Array, default: () => [] },
     administrationSystems: { type: Array, default: () => [] },
@@ -1364,7 +1367,7 @@ const deleteServiceOrder = () => {
 
 const materialsSubtotal = computed(() => {
     return props.serviceOrder.materials.reduce((sum, m) => {
-        return sum + (Number(m.pivot.quantity) * Number(m.price));
+        return sum + lineTotal(m);
     }, 0);
 });
 const materialsVat = computed(() => materialsSubtotal.value * 0.21);

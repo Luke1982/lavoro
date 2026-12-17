@@ -25,13 +25,13 @@
                             <span v-if="material.code" class="block text-xs text-gray-400 dark:text-slate-500">{{ material.code }}</span>
                         </td>
                         <td class="py-2 pr-4 text-right text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                            {{ material.pivot.quantity }}{{ material.usage_unit ? ' ' + material.usage_unit.name : '' }}
+                            {{ material.pivot.quantity }} {{ lineUnitName(material) }}
                         </td>
                         <td class="py-2 pr-4 text-right text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                            {{ nlCurrency(material.price) }}
+                            {{ nlCurrency(lineUnitPrice(material)) }}
                         </td>
                         <td class="py-2 text-right font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
-                            {{ nlCurrency(Number(material.pivot.quantity) * Number(material.price)) }}
+                            {{ nlCurrency(lineTotal(material)) }}
                         </td>
                     </tr>
                     <tr v-if="forseenMaterials.length === 0">
@@ -66,13 +66,13 @@
                                 <span v-if="material.code" class="block text-xs text-gray-400 dark:text-slate-500">{{ material.code }}</span>
                             </td>
                             <td class="py-2 pr-4 text-right text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                                {{ material.pivot.quantity }}{{ material.usage_unit ? ' ' + material.usage_unit.name : '' }}
+                                {{ material.pivot.quantity }} {{ lineUnitName(material) }}
                             </td>
                             <td class="py-2 pr-4 text-right text-gray-700 dark:text-slate-300 whitespace-nowrap">
-                                {{ nlCurrency(material.price) }}
+                                {{ nlCurrency(lineUnitPrice(material)) }}
                             </td>
                             <td class="py-2 text-right font-medium text-gray-900 dark:text-slate-100 whitespace-nowrap">
-                                {{ nlCurrency(Number(material.pivot.quantity) * Number(material.price)) }}
+                                {{ nlCurrency(lineTotal(material)) }}
                             </td>
                         </tr>
                     </tbody>
@@ -145,6 +145,7 @@
 <script setup>
 import { computed } from 'vue'
 import { nlCurrency } from '@/Utilities/Utilities.js'
+import { lineTotal, lineUnitName, lineUnitPrice } from '@/Utilities/materialUnits.js'
 
 const props = defineProps({
     materials: {
@@ -161,10 +162,10 @@ const forseenMaterials = computed(() => props.materials.filter(m => !m.pivot.unf
 const unforseenMaterials = computed(() => props.materials.filter(m => !!m.pivot.unforseen))
 
 const forseenSubtotal = computed(() =>
-    forseenMaterials.value.reduce((sum, m) => sum + Number(m.pivot.quantity) * Number(m.price), 0)
+    forseenMaterials.value.reduce((sum, m) => sum + lineTotal(m), 0)
 )
 const unforseenSubtotal = computed(() =>
-    unforseenMaterials.value.reduce((sum, m) => sum + Number(m.pivot.quantity) * Number(m.price), 0)
+    unforseenMaterials.value.reduce((sum, m) => sum + lineTotal(m), 0)
 )
 const combinedSubtotal = computed(() => forseenSubtotal.value + unforseenSubtotal.value)
 const vat = computed(() => combinedSubtotal.value * 0.21)

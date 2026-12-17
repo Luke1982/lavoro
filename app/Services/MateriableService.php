@@ -19,6 +19,7 @@ use App\Domain\Vehicles\VanStockChange;
 use App\Exceptions\Refusal;
 use App\Models\FreeformMaterial;
 use App\Models\Material;
+use App\Models\MaterialUnit;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderTaskInstance;
 use App\Models\User;
@@ -66,8 +67,10 @@ class MateriableService
         $this->refuseWhenLocked($owner);
 
         $quantity = (float) $attributes['quantity'];
+        $unit = $material->unitOf($attributes['material_unit_id'] ?? null);
+        $factor = MaterialUnit::stockFactorOf($unit);
         $vehicle = $booked_by ? $this->van_stock->vehicleFor($booked_by, $material) : null;
-        $stock = $this->take($vehicle, $material, $quantity);
+        $stock = $this->take($vehicle, $material, $quantity * $factor);
 
         $materials = $owner->materials();
         $now = $owner->freshTimestamp();
@@ -75,7 +78,9 @@ class MateriableService
             $materials->getForeignPivotKeyName() => $owner->getKey(),
             $materials->getMorphType() => $materials->getMorphClass(),
             $materials->getRelatedPivotKeyName() => $material->getKey(),
+            'material_unit_id' => $unit?->id,
             'quantity' => $quantity,
+            'unit_factor' => $factor,
             'unforseen' => $attributes['unforseen'] ?? false,
             ...$this->vehiclePart($stock->van?->vehicle, $stock->fromVehicle()),
             'context_type' => $context?->getMorphClass(),
@@ -86,7 +91,7 @@ class MateriableService
 
         $this->announce($owner, fn ($order, $task) => new MaterialAttachedToOrder(
             $order,
-            $material->name,
+            self::lineName($material, $unit),
             $quantity,
             $task,
             [$material, ...array_filter([$context])],
@@ -116,11 +121,11 @@ class MateriableService
             return;
         }
 
-        $stock = $this->giveBack($record, $material, $quantity);
+        $stock = $this->giveBack($record, $material, $quantity * (float) $record->unit_factor);
 
         $this->announce($owner, fn ($order, $task) => new MaterialDetachedFromOrder(
             $order,
-            $material->name,
+            self::lineName($material, $material->findUnit($record->material_unit_id)),
             $quantity,
             $task,
             [$material, ...$this->contextOf($record)],
@@ -154,10 +159,10 @@ class MateriableService
 
         if ($old_quantity !== null && $new_quantity > $old_quantity) {
             $vehicle = $this->lineVehicle($record) ?? ($booked_by ? $this->van_stock->vehicleFor($booked_by, $material) : null);
-            $stock = $this->take($vehicle, $material, $new_quantity - $old_quantity);
+            $stock = $this->take($vehicle, $material, ($new_quantity - $old_quantity) * (float) $record->unit_factor);
             $attributes += $this->vehiclePart($stock->van?->vehicle ?? $vehicle, (float) $record->from_vehicle + $stock->fromVehicle());
         } elseif ($old_quantity !== null && $new_quantity < $old_quantity) {
-            $stock = $this->giveBack($record, $material, $old_quantity - $new_quantity);
+            $stock = $this->giveBack($record, $material, ($old_quantity - $new_quantity) * (float) $record->unit_factor);
             $attributes += $this->vehiclePart($stock->van?->vehicle, (float) $record->from_vehicle - $stock->fromVehicle());
         }
 
@@ -166,7 +171,7 @@ class MateriableService
         if ($new_quantity !== $old_quantity) {
             $this->announce($owner, fn ($order, $task) => new MaterialQuantityChanged(
                 $order,
-                $material->name,
+                self::lineName($material, $material->findUnit($record->material_unit_id)),
                 $old_quantity,
                 $new_quantity,
                 $task,
@@ -288,17 +293,18 @@ class MateriableService
 
         foreach ($owner->materials()->withPivot('vehicle_id', 'from_vehicle')->get() as $material) {
             $quantity = (float) ($material->pivot->quantity ?? 0);
+            $own_units = $quantity * (float) ($material->pivot->unit_factor ?? 1);
 
-            if ($quantity > 0) {
-                $stock = $this->giveBack($material->pivot, $material, $quantity);
+            if ($own_units > 0) {
+                $stock = $this->giveBack($material->pivot, $material, $own_units);
 
-                Signals::dispatch(new MaterialStockRestored($material, $quantity, $reason, $stock->stock_before, $stock->stock_after, $stock->van));
+                Signals::dispatch(new MaterialStockRestored($material, $own_units, $reason, $stock->stock_before, $stock->stock_after, $stock->van));
             }
 
             if ($announce_lines) {
                 $this->announce($owner, fn ($order, $task) => new MaterialDetachedFromOrder(
                     $order,
-                    $material->name,
+                    self::lineName($material, $material->findUnit($material->pivot->material_unit_id)),
                     $quantity,
                     $task,
                     [$material],
@@ -399,6 +405,12 @@ class MateriableService
         if ($locked_because !== null) {
             throw new Refusal($locked_because);
         }
+    }
+
+    /** A material as a line in another unit than its own names it: "Kabel (Rol)". */
+    private static function lineName(Material $material, ?MaterialUnit $unit): string
+    {
+        return $unit ? $material->name . ' (' . $unit->name . ')' : $material->name;
     }
 
     /** Takes $quantity for a line: what the vehicle holds of it first, the rest from the warehouse. */

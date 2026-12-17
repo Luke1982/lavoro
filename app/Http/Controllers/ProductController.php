@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Products\SetProductAttributeValuesAction;
 use App\Actions\UpdateInBulk;
 use App\Domain\Pricing\RepricedContracts;
+use App\Domain\Products\QuoteMaterials;
+use App\Domain\ServiceOrders\MaterialPickerOptions;
 use App\Enums\DefaultMaterialPrompts;
 use App\Enums\ProductTreePlace;
+use App\Enums\QuoteMaterialSources;
 use App\Exceptions\Refusal;
 use App\Http\Requests\ProductBulkUpdateRequest;
 use App\Http\Requests\ProductCreateRequest;
@@ -195,6 +198,7 @@ class ProductController extends Controller
                 'product_id' => $child->id,
                 'name' => $child->brand->name . ' ' . $child->model
                     . ' (' . ($typePaths[$child->product_type_id] ?? $child->productType->name) . ')',
+                'short_name' => $child->brand->name . ' ' . $child->model,
                 'product_relation_id' => $pivot->product_relation_id,
                 'quantity' => $pivot->quantity,
                 'flex_quantity' => (bool) $pivot->flex_quantity,
@@ -227,6 +231,9 @@ class ProductController extends Controller
             ? Supplier::orderBy('name')->get(['id', 'name'])
             : collect();
 
+        $installation_materials = $this->installationMaterials($request, $product);
+        $material_defaults = $this->materialDefaults($request, $product);
+
         return inertia('Products/ShowPage', [
             'product' => $product,
             'machineOption' => $product->toMachineOption(),
@@ -256,13 +263,36 @@ class ProductController extends Controller
             ])->values()->all(),
             'allSuppliers' => $all_suppliers,
             'suppliersUseAjax' => $supplier_count > 50,
-            'materialDefaults' => $this->materialDefaults($request, $product),
+            'installationMaterials' => $installation_materials,
+            'materialDefaults' => $material_defaults,
             'materialDefaultPrompts' => DefaultMaterialPrompts::comboBoxArray(),
+            'quoteMaterialSources' => QuoteMaterialSources::comboBoxArray(),
+            ...($installation_materials === null && $material_defaults === null
+                ? []
+                : (new MaterialPickerOptions)->catalogue(false)),
         ]);
     }
 
     /**
-     * The materials that come along when this product is offered on a quote.
+     * The materials it takes to install this product, for whoever may change the
+     * product; null for anyone else, so the page leaves the chapter out.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function installationMaterials(ProductReadRequest $request, Product $product): ?array
+    {
+        if (!$request->user()->can('update', Product::class)) {
+            return null;
+        }
+
+        return $product->installationMaterials()->with(['material.usageUnit', 'material.units', 'material.category'])->get()
+            ->map(fn (Productable $material) => [...$material->toInstallationMaterialOption(), ...$material->materialLooks()])
+            ->all();
+    }
+
+    /**
+     * The materials that come along when this product is offered on a quote, from
+     * wherever they come, each saying where (QuoteMaterials::forPage).
      * Null rather than empty for whoever may not set them, so the page leaves
      * the chapter out instead of showing an empty one. The licence is asked
      * apart from the policy: a super admin passes every policy, also for a
@@ -276,9 +306,7 @@ class ProductController extends Controller
             return null;
         }
 
-        return $product->materialDefaults()->with('material.usageUnit')->get()
-            ->map(fn (Productable $default) => $default->toMaterialDefaultOption())
-            ->all();
+        return QuoteMaterials::forPage($product);
     }
 
     /**

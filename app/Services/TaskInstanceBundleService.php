@@ -18,27 +18,39 @@ use Illuminate\Support\Collection;
  * machines behind at the customer.
  *
  * A bundle takes its composition from the product, except for the parts whose aantal is
- * flex: one omvormer with however many panelen this roof takes. Those numbers are filled
- * in per taak and live on the taak as productables of its own.
+ * flex: one omvormer with however many panelen this roof takes, and the optional parts,
+ * which come only when ticked on the taak. Those are settled per taak and live on the
+ * taak as productables of its own.
  */
 class TaskInstanceBundleService
 {
     /**
      * What one bundle of this taak consists of, in the order the product lists its parts.
-     * A part with a fixed aantal contributes that many; a flex part contributes whatever
-     * was filled in on the taak, and drops out entirely when that is nothing.
-     *
-     * Every part counts here, verplicht or not: a taak delivers the bundle the customer
-     * bought, so its whole composition arrives. Verplicht only decides which parts a
-     * hand-made machine starts out with.
+     * Only a bundle delivers its parts as machines of their own; for any other product
+     * the parts that come along are read through deliveredParts().
      *
      * @return Collection<int, array{product: Product, quantity: int, productable: Productable}>
      */
     public function parts(ServiceOrderTaskInstance $instance): Collection
     {
+        return $instance->product?->bundle ? $this->deliveredParts($instance) : collect();
+    }
+
+    /**
+     * The parts of the taak's product that come along with each unit it delivers. A
+     * verplicht part with a fixed aantal comes with that many. A part whose aantal is
+     * flex in a bundle comes with whatever was filled in on the taak, and an optional
+     * part only when it was ticked on the taak; either drops out when the taak has
+     * nothing for it. Outside a bundle an aantal is never flex: a verplicht part comes
+     * with the number the product gives it.
+     *
+     * @return Collection<int, array{product: Product, quantity: int, productable: Productable}>
+     */
+    public function deliveredParts(ServiceOrderTaskInstance $instance): Collection
+    {
         $product = $instance->product;
 
-        if (!$product?->bundle) {
+        if (!$product) {
             return collect();
         }
 
@@ -46,19 +58,41 @@ class TaskInstanceBundleService
 
         return $product->productables
             ->filter(fn (Productable $productable) => $productable->childProduct !== null)
-            ->map(function (Productable $productable) use ($filled_in) {
-                $part_product_id = (int) $productable->productable_id;
-
-                return [
-                    'product' => $productable->childProduct,
-                    'quantity' => $productable->flex_quantity
-                        ? (int) ($filled_in->get($part_product_id)?->quantity ?? 0)
-                        : max(1, (int) ($productable->quantity ?? 1)),
-                    'productable' => $productable,
-                ];
-            })
+            ->map(fn (Productable $productable) => [
+                'product' => $productable->childProduct,
+                'quantity' => self::decidedOnTask($product, $productable)
+                    ? (int) ($filled_in->get((int) $productable->productable_id)?->quantity ?? 0)
+                    : max(1, (int) ($productable->quantity ?? 1)),
+                'productable' => $productable,
+            ])
             ->filter(fn (array $part) => $part['quantity'] > 0)
             ->values();
+    }
+
+    /** Whether a part's aantal is settled per taak rather than by the product. */
+    public static function decidedOnTask(Product $product, Productable $part): bool
+    {
+        return !$part->is_required || ($product->bundle && $part->flex_quantity);
+    }
+
+    /**
+     * The optional parts a taak for this product is asked about: whether they come along,
+     * with the aantal the product gives them. An optional flex part of a bundle is asked
+     * for its aantal instead, with the other flex parts.
+     *
+     * @return Collection<int, Productable>
+     */
+    public static function optionalParts(?Product $product): Collection
+    {
+        if (!$product) {
+            return collect();
+        }
+
+        return $product->productables
+            ->filter(fn (Productable $part) => $part->childProduct !== null
+                && !$part->is_required
+                && !($product->bundle && $part->flex_quantity))
+            ->keyBy(fn (Productable $part) => (int) $part->productable_id);
     }
 
     /**

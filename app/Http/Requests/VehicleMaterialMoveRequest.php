@@ -23,6 +23,7 @@ class VehicleMaterialMoveRequest extends FormRequest
         return [
             'direction' => ['required', Rule::in(['in', 'out'])],
             'quantity' => $this->materialQuantityRule($this->route('material')),
+            'material_unit_id' => $this->materialUnitRule($this->route('material'), in_stock: true),
         ];
     }
 
@@ -31,6 +32,7 @@ class VehicleMaterialMoveRequest extends FormRequest
         return [
             'direction.required' => 'Kies of het in het voertuig gaat of eruit.',
             ...$this->materialQuantityMessages(),
+            'material_unit_id.exists' => 'Kies een eenheid met een inhoud: een eenheid zonder inhoud telt niet in de voorraad.',
         ];
     }
 }

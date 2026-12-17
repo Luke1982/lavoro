@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ReadsTaskInstanceForm;
-use App\Http\Requests\Concerns\ValidatesFlexQuantities;
+use App\Http\Requests\Concerns\ValidatesTaskParts;
 use App\Models\Product;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderTask;
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
 class ServiceOrderTaskInstanceStoreRequest extends FormRequest
 {
     use ReadsTaskInstanceForm;
-    use ValidatesFlexQuantities;
+    use ValidatesTaskParts;
 
     /** A werkbon that does not exist is left to the validation, which says so. */
     public function authorize(): Response
@@ -40,7 +40,7 @@ class ServiceOrderTaskInstanceStoreRequest extends FormRequest
             'user_role_ids' => ['sometimes', 'array'],
             'user_role_ids.*' => ['integer', 'exists:user_roles,id'],
             'checks_per_unit' => ['sometimes', 'boolean'],
-        ], $this->extraCheckRules(), $this->flexQuantityRules());
+        ], $this->extraCheckRules(), $this->taskPartRules());
     }
 
     public function withValidator($validator): void
@@ -61,10 +61,10 @@ class ServiceOrderTaskInstanceStoreRequest extends FormRequest
                 return;
             }
 
-            $this->validateFlexQuantities(
-                $v,
-                Product::with('productables.childProduct')->find($this->input('product_id'))
-            );
+            $product = Product::with('productables.childProduct')->find($this->input('product_id'));
+
+            $this->validateFlexQuantities($v, $product);
+            $this->validateOptionalParts($v, $product);
         });
     }
 

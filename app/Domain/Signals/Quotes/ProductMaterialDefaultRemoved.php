@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ProductMaterialDefaultRemoved extends BaseSignal
 {
+    /** What a row of the list is called in a sentence. */
+    protected const NOUN = 'Standaardmateriaal';
+
     public function __construct(public Product $product, public string $material_name)
     {
         parent::__construct();
@@ -39,7 +42,7 @@ class ProductMaterialDefaultRemoved extends BaseSignal
 
     public function activityDescription(): ?string
     {
-        return 'Standaardmateriaal ' . $this->material_name . ' verwijderd bij '
+        return static::NOUN . ' ' . $this->material_name . ' verwijderd bij '
             . ($this->product->display_name ?? 'product ' . $this->product->id);
     }
 }
