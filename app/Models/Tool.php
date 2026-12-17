@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Signals\Signals;
+use App\Domain\Signals\Tools\ToolMoved;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
 use Database\Factories\ToolFactory;
@@ -59,6 +61,11 @@ class Tool extends Model
         'next_service_date',
     ];
 
+    /** Reported by ToolMoved, with the vehicle names, on the tool and on both vehicles. */
+    protected array $activity_ignore = [
+        'vehicle_id',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -66,11 +73,29 @@ class Tool extends Model
         ];
     }
 
+    /**
+     * A tool that goes into a vehicle or out of one says so, however it got
+     * there: its page, the vehicle's page, the scanner, the assistant or a
+     * vehicle being deleted. The vehicles are looked up by id, not through the
+     * relation, which may still hold the one it just left.
+     */
     protected static function booted(): void
     {
         static::creating(function (self $tool) {
             if ($tool->code === null || $tool->code === '') {
                 $tool->code = self::freshCode();
+            }
+        });
+
+        static::created(function (self $tool) {
+            if ($tool->vehicle_id !== null) {
+                Signals::dispatch(new ToolMoved($tool, null, Vehicle::find($tool->vehicle_id)));
+            }
+        });
+
+        static::updated(function (self $tool) {
+            if ($tool->wasChanged('vehicle_id')) {
+                Signals::dispatch(new ToolMoved($tool, Vehicle::find($tool->getOriginal('vehicle_id')), Vehicle::find($tool->vehicle_id)));
             }
         });
     }
@@ -129,18 +154,14 @@ class Tool extends Model
     }
 
     /**
-     * What happens to it also lands on the vehicle it lies in, and on the one it
-     * was taken out of.
+     * What happens to it also lands on the vehicle it lies in. Going in or out
+     * of one is ToolMoved's, which lands on both.
      *
      * @return array<int, Model|null>
      */
     public function historyTimelines(string $action): array
     {
-        $previous = $this->wasChanged('vehicle_id') && $this->getOriginal('vehicle_id') !== null
-            ? Vehicle::find($this->getOriginal('vehicle_id'))
-            : null;
-
-        return [$this->vehicle, $previous];
+        return [$this->vehicle];
     }
 
     /** What happens to a tool also lands on its vehicle: only whoever may read tools reads it there. */

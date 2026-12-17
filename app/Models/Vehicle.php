@@ -73,12 +73,20 @@ class Vehicle extends Model
      */
     private ?Collection $linked_at_deletion = null;
 
-    /** A vehicle that is deleted gives the materials in it back to the warehouse, each with its own entry on the material. */
+    /**
+     * A vehicle that is deleted unloads its tools and gives the materials in it
+     * back to the warehouse, each with its own entry on the tool or material.
+     */
     protected static function booted(): void
     {
         static::deleting(function (self $vehicle) {
-            $vehicle->linked_at_deletion = $vehicle->drivers()->get()->concat($vehicle->tools()->get());
+            $tools = $vehicle->tools()->get();
+            $vehicle->linked_at_deletion = $vehicle->drivers()->get()->concat($tools);
             $vehicle->drivers()->detach();
+
+            foreach ($tools as $tool) {
+                $tool->update(['vehicle_id' => null]);
+            }
 
             $van_stock = app(VanStock::class);
 
