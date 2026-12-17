@@ -61,58 +61,22 @@
             <BoxComponent>
                 <SectionHeader :icon="CubeIcon" title="Gekoppelde producten"
                     subtitle="Producten die bij deze leverancier ingekocht worden." chapter="products" border />
-                <p v-if="!supplier.products?.length" class="text-sm text-gray-400 italic">Geen producten gekoppeld.</p>
-                <table v-else class="w-full text-sm">
-                    <thead>
-                        <tr class="text-xs text-gray-400 border-b dark:border-slate-700">
-                            <th class="text-left py-1 font-medium">Product</th>
-                            <th class="text-left py-1 font-medium">Artikelnr.</th>
-                            <th class="text-center py-1 font-medium">Voorkeur</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="product in supplier.products" :key="product.id"
-                            class="border-b border-gray-100 dark:border-slate-800">
-                            <td class="py-1.5">
-                                <Link :href="`/products/${product.id}`" class="text-blue-500 hover:underline">
-                                    {{ product.brand.name }} {{ product.model }}
-                                </Link>
-                            </td>
-                            <td class="py-1.5 text-gray-500 dark:text-slate-400">{{ product.pivot.article_number || '—' }}</td>
-                            <td class="py-1.5 text-center">
-                                <span v-if="product.pivot.is_preferred" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                <span v-else class="text-gray-300 text-xs">—</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <SupplierLinkList :rows="supplier.products" empty="Nog geen producten gekoppeld." v-slot="{ row: product }">
+                    <SupplierLinkRow :title="`${product.brand.name} ${product.model}`" :href="`/products/${product.id}`"
+                        :url="`/products/${product.id}/suppliers/${supplier.id}`" :link="product.pivot"
+                        :can-update="hasPermission('product.update')" />
+                </SupplierLinkList>
             </BoxComponent>
 
             <!-- Linked materials -->
             <BoxComponent>
                 <SectionHeader :icon="SwatchIcon" title="Gekoppeld materiaal"
                     subtitle="Materialen die bij deze leverancier ingekocht worden." chapter="materials" border />
-                <p v-if="!supplier.materials?.length" class="text-sm text-gray-400 italic">Geen materiaal gekoppeld.</p>
-                <table v-else class="w-full text-sm">
-                    <thead>
-                        <tr class="text-xs text-gray-400 border-b dark:border-slate-700">
-                            <th class="text-left py-1 font-medium">Materiaal</th>
-                            <th class="text-left py-1 font-medium">Artikelnr.</th>
-                            <th class="text-center py-1 font-medium">Voorkeur</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="material in supplier.materials" :key="material.id"
-                            class="border-b border-gray-100 dark:border-slate-800">
-                            <td class="py-1.5">{{ material.name }}</td>
-                            <td class="py-1.5 text-gray-500 dark:text-slate-400">{{ material.pivot.article_number || '—' }}</td>
-                            <td class="py-1.5 text-center">
-                                <span v-if="material.pivot.is_preferred" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                <span v-else class="text-gray-300 text-xs">—</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <SupplierLinkList :rows="supplier.materials" empty="Nog geen materiaal gekoppeld." v-slot="{ row: material }">
+                    <SupplierLinkRow :title="material.name" :href="`/materials/${material.id}`"
+                        :url="`/materials/${material.id}/suppliers/${supplier.id}`" :link="material.pivot"
+                        :can-update="hasPermission('material.update')" />
+                </SupplierLinkList>
             </BoxComponent>
 
             <BoxComponent>
@@ -133,6 +97,9 @@ import BoxComponent from '@/Components/BoxComponent.vue';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import SectionHeader from '@/Components/UI/SectionHeader.vue';
+import SupplierLinkList from '@/Components/Suppliers/SupplierLinkList.vue';
+import SupplierLinkRow from '@/Components/Suppliers/SupplierLinkRow.vue';
+import { hasPermission } from '@/Utilities/Utilities';
 
 const props = defineProps({
     supplier: { type: Object, required: true },
