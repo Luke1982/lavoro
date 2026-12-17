@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProductTreePlace;
 use App\Http\Requests\Concerns\SortsList;
 use App\Models\Product;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -46,6 +48,7 @@ class ProductIndexRequest extends FormRequest
             'onlyType' => ['sometimes', 'nullable', self::ID_LIST],
             'onlyBrand' => ['sometimes', 'nullable', self::ID_LIST],
             'onlyAttributeValues' => ['sometimes', 'nullable', self::ID_LIST],
+            'tree' => ['sometimes', 'nullable', Rule::enum(ProductTreePlace::class)],
             'range' => ['sometimes', 'bail', 'array', function (string $field, mixed $value, Closure $fail) {
                 if (array_filter(array_keys($value), fn ($key) => !ctype_digit((string) $key)) !== []) {
                     $fail('Een bereik hoort bij een kenmerk.');
@@ -84,6 +87,11 @@ class ProductIndexRequest extends FormRequest
     public function idList(string $key): array
     {
         return array_map('intval', array_filter(explode(',', (string) $this->validated($key)), 'strlen'));
+    }
+
+    public function treePlace(): ?ProductTreePlace
+    {
+        return $this->enum('tree', ProductTreePlace::class);
     }
 
     /**

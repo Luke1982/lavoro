@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DefaultMaterialPrompts;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 
@@ -60,6 +61,12 @@ class Productable extends MorphPivot
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class, 'productable_id');
+    }
+
+    /** The lines of parts lists, as isComponent() tells one apart. */
+    public function scopeComponents(Builder $query): Builder
+    {
+        return $query->where('productable_type', Product::class);
     }
 
     /**

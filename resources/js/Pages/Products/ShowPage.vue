@@ -106,20 +106,6 @@
                                         <p v-if="form.errors.bundle" class="text-sm text-red-600 dark:text-red-400 mt-1">{{
                                             form.errors.bundle }}</p>
                                     </div>
-                                    <div v-if="!form.bundle">
-                                        <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Registreerbaar</h3>
-                                        <div class="flex items-center gap-3">
-                                            <SwitchComponent v-model="form.registable" />
-                                            <span class="text-sm text-gray-600 dark:text-slate-400">
-                                                <template v-if="form.registable">Machines van dit product krijgen een
-                                                    serienummer</template>
-                                                <template v-else>Machines van dit product hebben geen
-                                                    serienummer</template>
-                                            </span>
-                                        </div>
-                                        <p v-if="form.errors.registable" class="text-sm text-red-600 dark:text-red-400 mt-1">{{
-                                            form.errors.registable }}</p>
-                                    </div>
                                 </div>
                                 <!-- Right column -->
                                 <div class="flex flex-col gap-6 md:pl-8 md:border-l md:border-gray-200/70 dark:md:border-slate-700/70">
@@ -142,7 +128,7 @@
                                             inputType="currency" label="Inkoopprijs" :error="form.errors.purchase_price"
                                             @revert="form.clearErrors('purchase_price')" />
                                     </div>
-                                    <div>
+                                    <div :class="{ 'pb-4 border-b-1 border-b-gray-200/70 dark:border-b-slate-700/70': !form.bundle }">
                                         <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Actief</h3>
                                         <div class="flex items-center gap-3">
                                             <SwitchComponent v-model="form.active" />
@@ -153,6 +139,20 @@
                                         </div>
                                         <p v-if="form.errors.active" class="text-sm text-red-600 dark:text-red-400 mt-1">{{
                                             form.errors.active }}</p>
+                                    </div>
+                                    <div v-if="!form.bundle">
+                                        <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Registreerbaar</h3>
+                                        <div class="flex items-center gap-3">
+                                            <SwitchComponent v-model="form.registable" />
+                                            <span class="text-sm text-gray-600 dark:text-slate-400">
+                                                <template v-if="form.registable">Machines van dit product krijgen een
+                                                    serienummer</template>
+                                                <template v-else>Machines van dit product hebben geen
+                                                    serienummer</template>
+                                            </span>
+                                        </div>
+                                        <p v-if="form.errors.registable" class="text-sm text-red-600 dark:text-red-400 mt-1">{{
+                                            form.errors.registable }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -229,7 +229,7 @@
                             <template v-if="hasPermission('productable.create') && eligibleChildProducts.length"
                                 #actions>
                                 <button @click="addingRelation = !addingRelation"
-                                    class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 cursor-pointer"
+                                    class="flex size-9 items-center justify-center rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-lavoro-blue dark:text-blue-400 shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer"
                                     v-tooltip="'Gerelateerd product toevoegen'">
                                     <PlusIcon class="size-4" />
                                 </button>
@@ -280,48 +280,51 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Existing relations -->
-                        <div v-if="childProducts.length === 0 && !addingRelation"
+                        <PageNotice v-if="inactiveRequiredParts.length" tone="warning" :icon="TriangleAlertIcon"
+                            :title="inactiveRequiredParts.length > 1 ? 'Verplichte onderdelen zijn inactief' : 'Een verplicht onderdeel is inactief'"
+                            :text="inactiveRequiredWarning" class="mt-3" />
+                        <p v-if="!childProducts.length && !parentProducts.length && !addingRelation"
                             class="text-sm text-gray-400 italic mt-3">
                             Geen gerelateerde producten.
-                        </div>
+                        </p>
+                        <!-- What this product is made of -->
                         <table v-if="childProducts.length" class="w-full text-sm mt-3">
                             <thead>
-                                <tr class="text-xs text-gray-400 border-b">
-                                    <th class="text-left py-1 font-medium">Product</th>
-                                    <th class="text-left py-1 font-medium">Type</th>
-                                    <th class="text-left py-1 font-medium">Aantal</th>
-                                    <th class="text-center py-1 font-medium">Serienr.</th>
-                                    <th class="text-center py-1 font-medium">Verplicht</th>
-                                    <th class="py-1"></th>
+                                <tr class="text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/60">
+                                    <th class="w-28 text-left py-2 pl-3 font-medium rounded-l-md">Onderdelen</th>
+                                    <th class="text-left py-2 font-medium">Product</th>
+                                    <th class="text-left py-2 font-medium">Type</th>
+                                    <th class="w-20 text-center py-2 font-medium">Aantal</th>
+                                    <th class="w-20 text-center py-2 font-medium">Serienr.</th>
+                                    <th class="w-20 text-center py-2 font-medium">Verplicht</th>
+                                    <th class="w-16 py-2 pr-3 rounded-r-md"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template v-for="rel in childProducts" :key="rel.productable_id">
-                                    <tr v-if="editingId === rel.productable_id"
-                                        class="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800">
-                                        <td class="py-1.5 pr-2">{{ rel.name }}</td>
-                                        <td class="py-1.5 pr-2">
+                                    <tr v-if="editingId === rel.productable_id" class="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800">
+                                        <td class="py-2 pl-6"><BoxIcon class="size-5 text-lavoro-blue dark:text-blue-400" /></td>
+                                        <td class="py-2 pr-2">{{ rel.name }}</td>
+                                        <td class="py-2 pr-2">
                                             <ComboBox :options="productRelations" v-model="editForm.product_relation_id"
                                                 placeholder="Selecteer type" />
                                         </td>
-                                        <td class="py-1.5 pr-2">
+                                        <td class="py-2 pr-2">
                                             <div class="flex items-center gap-2">
                                                 <input type="number" min="1" v-model.number="editForm.quantity"
                                                     :disabled="editForm.flex_quantity"
-                                                    class="block w-full border-0 rounded-md bg-white dark:bg-slate-900 py-1 pl-2 text-gray-900 dark:text-slate-100 ring-1 ring-inset ring-gray-300 dark:ring-slate-600 focus:ring-2 focus:ring-inset focus:ring-indigo-600 disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-slate-800 sm:text-sm" />
+                                                    class="block w-16 flex-none border-0 rounded-md bg-white dark:bg-slate-900 py-1 pl-2 text-gray-900 dark:text-slate-100 ring-1 ring-inset ring-gray-300 dark:ring-slate-600 focus:ring-2 focus:ring-inset focus:ring-indigo-600 disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-slate-800 sm:text-sm" />
                                                 <SwitchComponent v-model="editForm.flex_quantity"
                                                     v-tooltip="'Vrij aantal: pas invullen bij verkoop'" />
                                             </div>
                                         </td>
-                                        <td class="py-1.5 text-center">
-                                            <span v-if="rel.requires_serial" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                            <span v-else class="text-gray-300 text-xs">—</span>
+                                        <td class="py-2 text-center">
+                                            <YesNoMark :value="rel.requires_serial" />
                                         </td>
-                                        <td class="py-1.5 text-center">
+                                        <td class="py-2 text-center">
                                             <SwitchComponent v-model="editForm.is_required" />
                                         </td>
-                                        <td class="py-1.5 text-right">
+                                        <td class="py-2 pr-3 text-right">
                                             <div class="flex justify-end gap-1">
                                                 <button @click="cancelEdit"
                                                     class="px-2 py-0.5 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-300 rounded text-xs hover:bg-gray-300 dark:hover:bg-slate-600">Annuleren</button>
@@ -331,25 +334,24 @@
                                         </td>
                                     </tr>
                                     <tr v-else class="border-b border-gray-100 dark:border-slate-800">
-                                        <td class="py-1.5">{{ rel.name }}</td>
-                                        <td class="py-1.5 text-gray-500 dark:text-slate-400">
-                                            {{productRelations.find(r => r.id === rel.product_relation_id)?.name ??
-                                                '—'}}
+                                        <td class="py-2 pl-6"><BoxIcon class="size-5 text-lavoro-blue dark:text-blue-400" /></td>
+                                        <td class="py-2 pr-2">
+                                            <RelatedProductName :relation="rel" />
                                         </td>
-                                        <td class="py-1.5">
-                                            <span v-if="rel.flex_quantity"
-                                                class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Vrij</span>
+                                        <td class="py-2 text-gray-700 dark:text-slate-300">
+                                            {{ relationName(rel) }}
+                                        </td>
+                                        <td class="py-2 text-center font-semibold">
+                                            <span v-if="rel.flex_quantity" class="text-xs text-indigo-600 dark:text-indigo-400">Vrij</span>
                                             <span v-else>{{ rel.quantity }}</span>
                                         </td>
-                                        <td class="py-1.5 text-center">
-                                            <span v-if="rel.requires_serial" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                            <span v-else class="text-gray-300 text-xs">—</span>
+                                        <td class="py-2 text-center">
+                                            <YesNoMark :value="rel.requires_serial" />
                                         </td>
-                                        <td class="py-1.5 text-center">
-                                            <span v-if="rel.is_required" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                            <span v-else class="text-gray-300 text-xs">—</span>
+                                        <td class="py-2 text-center">
+                                            <YesNoMark :value="rel.is_required" />
                                         </td>
-                                        <td class="py-1.5 text-right">
+                                        <td class="py-2 pr-3 text-right">
                                             <div class="flex justify-end gap-2">
                                                 <button v-if="hasPermission('productable.update')"
                                                     @click="startEdit(rel)" class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-400">
@@ -371,43 +373,43 @@
                             Dit producttype heeft geen subtypen, dus er kunnen geen gerelateerde producten worden
                             toegevoegd.
                         </p>
-                        <!-- Parent products -->
-                        <div v-if="parentProducts.length" class="mt-4 border-t border-gray-100 dark:border-slate-800 pt-3">
-                            <p class="text-xs font-medium text-gray-400 mb-2">Onderdeel van</p>
-                            <table class="w-full text-sm">
-                                <thead>
-                                    <tr class="text-xs text-gray-400 border-b">
-                                        <th class="text-left py-1 font-medium">Product</th>
-                                        <th class="text-left py-1 font-medium">Type</th>
-                                        <th class="text-left py-1 font-medium">Aantal</th>
-                                        <th class="text-center py-1 font-medium">Verplicht</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr v-for="rel in parentProducts" :key="rel.productable_id"
-                                        class="border-b border-gray-100 dark:border-slate-800">
-                                        <td class="py-1.5">
-                                            <Link :href="`/products/${rel.product_id}`" class="text-blue-500 underline">
-                                                {{ rel.name }}
-                                            </Link>
-                                        </td>
-                                        <td class="py-1.5 text-gray-500 dark:text-slate-400">
-                                            {{productRelations.find(r => r.id === rel.product_relation_id)?.name ??
-                                                '—'}}
-                                        </td>
-                                        <td class="py-1.5">
-                                            <span v-if="rel.flex_quantity"
-                                                class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Vrij</span>
-                                            <span v-else>{{ rel.quantity }}</span>
-                                        </td>
-                                        <td class="py-1.5 text-center">
-                                            <span v-if="rel.is_required" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                            <span v-else class="text-gray-300 text-xs">—</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                        <!-- What this product is a part of -->
+                        <table v-if="parentProducts.length" class="w-full text-sm" :class="childProducts.length ? 'mt-6' : 'mt-3'">
+                            <thead>
+                                <tr class="text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/60">
+                                    <th class="w-28 text-left py-2 pl-3 font-medium rounded-l-md">Onderdeel van</th>
+                                    <th class="text-left py-2 font-medium">Product</th>
+                                    <th class="text-left py-2 font-medium">Type</th>
+                                    <th class="w-20 text-center py-2 font-medium">Aantal</th>
+                                    <th class="w-24 text-center py-2 pr-3 font-medium rounded-r-md">Verplicht</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="rel in parentProducts" :key="rel.productable_id" class="border-b border-gray-100 dark:border-slate-800">
+                                    <td class="py-2 pl-6"><BoxIcon class="size-5 text-lavoro-blue dark:text-blue-400" /></td>
+                                    <td class="py-2 pr-2">
+                                        <RelatedProductName :relation="rel" />
+                                    </td>
+                                    <td class="py-2 text-gray-700 dark:text-slate-300">
+                                        {{ relationName(rel) }}
+                                    </td>
+                                    <td class="py-2 text-center font-semibold">
+                                        <span v-if="rel.flex_quantity" class="text-xs text-indigo-600 dark:text-indigo-400">Vrij</span>
+                                        <span v-else>{{ rel.quantity }}</span>
+                                    </td>
+                                    <td class="py-2 pr-3 text-center">
+                                        <YesNoMark :value="rel.is_required" />
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </BoxComponent>
+                    <BoxComponent v-if="hasPermission('productable.read') && productTree.length" class="mt-4">
+                        <SectionHeader :icon="NetworkIcon" color="blue" title="Productboom" border
+                            :subtitle="productTree.length > 1 ? `Dit product zit in ${productTree.length} productbomen, elk vanaf het bovenste product.` : 'De hele boom waar dit product in zit, vanaf het bovenste product.'" />
+                        <ul class="mt-3 space-y-3 text-sm">
+                            <ProductTreeNode v-for="root in productTree" :key="root.key" :node="root" />
+                        </ul>
                     </BoxComponent>
                 </div>
             </template>
@@ -512,8 +514,7 @@
                                         </td>
                                         <td class="py-1.5 text-gray-500 dark:text-slate-400">{{ s.article_number || '—' }}</td>
                                         <td class="py-1.5 text-center">
-                                            <span v-if="s.is_preferred" class="text-green-600 dark:text-green-400 text-xs">✓</span>
-                                            <span v-else class="text-gray-300 text-xs">—</span>
+                                            <YesNoMark :value="s.is_preferred" />
                                         </td>
                                         <td class="py-1.5 text-right">
                                             <div class="flex justify-end gap-2">
@@ -606,11 +607,15 @@ import ChaptersComponent from '@/Components/Chapters/ChaptersComponent.vue';
 import ChapterHeaders from '@/Components/Chapters/ChapterHeaders.vue';
 import ChapterHeader from '@/Components/Chapters/ChapterHeader.vue';
 import ProductMaterialDefaults from '@/Components/Products/ProductMaterialDefaults.vue';
+import ProductTreeNode from '@/Components/Products/ProductTreeNode.vue';
+import RelatedProductName from '@/Components/Products/RelatedProductName.vue';
+import YesNoMark from '@/Components/UI/YesNoMark.vue';
+import PageNotice from '@/Components/UI/PageNotice.vue';
 import ChapterContents from '@/Components/Chapters/ChapterContents.vue';
 import { CubeIcon, PuzzlePieceIcon, InformationCircleIcon, LinkIcon, TrashIcon, PlusIcon, PencilIcon, MagnifyingGlassIcon, FingerPrintIcon, BuildingOfficeIcon, TagIcon } from '@heroicons/vue/24/outline';
 import SectionHeader from '@/Components/UI/SectionHeader.vue';
 import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
-import { ref, reactive, watch } from 'vue';
+import { computed, ref, reactive, watch } from 'vue';
 import { useForm, router, Link } from '@inertiajs/vue3';
 import { useComboSearch } from '@/Composables/useComboSearch';
 import axios from 'axios';
@@ -625,7 +630,7 @@ import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
 import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
 import BreadcrumbComponent from '@/Components/UI/BreadcrumbComponent.vue';
 import TitleValueIconComponent from '@/Components/UI/TitleValueIconComponent.vue';
-import { CalendarArrowDownIcon, CalendarArrowUpIcon, CalendarIcon, ClockIcon, EuroIcon, HashIcon, HistoryIcon } from '@lucide/vue';
+import { CalendarArrowDownIcon, CalendarArrowUpIcon, CalendarIcon, ClockIcon, EuroIcon, HashIcon, HistoryIcon, BoxIcon, NetworkIcon, TriangleAlertIcon } from '@lucide/vue';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
 import { imageFileUrl } from '@/Utilities/imageFiles.js';
 
@@ -651,6 +656,7 @@ const props = defineProps({
     eligibleChildProducts: { type: Array, default: () => [] },
     childProducts: { type: Array, default: () => [] },
     parentProducts: { type: Array, default: () => [] },
+    productTree: { type: Array, default: () => [] },
     bundlePartsByProduct: { type: Object, default: () => ({}) },
     productAttributes: { type: Array, default: () => [] },
     selectedAttributeValues: { type: Object, default: () => ({}) },
@@ -688,11 +694,13 @@ const form = useForm({
 const chapters = [
     'Overzicht',
     `Machines (${props.product.assets.length})`,
-    `Gerelateerde producten (${props.product.child_products.length})`,
+    `Gerelateerde producten (${props.childProducts.length + props.parentProducts.length})`,
     `Documenten (${props.product.documents.length})`,
     `Leveranciers (${props.productSuppliers.length})`,
     ...(props.materialDefaults ? [`Offertes (${props.materialDefaults.length})`] : []),
 ]
+
+
 watch([
     () => form.model,
     () => form.description,
@@ -761,6 +769,22 @@ function removeRelation(productableId) {
 
 const editingId = ref(null)
 const editForm = reactive({ product_relation_id: null, quantity: 1, flex_quantity: false, is_required: false })
+
+/** Required parts are made with every new machine of this product, inactive or not. */
+const inactiveRequiredParts = computed(() => props.childProducts.filter(rel => rel.is_required && !rel.active))
+
+const inactiveRequiredWarning = computed(() => {
+    const several = inactiveRequiredParts.value.length > 1
+    const names = new Intl.ListFormat('nl').format(inactiveRequiredParts.value.map(rel => rel.name))
+
+    return several
+        ? `${names} worden nog wel bij elke nieuwe machine van dit product meegemaakt. Maak ze weer actief, zet ze op optioneel of haal ze eraf.`
+        : `${names} wordt nog wel bij elke nieuwe machine van dit product meegemaakt. Maak het weer actief, zet het op optioneel of haal het eraf.`
+})
+
+function relationName(rel) {
+    return props.productRelations.find(relation => relation.id === rel.product_relation_id)?.name ?? '—'
+}
 
 function startEdit(rel) {
     editingId.value = rel.productable_id

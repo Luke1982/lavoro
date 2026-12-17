@@ -32,6 +32,10 @@
                         </button>
                     </div>
                 </div>
+                <div class="flex-grow sm:self-end">
+                    <ComboBox :options="treeOptions" v-model="treeToShow" placeholder="Alle producten"
+                        class="w-full" label="Filter op productboom" />
+                </div>
                 <div class="hidden sm:flex w-1/6 items-end justify-end text-lavoro-blue dark:text-blue-400 font-semibold text-sm cursor-pointer"
                     @click="clearAllFilters">
                     <RotateCcwIcon class="h-5 w-5 mr-1" />Wis filters
@@ -114,7 +118,12 @@
                             <div class="flex flex-col">
                                 <EditableTextField :model-value="product.model" type="input" :decoration="false"
                                     @update="(val) => router.patch(`/products/${product.id}`, { model: val }, { preserveScroll: true, preserveState: true })">
-                                    <template #display><span class="font-bold">{{ product.brand.name }} {{ product.model }}</span></template>
+                                    <template #display>
+                                        <span class="font-bold">{{ product.brand.name }} {{ product.model }}</span>
+                                        <ListTreeIcon v-if="product.has_parts || product.is_part"
+                                            class="inline size-4 ml-1.5 -mt-0.5 text-lavoro-blue dark:text-blue-400"
+                                            v-tooltip="treeTooltip(product)" />
+                                    </template>
                                 </EditableTextField>
                                 <span class="text-slate-600 dark:text-slate-400">{{ product.part_no }}</span>
                                 <div v-if="product.attribute_value_map" class="mt-1">
@@ -261,7 +270,7 @@ import BoxComponent from '@/Components/BoxComponent.vue'
 import ComboBox from '@/Components/UI/ComboBox.vue'
 import { XCircleIcon } from '@heroicons/vue/24/outline'
 import { formatProductSalePeriod, hasPermission } from '@/Utilities/Utilities'
-import { BoxIcon, CopyIcon, EyeIcon, RotateCcwIcon, TrashIcon } from '@lucide/vue'
+import { BoxIcon, CopyIcon, EyeIcon, ListTreeIcon, RotateCcwIcon, TrashIcon } from '@lucide/vue'
 import EditableTextField from '@/Components/UI/EditableTextField.vue'
 import TextInput from '@/Components/UI/TextInput.vue'
 import PaginationComponent from '@/Components/UI/PaginationComponent.vue'
@@ -276,13 +285,16 @@ import { opensWithAssistantFilter } from '@/Utilities/assistantFilter'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { cellsOf, useTour } from '@/Composables/useTour'
 
-const { products, brands, productTypes, productAttributes, ranges, perPage, canImport } = defineProps({
+const { products, brands, productTypes, productAttributes, ranges, tree, treePlaces, perPage, canImport } = defineProps({
     products: { type: Object, required: true },
     brands: { type: Array, default: () => [] },
     productTypes: { type: Array, default: () => [] },
     productAttributes: { type: Array, default: () => [] },
     /** Per numeric kenmerk id the range filtered on: { min, max }, either end null. */
     ranges: { type: Object, default: () => ({}) },
+    /** Where in a product tree the listed products stand: any, top or part; null is every product. */
+    tree: { type: String, default: null },
+    treePlaces: { type: Array, default: () => [] },
     perPage: { type: Number, default: 20 },
     canImport: { type: Boolean, default: false },
 })
@@ -393,6 +405,26 @@ const typeFromURL = idsFrom(urlParam('onlyType'))
 const brandFromURL = idsFrom(urlParam('onlyBrand'))
 const attrValFromURL = idsFrom(urlParam('onlyAttributeValues'))
 
+const ALL_PRODUCTS = 'all'
+const treeToShow = ref(tree)
+const treeOptions = computed(() => treeToShow.value
+    ? [{ id: ALL_PRODUCTS, name: 'Alle producten' }, ...treePlaces]
+    : treePlaces)
+watch(treeToShow, val => {
+    if (val === ALL_PRODUCTS) {
+        treeToShow.value = null
+        return
+    }
+    if (val) localStorage.setItem('productFilter_tree', val)
+    else localStorage.removeItem('productFilter_tree')
+})
+
+function treeTooltip(product) {
+    if (product.has_parts && product.is_part) return 'Onderdeel van een ander product, met eigen onderdelen'
+
+    return product.is_part ? 'Onderdeel van een ander product' : 'Bovenste product van een productboom'
+}
+
 const productTypeToShow = ref(typeFromURL)
 const brandToShow = ref(brandFromURL)
 
@@ -444,12 +476,15 @@ function storedRanges() {
 
 onMounted(() => {
     if (opensWithAssistantFilter()) return
-    if (typeFromURL.length || brandFromURL.length || attrValFromURL.length || Object.keys(ranges).length) return
+    if (typeFromURL.length || brandFromURL.length || attrValFromURL.length || tree || Object.keys(ranges).length) return
     const lsTypes = idsFrom(localStorage.getItem('productFilter_types'))
     const lsBrands = idsFrom(localStorage.getItem('productFilter_brands'))
     const lsAttrVals = idsFrom(localStorage.getItem('productFilter_attrValues'))
     const lsRanges = storedRanges()
-    if (!lsTypes.length && !lsBrands.length && !lsAttrVals.length && !Object.keys(lsRanges).length) return
+    const storedTree = localStorage.getItem('productFilter_tree')
+    const lsTree = treePlaces.some(place => place.id === storedTree) ? storedTree : null
+    if (!lsTypes.length && !lsBrands.length && !lsAttrVals.length && !lsTree && !Object.keys(lsRanges).length) return
+    treeToShow.value = lsTree
     productTypeToShow.value = lsTypes
     brandToShow.value = lsBrands
     selectAttributeValues(lsAttrVals)
@@ -461,6 +496,7 @@ const filterParams = computed(() => ({
     onlyType: productTypeToShow.value.join(','),
     onlyBrand: brandToShow.value.join(','),
     onlyAttributeValues: Object.values(attrValuesSelected).flat().join(','),
+    tree: treeToShow.value ?? '',
     range: Object.keys(activeRanges.value).length ? activeRanges.value : undefined,
 }))
 
@@ -486,6 +522,8 @@ const activeFilters = computed(() => {
             if (val) filters.push({ key: `attrval-${id}`, label: attr.name, value: val.value, clear: () => { attrValuesSelected[attr.id] = attrValuesSelected[attr.id].filter(x => x !== id) } })
         })
     })
+    const place = treePlaces.find(option => option.id === treeToShow.value)
+    if (place) filters.push({ key: 'tree', label: 'Productboom', value: place.name, clear: () => { treeToShow.value = null } })
     numericAttributes.forEach(attr => {
         const range = activeRanges.value[attr.id]
         if (range) filters.push({ key: `range-${attr.id}`, label: attr.name, value: rangeText(attr, range), clear: () => { rangesSelected[attr.id] = { min: '', max: '' } } })
@@ -498,6 +536,7 @@ function clearAllFilters() {
     brandToShow.value = []
     selectAttributeValues([])
     selectRanges({})
+    treeToShow.value = null
     localStorage.removeItem('productFilter_types')
     localStorage.removeItem('productFilter_brands')
     localStorage.removeItem('productFilter_attrValues')

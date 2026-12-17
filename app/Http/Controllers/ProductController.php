@@ -6,6 +6,7 @@ use App\Actions\Products\SetProductAttributeValuesAction;
 use App\Actions\UpdateInBulk;
 use App\Domain\Pricing\RepricedContracts;
 use App\Enums\DefaultMaterialPrompts;
+use App\Enums\ProductTreePlace;
 use App\Exceptions\Refusal;
 use App\Http\Requests\ProductBulkUpdateRequest;
 use App\Http\Requests\ProductCreateRequest;
@@ -30,6 +31,7 @@ use App\Models\ServiceOrderTaskInstance;
 use App\Models\Supplier;
 use App\Policies\QuotePolicy;
 use App\Services\ProductableService;
+use App\Services\ProductTree;
 use App\Traits\ReadsPerPage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -58,8 +60,10 @@ class ProductController extends Controller
         $only_brand = $request->idList('onlyBrand');
         $only_attribute_values = $request->idList('onlyAttributeValues');
         $ranges = $request->ranges();
+        $tree_place = $request->treePlace();
 
         $products
+            ->when($tree_place, fn ($query) => $query->inProductTree($tree_place))
             ->when($only_type !== [], fn ($query) => $query->whereIn('product_type_id', $only_type))
             ->when($only_brand !== [], fn ($query) => $query->whereIn('brand_id', $only_brand))
             ->when($only_attribute_values !== [], fn ($query) => $query->withAttributeValues($only_attribute_values));
@@ -83,6 +87,7 @@ class ProductController extends Controller
                         'productAttributeValueables.productAttribute',
                         'productAttributeValueables.value',
                     ])
+                    ->withExists(['childProducts as has_parts', 'parentProducts as is_part'])
                     ->tap(AssistantFilter::from($request))
                     ->tap(fn (Builder $query) => $request->listSort()->apply($query, fn (Builder $query) => $query->orderBy('model')))
                     ->paginate($this->perPage($request))
@@ -98,6 +103,8 @@ class ProductController extends Controller
                 'onlyType' => $only_type,
                 'onlyBrand' => $only_brand,
                 'onlyAttributeValues' => $only_attribute_values,
+                'tree' => $tree_place?->value,
+                'treePlaces' => ProductTreePlace::comboBoxArray(),
                 'ranges' => (object) $ranges,
                 'perPage' => $this->perPage($request),
                 'canImport' => $request->user()->can('import', Product::class),
@@ -193,6 +200,7 @@ class ProductController extends Controller
                 'flex_quantity' => (bool) $pivot->flex_quantity,
                 'is_required' => $pivot->is_required,
                 'requires_serial' => $child->requiresSerial(),
+                'active' => (bool) $child->active,
             ];
         })->values()->all();
 
@@ -208,6 +216,7 @@ class ProductController extends Controller
                 'quantity' => $pivot->quantity,
                 'flex_quantity' => (bool) $pivot->flex_quantity,
                 'is_required' => $pivot->is_required,
+                'active' => (bool) $parent->active,
             ];
         })->values()->all();
 
@@ -233,6 +242,7 @@ class ProductController extends Controller
             'eligibleChildProducts' => $eligibleChildProducts,
             'childProducts' => $childProductsWithPivot,
             'parentProducts' => $parentProductsWithPivot,
+            'productTree' => $request->user()->can('viewAny', Productable::class) ? ProductTree::for($product) : [],
             'bundlePartsByProduct' => ProductableService::bundlePartsMap(),
             'productAttributes' => $product->productType->productAttributes()
                 ->with('values')->orderBy('name')->get(),

@@ -6,6 +6,7 @@ use App\Actions\Products\ProductComponentAction;
 use App\Actions\Suppliers\SupplierLinkAction;
 use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Faults\FaultSets;
+use App\Enums\ProductTreePlace;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
 use App\Models\Traits\RecordsHistory;
@@ -363,6 +364,17 @@ class Product extends Model
         }
 
         return $query;
+    }
+
+    /** Products by where they stand in a product tree; a werkbon taak's own rows in the same table do not count. */
+    public function scopeInProductTree(Builder $query, ProductTreePlace $place): Builder
+    {
+        return match ($place) {
+            ProductTreePlace::any => $query->where(fn (Builder $either) => $either
+                ->whereHas('childProducts')->orWhereHas('parentProducts')),
+            ProductTreePlace::top => $query->whereHas('childProducts')->whereDoesntHave('parentProducts'),
+            ProductTreePlace::part => $query->whereHas('parentProducts'),
+        };
     }
 
     /** Products whose number for this kenmerk lies between min and max, both included; null leaves an end open. */

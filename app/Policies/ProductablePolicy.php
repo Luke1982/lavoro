@@ -7,6 +7,12 @@ use App\Models\User;
 
 class ProductablePolicy
 {
+    /** The parts lists of products and the product trees they make up. */
+    public function viewAny(User $user): bool
+    {
+        return $user->hasPermission('productable.read');
+    }
+
     public function create(User $user): bool
     {
         return $user->hasPermission('productable.create');

@@ -107,7 +107,7 @@
                     <EditableTextField type="combobox" :model-value="mat.material_usage_unit_id" :options="usageUnits"
                         :decoration="false"
                         @update="(val) => updateMaterial(mat, { material_usage_unit_id: val })">
-                        <template #display>{{ mat.usageUnit?.name || '—' }}</template>
+                        <template #display>{{ mat.usage_unit?.name || '—' }}</template>
                     </EditableTextField>
                 </div>
                 <div class="col-span-2 lg:hidden flex items-center justify-end text-xs text-gray-500 dark:text-slate-400 gap-2">

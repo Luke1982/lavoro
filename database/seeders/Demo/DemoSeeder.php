@@ -3,6 +3,9 @@
 namespace Database\Seeders\Demo;
 
 use App\Models\FaultSet;
+use App\Models\Material;
+use App\Models\MaterialCategory;
+use App\Models\Supplier;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +13,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Fills the demo tenant: a team, a catalogue, customers with installations,
+ * Fills the demo tenant: a team, a catalogue, a material list, its suppliers, customers with installations,
  * five weeks of planning, open orders and tickets, and maximum faults on
  * the measurements.
  *
@@ -34,6 +37,10 @@ class DemoSeeder extends Seeder
                 fn () => count($context->users) . ' people');
             $this->phase('catalogue', fn () => (new CatalogueSeeder($context))->run(),
                 fn () => count($context->types) . ' product types, ' . collect($context->products)->flatten()->count() . ' products');
+            $this->phase('materials', fn () => (new MaterialSeeder($context))->run(),
+                fn () => Material::count() . ' materials in ' . MaterialCategory::count() . ' categories');
+            $this->phase('suppliers', fn () => (new SupplierSeeder($context))->run(),
+                fn () => Supplier::count() . ' suppliers');
             $this->phase('customers', fn () => (new CustomerSeeder($context))->run(),
                 fn () => count($context->customers) . ' customers, '
                     . collect($context->customers)->sum(fn (array $entry) => collect($entry['sites'])->sum(fn (array $site) => count($site['assets'])))
