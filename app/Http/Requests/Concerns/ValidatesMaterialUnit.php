@@ -25,6 +25,7 @@ trait ValidatesMaterialUnit
         ];
     }
 
+    /** Refused on the field the person emptied: the contents of a unit they edit, otherwise the price. */
     public function after(): array
     {
         return [function (Validator $validator) {
@@ -37,10 +38,10 @@ trait ValidatesMaterialUnit
                 return;
             }
 
-            if ($this->has('price')) {
-                $validator->errors()->add('price', 'Vul een verkoopprijs in. Zolang niet is ingevuld hoeveel erin gaat, kan Lavoro die niet uitrekenen.');
-            } else {
+            if ($unit && !$this->has('price')) {
                 $validator->errors()->add('factor', 'Dit mag alleen leeg als de eenheid een eigen verkoopprijs heeft. Vul die eerst in.');
+            } else {
+                $validator->errors()->add('price', 'Vul een verkoopprijs in. Zolang niet is ingevuld hoeveel erin gaat, kan Lavoro die niet uitrekenen.');
             }
         }];
     }

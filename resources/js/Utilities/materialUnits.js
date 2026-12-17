@@ -15,7 +15,7 @@ export function countsStock(unit) {
     return unit.factor !== null && unit.factor !== undefined
 }
 
-/** How much of the material's own unit one of another unit holds: "12 meter". */
+/** How much of the material's own unit one of another unit holds: "12 meter", or that it does not count toward stock. */
 export function unitContents(unit, ownName) {
     if (!countsStock(unit)) return 'telt niet mee in de voorraad'
 
