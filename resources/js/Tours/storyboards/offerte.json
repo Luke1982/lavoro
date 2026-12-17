@@ -35,7 +35,7 @@
                     },
                     "title": "Aanpassen",
                     "text": "Je kan een offerte aanpassen zolang hij op **Concept** of **Wijziging gevraagd** staat. Klik in een veld, zoals de titel, en typ. Het wordt bewaard zodra je het veld verlaat.",
-                    "say": "Je kan een offerte aanpassen zolang hij op concept staat, of de klant om een wijziging vroeg. Klik in een veld en typ. Het wordt bewaard zodra je het veld verlaat."
+                    "say": "Je kan een offerte aanpassen zolang hij op \"concept\" staat, of de klant om een wijziging vroeg. Klik in een veld en typ. Het wordt bewaard zodra je het veld verlaat."
                 },
                 {
                     "spot": "quote.preview",
@@ -78,7 +78,7 @@
         },
         {
             "id": "regels",
-            "version": 2,
+            "version": 3,
             "title": "Regels",
             "summary": "Producten, diensten en tekst op de offerte zetten, optionele regels, alternatieven, stelposten, materialen en het live voorbeeld.",
             "requires": {
@@ -104,8 +104,8 @@
                     "skipIfMissing": true,
                     "action": "openCatalogSearch",
                     "title": "Zoeken in de catalogus",
-                    "text": "Zoek op merk, model, artikelnummer, naam of code. Producten en materialen staan in één lijst, met hun foto, het soort, het artikelnummer of de code, en de prijs per eenheid. Vul het **aantal** in en klik op **Toevoegen**. Komen er materialen mee met het product, dan zet Lavoro ze eronder. Hoort daar een keuze bij, zoals hoeveel meter leiding, dan vraagt Lavoro dat eerst.",
-                    "say": "Zoek op merk, model, naam of code. Vul het aantal in en klik op \"Toevoegen\". Moet er bij een product iets gekozen worden, zoals hoeveel meter leiding? Dan vraagt Lavoro dat eerst."
+                    "text": "Zoek op merk, model, artikelnummer, naam of code. Producten en materialen staan in één lijst, met hun foto, het soort, het artikelnummer of de code, en de prijs per eenheid. Vul het **aantal** in en klik op **Toevoegen**. Komen er materialen mee met het product, dan zet Lavoro ze eronder. Hoort daar een keuze bij, zoals hoeveel meter leiding, dan vraagt Lavoro dat eerst. Heeft het product **onderdelen**, dan vraagt Lavoro in hetzelfde venster welke er meekomen, en met **Eén totaalprijs** of de verplichte onderdelen in de prijs van het product zitten.",
+                    "say": "Zoek op merk, model, naam of code. Vul het aantal in en klik op \"Toevoegen\". Moet er bij een product iets gekozen worden, zoals hoeveel meter leiding? Dan vraagt Lavoro dat eerst. Heeft het product onderdelen, dan vraagt Lavoro ook welke er meekomen."
                 },
                 {
                     "spot": "quote.line",
@@ -125,7 +125,7 @@
                     "spot": "quote.line.menu",
                     "skipIfMissing": true,
                     "title": "Optioneel, alternatief, stelpost of korting",
-                    "text": "Onder de **drie puntjes** kan je een regel **optioneel** maken, of een **alternatief** voor de regel erboven: dan telt er maar één van mee. Je kan er ook een **stelpost** van maken, of **korting** geven in procenten.",
+                    "text": "Onder de **drie puntjes** kan je een regel **optioneel** maken, of een **alternatief** voor de regel erboven: dan telt er maar één van mee. Je kan er ook een **stelpost** van maken, of **korting** geven in procenten. Bij een product met verplichte onderdelen zet je die hier **in de prijs** of **apart**.",
                     "say": "Onder dit menu kan je een regel optioneel maken, of een alternatief voor de regel erboven. Je kan er ook een stelpost van maken, of korting geven."
                 },
                 {
@@ -156,8 +156,8 @@
                     "spot": "quote.materials",
                     "skipIfMissing": true,
                     "title": "Materialen bij een product",
-                    "text": "Onder een product staan de **materialen** die meekomen, zoals een muurbeugel bij een airco. Met **Materiaal toevoegen** kan je er nog een bij zetten. Verander je het aantal van het product, dan gaan de standaardmaterialen mee. Wat je zelf hebt aangepast of erbij hebt gezet, blijft staan. Welke materialen standaard meekomen, kan je instellen op het tabblad **Offertes** van het product.",
-                    "say": "Onder een product staan de materialen die meekomen. Verander je het aantal van het product? Dan gaan de standaardmaterialen mee."
+                    "text": "Onder een product staan de **materialen** die meekomen, zoals een muurbeugel bij een airco, en de **onderdelen** die je erbij verkoopt, met een doosje ervoor. Met **Materiaal toevoegen** kan je er nog een bij zetten. Verander je het aantal van het product, dan gaan de materialen en onderdelen die nog op het standaardaantal staan mee. Wat je zelf hebt aangepast of erbij hebt gezet, blijft staan. Welke materialen standaard meekomen, kan je instellen op het tabblad **Offertes** van het product.",
+                    "say": "Onder een product staan de materialen en onderdelen die meekomen. Verander je het aantal van het product? Dan gaan ze mee."
                 },
                 {
                     "spot": "quote.reorder",
@@ -196,14 +196,14 @@
                     "action": "openAgreements",
                     "title": "De prijsafspraak",
                     "text": "Bij **Afspraken** staat wat een offerte volgens de installatievoorwaarden moet noemen. Eerst de **prijsafspraak**: een **Vaste prijs**, of **Nacalculatie**. Bij nacalculatie reken je af op de werkelijke uren en materialen. Daaronder lees je wat de klant ziet.",
-                    "say": "Bij afspraken kies je eerst de prijsafspraak. Een vaste prijs, of nacalculatie. Bij nacalculatie reken je af op de werkelijke uren en materialen."
+                    "say": "Bij \"afspraken\" kies je eerst de prijsafspraak. Een vaste prijs, of nacalculatie. Bij nacalculatie reken je af op de werkelijke uren en materialen."
                 },
                 {
                     "spot": "quote.start",
                     "action": "openAgreements",
                     "title": "Planning en betaling",
                     "text": "Schrijf wanneer het werk **start** en hoe lang het **duurt**, en hoe de klant **betaalt**. Met **betaaltermijnen** kan je het bedrag verdelen, zoals *30% bij opdracht*. Samen moeten ze 100% zijn. Van een particulier vraag je vooraf niet meer dan in de offerte-instellingen staat.",
-                    "say": "Schrijf wanneer het werk start en hoe lang het duurt. En hoe de klant betaalt. Met betaaltermijnen kan je het bedrag verdelen. Samen moeten ze honderd procent zijn.",
+                    "say": "Schrijf wanneer het werk start en hoe lang het duurt. En hoe de klant betaalt. Met \"betaaltermijnen\" kan je het bedrag verdelen. Samen moeten ze honderd procent zijn.",
                     "marks": [
                         {
                             "spot": "quote.duration",
@@ -225,7 +225,7 @@
                     "action": "openAttachments",
                     "title": "Bijlagen",
                     "text": "Bij **Bijlagen** kan je documenten, zoals tekeningen en brochures, en **foto's** bij de offerte zetten. Met de **deelknop** deel je er een met de klant: bij het versturen gaat hij als bijlage mee met de mail, en bij de offerte leest de klant welke bijlagen erbij horen. Wat je niet deelt, blijft voor intern gebruik. De **getekende offerte** komt hier vanzelf te staan.",
-                    "say": "Bij bijlagen kan je documenten en foto's bij de offerte zetten. Met de deelknop deel je er een met de klant: die gaat dan mee met de mail. Wat je niet deelt, blijft intern.",
+                    "say": "Bij \"bijlagen\" kan je documenten en foto's bij de offerte zetten. Met de deelknop deel je er een met de klant: die gaat dan mee met de mail. Wat je niet deelt, blijft intern.",
                     "marks": [
                         {
                             "spot": "quote.photos",
@@ -238,7 +238,7 @@
                     "action": "openSettings",
                     "title": "Wat de klant ziet",
                     "text": "Bij **Instellingen** kan je kiezen welke kolommen de klant ziet: het aantal, de prijs per eenheid, de korting, de btw en het regeltotaal. Zonder prijs per eenheid en regeltotaal ziet de klant alleen het totaal.",
-                    "say": "Bij instellingen kan je kiezen wat de klant ziet. Zet je de prijzen per regel uit? Dan ziet de klant alleen het totaal."
+                    "say": "Bij \"instellingen\" kan je kiezen wat de klant ziet. Zet je de prijzen per regel uit? Dan ziet de klant alleen het totaal."
                 },
                 {
                     "spot": "quote.settings",
@@ -309,7 +309,7 @@
         },
         {
             "id": "versies",
-            "version": 2,
+            "version": 3,
             "title": "Versies, werkbon en project",
             "summary": "Een nieuwe versie maken, eerdere versies terugzien, wat er op de werkbon komt, een project maken en de tijdlijn.",
             "steps": [
@@ -347,8 +347,8 @@
                         ]
                     },
                     "title": "Wat het op de werkbon wordt",
-                    "text": "Een **product** wordt een **taak** met dat product en aantal: bij het afronden registreert de monteur de machines met serienummer. De **materialen onder een product** komen als voorzien materiaal onder die taak. Een **materiaal** wordt **voorzien materiaal** op de werkbon, en de voorraad gaat omlaag. Een **eigen regel** wordt een **vrije regel**, met de naam en het aantal. De **ruimte** komt achter de naam, zoals *Airco binnendeel (woonkamer)*. Een stelpost gaat mee als gewone regel. **Prijzen** blijven op de offerte: op een werkbon staan geen prijzen.",
-                    "say": "Een product wordt een taak, waarbij de monteur de machines registreert. Materialen worden voorzien materiaal, en een eigen regel wordt een vrije regel. Prijzen blijven op de offerte."
+                    "text": "Een **product** wordt een **taak** met dat product en aantal: bij het afronden registreert de monteur de machines met serienummer. De **materialen onder een product** komen als voorzien materiaal onder die taak, en de **onderdelen** die je meeverkocht staan per stuk op de taak. Een **materiaal** wordt **voorzien materiaal** op de werkbon, en de voorraad gaat omlaag. Een **eigen regel** wordt een **vrije regel**, met de naam en het aantal. De **ruimte** komt achter de naam, zoals *Airco binnendeel (woonkamer)*. Een stelpost gaat mee als gewone regel. **Prijzen** blijven op de offerte: op een werkbon staan geen prijzen.",
+                    "say": "Een product wordt een taak, waarbij de monteur de machines registreert. Materialen worden \"voorzien materiaal\", en een eigen regel wordt een \"vrije regel\". Prijzen blijven op de offerte."
                 },
                 {
                     "spot": "quote.project",

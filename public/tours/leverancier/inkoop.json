@@ -1,0 +1,34 @@
+{
+    "tour": "leverancier",
+    "chapter": "inkoop",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "inkoop.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier staan de producten die je bij deze leverancier koopt, met hun artikelnummer bij de leverancier.",
+            "hash": "8412d3cb5885b9ce34b6b51e5f9ad918e0b864d2",
+            "start": 0,
+            "end": 5.132
+        },
+        {
+            "text": "Klik op het artikelnummer om het te wijzigen. Met het sterretje maak je dit de vaste leverancier van het product. Met de prullenbak haal je het product hier weg.",
+            "hash": "d87a47b4aeb21d18d902c89d87decd670c33b043",
+            "start": 6.132,
+            "end": 15.293
+        },
+        {
+            "text": "Hier staat het materiaal dat je bij deze leverancier koopt. Dat werkt net zo als bij de producten.",
+            "hash": "8777d80e27b81a40ae9f0dbf6de6bd66776c4566",
+            "start": 16.293,
+            "end": 21.819
+        },
+        {
+            "text": "Een nieuw product of materiaal koppel je op de pagina van dat product of materiaal, onder \"leveranciers\", met het plusje.",
+            "hash": "8bdb0569e45aa1e7964c05da5b3469f31475d33c",
+            "start": 22.819,
+            "end": 29.491
+        }
+    ]
+}

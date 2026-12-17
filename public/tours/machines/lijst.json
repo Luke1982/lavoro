@@ -13,22 +13,22 @@
             "end": 6.899
         },
         {
-            "text": "Onder filters kies je een status. Je kunt ook alleen machines met storingen laten zien. Het filter blijft staan tot je het wist.",
-            "hash": "7e9141a94c6e99d45a537f0ae18ec27b76b5f557",
+            "text": "Onder \"filters\" kies je een status. Je kunt ook alleen machines met storingen laten zien. Het filter blijft staan tot je het wist.",
+            "hash": "05da21cde4c16145792445e56c5f9cdef044279d",
             "start": 7.899,
-            "end": 14.854
+            "end": 15.001
         },
         {
             "text": "Per machine zie je het merk, het model en de klant. Ook het serienummer en de volgende keuring staan erbij. Is die datum rood? Dan is de keuring al verlopen. Rechts staan de open, lopende en gesloten storingen. Klik op een regel om de machine te openen.",
             "hash": "a76ebf8708f7e8fb1aec0519eb9acba8d81147b4",
-            "start": 15.854,
-            "end": 29.7
+            "start": 16.001,
+            "end": 29.847
         },
         {
             "text": "Per machine zie je het merk, het model en de klant. Rechts staan de status en de volgende keuring. Tik op een regel om de machine te openen.",
             "hash": "196f54ce4d97c82b12bd73831559d4b1597bc301",
-            "start": 30.7,
-            "end": 39
+            "start": 30.847,
+            "end": 39.147
         }
     ]
 }

@@ -31,10 +31,10 @@
             "end": 20.574
         },
         {
-            "text": "Vul je een factuurnummer in, dan gaan de werkbonnen naar gefactureerd. Dat werkt net als op de werkbon zelf.",
-            "hash": "059465b02d2a2b89a0971da3b06dcbfa5abfb5f1",
+            "text": "Vul je een factuurnummer in, dan gaan de werkbonnen naar \"gefactureerd\". Dat werkt net als op de werkbon zelf.",
+            "hash": "95161c958390ed4a52f9422a87b66cc625c26405",
             "start": 21.574,
-            "end": 27.927
+            "end": 28.043
         }
     ]
 }

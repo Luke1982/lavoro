@@ -1,0 +1,103 @@
+{
+    "id": "materiaal",
+    "title": "Rondleiding door een materiaal",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut of twee. Overslaan kan altijd.",
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "permissions": [
+            "material.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "gegevens",
+            "version": 1,
+            "title": "Het materiaal",
+            "summary": "De gegevens, deelbaar, dienst en de voorraad.",
+            "steps": [
+                {
+                    "spot": "material.header",
+                    "title": "Bovenaan",
+                    "text": "Bovenaan staat de naam van het materiaal, met **Actief** of **Inactief**. Is het een dienst, dan staat er ook **Dienst**.",
+                    "say": "Bovenaan staat de naam van het materiaal, en of het actief is."
+                },
+                {
+                    "spot": "material.details",
+                    "title": "Materiaalgegevens",
+                    "text": "Hier staan de naam, de omschrijving, de **code**, de **leverancierscode**, de categorie, de eenheid en de verkoopprijs. De **inkoopprijs** zie je alleen als je prijzen van materialen mag zien. Mag je materialen wijzigen, dan klik je op een veld en typ je. Klik ernaast om te bewaren.",
+                    "say": "Hier staan de gegevens van het materiaal, zoals de code, de eenheid en de prijs. Mag je het wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren."
+                },
+                {
+                    "spot": "material.divisable",
+                    "title": "Deelbaar",
+                    "text": "Is een materiaal **deelbaar**, dan boek je ook een deel van de eenheid, zoals 1,5 meter kabel. Anders alleen hele stuks.",
+                    "say": "Staat \"deelbaar\" aan, dan boek je ook een deel, zoals anderhalve meter kabel. Anders alleen hele stuks."
+                },
+                {
+                    "spot": "material.service",
+                    "title": "Dienst",
+                    "text": "Zet **Dienst** aan voor iets dat je verkoopt maar niet op de plank ligt, zoals voorrijkosten of een uur montage. In de export van een project staat het dan bij de diensten.",
+                    "say": "Zet \"dienst\" aan voor iets dat je verkoopt, maar dat niet op de plank ligt. Zoals voorrijkosten, of een uur montage."
+                },
+                {
+                    "spot": "material.stock",
+                    "title": "Voorraad",
+                    "text": "Boek je het materiaal op een werkbon, dan gaat de **voorraad** vanzelf omlaag. Hier zet je hem goed na een telling of een levering. Met **Min. voorraad** en **Max. voorraad** leg je vast wanneer je bijbestelt, en tot hoeveel.",
+                    "say": "Boek je het op een werkbon, dan gaat de voorraad vanzelf omlaag. Hier zet je hem goed na een telling of een levering. Daaronder staat wanneer je moet bijbestellen."
+                }
+            ]
+        },
+        {
+            "id": "eenheden",
+            "version": 1,
+            "title": "Eenheden",
+            "summary": "Het materiaal boeken in een doos, een rol of een andere eenheid.",
+            "steps": [
+                {
+                    "spot": "material.units",
+                    "title": "Eenheden",
+                    "text": "Onder **Eenheden** staat waarin je dit materiaal nog meer boekt en verkoopt, zoals een doos van 12 of een rol van 50 meter, met de **Inhoud** en de **Verkoopprijs**. De voorraad blijft in de eigen eenheid geteld: 2 dozen van 12 halen 24 stuks van de voorraad.",
+                    "say": "Onder \"eenheden\" staat waarin je dit materiaal nog meer boekt, zoals een doos van twaalf. De voorraad blijft gewoon in stuks geteld."
+                },
+                {
+                    "spot": "material.units.add",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "material.update"
+                        ]
+                    },
+                    "title": "Een eenheid toevoegen",
+                    "text": "Met **Eenheid toevoegen** kies je een eenheid en vul je in hoeveel erin gaat. Laat je de verkoopprijs leeg, dan kost de eenheid zoveel keer de prijs van het materiaal. De inhoud en de prijs pas je later aan door erin te klikken.",
+                    "say": "Met \"eenheid toevoegen\" kies je een eenheid, en vul je in hoeveel erin gaat. Laat je de prijs leeg, dan rekent Lavoro hem zelf uit."
+                },
+                {
+                    "title": "Boeken in een eenheid",
+                    "text": "Boek je dit materiaal op een werkbon, een taak of een offerte, dan vraagt Lavoro eerst **In welke eenheid?**.",
+                    "say": "Boek je dit materiaal ergens, dan vraagt Lavoro eerst in welke eenheid."
+                }
+            ]
+        },
+        {
+            "id": "inkoop",
+            "version": 1,
+            "title": "Leveranciers en tijdlijn",
+            "summary": "Bij wie je het inkoopt, en wat er met het materiaal gebeurde.",
+            "steps": [
+                {
+                    "spot": "material.suppliers",
+                    "title": "Leveranciers",
+                    "text": "Onder **Leveranciers** staat bij wie je het materiaal inkoopt, met hun artikelnummer en of het je **voorkeursleverancier** is. Mag je materialen wijzigen, dan koppel je er een met het plusje.",
+                    "say": "Onder \"leveranciers\" staat bij wie je het materiaal inkoopt, met hun artikelnummer."
+                },
+                {
+                    "spot": "material.timeline",
+                    "title": "Tijdlijn",
+                    "text": "Op de **tijdlijn** staat wie de gegevens veranderde, met de waarde ervoor en erna, en elke keer dat het materiaal op een werkbon werd geboekt, met de voorraad ervoor en erna.",
+                    "say": "Op de tijdlijn zie je wie er iets veranderde. Je ziet ook elke keer dat het op een werkbon is geboekt, en wat de voorraad toen deed."
+                }
+            ]
+        }
+    ]
+}

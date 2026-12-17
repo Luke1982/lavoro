@@ -60,7 +60,7 @@
                     },
                     "title": "Naam",
                     "text": "Geef het veld een **naam**, zoals *Toegangscode*. Die naam staat straks op de pagina, naast wat er is ingevuld.",
-                    "say": "Geef het veld een naam. Bijvoorbeeld Toegangscode.",
+                    "say": "Geef het veld een naam. Bijvoorbeeld \"Toegangscode\".",
                     "aid": {
                         "type": "typing",
                         "to": "extravelden.form.name",
@@ -80,7 +80,7 @@
                     },
                     "title": "Waar het komt",
                     "text": "Bij **Model** kies je waar het veld komt: bij een **Klant**, **Machine**, **Product**, **Werkbon** of **Storing**. In dit voorbeeld bij elke klant.",
-                    "say": "Bij Model kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing."
+                    "say": "Bij \"model\" kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing."
                 },
                 {
                     "spot": "extravelden.form.type",
@@ -95,7 +95,7 @@
                     },
                     "title": "Wat erin komt",
                     "text": "Bij **Type** kies je wat erin komt, zoals **Tekst**, een **Nummer**, een **Datum**, **Ja/Nee** of een groter **Tekstvak**.",
-                    "say": "Bij Type kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee."
+                    "say": "Bij \"type\" kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee."
                 },
                 {
                     "spot": "extravelden.form.order",
@@ -110,7 +110,7 @@
                     },
                     "title": "Volgorde en Verplicht",
                     "text": "Met **Volgorde** kies je de plek: een veld met een lager getal staat eerder. Zet je **Verplicht** aan, dan kun je het veld niet leeg opslaan.",
-                    "say": "Met de volgorde kies je de plek. Een lager getal staat eerder. Een verplicht veld kun je niet leeg opslaan.",
+                    "say": "Met \"volgorde\" kies je de plek. Een lager getal staat eerder. Staat \"verplicht\" aan, dan kun je het veld niet leeg opslaan.",
                     "marks": [
                         {
                             "spot": "extravelden.form.required",
@@ -136,7 +136,7 @@
                 {
                     "title": "Waar je het terugziet",
                     "text": "Op de pagina van een klant staat dan het blok **Extra velden**, met het nieuwe veld erin. Met het **potloodje** vul je het in. Wat je verandert, staat in de geschiedenis van die klant, met de waarde ervoor en erna.",
-                    "say": "Op de pagina van een klant staat dan het blok Extra velden. Met het potloodje vul je het in."
+                    "say": "Op de pagina van een klant staat dan het blok \"extra velden\". Met het potloodje vul je het in."
                 }
             ]
         }

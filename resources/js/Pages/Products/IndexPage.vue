@@ -32,7 +32,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex-grow sm:self-end">
+                <div class="flex-grow sm:self-end" data-tour="products.tree-filter">
                     <ComboBox :options="treeOptions" v-model="treeToShow" placeholder="Alle producten"
                         class="w-full" label="Filter op productboom" />
                 </div>
@@ -120,7 +120,7 @@
                                     @update="(val) => router.patch(`/products/${product.id}`, { model: val }, { preserveScroll: true, preserveState: true })">
                                     <template #display>
                                         <span class="font-bold">{{ product.brand.name }} {{ product.model }}</span>
-                                        <ListTreeIcon v-if="product.has_parts || product.is_part"
+                                        <ListTreeIcon v-if="product.has_parts || product.is_part" data-tour="products.tree"
                                             class="inline size-4 ml-1.5 -mt-0.5 text-lavoro-blue dark:text-blue-400"
                                             v-tooltip="treeTooltip(product)" />
                                     </template>

@@ -7,34 +7,34 @@
     "gap": 1,
     "steps": [
         {
-            "text": "De schakelaar staat nu op monteur. Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf.",
-            "hash": "5dff911e20baedab168226a486f85f79a793e024",
+            "text": "De schakelaar staat nu op \"monteur\". Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf.",
+            "hash": "5d3a157bacbe7938d84c46e00f913da608e362ce",
             "start": 0,
-            "end": 7.132
+            "end": 7.338
         },
         {
             "text": "Bovenaan staan de machine, de klant en wat er gemeld is. Status en prioriteit aanpassen doe je in de standaardweergave.",
             "hash": "05ed188aa8c2f556853ce5d2a1000b53e72b632c",
-            "start": 8.132,
-            "end": 15.198
+            "start": 8.338,
+            "end": 15.403
         },
         {
-            "text": "Met noteer bevindingen schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was.",
-            "hash": "3a49cc7c330643fd87353c5ddb54233ce4762617",
-            "start": 16.198,
-            "end": 22.857
+            "text": "Met \"noteer bevindingen\" schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was.",
+            "hash": "1660182beefe40599190d253c36fad329c58a15d",
+            "start": 16.403,
+            "end": 23.138
         },
         {
             "text": "Materiaal dat je hier boekt, komt ook op de werkbon. Daar staat bij dat het voor deze storing was.",
             "hash": "e79715bff1acbbb88192fec3f38a086ac97864c2",
-            "start": 23.857,
-            "end": 29.383
+            "start": 24.138,
+            "end": 29.664
         },
         {
             "text": "Onderin sluit je de storing. Heb je nog niets genoteerd, dan vraagt Lavoro eerst of je dat wilt doen.",
             "hash": "6fd749f3e8c47c520f68ddbd3410a1f51713f472",
-            "start": 30.383,
-            "end": 36.398
+            "start": 30.664,
+            "end": 36.679
         }
     ]
 }

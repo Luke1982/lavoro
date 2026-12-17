@@ -13,16 +13,16 @@
             "end": 5.227
         },
         {
-            "text": "Onder opmerkingen zet je vragen en aantekeningen bij het contract.",
-            "hash": "bcbd5c2791936df0dd715b7662d574c72c4b53ef",
+            "text": "Onder \"opmerkingen\" zet je vragen en aantekeningen bij het contract.",
+            "hash": "169171d87ba560622fb50d94664ad7e7049bec13",
             "start": 6.227,
-            "end": 10.213
+            "end": 10.295
         },
         {
-            "text": "Bij documenten bewaar je bestanden bij het contract, zoals het getekende contract.",
-            "hash": "b95c62af183aaaf1869f5c863fdc08c5142d0860",
-            "start": 11.213,
-            "end": 15.199
+            "text": "Bij \"documenten\" bewaar je bestanden bij het contract, zoals het getekende contract.",
+            "hash": "3c3c80a30926b7c948320f176cbd29e9e24ecc4d",
+            "start": 11.295,
+            "end": 15.645
         }
     ]
 }

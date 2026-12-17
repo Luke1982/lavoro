@@ -1,0 +1,22 @@
+{
+    "tour": "materiaal",
+    "chapter": "inkoop",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "inkoop.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder \"leveranciers\" staat bij wie je het materiaal inkoopt, met hun artikelnummer.",
+            "hash": "b45f40925e37dbfd513f871034211496bfbdc307",
+            "start": 0,
+            "end": 4.548
+        },
+        {
+            "text": "Op de tijdlijn zie je wie er iets veranderde. Je ziet ook elke keer dat het op een werkbon is geboekt, en wat de voorraad toen deed.",
+            "hash": "426522d3103038d6b3e9513b88fc0cab04909cf5",
+            "start": 5.548,
+            "end": 12.971
+        }
+    ]
+}

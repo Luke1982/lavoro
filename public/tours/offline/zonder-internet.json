@@ -19,28 +19,28 @@
             "end": 15.059
         },
         {
-            "text": "Boven de pagina staat de melding geen internet. Die kun je wegklikken.",
-            "hash": "b86dbc39bb799b1e530dbd7891418146fce8211b",
+            "text": "Boven de pagina staat de melding \"geen internet\". Die kun je wegklikken.",
+            "hash": "5810fabb24afda85c499367011440d36fc640041",
             "start": 16.059,
-            "end": 19.838
+            "end": 20.075
         },
         {
             "text": "Wat je zonder internet opslaat, staat meteen op het scherm. Het wacht op je telefoon tot er weer verbinding is.",
             "hash": "ca2319a9d8feea85348e4c8f6fb4cf7b3ae51951",
-            "start": 20.838,
-            "end": 26.277
+            "start": 21.075,
+            "end": 26.514
         },
         {
             "text": "Hier staat wat er nog wacht. Is er weer verbinding, dan gaat alles vanzelf naar de server, in de volgorde waarin je het deed.",
             "hash": "4cb1b399c00a2714c4bdb05b200ea0156d0da052",
-            "start": 27.277,
-            "end": 33.414
+            "start": 27.514,
+            "end": 33.651
         },
         {
             "text": "Weigert de server iets, dan staat het hier in het rood, met de reden. Verstuur het opnieuw, of gooi het weg en doe het opnieuw.",
             "hash": "4d4836132cc57508447f017eed6bec0a5e3b2aec",
-            "start": 34.414,
-            "end": 41.457
+            "start": 34.651,
+            "end": 41.694
         }
     ]
 }

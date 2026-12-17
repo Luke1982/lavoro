@@ -27,7 +27,7 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "Onder **Filters** kies je een **klant** of een **status**. Klik nog een keer op je keuze om hem weer weg te halen.",
-                    "say": "Onder filters kies je een klant of een status.",
+                    "say": "Onder \"filters\" kies je een klant of een status.",
                     "marks": [
                         {
                             "spot": "list.filters",

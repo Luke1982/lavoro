@@ -12,7 +12,7 @@
     "chapters": [
         {
             "id": "lijst",
-            "version": 1,
+            "version": 2,
             "title": "De materialenlijst",
             "summary": "Zoeken, wat je per materiaal ziet, de voorraad en importeren.",
             "steps": [
@@ -29,7 +29,7 @@
                     },
                     "title": "Een materiaal in de lijst",
                     "text": "Per materiaal zie je de naam, de **code**, de **prijs**, de **categorie** en de **eenheid**. **Deelbaar** betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel. Anders boek je alleen hele aantallen. Mag je materialen wijzigen? Klik dan op een waarde om hem hier meteen aan te passen.",
-                    "say": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. Deelbaar betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
+                    "say": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. \"Deelbaar\" betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
                     "marks": [
                         {
                             "spot": "materials.row.divisable",
@@ -49,8 +49,8 @@
                 {
                     "spot": "materials.row.open",
                     "title": "Voorraad en tijdlijn",
-                    "text": "Met het oogje open je het materiaal. Daar staan de **Voorraad**, de **Min. voorraad** en de **Max. voorraad**, de **Leveranciers** en de **Tijdlijn**. Op de tijdlijn zie je elke keer dat het materiaal op een werkbon werd geboekt, met de voorraad ervoor en erna.",
-                    "say": "Met het oogje open je het materiaal. Daar staan de voorraad, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon."
+                    "text": "Met het oogje open je het materiaal. Daar staan de **Voorraad**, de **Min. voorraad** en de **Max. voorraad**, de **Eenheden**, de **Leveranciers** en de **Tijdlijn**. Onder **Eenheden** zet je er een eenheid bij, zoals een doos van 12 of een rol van 50 meter. Op de tijdlijn zie je elke keer dat het materiaal op een werkbon werd geboekt, met de voorraad ervoor en erna.",
+                    "say": "Met het oogje open je het materiaal. Daar staan de voorraad, de eenheden, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon."
                 },
                 {
                     "spot": "materials.import",
@@ -63,7 +63,7 @@
                     },
                     "title": "Importeren",
                     "text": "Met **Importeren** lees je een prijslijst in, uit Excel of een CSV-bestand. Je koppelt eerst de kolommen. Daarna zie je per regel wat er verandert, voordat er iets wordt opgeslagen. Is er een boekhouding gekoppeld? Dan kan onder **Filters** ook de knop **Materialen ophalen uit …** staan.",
-                    "say": "Met importeren lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen."
+                    "say": "Met \"importeren\" lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen."
                 }
             ]
         },
@@ -114,7 +114,7 @@
         },
         {
             "id": "werkbon",
-            "version": 1,
+            "version": 2,
             "title": "Materiaal op een werkbon",
             "summary": "Materiaal boeken op een werkbon, en hoe de voorraad meegaat.",
             "steps": [
@@ -124,6 +124,11 @@
                     "say": "Materiaal boek je op een werkbon, of op een taak. Typ wat je gebruikte en kies het uit de lijst. Staat het er niet in? Kies dan \"anders, namelijk\"."
                 },
                 {
+                    "title": "Een andere eenheid",
+                    "text": "Heeft het materiaal meer **eenheden**, zoals een doos van 12, dan vraagt Lavoro **In welke eenheid?**. Kies je de doos, dan telt de voorraad 12 stuks per doos.",
+                    "say": "Heeft het materiaal meer eenheden, zoals een doos van twaalf, dan kies je in welke je boekt. De voorraad rekent dat vanzelf om."
+                },
+                {
                     "title": "De voorraad gaat mee",
                     "text": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je de regel weg of verlaag je het aantal, dan komt het terug. Dat gebeurt ook als een hele werkbon verwijderd wordt. Een vrije regel telt niet mee voor de voorraad.",
                     "say": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je het weg, dan komt het terug. Een vrije regel telt niet mee voor de voorraad."
@@ -131,7 +136,7 @@
                 {
                     "title": "Onvoorzien",
                     "text": "Bij installatiewerk en gemengd werk heeft elke regel de schakelaar **Onvoorzien**: materiaal dat niet in de opdracht stond. Op de PDF van de werkbon staat het apart, onder **Extra materialen**.",
-                    "say": "Bij installatiewerk zet je een regel op onvoorzien als hij niet in de opdracht stond. Op de PDF staat hij dan apart."
+                    "say": "Bij installatiewerk zet je een regel op \"onvoorzien\" als hij niet in de opdracht stond. Op de PDF staat hij dan apart."
                 }
             ]
         }

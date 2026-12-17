@@ -7,28 +7,28 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Met tekst zet je een label op de foto. Klik waar het moet komen, en typ. Met enter ben je klaar.",
-            "hash": "7dc8ff6597c0f8eabe6d8df8c166805b9c788f8d",
+            "text": "Met \"tekst\" zet je een label op de foto. Klik waar het moet komen, en typ. Met enter ben je klaar.",
+            "hash": "d9b0b3155ccd85c13473e41816afa40f9b17e2cf",
             "start": 0,
-            "end": 6.442
+            "end": 6.176
         },
         {
-            "text": "Met tekst zet je een label op de foto. Tik waar het moet komen, en typ. Tik op klaar als je klaar bent.",
-            "hash": "d7d61780771c278a3f2af63c85b0c7f8a1124ed4",
-            "start": 7.442,
-            "end": 13.784
+            "text": "Met \"tekst\" zet je een label op de foto. Tik waar het moet komen, en typ. Tik op \"klaar\" als je klaar bent.",
+            "hash": "a6aca5529f6c5c202699448c2a6eacf3556aefd6",
+            "start": 7.176,
+            "end": 13.365
         },
         {
-            "text": "Wil je een label veranderen? Klik er met tekst aan op, en typ verder.",
-            "hash": "9a01c7e0187de1e41cff797d9959290006593038",
-            "start": 14.784,
-            "end": 18.442
+            "text": "Wil je een label veranderen? Klik er met \"tekst\" aan op, en typ verder.",
+            "hash": "05061ef1b57f54684901bfdcd563b0eb20706686",
+            "start": 14.365,
+            "end": 18.416
         },
         {
-            "text": "Wil je een label veranderen? Tik er met tekst aan op, en typ verder.",
-            "hash": "adfb945ea92aacc6220ce5013d467a4bc6cf4200",
-            "start": 19.442,
-            "end": 23.329
+            "text": "Wil je een label veranderen? Tik er met \"tekst\" aan op, en typ verder.",
+            "hash": "c45095ccc131fba443a096eaddae34aef43a46a1",
+            "start": 19.416,
+            "end": 23.236
         }
     ]
 }

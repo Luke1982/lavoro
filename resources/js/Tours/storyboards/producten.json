@@ -12,7 +12,7 @@
     "chapters": [
         {
             "id": "lijst",
-            "version": 1,
+            "version": 2,
             "title": "De productenlijst",
             "summary": "Zoeken, filteren, wat je per product ziet en meer producten tegelijk bewerken.",
             "steps": [
@@ -27,13 +27,20 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "Onder **Filters** kies je een of meer **producttypes** en **merken**. Zijn er kenmerken, dan filter je daaronder ook op een kenmerk. Bij een kenmerk met een getal, zoals koelvermogen, vul je een ondergrens en een bovengrens in. Je browser onthoudt de filters tot je op **Wis filters** klikt.",
-                    "say": "Onder filters kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
+                    "say": "Onder \"filters\" kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
                     "marks": [
                         {
                             "spot": "list.filters",
                             "when": "filters"
                         }
                     ]
+                },
+                {
+                    "spot": "products.tree-filter",
+                    "action": "openFilters",
+                    "title": "Filter op productboom",
+                    "text": "Met **Filter op productboom** toon je alleen de producten die in een productboom zitten, alleen de **Bovenste producten** van een boom, of alleen de **Onderdelen** van een ander product.",
+                    "say": "Met dit filter zie je alleen producten in een productboom. Of alleen de bovenste producten, of alleen de onderdelen."
                 },
                 {
                     "spot": "products.row",
@@ -64,10 +71,17 @@
                     "say": "Per product zie je merk en model en het producttype. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt."
                 },
                 {
+                    "spot": "products.tree",
+                    "skipIfMissing": true,
+                    "title": "Productbomen",
+                    "text": "Een boompje achter de naam betekent dat het product in een **productboom** zit: het heeft onderdelen, of het is zelf een onderdeel van een ander product. De hele boom zie je op de pagina van het product, onder **Gerelateerde producten**.",
+                    "say": "Een boompje achter de naam betekent: dit product heeft onderdelen, of het is zelf een onderdeel. De hele boom zie je op de pagina van het product."
+                },
+                {
                     "spot": "products.row.actions",
                     "title": "Openen en kopiëren",
                     "text": "Met het oogje open je het product. Mag je producten aanmaken? Dan staat ernaast **Product kopiëren**. Het formulier opent dan met alles al ingevuld, voor een model dat bijna hetzelfde is.",
-                    "say": "Met het oogje open je het product. Met kopiëren maak je snel een product dat bijna hetzelfde is."
+                    "say": "Met het oogje open je het product. Met \"kopiëren\" maak je snel een product dat bijna hetzelfde is."
                 },
                 {
                     "spot": "products.row.check",
@@ -159,7 +173,7 @@
                     "action": "openNewProduct",
                     "title": "Opslaan",
                     "text": "Vul verder het artikelnummer, de verkoopperiode en de prijzen in, en de kenmerken van het gekozen type. Klik op **Opslaan** om het product te bewaren. Foto's en leveranciers voeg je daarna toe op de pagina van het product.",
-                    "say": "Vul de rest in en klik op opslaan. Foto's en leveranciers voeg je daarna toe op de pagina van het product."
+                    "say": "Vul de rest in en klik op \"opslaan\". Foto's en leveranciers voeg je daarna toe op de pagina van het product."
                 }
             ]
         },
@@ -177,7 +191,7 @@
                 {
                     "title": "Producttypes, merken en kenmerken",
                     "text": "In het menu staan onder **Producten** ook **Producttypes**, **Merken**, **Kenmerken** en **Relatietypes**. Aan een producttype hangen de keurpunten van elke keuring. Een kenmerk is een eigenschap die je per product invult, zoals een kleur of het koelvermogen.",
-                    "say": "In het menu staan onder producten ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen."
+                    "say": "In het menu staan onder \"producten\" ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen."
                 },
                 {
                     "title": "Materialen zijn iets anders",

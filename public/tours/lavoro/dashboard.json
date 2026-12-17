@@ -13,40 +13,40 @@
             "end": 5.3
         },
         {
-            "text": "Met nieuw maak je snel een werkbon, een storing, een afspraak of een klant.",
-            "hash": "df2b560f880698c5ebd9f8eb1f456b3aaf3995b8",
+            "text": "Met \"nieuw\" maak je snel een werkbon, een storing, een afspraak of een klant.",
+            "hash": "9dfcd15e4065f8f26570340a9ec497da169c85fc",
             "start": 6.3,
-            "end": 10.581
+            "end": 10.81
         },
         {
             "text": "De tegels tellen wat er in de periode gebeurde. Groen is goed nieuws. Rood vraagt aandacht.",
             "hash": "1c8d20695592f0db0a4eb924b9bc550f19236fd1",
-            "start": 11.581,
-            "end": 17.139
+            "start": 11.81,
+            "end": 17.368
         },
         {
             "text": "Andere tegels laten het werk van nu zien, zoals de agenda van vandaag. Welke tegels je ziet, hangt af van wat je mag.",
             "hash": "ba1103f230fdd13bc1b1a9df46773274d0b22c21",
-            "start": 18.139,
-            "end": 24.804
+            "start": 18.368,
+            "end": 25.033
         },
         {
             "text": "Er zijn ook lijsten: de keuringen die eraan komen, de laatste werkbonnen en de open storingen. Klik op een regel om hem te openen.",
             "hash": "c3a92564e13b79641f5227a3a4534ee56f6b6191",
-            "start": 25.804,
-            "end": 32.658
+            "start": 26.033,
+            "end": 32.887
         },
         {
             "text": "Deze kaart toont de machines die binnenkort gekeurd moeten worden, of al te laat zijn. En de open storingen. Klik op een speld om te zien wat er op dat adres speelt.",
             "hash": "0bba40d8396e385ae8a848c66f6cef29131f6077",
-            "start": 33.658,
-            "end": 42.519
+            "start": 33.887,
+            "end": 42.748
         },
         {
             "text": "Op een telefoon staan de tegels onder elkaar. Het dashboard indelen doe je op een groot scherm.",
             "hash": "5053b042d0f68314fb9d42f01f662d4cacb09e48",
-            "start": 43.519,
-            "end": 48.806
+            "start": 43.748,
+            "end": 49.035
         }
     ]
 }

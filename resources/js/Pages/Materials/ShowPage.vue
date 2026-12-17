@@ -1,11 +1,10 @@
 <template>
-    <div class="flex items-center mb-6">
-        <Link href="/materials" class="text-slate-400 text-sm font-medium">Materialen</Link>
-        <ChevronRightIcon class="size-4 text-gray-400 mx-2" />
-        <span class="text-slate-800 dark:text-slate-200 font-bold text-sm">{{ material.name }}</span>
+    <div class="flex items-start justify-between gap-4">
+        <BreadcrumbComponent :items="[{ label: 'Materialen', href: '/materials' }, { label: material.name }]" />
+        <TourButton tour="materiaal" />
     </div>
 
-    <div class="flex flex-col sm:flex-row mt-2 mb-4">
+    <div class="flex flex-col sm:flex-row mt-2 mb-4" data-tour="material.header">
         <div class="flex flex-col justify-around flex-grow items-start py-2 sm:py-6 gap-3">
             <h1 class="text-2xl font-bold flex items-center gap-3">
                 {{ material.name }}
@@ -19,7 +18,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Left: editable fields -->
         <div class="lg:col-span-2 space-y-6">
-            <BoxComponent>
+            <BoxComponent data-tour="material.details">
                 <SectionHeader :icon="CubeIcon" title="Materiaalgegevens"
                     subtitle="Codes, prijzen en voorraad van dit materiaal." chapter="details" />
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -33,7 +32,7 @@
                             :error="form.errors.code" @revert="form.clearErrors('code')" />
                         <EditableTextField v-model="form.vendor_code" type="input" label="Leverancierscode"
                             :error="form.errors.vendor_code" @revert="form.clearErrors('vendor_code')" />
-                        <div>
+                        <div data-tour="material.divisable">
                             <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Deelbaar</h3>
                             <div class="flex items-center gap-3">
                                 <SwitchComponent v-model="form.divisable" />
@@ -53,7 +52,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div>
+                        <div data-tour="material.service">
                             <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Dienst</h3>
                             <div class="flex items-center gap-3">
                                 <SwitchComponent v-model="form.is_service" />
@@ -90,7 +89,7 @@
 <EditableTextField v-model="form.cost_price" type="input" inputType="currency" label="Inkoopprijs"
                             :error="form.errors.cost_price" @revert="form.clearErrors('cost_price')" />
                         </div>
-                        <EditableTextField v-model="form.stock" type="input"
+                        <EditableTextField v-model="form.stock" type="input" data-tour="material.stock"
                             :label="vehicleStocks.length ? 'Voorraad magazijn' : 'Voorraad'"
                             :error="form.errors.stock" @revert="form.clearErrors('stock')" />
                         <EditableTextField v-if="vehicleStocks.length" readonly label="In voertuigen">
@@ -113,12 +112,12 @@
         </div>
 
         <div class="space-y-6">
-            <SupplierLinks :base="`/materials/${material.id}/suppliers`" :links="materialSuppliers"
+            <SupplierLinks data-tour="material.suppliers" :base="`/materials/${material.id}/suppliers`" :links="materialSuppliers"
                 :all-suppliers="allSuppliers" :suppliers-use-ajax="suppliersUseAjax"
                 :can-update="hasPermission('material.update')"
                 subtitle="Bij wie dit materiaal ingekocht kan worden." />
 
-            <BoxComponent>
+            <BoxComponent data-tour="material.timeline">
                 <SectionHeader :icon="TimelineIcon" title="Tijdlijn"
                     subtitle="Alles wat er met dit materiaal gebeurd is, op volgorde." chapter="timeline" />
                 <TimelineComponent :activities="activities" subject-type="App\Models\Material" />
@@ -128,10 +127,10 @@
 </template>
 
 <script setup>
-import { ChevronRightIcon, CubeIcon } from '@heroicons/vue/24/outline';
+import { CubeIcon } from '@heroicons/vue/24/outline';
 import { TimelineIcon } from '@lucide/vue';
 import SectionHeader from '@/Components/UI/SectionHeader.vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 import BoxComponent from '@/Components/BoxComponent.vue';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
@@ -140,6 +139,8 @@ import SwitchComponent from '@/Components/UI/SwitchComponent.vue';
 import SupplierLinks from '@/Components/Suppliers/SupplierLinks.vue';
 import MaterialUnits from '@/Components/Materials/MaterialUnits.vue';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
+import BreadcrumbComponent from '@/Components/UI/BreadcrumbComponent.vue';
+import TourButton from '@/Components/Tour/TourButton.vue';
 import { hasPermission } from '@/Utilities/Utilities';
 
 const props = defineProps({

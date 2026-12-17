@@ -32,7 +32,7 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "Onder **Filters** kies je de status: actief of niet actief. Je kiest ook of je alleen machines met **storingen** wilt zien: met storingen, met open storingen of met lopende storingen. Het filter werkt op alle machines. Het blijft staan tot je op **Wis filters** klikt, ook als je later terugkomt.",
-                    "say": "Onder filters kies je een status. Je kunt ook alleen machines met storingen laten zien. Het filter blijft staan tot je het wist.",
+                    "say": "Onder \"filters\" kies je een status. Je kunt ook alleen machines met storingen laten zien. Het filter blijft staan tot je het wist.",
                     "marks": [
                         {
                             "spot": "list.filters",
@@ -178,7 +178,7 @@
                     "action": "typeNewProduct",
                     "title": "Nieuw product",
                     "text": "Staat het product er nog niet in? Typ dan het model, bijvoorbeeld de **PX-12 Hybride** van het merk Polarix. Onderaan de lijst verschijnt **Nieuw product ‘PX-12 Hybride’**. Die keuze zie je alleen als je producten mag aanmaken.",
-                    "say": "Staat het product er nog niet in? Typ dan het model, bijvoorbeeld de PX-12 Hybride. Onderaan de lijst verschijnt \"nieuw product\".",
+                    "say": "Staat het product er nog niet in? Typ dan het model, bijvoorbeeld \"PX-12 Hybride\". Onderaan de lijst verschijnt \"nieuw product\".",
                     "marks": [
                         {
                             "spot": "machines.new.product",
@@ -214,7 +214,7 @@
                     ],
                     "title": "Nieuw merk",
                     "text": "Ook het merk **Polarix** bestaat nog niet. Typ het in bij **Merk**. Onderaan verschijnt dan **Nieuw merk ‘Polarix’**. Daarvoor moet je ook merken mogen aanmaken.",
-                    "say": "Ook het merk Polarix bestaat nog niet. Typ het in en kies \"nieuw merk\".",
+                    "say": "Ook het merk \"Polarix\" bestaat nog niet. Typ het in en kies \"nieuw merk\".",
                     "marks": [
                         {
                             "spot": "products.new.brand",

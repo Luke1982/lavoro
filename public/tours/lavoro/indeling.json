@@ -7,28 +7,28 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Je deelt het dashboard zelf in. Klik op indeling aanpassen om te beginnen.",
-            "hash": "373bd4705526cf1ce44f1addd0956a430a0e81d9",
+            "text": "Je deelt het dashboard zelf in. Klik op \"indeling aanpassen\" om te beginnen.",
+            "hash": "8ef2929b48525a41c20da70a568799da6e17cff4",
             "start": 0,
-            "end": 4.412
+            "end": 4.074
         },
         {
             "text": "Pak een tegel vast om hem te verschuiven. Met het hoekje rechtsonder maak je hem groter of kleiner. Met het oogje haal je hem weg. Er blijft nooit een gat over.",
             "hash": "7c64c15197a9f5afcf7d3983879ea766fe465954",
-            "start": 5.412,
-            "end": 14.494
+            "start": 5.074,
+            "end": 14.156
         },
         {
-            "text": "In de strook tegels staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten.",
-            "hash": "f21c015eb138827f903125d8421401b9ad2abdf9",
-            "start": 15.494,
-            "end": 23.373
+            "text": "In de strook \"tegels\" staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten.",
+            "hash": "f85a7d2e1af8f0dfaa75b3a74b2ce7d2e3d734da",
+            "start": 15.156,
+            "end": 23.665
         },
         {
-            "text": "Wat je verandert, wordt vanzelf bewaard. Met standaardindeling zet je alles terug. Met klaar stop je met aanpassen.",
-            "hash": "a650f1c1ba95a613cea92b4492930c4ed29e29e8",
-            "start": 24.373,
-            "end": 31.098
+            "text": "Wat je verandert, wordt vanzelf bewaard. Met \"standaardindeling\" zet je alles terug. Met \"klaar\" stop je met aanpassen.",
+            "hash": "c3e49e2a8c06890fd80db5eee42e353f0782df2a",
+            "start": 24.665,
+            "end": 31.529
         }
     ]
 }

@@ -7,16 +7,16 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op begrepen klikken.",
-            "hash": "2456fac291461ee7daf960d5adcbb2d915376afe",
+            "text": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op \"begrepen\" klikken.",
+            "hash": "73e33699d9bed6affb88a28f4b8d3a1c6580ccdc",
             "start": 0,
-            "end": 6.899
+            "end": 6.748
         },
         {
             "text": "In de lijst zie je per aankondiging hoeveel mensen hem al bevestigd hebben. Klik op de titel om te zien wie nog niet.",
             "hash": "9f90b3f72c4086c00ada3c447fe3506dcb5dfa54",
-            "start": 7.899,
-            "end": 14.712
+            "start": 7.748,
+            "end": 14.561
         }
     ]
 }

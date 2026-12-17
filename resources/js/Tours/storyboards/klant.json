@@ -60,7 +60,7 @@
                     },
                     "title": "Factuurklant",
                     "text": "Moeten de facturen van deze klant naar een andere klant, zoals een hoofdkantoor? Kies die dan bij **Factuurklant**.",
-                    "say": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij factuurklant."
+                    "say": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij \"factuurklant\"."
                 }
             ]
         },
@@ -78,7 +78,7 @@
                     "spot": "customer.contacts",
                     "title": "Contacten",
                     "text": "Onder **Contacten** staan de contactpersonen van de klant. Zijn het er meer dan twee, dan zie je de rest met **Alle … contacten bekijken**. Klik op een naam om het contact te openen. Met **Contact toevoegen** maak je een nieuw contact voor deze klant, als je dat mag. Achter de drie puntjes kun je een contact loskoppelen of verwijderen.",
-                    "say": "Onder contacten staan de contactpersonen van de klant. Klik op een naam om het contact te openen. Achter de drie puntjes kun je een contact loskoppelen."
+                    "say": "Onder \"contacten\" staan de contactpersonen van de klant. Klik op een naam om het contact te openen. Achter de drie puntjes kun je een contact loskoppelen."
                 },
                 {
                     "spot": "customer.contracts",
@@ -118,7 +118,7 @@
                     },
                     "title": "Machines",
                     "text": "Onder **Machines** staat elke machine van de klant als kaartje. Is een machine een bundel, dan staan de onderdelen op het kaartje. Bovenaan filter je op het soort apparaat, en op locatie als de machines aan een locatie hangen. Met het **plusje** voeg je een machine toe: de klant staat dan al ingevuld.",
-                    "say": "Onder machines staat elke machine van de klant als kaartje. Bovenaan filter je op het soort apparaat of op locatie. Met het plusje voeg je een machine toe.",
+                    "say": "Onder \"machines\" staat elke machine van de klant als kaartje. Bovenaan filter je op het soort apparaat of op locatie. Met het plusje voeg je een machine toe.",
                     "marks": [
                         {
                             "spot": "customer.machines.filters",
@@ -161,7 +161,7 @@
                     "action": "openEvents",
                     "title": "Afspraken",
                     "text": "Onder **Afspraken** staan de afspraken op de werkbonnen van deze klant. Per afspraak zie je de status, de werkbon en wanneer hij begint en eindigt.",
-                    "say": "Onder afspraken staan de afspraken op de werkbonnen van deze klant. Je ziet ook wanneer ze beginnen."
+                    "say": "Onder \"afspraken\" staan de afspraken op de werkbonnen van deze klant. Je ziet ook wanneer ze beginnen."
                 }
             ]
         },
@@ -179,7 +179,7 @@
                     "spot": "customer.history",
                     "title": "Geschiedenis",
                     "text": "Onder **Geschiedenis** staan de laatste 100 wijzigingen. Je ziet wie welke gegevens van de klant veranderde, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, projecten, machines, contactpersonen, locaties, storingen en contracten gebeurde. Een regel over een werkbon heeft een link naar die werkbon.",
-                    "say": "Onder geschiedenis zie je wie wat veranderde bij deze klant, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, machines en contracten gebeurde."
+                    "say": "Onder \"geschiedenis\" zie je wie wat veranderde bij deze klant, met de waarde ervoor en erna. Ook staat er wat er met zijn werkbonnen, machines en contracten gebeurde."
                 },
                 {
                     "spot": "customer.assistant",

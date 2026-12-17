@@ -4,15 +4,16 @@
             class="pointer-events-none absolute -left-4 top-0 bottom-0 border-l-2 border-gray-200 dark:border-slate-700" />
         <span v-if="depth > 0" aria-hidden="true"
             class="pointer-events-none absolute -left-4 top-0 h-[19px] w-3.5 rounded-bl-lg border-b-2 border-l-2 border-gray-200 dark:border-slate-700" />
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pr-3" :class="rowClass">
-            <button v-if="node.children.length" type="button" @click="open = !open"
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pr-3" :class="rowClass"
+            :data-tour="node.is_current ? 'product.tree.current' : null">
+            <button v-if="node.children.length" type="button" @click="open = !open" data-tour="product.tree.fold"
                 class="flex size-5 flex-none items-center justify-center rounded text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200"
                 v-tooltip="open ? 'Onderdelen verbergen' : 'Onderdelen tonen'">
                 <ChevronDownIcon class="size-4 stroke-2 transition-transform duration-200" :class="{ '-rotate-90': !open }" />
             </button>
             <span v-else class="size-5 flex-none" />
             <component :is="node.is_current ? PanelTopIcon : BoxIcon" class="size-5 flex-none" :class="iconClass" />
-            <span v-if="node.is_current" class="font-semibold text-gray-900 dark:text-white">{{ node.name }}</span>
+            <span v-if="node.is_current || !node.product_id" class="font-semibold text-gray-900 dark:text-white">{{ node.name }}</span>
             <Link v-else :href="`/products/${node.product_id}`" class="font-semibold hover:underline" :class="nameClass">
                 {{ node.name }}
             </Link>
@@ -45,7 +46,7 @@
  * One product in a product tree, with the parts below it. The top product of a tree is
  * the header of its own card; a branch folds shut with the arrow, and every branch starts
  * open so the whole tree is in view. The connecting lines run from each arrow down to the
- * parts below it.
+ * parts below it. A part without a product id is the rondleiding's example and opens nothing.
  */
 import { computed, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'

@@ -1,7 +1,7 @@
 {
     "tour": "offerte",
     "chapter": "regels",
-    "version": 2,
+    "version": 3,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "regels.mp3",
     "gap": 1,
@@ -13,58 +13,58 @@
             "end": 13.971
         },
         {
-            "text": "Zoek op merk, model, naam of code. Vul het aantal in en klik op \"Toevoegen\". Moet er bij een product iets gekozen worden, zoals hoeveel meter leiding? Dan vraagt Lavoro dat eerst.",
-            "hash": "ee313d8eceddc23cbcfd1649da3da004080ed997",
+            "text": "Zoek op merk, model, naam of code. Vul het aantal in en klik op \"Toevoegen\". Moet er bij een product iets gekozen worden, zoals hoeveel meter leiding? Dan vraagt Lavoro dat eerst. Heeft het product onderdelen, dan vraagt Lavoro ook welke er meekomen.",
+            "hash": "772016e35d7232af02f3fde3e86106dbb1428f1b",
             "start": 14.971,
-            "end": 26.314
+            "end": 29.548
         },
         {
             "text": "Op een regel kan je alles meteen aanpassen. De naam, de ruimte, het aantal en de prijs. Het wordt bewaard zodra je het veld verlaat.",
             "hash": "69fecb7b38d64464fdec2c5dc4c0aab4ea08c9e9",
-            "start": 27.314,
-            "end": 34.763
+            "start": 30.548,
+            "end": 37.997
         },
         {
             "text": "Bij elke regel kan je een ruimte zetten, zoals woonkamer. De klant leest die onder de regel. Op de werkbon staat de ruimte achter de naam, zodat de monteur weet waar alles heen moet.",
             "hash": "621003c41e706499a80ef01e6f20bc5fdb16d442",
-            "start": 35.763,
-            "end": 45.635
+            "start": 38.997,
+            "end": 48.869
         },
         {
             "text": "Onder dit menu kan je een regel optioneel maken, of een alternatief voor de regel erboven. Je kan er ook een stelpost van maken, of korting geven.",
             "hash": "7e4e9bcc95a634af8d9766984169c44e3b8b99dc",
-            "start": 46.635,
-            "end": 55.051
+            "start": 49.869,
+            "end": 58.285
         },
         {
             "text": "Een optionele regel heeft een vinkje. Daarmee bepaal jij of hij meetelt in het totaal. De klant vinkt hem bij het akkoord zelf aan of uit.",
             "hash": "50e7b6efadf209e8f2724a95881378bbb22b8cc9",
-            "start": 56.051,
-            "end": 64.542
+            "start": 59.285,
+            "end": 67.776
         },
         {
             "text": "Een stelpost is een bedrag dat nog niet vaststaat. Je zet er je beste schatting neer. Achteraf reken je af wat het echt kost, meer of minder.",
             "hash": "d9f5520e7b64a29cc0baab85905d8c06942d6fb5",
-            "start": 65.542,
-            "end": 74.254
+            "start": 68.776,
+            "end": 77.488
         },
         {
-            "text": "Onder een product staan de materialen die meekomen. Verander je het aantal van het product? Dan gaan de standaardmaterialen mee.",
-            "hash": "8e0b28a4e96f836447d6824c5dc826d9c3600e46",
-            "start": 75.254,
-            "end": 82.407
+            "text": "Onder een product staan de materialen en onderdelen die meekomen. Verander je het aantal van het product? Dan gaan ze mee.",
+            "hash": "0465fa49d100f8177325ad19146e90ce0600a036",
+            "start": 78.488,
+            "end": 85.107
         },
         {
             "text": "Met het raster links kan je een regel naar een andere plek slepen. Met \"Volgorde\" zie je alleen de namen, en gaat slepen nog makkelijker.",
             "hash": "be2ec97d76d020c2ec1383a592b9a864c5e372f3",
-            "start": 83.407,
-            "end": 90.798
+            "start": 86.107,
+            "end": 93.498
         },
         {
             "text": "Hier zie je de offerte zoals de klant hem leest. Wat je bewaart, staat er meteen in. Met het pijltje kan je het voorbeeld in- of uitklappen.",
             "hash": "f80a33225ac1d88c5b5139a1efb68c899fc5781a",
-            "start": 91.798,
-            "end": 99.122
+            "start": 94.498,
+            "end": 101.822
         }
     ]
 }

@@ -160,7 +160,7 @@
                     ],
                     "title": "Factuurnummer",
                     "text": "Vul je een **Extern factuurnummer** in, dan gaan de werkbonnen die er nog geen hadden naar de fase gefactureerd, net als op de werkbon zelf. Laat je het veld leeg, dan gaat het nummer overal weg. De rondleiding slaat niets op.",
-                    "say": "Vul je een factuurnummer in, dan gaan de werkbonnen naar gefactureerd. Dat werkt net als op de werkbon zelf."
+                    "say": "Vul je een factuurnummer in, dan gaan de werkbonnen naar \"gefactureerd\". Dat werkt net als op de werkbon zelf."
                 }
             ]
         }

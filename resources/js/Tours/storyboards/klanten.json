@@ -101,7 +101,7 @@
                     "action": "openImport",
                     "title": "Importeren",
                     "text": "Onder **Importeren** zet je veel klanten tegelijk in Lavoro. Met **Download voorbeeldbestand** krijg je een bestand om in te vullen. Met **Importeer uit Excel** zie je eerst een voorbeeld ter controle. Pas na **Import bevestigen** worden de klanten verwerkt. Is er een koppeling met de boekhouding? Dan kan hier ook **Klanten ophalen uit …** staan.",
-                    "say": "Onder importeren zet je veel klanten tegelijk in Lavoro, uit een Excel-bestand. Je ziet eerst een voorbeeld ter controle. Is er een koppeling met de boekhouding? Dan haal je hier ook de klanten daaruit op."
+                    "say": "Onder \"importeren\" zet je veel klanten tegelijk in Lavoro, uit een Excel-bestand. Je ziet eerst een voorbeeld ter controle. Is er een koppeling met de boekhouding? Dan haal je hier ook de klanten daaruit op."
                 }
             ]
         }

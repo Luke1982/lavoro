@@ -30,7 +30,7 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "De lijst opent op de **lopende offertes**: alles wat nog niet geaccepteerd, afgewezen of vervallen is. Onder **Filters** kan je een andere status kiezen, of **Alle statussen**. Je kan ook filteren op klant, en op de **reden van verlies**: zo zie je waarom offertes niet doorgingen.",
-                    "say": "De lijst opent op de lopende offertes. Onder filters kan je een andere status of een klant kiezen. Je kan ook filteren op de reden van verlies.",
+                    "say": "De lijst opent op de lopende offertes. Onder \"filters\" kan je een andere status of een klant kiezen. Je kan ook filteren op de reden van verlies.",
                     "marks": [
                         {
                             "spot": "list.filters",
@@ -50,7 +50,7 @@
                     "skipIfMissing": true,
                     "title": "De status",
                     "text": "Een offerte begint als **Concept**. Met versturen wordt hij **Verzonden**. Wat de klant antwoordt, maakt er **Geaccepteerd**, **Wijziging gevraagd** of **Afgewezen** van. Een verzonden offerte die verloopt, gaat vanzelf naar **Vervallen**. Bij een afgewezen offerte staat de reden eronder.",
-                    "say": "Een offerte begint als concept. Na het versturen staat hij op verzonden. Wat de klant antwoordt, bepaalt de status daarna. Bij een afgewezen offerte staat de reden eronder."
+                    "say": "Een offerte begint als \"concept\". Na het versturen staat hij op \"verzonden\". Wat de klant antwoordt, bepaalt de status daarna. Bij een afgewezen offerte staat de reden eronder."
                 },
                 {
                     "requires": {

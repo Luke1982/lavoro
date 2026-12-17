@@ -13,22 +13,22 @@
             "end": 7.335
         },
         {
-            "text": "In het menu staan onder producten ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen.",
-            "hash": "54de4956247028d00c38980a54335dc18d447677",
+            "text": "In het menu staan onder \"producten\" ook de producttypes, de merken en de kenmerken. Een kenmerk is een eigenschap, zoals het koelvermogen.",
+            "hash": "df08103e5a6d95cf24a92d10b59164a14e709c98",
             "start": 8.335,
-            "end": 16.251
+            "end": 17.397
         },
         {
             "text": "Een materiaal is iets anders dan een product. Materialen hebben een voorraad, en je boekt ze op een werkbon.",
             "hash": "a089865d51f4b063739a42ad205d4576c53b9dd2",
-            "start": 17.251,
-            "end": 23.494
+            "start": 18.397,
+            "end": 24.64
         },
         {
             "text": "Wil je zien hoe de materialen werken? Ga dan naar de materialen. Daar is een eigen rondleiding.",
             "hash": "269b60d6565724121269b787d1dccd4062ffec10",
-            "start": 24.494,
-            "end": 29.827
+            "start": 25.64,
+            "end": 30.973
         }
     ]
 }

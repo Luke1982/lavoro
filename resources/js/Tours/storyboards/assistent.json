@@ -42,7 +42,7 @@
                     "spot": "assistant.attach",
                     "title": "Een foto of bestand erbij",
                     "text": "Met **Foto** stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met **Bestand** een pdf of tekstbestand, zoals een datablad. Let op: een vraag met foto's kost al gauw tientallen keren zoveel als een vraag zonder.",
-                    "say": "Met foto stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met bestand een pdf. Let op: een vraag met foto's kost veel meer.",
+                    "say": "Met \"foto\" stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met \"bestand\" een pdf. Let op: een vraag met foto's kost veel meer.",
                     "marks": [
                         {
                             "spot": "assistant.photo",
@@ -50,7 +50,7 @@
                         },
                         {
                             "spot": "assistant.file",
-                            "when": "met bestand"
+                            "when": "bestand"
                         }
                     ]
                 },
@@ -58,7 +58,7 @@
                     "spot": "assistant.tabs",
                     "title": "Eerdere gesprekken",
                     "text": "Hier kies je **Gesprekken**: je eerdere gesprekken. Klik er een aan om verder te gaan waar je was. Alleen jij kunt ze teruglezen. Bij **Veelgestelde vragen** zet je je eigen vragen klaar.",
-                    "say": "Onder gesprekken vind je je eerdere gesprekken terug. Onder veelgestelde vragen zet je je eigen vragen klaar."
+                    "say": "Onder \"gesprekken\" vind je je eerdere gesprekken terug. Onder \"veelgestelde vragen\" zet je je eigen vragen klaar."
                 }
             ]
         },
@@ -88,7 +88,7 @@
                     "spot": "assistant.proposal",
                     "title": "Wijzigen met een knop",
                     "text": "Wil je iets laten doen, zoals een afspraak plannen of een storing vastleggen? Dan zet hij eerst een voorstel klaar. Op de knop staat wat er gaat gebeuren, en er gebeurt niets tot je op **Bevestigen** klikt. Een voorstel verloopt na een kwartier.",
-                    "say": "Wil je iets laten doen, zoals een storing vastleggen? Dan krijg je eerst een voorstel. Er gebeurt niets tot je op bevestigen klikt.",
+                    "say": "Wil je iets laten doen, zoals een storing vastleggen? Dan krijg je eerst een voorstel. Er gebeurt niets tot je op \"bevestigen\" klikt.",
                     "marks": [
                         {
                             "spot": "assistant.proposal.confirm",

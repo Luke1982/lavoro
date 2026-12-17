@@ -61,7 +61,7 @@
                     "spot": "project.progress",
                     "title": "Voortgang",
                     "text": "**Voortgang** telt zoals de Excel-export. Je ziet hoeveel werkbonnen gesloten zijn en hoeveel mijlpalen behaald. Ook de gewerkte uren staan erbij, tegenover de begrote uren. Zijn er geen uren begroot, dan tegenover de geplande uren. Een rode balk betekent: over de begroting, of een mijlpaal over datum.",
-                    "say": "Bij voortgang zie je hoeveel werkbonnen gesloten zijn en hoeveel mijlpalen behaald. Ook de gewerkte uren staan erbij. Een rode balk vraagt aandacht."
+                    "say": "Bij \"voortgang\" zie je hoeveel werkbonnen gesloten zijn en hoeveel mijlpalen behaald. Ook de gewerkte uren staan erbij. Een rode balk vraagt aandacht."
                 }
             ]
         },
@@ -247,7 +247,7 @@
                     },
                     "title": "Documenten",
                     "text": "Bij **Documenten** zet je bestanden bij het project, zoals tekeningen of een offerte.",
-                    "say": "Bij documenten zet je bestanden bij het project, zoals tekeningen of een offerte."
+                    "say": "Bij \"documenten\" zet je bestanden bij het project, zoals tekeningen of een offerte."
                 },
                 {
                     "spot": "project.images",

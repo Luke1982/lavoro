@@ -246,14 +246,14 @@
                     "spot": "contract.remarks",
                     "title": "Opmerkingen",
                     "text": "Onder **Opmerkingen** zet je vragen en aantekeningen bij het contract.",
-                    "say": "Onder opmerkingen zet je vragen en aantekeningen bij het contract."
+                    "say": "Onder \"opmerkingen\" zet je vragen en aantekeningen bij het contract."
                 },
                 {
                     "spot": "contract.documents",
                     "skipIfMissing": true,
                     "title": "Documenten",
                     "text": "Bij **documenten** bewaar je bestanden bij het contract, zoals het getekende contract of een offerte. Je kunt ze in categorieën indelen.",
-                    "say": "Bij documenten bewaar je bestanden bij het contract, zoals het getekende contract."
+                    "say": "Bij \"documenten\" bewaar je bestanden bij het contract, zoals het getekende contract."
                 }
             ]
         }

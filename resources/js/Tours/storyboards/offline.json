@@ -32,7 +32,7 @@
                     "action": "closeOutbox",
                     "title": "Geen internet",
                     "text": "Boven de pagina staat ook de melding **Geen internet**. Die kun je wegklikken. Lavoro merkt het ook als je wel wifi hebt, maar de server niet bereikt.",
-                    "say": "Boven de pagina staat de melding geen internet. Die kun je wegklikken."
+                    "say": "Boven de pagina staat de melding \"geen internet\". Die kun je wegklikken."
                 },
                 {
                     "action": "closeOutbox",

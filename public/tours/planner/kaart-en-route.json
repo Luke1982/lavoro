@@ -7,46 +7,46 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Rechtsboven, links van de assistent, staat de knop monteurkaart. Die zie je zodra een monteur zijn locatie deelt met de app. Deelt nog niemand zijn locatie? Dan staan je monteurs nu even op een verzonnen plek.",
-            "hash": "6e3c88e91ac3f8a916a6cb10f5cc77244837d186",
+            "text": "Rechtsboven, links van de assistent, staat de knop \"monteurkaart\". Die zie je zodra een monteur zijn locatie deelt met de app. Deelt nog niemand zijn locatie? Dan staan je monteurs nu even op een verzonnen plek.",
+            "hash": "1c4b04dacaf91f3b345098188d3be87a502d7e70",
             "start": 0,
-            "end": 12.828
+            "end": 12.098
         },
         {
             "text": "Klik je erop, dan zie je iedereen op een grote kaart. Elke monteur staat op zijn laatste plek, met daaronder hoe laat hij daar was. Klik op een monteur voor zijn naam. Met het kruisje rechtsboven sluit je de kaart weer.",
             "hash": "6e83cf1a25c85989da538bce7869f0d8a8d87004",
-            "start": 13.828,
-            "end": 26.103
+            "start": 13.098,
+            "end": 25.373
         },
         {
             "text": "Links, in de rij van een monteur, staat onder zijn naam een kleine kaart met zijn laatste plek. Rechtsboven die kaart staat een pijltje. Daarmee maak je hem groter.",
             "hash": "391d74e82ea0717fd86cc11b7138c2dec162e5cf",
-            "start": 27.103,
-            "end": 36.229
+            "start": 26.373,
+            "end": 35.499
         },
         {
             "text": "Zo wordt de kaart groter. Met hetzelfde pijltje maak je hem weer klein.",
             "hash": "dd1c801141e29bfe14a7c7384a9947696898a84e",
-            "start": 37.229,
-            "end": 40.963
+            "start": 36.499,
+            "end": 40.233
         },
         {
-            "text": "Heeft een monteur een route voor die dag? Dan staat rechtsboven in die dag een blauwe knop: route. Klik erop en de route opent in Google Maps. Hier zie je een voorbeeld.",
-            "hash": "06fe30a54bc7f55dcbfc822c96f3b134bf8cad47",
-            "start": 41.963,
-            "end": 51.869
+            "text": "Heeft een monteur een route voor die dag? Dan staat rechtsboven in die dag een blauwe knop: \"route\". Klik erop en de route opent in Google Maps. Hier zie je een voorbeeld.",
+            "hash": "57852a2474c1c3bdb9c113ab49953664087a5681",
+            "start": 41.233,
+            "end": 50.825
         },
         {
             "text": "Mag je de route weghalen? Dan staat er een prullenbakje naast. Daarmee haal je hem uit de planning. De afspraken blijven gewoon staan.",
             "hash": "3447b5a644df0070a3641735add63ee2f4050e37",
-            "start": 52.869,
-            "end": 59.834
+            "start": 51.825,
+            "end": 58.79
         },
         {
             "text": "Een route maak je op de kaart van de keuringen, of van de storingen. Zet je hem daar in de planning, dan staat hij hier bij de monteur. Klik op \"naar de kaart\", dan laat de rondleiding je daar zien hoe het gaat.",
             "hash": "410376131c9cff1f3fb890fbefe7abc247bf1a66",
-            "start": 60.834,
-            "end": 72.362
+            "start": 59.79,
+            "end": 71.318
         }
     ]
 }

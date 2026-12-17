@@ -583,7 +583,7 @@
                     "action": "openNewAppointment",
                     "title": "Voorlopig",
                     "text": "Nog niet zeker? Vink **Voorlopig** aan. De afspraak staat dan lichter in de planner, met een gestreepte rand en een waarschuwingsdriehoekje. Verder telt hij gewoon mee: de monteur staat op dat moment ingepland, de werkbon gaat naar ingepland en de afspraak komt in een gekoppelde Google Agenda. Het enige verschil: de monteur krijgt er **geen herinnering** voor. Stuur de klant dus pas een bevestiging als het vaststaat, en zet de afspraak dan met de rechtermuisknop op **definitief**.",
-                    "say": "Weet je het nog niet zeker? Vink dan \"voorlopig\" aan. Je ziet het in de planner aan een lichtere afspraak met een waarschuwing erbij. Maar let op: verder telt hij gewoon mee. De monteur staat ingepland, de werkbon gaat naar ingepland en de afspraak komt in de Google Agenda. Alleen krijgt de monteur er geen herinnering voor. Stuur de klant dus pas een bevestiging als het zeker is, en zet hem dan met de rechtermuisknop op definitief."
+                    "say": "Weet je het nog niet zeker? Vink dan \"voorlopig\" aan. Je ziet het in de planner aan een lichtere afspraak met een waarschuwing erbij. Maar let op: verder telt hij gewoon mee. De monteur staat ingepland, de werkbon gaat naar ingepland en de afspraak komt in de Google Agenda. Alleen krijgt de monteur er geen herinnering voor. Stuur de klant dus pas een bevestiging als het zeker is, en zet hem dan met de rechtermuisknop op \"definitief\"."
                 },
                 {
                     "spot": "planner.event",
@@ -600,7 +600,7 @@
                     "spot": "planner.event",
                     "title": "E-mail naar de klant",
                     "text": "Klik met de rechtermuisknop op een afspraak en kies **Verstuur e-mail**. Daar staan de afspraakbevestiging en de andere standaard e-mails. In hetzelfde menu verander je ook het soort afspraak, de monteurs of voorlopig.",
-                    "say": "Klik met de rechtermuisknop op een afspraak en kies Verstuur e-mail. Daar stuur je de klant bijvoorbeeld een afspraakbevestiging. In hetzelfde menu verander je ook het soort afspraak of de monteurs.",
+                    "say": "Klik met de rechtermuisknop op een afspraak en kies \"verstuur e-mail\". Daar stuur je de klant bijvoorbeeld een afspraakbevestiging. In hetzelfde menu verander je ook het soort afspraak of de monteurs.",
                     "aid": {
                         "type": "picture",
                         "scene": "event-menu",
@@ -1088,7 +1088,7 @@
                 {
                     "title": "Vaste vrije momenten",
                     "text": "De blokken komen uit het **rooster** op de pagina van de gebruiker. Een vast vrij moment valt op een weekdag, wekelijks of om de week. Het duurt de hele dag of een dagdeel, en heeft een label.",
-                    "say": "Die blokken komen uit het rooster van de monteur. Een vast vrij moment valt op een weekdag, \"elke week\" of \"om de week\", en duurt een hele dag of een deel ervan.",
+                    "say": "Die blokken komen uit het rooster van de monteur. Een vast vrij moment valt op een weekdag, \"wekelijks\" of \"om de week\", en duurt een hele dag of een deel ervan.",
                     "aid": {
                         "type": "picture",
                         "scene": "roster",
@@ -1156,7 +1156,7 @@
                     "spot": "planner.map",
                     "title": "De monteurkaart",
                     "text": "Rechtsboven, links van de assistent, staat de knop **Monteurkaart**. Die verschijnt zodra een monteur de afgelopen acht uur zijn locatie deelde met de Android-app. Deelt nog niemand zijn locatie? Dan zet de rondleiding je monteurs even op een verzonnen plek, met *(voorbeeld)* achter hun naam.",
-                    "say": "Rechtsboven, links van de assistent, staat de knop monteurkaart. Die zie je zodra een monteur zijn locatie deelt met de app. Deelt nog niemand zijn locatie? Dan staan je monteurs nu even op een verzonnen plek.",
+                    "say": "Rechtsboven, links van de assistent, staat de knop \"monteurkaart\". Die zie je zodra een monteur zijn locatie deelt met de app. Deelt nog niemand zijn locatie? Dan staan je monteurs nu even op een verzonnen plek.",
                     "aid": {
                         "type": "pointer",
                         "to": "planner.map",
@@ -1209,7 +1209,7 @@
                     "spot": "planner.route",
                     "title": "Route van de dag",
                     "text": "Heeft een monteur een route voor een dag? Dan staat rechtsboven in die dag, in zijn rij, een blauwe knop **Route**. Klik erop en de route opent in Google Maps, met alle adressen op volgorde. Wijs je hem aan, dan zie je hoeveel adressen het zijn en hoe laat hij terug is. Een lange route staat in delen: **Route 1**, **Route 2**. Hier zie je een voorbeeld als er nog geen route is.",
-                    "say": "Heeft een monteur een route voor die dag? Dan staat rechtsboven in die dag een blauwe knop: route. Klik erop en de route opent in Google Maps. Hier zie je een voorbeeld.",
+                    "say": "Heeft een monteur een route voor die dag? Dan staat rechtsboven in die dag een blauwe knop: \"route\". Klik erop en de route opent in Google Maps. Hier zie je een voorbeeld.",
                     "aid": {
                         "type": "pointer",
                         "to": "planner.route",

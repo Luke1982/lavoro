@@ -7,22 +7,22 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Onder keuringen staan de machines die gekeurd worden. Met \"meerdere machines\" zet je er in één keer meer op.",
-            "hash": "9f3783f07fdf5c73313c65e156fc704a85183ece",
+            "text": "Onder \"keuringen\" staan de machines die gekeurd worden. Met \"meerdere machines\" zet je er in één keer meer op.",
+            "hash": "4bb516237aa90d6f2b3285401d2653484b38af87",
             "start": 0,
-            "end": 6.008
+            "end": 6.066
         },
         {
-            "text": "Onder storingen koppel je een storing aan de werkbon. Kies een bestaande storing of maak een nieuwe.",
-            "hash": "c6f57248b530f9147b6a240016a88affc2478121",
-            "start": 7.008,
-            "end": 12.223
+            "text": "Onder \"storingen\" koppel je een storing aan de werkbon. Kies een bestaande storing of maak een nieuwe.",
+            "hash": "4c5d86c8c4f4c63e48134a3a45572718daba4b68",
+            "start": 7.066,
+            "end": 12.945
         },
         {
-            "text": "Onder materialen boek je wat er gebruikt is.",
-            "hash": "20a2dea8a6ef22ab6e3bd4b0c2ed597b5d67a733",
-            "start": 13.223,
-            "end": 15.483
+            "text": "Onder \"materialen\" boek je wat er gebruikt is.",
+            "hash": "43dd6b331584cba10ef6196728da6ce8cce49e66",
+            "start": 13.945,
+            "end": 16.583
         }
     ]
 }

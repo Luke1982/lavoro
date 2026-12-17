@@ -73,7 +73,7 @@
                 {
                     "title": "Zelf kiezen",
                     "text": "Welke meldingen je krijgt, kies je onder **Instellingen → Meldingen**. Daar zet je met een schakelaar aan wat je wilt volgen, zoals **Nieuwe storing** of **Werkbon afgerond**. Je krijgt alleen meldingen over wat je mag zien.",
-                    "say": "Welke meldingen je krijgt, kies je onder Instellingen, bij Meldingen. Daar zet je aan wat je wilt volgen. Bijvoorbeeld nieuwe storingen."
+                    "say": "Welke meldingen je krijgt, kies je onder \"instellingen\", bij \"meldingen\". Daar zet je aan wat je wilt volgen. Bijvoorbeeld nieuwe storingen."
                 },
                 {
                     "title": "Altijd",

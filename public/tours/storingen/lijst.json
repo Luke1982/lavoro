@@ -19,28 +19,28 @@
             "end": 15.737
         },
         {
-            "text": "Onder filters kies je bijvoorbeeld een status of een prioriteit. Je browser onthoudt die keuze.",
-            "hash": "723cee10f065e3b88f8a3558ff2be69904e94b11",
+            "text": "Onder \"filters\" kies je bijvoorbeeld een status of een prioriteit. Je browser onthoudt die keuze.",
+            "hash": "a75697863dab93a91723e6b86b9089986f9ff066",
             "start": 16.737,
-            "end": 22.338
+            "end": 22.356
         },
         {
             "text": "Per storing zie je het onderwerp, de machine en de klant. De prioriteit wijzig je hier meteen.",
             "hash": "eddfa221396b5db34aebeadc4f262d16652f6ca9",
-            "start": 23.338,
-            "end": 28.716
+            "start": 23.356,
+            "end": 28.734
         },
         {
             "text": "Per storing zie je het onderwerp, de status en de prioriteit. Met het oogje open je de storing.",
             "hash": "4057d4b9837c196d61fbbf7020f098adabbbc837",
-            "start": 29.716,
-            "end": 35.537
+            "start": 29.734,
+            "end": 35.555
         },
         {
             "text": "Een paars label betekent dat de machine onder een onderhoudscontract valt. Klik erop om het contract te openen.",
             "hash": "7bc5898371441f61167aec2a134fb1e189a54d43",
-            "start": 36.537,
-            "end": 42.288
+            "start": 36.555,
+            "end": 42.306
         }
     ]
 }

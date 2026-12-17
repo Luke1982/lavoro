@@ -1,0 +1,28 @@
+{
+    "tour": "leverancier",
+    "chapter": "gegevens",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "gegevens.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bovenaan staan de naam van de leverancier en de contactpersoon.",
+            "hash": "bba803c11e35b7ae8c232873a67f1672d4724592",
+            "start": 0,
+            "end": 3.532
+        },
+        {
+            "text": "Hier staan het adres, de contactgegevens en de bankgegevens. Klik op een gegeven om het te wijzigen, en klik ernaast om het te bewaren.",
+            "hash": "8e343edf6710a70311515b5efd43a29c57eaeabe",
+            "start": 4.532,
+            "end": 12.802
+        },
+        {
+            "text": "Op de tijdlijn zie je wie er iets veranderde, en wat het eerst was. Ook zie je welke producten en materialen erbij kwamen of eraf gingen.",
+            "hash": "1b12ce056815aadba217845d8e307b6447dfd7cf",
+            "start": 13.802,
+            "end": 21.615
+        }
+    ]
+}

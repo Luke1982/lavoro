@@ -2,7 +2,7 @@
     <div class="flex items-start justify-between gap-4">
         <BreadcrumbComponent
             :items="[{ label: 'Producten', href: '/products' }, { label: `${product.brand.name} ${product.model}` }]" />
-        <AssistantButton />
+        <TourButton tour="product" />
     </div>
     <div class="flex flex-col sm:flex-row mt-6 mb-4">
         <BoxComponent class="w-full h-auto sm:w-70 sm:min-h-70 mr-8 flex items-center justify-around"
@@ -10,7 +10,7 @@
             <img :src="imageFileUrl(product.main_image[0])" alt="Productafbeelding"
                 class="object-cover rounded w-full">
         </BoxComponent>
-        <div class="flex flex-col justify-around flex-grow items-start pt-2 sm:py-10 gap-3">
+        <div class="flex flex-col justify-around flex-grow items-start pt-2 sm:py-10 gap-3" data-tour="product.header">
             <div class="flex-col sm:flex-row flex items-start sm:items-center">
                 <div class="flex mb-2 sm:mb-0">
                     <span class="text-2xl font-bold mr-2">
@@ -54,8 +54,8 @@
             </div>
         </div>
     </div>
-    <ChaptersComponent>
-        <ChapterHeaders>
+    <ChaptersComponent v-model="activeChapter">
+        <ChapterHeaders data-tour="product.tabs">
             <ChapterHeader v-for="(chapter, index) in chapters" :key="index" :index="index">
                 {{ chapter }}
             </ChapterHeader>
@@ -65,7 +65,7 @@
             <template #chapter-0>
                 <TwoThirdsOneThird>
                     <template #main>
-                        <BoxComponent>
+                        <BoxComponent data-tour="product.details">
                             <SectionHeader :icon="CubeIcon" title="Productinformatie"
                                 subtitle="Type, garantie en prijsstelling van dit product." chapter="details" />
                             <div class="grid grid-cols-1 md:grid-cols-2">
@@ -93,7 +93,7 @@
                                         @revert="form.clearErrors('ledger_account_id')">
                                         <template #display>{{ ledgerAccounts.find(a => a.id === form.ledger_account_id)?.name ?? '—' }}</template>
                                     </EditableTextField>
-                                    <div>
+                                    <div data-tour="product.bundle">
                                         <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Bundel</h3>
                                         <div class="flex items-center gap-3">
                                             <SwitchComponent v-model="form.bundle" />
@@ -109,7 +109,7 @@
                                 </div>
                                 <!-- Right column -->
                                 <div class="flex flex-col gap-6 md:pl-8 md:border-l md:border-gray-200/70 dark:md:border-slate-700/70">
-                                    <EditableTextField v-model="form.typical_certificate_days" type="input"
+                                    <EditableTextField v-model="form.typical_certificate_days" type="input" data-tour="product.certificate"
                                         label="Typische certificeringstermijn (dagen)"
                                         :error="form.errors.typical_certificate_days"
                                         @revert="form.clearErrors('typical_certificate_days')">
@@ -140,7 +140,7 @@
                                         <p v-if="form.errors.active" class="text-sm text-red-600 dark:text-red-400 mt-1">{{
                                             form.errors.active }}</p>
                                     </div>
-                                    <div v-if="!form.bundle">
+                                    <div v-if="!form.bundle" data-tour="product.registable">
                                         <h3 class="text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Registreerbaar</h3>
                                         <div class="flex items-center gap-3">
                                             <SwitchComponent v-model="form.registable" />
@@ -161,7 +161,7 @@
                                 :can-edit="hasPermission('customfield.update')" class="mt-6" />
                             <ModuleBlocks :blocks="moduleBlocks" class="mt-6" />
                             <!-- Attribute values -->
-                            <div v-if="productAttributes.length" class="mt-6 border-t border-gray-100 dark:border-slate-800 pt-4">
+                            <div v-if="productAttributes.length" data-tour="product.attributes" class="mt-6 border-t border-gray-100 dark:border-slate-800 pt-4">
                                 <SectionHeader :icon="TagIcon" title="Kenmerken"
                                     subtitle="Eigenschappen waarop dit product te onderscheiden is." chapter="attributes" />
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -181,7 +181,7 @@
                         </BoxComponent>
                     </template>
                     <template #sidebar>
-                        <BoxComponent class="mt-4 md:mt-0">
+                        <BoxComponent class="mt-4 md:mt-0" data-tour="product.images">
                             <ImageUploadComponent :existing="product.images" :imageable-id="product.id"
                                 imageable-type="\App\Models\Product" />
                             <button v-if="hasPermission('image.upload') && hasPermission('image.update')" @click="openGoogleImagesDialog"
@@ -190,7 +190,7 @@
                                 Zoek op Google Afbeeldingen
                             </button>
                         </BoxComponent>
-                        <BoxComponent class="mt-4">
+                        <BoxComponent class="mt-4" data-tour="product.timeline">
                             <SectionHeader :icon="HistoryIcon" title="Geschiedenis"
                                 subtitle="Alles wat er met dit product gebeurd is, op volgorde." chapter="timeline" />
                             <TimelineComponent v-if="product.activities?.length" :activities="product.activities" subject-type="App\Models\Product" />
@@ -203,7 +203,7 @@
             <!-- Chapter 1: Machines -->
             <template #chapter-1>
                 <div>
-                    <BoxComponent v-if="hasPermission('asset.read') || hasPermission('asset.create')">
+                    <BoxComponent v-if="hasPermission('asset.read') || hasPermission('asset.create')" data-tour="product.machines">
                         <SectionHeader :icon="PuzzlePieceIcon" title="Machines"
                             subtitle="De machines die op dit product gebaseerd zijn." chapter="assets" border>
                             <template v-if="hasPermission('asset.create')" #actions>
@@ -223,12 +223,12 @@
             <!-- Chapter 2: Gerelateerde producten -->
             <template #chapter-2>
                 <div>
-                    <BoxComponent v-if="hasPermission('productable.read')">
+                    <BoxComponent v-if="hasPermission('productable.read')" data-tour="product.relations">
                         <SectionHeader :icon="LinkIcon" title="Gerelateerde producten"
                             subtitle="Onderdelen en toebehoren die bij dit product horen." chapter="products" border>
                             <template v-if="hasPermission('productable.create') && eligibleChildProducts.length"
                                 #actions>
-                                <button @click="addingRelation = !addingRelation"
+                                <button @click="addingRelation = !addingRelation" data-tour="product.relations.add"
                                     class="flex size-9 items-center justify-center rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-lavoro-blue dark:text-blue-400 shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer"
                                     v-tooltip="'Gerelateerd product toevoegen'">
                                     <PlusIcon class="size-4" />
@@ -374,7 +374,7 @@
                             toegevoegd.
                         </p>
                         <!-- What this product is a part of -->
-                        <table v-if="parentProducts.length" class="w-full text-sm" :class="childProducts.length ? 'mt-6' : 'mt-3'">
+                        <table v-if="parentProducts.length" data-tour="product.relations.parents" class="w-full text-sm" :class="childProducts.length ? 'mt-6' : 'mt-3'">
                             <thead>
                                 <tr class="text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/60">
                                     <th class="w-28 text-left py-2 pl-3 font-medium rounded-l-md">Onderdeel van</th>
@@ -404,11 +404,11 @@
                             </tbody>
                         </table>
                     </BoxComponent>
-                    <BoxComponent v-if="hasPermission('productable.read') && productTree.length" class="mt-4">
+                    <BoxComponent v-if="hasPermission('productable.read') && shownTree.length" class="mt-4" data-tour="product.tree">
                         <SectionHeader :icon="NetworkIcon" color="blue" title="Productboom" border
-                            :subtitle="productTree.length > 1 ? `Dit product zit in ${productTree.length} productbomen, elk vanaf het bovenste product.` : 'De hele boom waar dit product in zit, vanaf het bovenste product.'" />
+                            :subtitle="treeSubtitle" />
                         <ul class="mt-3 space-y-3 text-sm">
-                            <ProductTreeNode v-for="root in productTree" :key="root.key" :node="root" />
+                            <ProductTreeNode v-for="root in shownTree" :key="root.key" :node="root" />
                         </ul>
                     </BoxComponent>
                 </div>
@@ -416,14 +416,16 @@
 
             <!-- Chapter 3: Documenten -->
             <template #chapter-3>
-                <DocumentUploadComponent :existing="product.documents" :documentable-id="product.id"
-                    documentable-type="\App\Models\Product" />
+                <div data-tour="product.documents">
+                    <DocumentUploadComponent :existing="product.documents" :documentable-id="product.id"
+                        documentable-type="\App\Models\Product" />
+                </div>
             </template>
 
             <!-- Chapter 4: Leveranciers -->
             <template #chapter-4>
                 <div>
-                    <SupplierLinks :base="`/products/${product.id}/suppliers`" :links="productSuppliers"
+                    <SupplierLinks data-tour="product.suppliers" :base="`/products/${product.id}/suppliers`" :links="productSuppliers"
                         :all-suppliers="allSuppliers" :suppliers-use-ajax="suppliersUseAjax"
                         :can-update="hasPermission('product.update')" subtitle="Bij wie dit product ingekocht kan worden." />
                 </div>
@@ -524,7 +526,9 @@ import CustomFieldsComponent from '@/Components/CustomFieldsComponent.vue';
 import ModuleBlocks from '@/Components/ModuleBlocks.vue';
 import { hasPermission, nlDate } from '@/Utilities/Utilities';
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue';
-import AssistantButton from '@/Components/Assistant/AssistantButton.vue'
+import TourButton from '@/Components/Tour/TourButton.vue'
+import { remembered, temporarily, useTour } from '@/Composables/useTour'
+import { exampleProductTree } from '@/Tours/examples'
 import BreadcrumbComponent from '@/Components/UI/BreadcrumbComponent.vue';
 import TitleValueIconComponent from '@/Components/UI/TitleValueIconComponent.vue';
 import { CalendarArrowDownIcon, CalendarArrowUpIcon, CalendarIcon, ClockIcon, EuroIcon, HashIcon, HistoryIcon, BoxIcon, NetworkIcon, TriangleAlertIcon } from '@lucide/vue';
@@ -607,6 +611,37 @@ const quotesChapter = props.installationMaterials ? 6 : 5
 /** A material needed to install this product may be left out when one of these comes along. */
 const optionalChildProducts = computed(() => props.childProducts.filter(rel => !rel.is_required))
 
+const activeChapter = ref(0)
+const exampleTree = ref(null)
+const shownTree = computed(() => exampleTree.value ?? props.productTree)
+const treeSubtitle = computed(() => {
+    if (exampleTree.value) return 'Een voorbeeld: dit product zit nog in geen productboom.'
+
+    return shownTree.value.length > 1
+        ? `Dit product zit in ${shownTree.value.length} productbomen, elk vanaf het bovenste product.`
+        : 'De hele boom waar dit product in zit, vanaf het bovenste product.'
+})
+
+/**
+ * The product rondleiding opens the tab it talks about, and turns back to the tab
+ * that was open once the chapter ends. A product in no product tree gets a made-up
+ * one while the rondleiding shows the tree; it is never saved.
+ */
+const openTab = (index) => {
+    activeChapter.value = index
+}
+
+useTour('product', {
+    rememberChapter: () => remembered(activeChapter),
+    openOverview: () => openTab(0),
+    openMachines: () => openTab(1),
+    openRelations: () => openTab(2),
+    openDocuments: () => openTab(3),
+    openSuppliers: () => openTab(4),
+    openInstallation: () => openTab(5),
+    openQuotes: () => openTab(quotesChapter),
+    showExampleTree: () => props.productTree.length ? null : temporarily(exampleTree, exampleProductTree(props.product)),
+})
 watch([
     () => form.model,
     () => form.description,

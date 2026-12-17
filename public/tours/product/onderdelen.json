@@ -1,0 +1,40 @@
+{
+    "tour": "product",
+    "chapter": "onderdelen",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "onderdelen.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier staan de producten die in dit product gaan. Bij elk onderdeel zie je het relatietype, het aantal en of het verplicht is. \"Vrij\" betekent dat je het aantal pas invult als het verkocht wordt.",
+            "hash": "d28cba766a78f40afe110cbec4f9478c3044f229",
+            "start": 0,
+            "end": 10.748
+        },
+        {
+            "text": "Het relatietype zegt hoe een onderdeel erbij hoort, bijvoorbeeld \"binnendeel\" of \"toebehoren\". Welke er zijn, stel je zelf in bij de catalogus.",
+            "hash": "d849d76c91b13cb2d0c64f51df1404264c50c47a",
+            "start": 11.748,
+            "end": 19.844
+        },
+        {
+            "text": "Met het plusje voeg je een onderdeel toe. Je kiest het product, het relatietype, het aantal, en of het verplicht is.",
+            "hash": "cbb2f02e3fc8eb2e6a06422449f6e3f2bfc62770",
+            "start": 20.844,
+            "end": 27.314
+        },
+        {
+            "text": "Maak je een machine van dit product, dan worden de verplichte onderdelen mee aangemaakt. Bij een vrij aantal vul je in hoeveel het er zijn.",
+            "hash": "87c72a7731af54c0fd4323089528fc7c15edd10a",
+            "start": 28.314,
+            "end": 36.279
+        },
+        {
+            "text": "Is dit product zelf een onderdeel van iets anders, dan staat dat hier, onder \"onderdeel van\".",
+            "hash": "2ef5367d019fecd5b3cabda11e57d34c79b205f4",
+            "start": 37.279,
+            "end": 42
+        }
+    ]
+}

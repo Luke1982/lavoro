@@ -1,0 +1,40 @@
+{
+    "tour": "product",
+    "chapter": "boom",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "boom.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onderdelen kunnen weer eigen onderdelen hebben. De productboom laat de hele boom zien, van het bovenste product tot het kleinste onderdeel.",
+            "hash": "2b9ff63454a91f5e4a7e02def31f8b1c11c68a33",
+            "start": 0,
+            "end": 7.864
+        },
+        {
+            "text": "Het product waar je nu naar kijkt, is paars. Zo zie je waar het in de boom zit.",
+            "hash": "e1e29a962693626646c43e31047169f5a4f2ff82",
+            "start": 8.864,
+            "end": 12.914
+        },
+        {
+            "text": "Bij elk onderdeel staan het type, het relatietype en het aantal. De labels zeggen of het verplicht is en of het een serienummer krijgt.",
+            "hash": "ce657926a2f0903bf4287b2dc5e457e7dab423c3",
+            "start": 13.914,
+            "end": 21.867
+        },
+        {
+            "text": "Met het pijltje klap je een tak dicht of weer open. Klik op een product in de boom om het te openen.",
+            "hash": "ce17a10e508a878702477cfda33c86c50fb7f12e",
+            "start": 22.867,
+            "end": 29.105
+        },
+        {
+            "text": "Hoort het product bij meer producten, dan staat elke boom eronder.",
+            "hash": "dc675f16f04fabf46a42049af5634f5fb79e8c75",
+            "start": 30.105,
+            "end": 33.784
+        }
+    ]
+}

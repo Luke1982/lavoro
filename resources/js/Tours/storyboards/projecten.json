@@ -27,7 +27,7 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "De lijst opent op de lopende projecten: **Niet gestart** en **Gestart**. Onder **Filters** kies je een andere status, of **Alle statussen**. Je filtert ook op projectleider en op klant.",
-                    "say": "De lijst opent op de lopende projecten. Onder filters kies je een andere status. Je kunt ook filteren op projectleider of klant.",
+                    "say": "De lijst opent op de lopende projecten. Onder \"filters\" kies je een andere status. Je kunt ook filteren op projectleider of klant.",
                     "marks": [
                         {
                             "spot": "list.filters",
@@ -49,7 +49,7 @@
                     },
                     "title": "Voortgang",
                     "text": "Onder **Voortgang** zie je hoeveel werkbonnen gesloten zijn en hoeveel mijlpalen behaald. Mijlpalen die te laat zijn, staan in rood.",
-                    "say": "Onder voortgang zie je hoeveel werkbonnen gesloten zijn. Ook de behaalde mijlpalen staan erbij. Wat te laat is, staat in rood."
+                    "say": "Onder \"voortgang\" zie je hoeveel werkbonnen gesloten zijn. Ook de behaalde mijlpalen staan erbij. Wat te laat is, staat in rood."
                 },
                 {
                     "spot": "projects.sort",
@@ -158,7 +158,7 @@
                     },
                     "title": "Sjablonen beheren",
                     "text": "Sjablonen beheer je in het menu onder **Projecten** → **Sjablonen**. Per soort project leg je de mijlpalen vast, met het aantal dagen na de start. Een sjabloon aanpassen verandert niets aan projecten die er al mee gemaakt zijn.",
-                    "say": "Sjablonen beheer je in het menu, onder projecten. Per soort project leg je de mijlpalen vast."
+                    "say": "Sjablonen beheer je in het menu, onder \"projecten\". Per soort project leg je de mijlpalen vast."
                 }
             ]
         }

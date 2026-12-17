@@ -1,0 +1,22 @@
+{
+    "tour": "product",
+    "chapter": "offertes",
+    "version": 2,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "offertes.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bij \"materialen op offertes\" kies je waar de materialen vandaan komen: een eigen lijst, of de montagematerialen, zo nodig aangepast.",
+            "hash": "929f5bfde58b477538a0aad3b4b2309397a02561",
+            "start": 0,
+            "end": 7.245
+        },
+        {
+            "text": "Hier staat welk materiaal meekomt als je dit product op een offerte zet. Onder \"meenemen\" kies je per materiaal of het altijd meegaat, of dat Lavoro het eerst vraagt.",
+            "hash": "596dbdd9a5de4a35ccef3f29626f2f350b76d7fc",
+            "start": 8.245,
+            "end": 18.353
+        }
+    ]
+}

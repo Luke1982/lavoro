@@ -55,22 +55,22 @@
             "end": 52.619
         },
         {
-            "text": "Weet je het nog niet zeker? Vink dan \"voorlopig\" aan. Je ziet het in de planner aan een lichtere afspraak met een waarschuwing erbij. Maar let op: verder telt hij gewoon mee. De monteur staat ingepland, de werkbon gaat naar ingepland en de afspraak komt in de Google Agenda. Alleen krijgt de monteur er geen herinnering voor. Stuur de klant dus pas een bevestiging als het zeker is, en zet hem dan met de rechtermuisknop op definitief.",
-            "hash": "c49942cb170ab82c37c015ce1db501acc516ba88",
+            "text": "Weet je het nog niet zeker? Vink dan \"voorlopig\" aan. Je ziet het in de planner aan een lichtere afspraak met een waarschuwing erbij. Maar let op: verder telt hij gewoon mee. De monteur staat ingepland, de werkbon gaat naar ingepland en de afspraak komt in de Google Agenda. Alleen krijgt de monteur er geen herinnering voor. Stuur de klant dus pas een bevestiging als het zeker is, en zet hem dan met de rechtermuisknop op \"definitief\".",
+            "hash": "cfa6f8b4962affe8db0510192d26a180a70b1b5d",
             "start": 53.619,
-            "end": 77.615
+            "end": 78.865
         },
         {
             "text": "Een afspraak die er al staat, sleep je naar een andere tijd of een andere monteur. Trek je aan de zijkant, dan maak je hem langer of korter.",
             "hash": "fdb587e689297606b8ddaaac388eb72b3e352460",
-            "start": 78.615,
-            "end": 86.631
+            "start": 79.865,
+            "end": 87.881
         },
         {
-            "text": "Klik met de rechtermuisknop op een afspraak en kies Verstuur e-mail. Daar stuur je de klant bijvoorbeeld een afspraakbevestiging. In hetzelfde menu verander je ook het soort afspraak of de monteurs.",
-            "hash": "8517fad9fd812bebea2cf7b0b0637dfb5dfcdd29",
-            "start": 87.631,
-            "end": 98.469
+            "text": "Klik met de rechtermuisknop op een afspraak en kies \"verstuur e-mail\". Daar stuur je de klant bijvoorbeeld een afspraakbevestiging. In hetzelfde menu verander je ook het soort afspraak of de monteurs.",
+            "hash": "e32c8e1e1e16df616924de6a2d2f23e21d2bdcf3",
+            "start": 88.881,
+            "end": 99.906
         }
     ]
 }

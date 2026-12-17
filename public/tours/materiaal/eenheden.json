@@ -1,0 +1,28 @@
+{
+    "tour": "materiaal",
+    "chapter": "eenheden",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "eenheden.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder \"eenheden\" staat waarin je dit materiaal nog meer boekt, zoals een doos van twaalf. De voorraad blijft gewoon in stuks geteld.",
+            "hash": "d029ffc3f6d1dd7330038178413502e01b8d19bb",
+            "start": 0,
+            "end": 7.509
+        },
+        {
+            "text": "Met \"eenheid toevoegen\" kies je een eenheid, en vul je in hoeveel erin gaat. Laat je de prijs leeg, dan rekent Lavoro hem zelf uit.",
+            "hash": "cb6434f39b48c50a1c6e490f810e6623f46af9d8",
+            "start": 8.509,
+            "end": 15.895
+        },
+        {
+            "text": "Boek je dit materiaal ergens, dan vraagt Lavoro eerst in welke eenheid.",
+            "hash": "40477a4280c7ab20e2e50259c4deac4f1d96a131",
+            "start": 16.895,
+            "end": 21.102
+        }
+    ]
+}

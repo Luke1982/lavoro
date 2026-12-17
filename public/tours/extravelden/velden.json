@@ -25,40 +25,40 @@
             "end": 16.171
         },
         {
-            "text": "Geef het veld een naam. Bijvoorbeeld Toegangscode.",
-            "hash": "bf8c41651f39d6710ce43cee7d65e362b80aa1d7",
+            "text": "Geef het veld een naam. Bijvoorbeeld \"Toegangscode\".",
+            "hash": "4d7f56c8a52087fcf593f18f460cfdcd57894833",
             "start": 17.171,
-            "end": 20.061
+            "end": 20.373
         },
         {
-            "text": "Bij Model kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing.",
-            "hash": "b7f994ad63c649d840aaeff9f6a89404d444ff4c",
-            "start": 21.061,
-            "end": 27.182
+            "text": "Bij \"model\" kies je waar het veld komt. Bij een klant, een machine, een product, een werkbon of een storing.",
+            "hash": "ceab573b1f457e6d00953017e96211b60ac5de3b",
+            "start": 21.373,
+            "end": 27.62
         },
         {
-            "text": "Bij Type kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee.",
-            "hash": "ff444b07b59198887b778badd0135d14cdb1065e",
-            "start": 28.182,
-            "end": 32.761
+            "text": "Bij \"type\" kies je wat erin komt. Bijvoorbeeld tekst, een nummer, een datum, of ja en nee.",
+            "hash": "cd7657fe310ac0eef75df328d0f48009043bba22",
+            "start": 28.62,
+            "end": 33.913
         },
         {
-            "text": "Met de volgorde kies je de plek. Een lager getal staat eerder. Een verplicht veld kun je niet leeg opslaan.",
-            "hash": "444c688abe681002c9cef68f09423d9240b11310",
-            "start": 33.761,
-            "end": 39.983
+            "text": "Met \"volgorde\" kies je de plek. Een lager getal staat eerder. Staat \"verplicht\" aan, dan kun je het veld niet leeg opslaan.",
+            "hash": "ff4dec4bc95066c48159b716491a0790c7223543",
+            "start": 34.913,
+            "end": 42.198
         },
         {
             "text": "Met \"Toevoegen\" bewaar je het veld. De rondleiding slaat niets op.",
             "hash": "bf42daab8cf094fb0ff69209fd677bef3f4c2ec7",
-            "start": 40.983,
-            "end": 44.724
+            "start": 43.198,
+            "end": 46.939
         },
         {
-            "text": "Op de pagina van een klant staat dan het blok Extra velden. Met het potloodje vul je het in.",
-            "hash": "e70b566c6d58c3a40f7425d461eb8cfaee7c7d0e",
-            "start": 45.724,
-            "end": 50.537
+            "text": "Op de pagina van een klant staat dan het blok \"extra velden\". Met het potloodje vul je het in.",
+            "hash": "6dba5400d0c2f14357687bf1b3f3e0ec819938cd",
+            "start": 47.939,
+            "end": 53.548
         }
     ]
 }

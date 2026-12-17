@@ -1,0 +1,22 @@
+{
+    "tour": "product",
+    "chapter": "machines",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "machines.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Hier staan de machines van dit product, bij welke klant ze ook staan.",
+            "hash": "7c992ca1ebffb3aa99553d6d19272c4a7c953aee",
+            "start": 0,
+            "end": 3.826
+        },
+        {
+            "text": "Met het plusje maak je een machine van dit product. De verplichte onderdelen staan er meteen bij, en worden mee aangemaakt.",
+            "hash": "273eb4d3831d06df8709b25bb47203ce4e7dd59b",
+            "start": 4.826,
+            "end": 11.45
+        }
+    ]
+}

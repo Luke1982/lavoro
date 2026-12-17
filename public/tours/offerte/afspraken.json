@@ -13,34 +13,34 @@
             "end": 6.016
         },
         {
-            "text": "Bij afspraken kies je eerst de prijsafspraak. Een vaste prijs, of nacalculatie. Bij nacalculatie reken je af op de werkelijke uren en materialen.",
-            "hash": "3cb355daec3e024548abdd2917aeaf3b9d24eaad",
+            "text": "Bij \"afspraken\" kies je eerst de prijsafspraak. Een vaste prijs, of nacalculatie. Bij nacalculatie reken je af op de werkelijke uren en materialen.",
+            "hash": "65f4858fa736dda2be47b500c260a70aaefbccd6",
             "start": 7.016,
-            "end": 15.624
+            "end": 15.785
         },
         {
-            "text": "Schrijf wanneer het werk start en hoe lang het duurt. En hoe de klant betaalt. Met betaaltermijnen kan je het bedrag verdelen. Samen moeten ze honderd procent zijn.",
-            "hash": "15e66b6f48ec6702bae28fc7cb26b1df42eea34c",
-            "start": 16.624,
-            "end": 26.17
+            "text": "Schrijf wanneer het werk start en hoe lang het duurt. En hoe de klant betaalt. Met \"betaaltermijnen\" kan je het bedrag verdelen. Samen moeten ze honderd procent zijn.",
+            "hash": "47ce55eee2843e2eeb7bacf868e8928c5d49a044",
+            "start": 16.785,
+            "end": 26.16
         },
         {
-            "text": "Bij bijlagen kan je documenten en foto's bij de offerte zetten. Met de deelknop deel je er een met de klant: die gaat dan mee met de mail. Wat je niet deelt, blijft intern.",
-            "hash": "1b5c027639b80468a93db8aa4ef69382c5ad7156",
-            "start": 27.17,
-            "end": 36.799
+            "text": "Bij \"bijlagen\" kan je documenten en foto's bij de offerte zetten. Met de deelknop deel je er een met de klant: die gaat dan mee met de mail. Wat je niet deelt, blijft intern.",
+            "hash": "1d7cc37b69945c3350b0feabf1ac3510a0c42f71",
+            "start": 27.16,
+            "end": 37.038
         },
         {
-            "text": "Bij instellingen kan je kiezen wat de klant ziet. Zet je de prijzen per regel uit? Dan ziet de klant alleen het totaal.",
-            "hash": "def841e7145546f0a8895965bd18812fce8837f4",
-            "start": 37.799,
-            "end": 43.977
+            "text": "Bij \"instellingen\" kan je kiezen wat de klant ziet. Zet je de prijzen per regel uit? Dan ziet de klant alleen het totaal.",
+            "hash": "658004aba51cfb9710aa3d6db06a721cc7e90c91",
+            "start": 38.038,
+            "end": 44.885
         },
         {
             "text": "Hier zet je of het een particuliere klant is. Die ziet de prijzen inclusief btw, en krijgt na het akkoord twee weken bedenktijd. Een bedrijf ziet de prijzen zonder btw.",
             "hash": "d086a59fb3da15cd09fcb0221731e428873d4c5b",
-            "start": 44.977,
-            "end": 56.011
+            "start": 45.885,
+            "end": 56.919
         }
     ]
 }

@@ -13,28 +13,28 @@
             "end": 3.966
         },
         {
-            "text": "Een vast vrij moment stel je in per weekdag. Dat kan \"elke week\" of \"om de week\". Vul de tijden in en geef het een label, zoals papadag.",
-            "hash": "d8a957248cf865915e2ae2fb2861bd1a5aa2c8b8",
+            "text": "Een vast vrij moment stel je in per weekdag. Dat kan \"wekelijks\" of \"om de week\". Vul de tijden in en geef het een label, zoals \"papadag\".",
+            "hash": "c7e97eb8b4eca49bea9319f2c0cd0d73226510e7",
             "start": 4.966,
-            "end": 13.023
+            "end": 13.483
         },
         {
             "text": "Kies je \"om de week\"? Vul dan ook de eerste keer in. Vanaf die dag rekent de planner zelf verder.",
             "hash": "51b7112993078ca69165f1badcab57ca4ba47876",
-            "start": 14.023,
-            "end": 19.361
+            "start": 14.483,
+            "end": 19.821
         },
         {
-            "text": "Losse vrije dagen vul je hieronder in. Kies één datum of een periode. Geef het een label, zoals vakantie.",
-            "hash": "b92d69c17fc17f1eec74943a9d2f0cc9bda73da1",
-            "start": 20.361,
-            "end": 27.026
+            "text": "Losse vrije dagen vul je hieronder in. Kies één datum of een periode. Geef het een label, zoals \"vakantie\".",
+            "hash": "3bfa00dcd6bdf6c9a95b540ab6b342774e047627",
+            "start": 20.821,
+            "end": 27.93
         },
         {
-            "text": "Sla op. Dan staat het blok meteen in de planner. Met het kruisje achter een regel haal je het weer weg.",
-            "hash": "c0795946ef020860174484dd7f77323d1efa61d9",
-            "start": 28.026,
-            "end": 33.48
+            "text": "Klik op \"opslaan\". Dan staat het blok meteen in de planner. Met het kruisje achter een regel haal je het weer weg.",
+            "hash": "e2b700e6706cac8d637cc863ac450f69810af389",
+            "start": 28.93,
+            "end": 34.967
         }
     ]
 }

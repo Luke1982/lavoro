@@ -263,3 +263,30 @@ export function exampleNotifications() {
 
     return { rows, types: rows.map(({ type, name }) => ({ id: type, name })) }
 }
+
+/**
+ * A product tree for a product that is in none, shaped as the server draws one:
+ * the product itself on top, with parts of the made-up brand below it, one of
+ * them with parts of its own. None has a product id, so none is a link.
+ */
+export function exampleProductTree(product) {
+    const part = (key, model, terms, children = []) => ({
+        key: `voorbeeld-${key}`, product_id: null, name: `${NEW_PRODUCT.brand} ${model} (voorbeeld)`,
+        quantity: 1, flex_quantity: false, is_required: false, requires_serial: false, active: true, is_current: false,
+        ...terms, children,
+    })
+
+    return [{
+        key: 'voorbeeld', product_id: product.id, name: `${product.brand.name} ${product.model}`,
+        type: product.product_type?.name ?? null, relation: null, quantity: null, flex_quantity: false, is_required: false,
+        requires_serial: !product.bundle && product.registable, active: product.active, is_current: true,
+        children: [
+            part('binnenunit', 'Binnenunit', { type: 'Binnendeel', relation: 'Binnendeel', flex_quantity: true, is_required: true, requires_serial: true }, [
+                part('bediening', 'Bedieningspaneel', { type: 'Bediening', relation: 'Onderdeel', is_required: true }),
+                part('wifi', 'Wifi-module', { type: 'Communicatiemodule', relation: 'Toebehoren', requires_serial: true }),
+            ]),
+            part('filter', 'Filterset', { type: 'Filter', relation: 'Onderdeel', quantity: 2, is_required: true }),
+            part('montage', 'Montageset', { type: 'Toebehoren', relation: 'Toebehoren' }),
+        ],
+    }]
+}

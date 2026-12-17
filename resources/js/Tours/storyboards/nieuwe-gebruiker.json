@@ -37,7 +37,7 @@
                     "skipIfMissing": true,
                     "title": "Soort plaats",
                     "text": "Kies **Buitendienst** of **Binnendienst**. Dat bepaalt welke plaats uit je abonnement hij bezet. Erachter staat hoeveel er al **bezet** zijn. Is een soort vol, dan kan er niemand van die soort bij. Een buitendienstplaats is voor het werk onderweg. Kantoorwerk, zoals offertes, financiële gegevens en het beheer van gebruikers, valt erbuiten.",
-                    "say": "Kies buitendienst of binnendienst. Dat bepaalt welke plaats uit je abonnement hij bezet. Erachter zie je hoeveel er al bezet zijn.",
+                    "say": "Kies \"buitendienst\" of \"binnendienst\". Dat bepaalt welke plaats uit je abonnement hij bezet. Erachter zie je hoeveel er al bezet zijn.",
                     "marks": [
                         {
                             "spot": "user.form.seat.count",
@@ -55,20 +55,20 @@
                     },
                     "title": "Rollen",
                     "text": "Bij **Rollen** kies je wat hij mag. Geeft een rol iets wat de gekozen plaats niet toestaat? Dan staat eronder wat er op die plaats vervalt. Dit veld zie je alleen als je rollen mag toekennen.",
-                    "say": "Bij rollen kies je wat hij mag. Past een recht niet bij de plaats die je koos? Dan staat eronder dat het niet geldt."
+                    "say": "Bij \"rollen\" kies je wat hij mag. Past een recht niet bij de plaats die je koos? Dan staat eronder dat het niet geldt."
                 },
                 {
                     "spot": "user.form.plannable",
                     "skipIfMissing": true,
                     "title": "Inplanbaar",
                     "text": "Zet **Inplanbaar** aan voor wie werk krijgt. Hij krijgt dan een eigen rij in de planner. Dit vinkje ziet alleen de admin.",
-                    "say": "Zet inplanbaar aan voor wie werk krijgt. Dan krijgt hij een eigen rij in de planner."
+                    "say": "Zet \"inplanbaar\" aan voor wie werk krijgt. Dan krijgt hij een eigen rij in de planner."
                 },
                 {
                     "spot": "user.form.submit",
                     "title": "Aanmaken",
                     "text": "Klik op **Aanmaken**. Die knop werkt pas als naam, e-mail en wachtwoord zijn ingevuld. Daarna kom je terug in de lijst. Open de gebruiker daar voor de rest, zoals zijn rooster, certificeringen en het inloggen in twee stappen.",
-                    "say": "Klik op aanmaken. Daarna open je hem in de lijst voor de rest, zoals zijn rooster."
+                    "say": "Klik op \"aanmaken\". Daarna open je hem in de lijst voor de rest, zoals zijn rooster."
                 }
             ]
         }

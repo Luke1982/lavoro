@@ -135,7 +135,7 @@
                     ],
                     "title": "Een label",
                     "text": "Met **tekst** zet je een label op de foto. Klik waar het moet komen en typ. Met **Enter** of **Klaar** ben je klaar. Een leeg label valt vanzelf weg.",
-                    "say": "Met tekst zet je een label op de foto. Klik waar het moet komen, en typ. Met enter ben je klaar.",
+                    "say": "Met \"tekst\" zet je een label op de foto. Klik waar het moet komen, en typ. Met enter ben je klaar.",
                     "marks": [
                         {
                             "spot": "annotator.photo",
@@ -154,7 +154,7 @@
                     ],
                     "title": "Een label",
                     "text": "Met **tekst** zet je een label op de foto. Tik waar het moet komen en typ. Tik op **Klaar** als je klaar bent. Een leeg label valt vanzelf weg.",
-                    "say": "Met tekst zet je een label op de foto. Tik waar het moet komen, en typ. Tik op klaar als je klaar bent.",
+                    "say": "Met \"tekst\" zet je een label op de foto. Tik waar het moet komen, en typ. Tik op \"klaar\" als je klaar bent.",
                     "marks": [
                         {
                             "spot": "annotator.photo",
@@ -173,7 +173,7 @@
                     ],
                     "title": "Een label veranderen",
                     "text": "Wil je een label veranderen? Klik er met **tekst** aan op, en typ verder. Zo zet je ook een tikfout recht.",
-                    "say": "Wil je een label veranderen? Klik er met tekst aan op, en typ verder."
+                    "say": "Wil je een label veranderen? Klik er met \"tekst\" aan op, en typ verder."
                 },
                 {
                     "spot": "annotator.photo",
@@ -186,7 +186,7 @@
                     ],
                     "title": "Een label veranderen",
                     "text": "Wil je een label veranderen? Tik er met **tekst** aan op, en typ verder. Zo zet je ook een tikfout recht.",
-                    "say": "Wil je een label veranderen? Tik er met tekst aan op, en typ verder."
+                    "say": "Wil je een label veranderen? Tik er met \"tekst\" aan op, en typ verder."
                 }
             ]
         },
@@ -297,7 +297,7 @@
                     ],
                     "title": "Bijsnijden",
                     "text": "Met **bijsnijden** sleep je de hoeken van het kader naar binnen. Het hele kader schuiven kan ook. Wat erbuiten valt, komt niet in de foto.",
-                    "say": "Met bijsnijden sleep je de hoeken van het kader naar binnen. Wat erbuiten valt, komt niet in de foto.",
+                    "say": "Met \"bijsnijden\" sleep je de hoeken van het kader naar binnen. Wat erbuiten valt, komt niet in de foto.",
                     "marks": [
                         {
                             "spot": "annotator.photo",
@@ -316,7 +316,7 @@
                     ],
                     "title": "Bijsnijden",
                     "text": "Met **bijsnijden** schuif je de hoeken van het kader met je vinger naar binnen. Het hele kader schuiven kan ook. Wat erbuiten valt, komt niet in de foto.",
-                    "say": "Met bijsnijden schuif je de hoeken van het kader met je vinger naar binnen. Wat erbuiten valt, komt niet in de foto.",
+                    "say": "Met \"bijsnijden\" schuif je de hoeken van het kader met je vinger naar binnen. Wat erbuiten valt, komt niet in de foto.",
                     "marks": [
                         {
                             "spot": "annotator.photo",
@@ -344,7 +344,7 @@
                     "action": "chooseNothing",
                     "title": "Bewaren",
                     "text": "Ben je klaar? Dan op **Bewaar**. Daarna ziet iedereen de foto met je tekening erop, ook in de pdf en de mail. Lukt bewaren niet, dan blijft je tekening staan met de reden erbij.",
-                    "say": "Ben je klaar? Dan op bewaar. Daarna ziet iedereen de foto met je tekening erop, ook in de pdf en de mail."
+                    "say": "Ben je klaar? Druk dan op \"bewaar\". Daarna ziet iedereen de foto met je tekening erop, ook in de pdf en de mail."
                 },
                 {
                     "spot": "annotator.cancel",
@@ -354,7 +354,7 @@
                     "action": "chooseNothing",
                     "title": "Annuleren",
                     "text": "Met **Annuleren** of **Escape** ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien.",
-                    "say": "Met annuleren ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien."
+                    "say": "Met \"annuleren\" ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien."
                 },
                 {
                     "spot": "annotator.cancel",
@@ -364,7 +364,7 @@
                     "action": "chooseNothing",
                     "title": "Annuleren",
                     "text": "Met **Annuleren** ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien.",
-                    "say": "Met annuleren ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien."
+                    "say": "Met \"annuleren\" ga je terug zonder te bewaren. Heb je iets getekend? Dan wordt eerst gevraagd of je het echt wilt weggooien."
                 }
             ]
         }

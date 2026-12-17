@@ -1,0 +1,78 @@
+{
+    "id": "leverancier",
+    "title": "Rondleiding door een leverancier",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut of twee. Overslaan kan altijd.",
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "permissions": [
+            "supplier.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "gegevens",
+            "version": 1,
+            "title": "De leverancier",
+            "summary": "De gegevens van de leverancier en de tijdlijn.",
+            "steps": [
+                {
+                    "spot": "supplier.header",
+                    "title": "Bovenaan",
+                    "text": "Bovenaan staan de naam van de leverancier en, als die is ingevuld, de **contactpersoon**.",
+                    "say": "Bovenaan staan de naam van de leverancier en de contactpersoon."
+                },
+                {
+                    "spot": "supplier.details",
+                    "title": "Leveranciersgegevens",
+                    "text": "Hier staan het adres, de contactgegevens, de **IBAN**, het **btw-nummer** en het **KVK-nummer**. Mag je leveranciers wijzigen, dan klik je op een gegeven om het te veranderen. Bewaren doe je door ernaast te klikken, of op het diskette-icoon.",
+                    "say": "Hier staan het adres, de contactgegevens en de bankgegevens. Klik op een gegeven om het te wijzigen, en klik ernaast om het te bewaren."
+                },
+                {
+                    "spot": "supplier.timeline",
+                    "title": "Tijdlijn",
+                    "text": "Op de **tijdlijn** staat wie de gegevens veranderde, met de waarde ervoor en erna. Ook staat erop welke producten en materialen werden gekoppeld, bijgewerkt of ontkoppeld.",
+                    "say": "Op de tijdlijn zie je wie er iets veranderde, en wat het eerst was. Ook zie je welke producten en materialen erbij kwamen of eraf gingen."
+                }
+            ]
+        },
+        {
+            "id": "inkoop",
+            "version": 1,
+            "title": "Wat je er inkoopt",
+            "summary": "De producten en materialen van deze leverancier, het artikelnummer en de voorkeursleverancier.",
+            "steps": [
+                {
+                    "spot": "supplier.products",
+                    "title": "Gekoppelde producten",
+                    "text": "Hier staan de producten die je bij deze leverancier inkoopt, met het **artikelnummer** dat ze bij de leverancier hebben. Klik op de naam om het product te openen.",
+                    "say": "Hier staan de producten die je bij deze leverancier koopt, met hun artikelnummer bij de leverancier."
+                },
+                {
+                    "spot": "supplier.product",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "product.update"
+                        ]
+                    },
+                    "title": "Artikelnummer en voorkeur",
+                    "text": "Klik op het **artikelnummer** om het te wijzigen: Enter bewaart, Escape laat het zoals het was. Het **sterretje** maakt dit de voorkeursleverancier van het product; dat mogen er meer zijn. Met de **prullenbak** koppel je het product los.",
+                    "say": "Klik op het artikelnummer om het te wijzigen. Met het sterretje maak je dit de vaste leverancier van het product. Met de prullenbak haal je het product hier weg."
+                },
+                {
+                    "spot": "supplier.materials",
+                    "title": "Gekoppeld materiaal",
+                    "text": "Hetzelfde voor **materiaal**: wat je hier inkoopt, met het artikelnummer bij de leverancier. Het artikelnummer, het sterretje en de prullenbak werken net zo; wijzigen mag wie materialen mag wijzigen.",
+                    "say": "Hier staat het materiaal dat je bij deze leverancier koopt. Dat werkt net zo als bij de producten."
+                },
+                {
+                    "spot": "supplier.products.title",
+                    "title": "Een koppeling maken",
+                    "text": "Een product of materiaal koppel je op de pagina van dat **product** of **materiaal**, onder **Leveranciers**, met het plusje. Daar kies je de leverancier, het artikelnummer en of het een voorkeursleverancier is.",
+                    "say": "Een nieuw product of materiaal koppel je op de pagina van dat product of materiaal, onder \"leveranciers\", met het plusje."
+                }
+            ]
+        }
+    ]
+}

@@ -84,7 +84,7 @@
                     "spot": "ticket.view",
                     "title": "Monteur",
                     "text": "Staat de storing op een werkbon, dan heeft hij twee weergaven, net als de werkbon. De schakelaar staat nu op **Monteur**: de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf. Je keuze onthoudt Lavoro op dit toestel.",
-                    "say": "De schakelaar staat nu op monteur. Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf."
+                    "say": "De schakelaar staat nu op \"monteur\". Dit is de korte weergave voor op locatie. Wie de werkbon uitvoert, krijgt hem vanzelf."
                 },
                 {
                     "spot": "ticket.report",
@@ -96,7 +96,7 @@
                     "spot": "ticket.findings",
                     "title": "Bevindingen",
                     "text": "Met **Noteer bevindingen** spring je naar dit vak. Schrijf op wat je gevonden en gedaan hebt. Wie de storing of de machine later opent, leest het hier.",
-                    "say": "Met noteer bevindingen schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was."
+                    "say": "Met \"noteer bevindingen\" schrijf je op wat je gevonden en gedaan hebt. Zo weet de volgende wat er aan de hand was."
                 },
                 {
                     "spot": "ticket.materials",
@@ -199,13 +199,13 @@
                     "skipIfMissing": true,
                     "title": "Afspraken",
                     "text": "Onder **Afspraken** zie je wanneer er iemand voor deze storing langskomt. Je ziet ook wie er gaat en waar, net als op de werkbon.",
-                    "say": "Onder afspraken zie je wanneer er iemand voor deze storing langskomt. Je ziet ook wie er gaat en waar."
+                    "say": "Onder \"afspraken\" zie je wanneer er iemand voor deze storing langskomt. Je ziet ook wie er gaat en waar."
                 },
                 {
                     "spot": "ticket.remarks",
                     "title": "Opmerkingen",
                     "text": "Onder **Opmerkingen** schrijf je aantekeningen bij de storing. Stuurt de klant een toelichting via de aanleverpagina? Dan komt die hier ook, met het label *Klant*.",
-                    "say": "Onder opmerkingen schrijf je aantekeningen bij de storing. Wat de klant via de aanleverpagina schrijft, komt hier ook."
+                    "say": "Onder \"opmerkingen\" schrijf je aantekeningen bij de storing. Wat de klant via de aanleverpagina schrijft, komt hier ook."
                 },
                 {
                     "spot": "ticket.images",
@@ -233,7 +233,7 @@
                     },
                     "title": "Documenten",
                     "text": "Bij **documenten** zet je bestanden, zoals een rapport of een offerte. Video's en documenten van de klant komen hier vanzelf. Ze staan in de categorie *Klantinformatie*.",
-                    "say": "Bij documenten zet je bestanden bij de storing. Video's en documenten van de klant komen hier vanzelf."
+                    "say": "Bij \"documenten\" zet je bestanden bij de storing. Video's en documenten van de klant komen hier vanzelf."
                 }
             ]
         },

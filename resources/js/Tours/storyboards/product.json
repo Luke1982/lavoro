@@ -1,0 +1,318 @@
+{
+    "id": "product",
+    "title": "Rondleiding door een product",
+    "intro": "Kies wat je wilt zien. Elk hoofdstuk duurt een minuut of twee. Overslaan kan altijd.",
+    "autoStart": true,
+    "assistant": false,
+    "requires": {
+        "permissions": [
+            "product.read"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "gegevens",
+            "version": 2,
+            "title": "Het product",
+            "summary": "Wat bovenaan staat, de tabbladen, de gegevens, bundel en serienummer, kenmerken, foto's en geschiedenis.",
+            "actions": [
+                "rememberChapter",
+                "openOverview"
+            ],
+            "steps": [
+                {
+                    "spot": "product.header",
+                    "title": "Bovenaan",
+                    "text": "Bovenaan staan het merk en het model, of het product **Actief** is, het producttype, het artikelnummer en wanneer het is aangemaakt en bijgewerkt.",
+                    "say": "Bovenaan staan het merk en het model, of het product actief is, en het producttype."
+                },
+                {
+                    "spot": "product.tabs",
+                    "title": "Tabbladen",
+                    "text": "Het product staat op tabbladen: **Overzicht**, **Machines**, **Gerelateerde producten**, **Documenten** en **Leveranciers**. Mag je het product wijzigen, dan is er ook **Montage**. Werkt je bedrijf met offertes, dan is er ook **Offertes**. Het getal erachter zegt hoeveel er zijn.",
+                    "say": "Het product staat op tabbladen. Het getal erachter zegt hoeveel er zijn. Je begint bij het overzicht."
+                },
+                {
+                    "spot": "product.details",
+                    "title": "Productinformatie",
+                    "text": "Hier staan de beschrijving, het producttype, de garantie en het artikelnummer, en de verkoop- en inkoopprijs als je prijzen mag zien. Mag je het product wijzigen? Klik dan op een veld en typ. Klik ernaast om te bewaren.",
+                    "say": "Hier staan de gegevens van het product. Mag je het wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren."
+                },
+                {
+                    "spot": "product.bundle",
+                    "title": "Bundel",
+                    "text": "Een **bundel** is een samenstelling van andere producten. Een bundel heeft zelf geen serienummer.",
+                    "say": "Een bundel is een set van andere producten, en heeft zelf geen serienummer."
+                },
+                {
+                    "spot": "product.registable",
+                    "skipIfMissing": true,
+                    "title": "Registreerbaar",
+                    "text": "Is het product geen bundel, dan zegt **Registreerbaar** of elke machine ervan een eigen serienummer krijgt. Zet je dat uit, dan wordt het product per stuk geteld.",
+                    "say": "Met \"registreerbaar\" zeg je of elke machine van dit product een eigen serienummer krijgt. Zet je het uit, dan tel je het product per stuk."
+                },
+                {
+                    "spot": "product.certificate",
+                    "title": "Keuringstermijn",
+                    "text": "Na een goedgekeurde keuring schuift de volgende keuringsdatum zoveel dagen op. Laat je het leeg, dan geldt de termijn van het producttype.",
+                    "say": "Na een goede keuring schuift de volgende keuring zoveel dagen op. Laat je het leeg, dan geldt de termijn van het producttype."
+                },
+                {
+                    "spot": "product.attributes",
+                    "skipIfMissing": true,
+                    "title": "Kenmerken",
+                    "text": "Heeft het producttype **kenmerken**, zoals koelvermogen of kleur, dan kies je hier de waarde voor dit product. In de lijst met producten filter je erop.",
+                    "say": "Heeft het producttype kenmerken, zoals koelvermogen of kleur, dan kies je hier de waarde. In de productenlijst kun je daarop filteren."
+                },
+                {
+                    "spot": "product.images",
+                    "title": "Foto's",
+                    "text": "Rechts staan de foto's van het product. Mag je foto's toevoegen, dan zoek je er met **Zoek op Google Afbeeldingen** een op merk en model.",
+                    "say": "Rechts staan de foto's van het product. Je kunt er ook een zoeken op Google, op merk en model."
+                },
+                {
+                    "spot": "product.timeline",
+                    "title": "Geschiedenis",
+                    "text": "Onder **Geschiedenis** staat alles wat er met het product gebeurd is, met wie het deed en wanneer.",
+                    "say": "Onder \"geschiedenis\" staat alles wat er met het product gebeurd is, en wie het deed."
+                }
+            ]
+        },
+        {
+            "id": "machines",
+            "version": 1,
+            "title": "Machines",
+            "summary": "De machines van dit product, en een nieuwe machine maken met zijn onderdelen.",
+            "requires": {
+                "anyPermissions": [
+                    "asset.read",
+                    "asset.create"
+                ]
+            },
+            "actions": [
+                "rememberChapter",
+                "openMachines"
+            ],
+            "steps": [
+                {
+                    "spot": "product.machines",
+                    "title": "Machines van dit product",
+                    "text": "Hier staan de machines van dit product, bij welke klant ze ook staan. Klik op een machine om hem te openen.",
+                    "say": "Hier staan de machines van dit product, bij welke klant ze ook staan."
+                },
+                {
+                    "spot": "product.machines",
+                    "requires": {
+                        "permissions": [
+                            "asset.create"
+                        ]
+                    },
+                    "title": "Een nieuwe machine",
+                    "text": "Met het plusje maak je een machine van dit product. Heeft het product verplichte onderdelen, of onderdelen met een vrij aantal, dan staan die meteen in het formulier: je vult het serienummer of het aantal in, en ze worden mee aangemaakt.",
+                    "say": "Met het plusje maak je een machine van dit product. De verplichte onderdelen staan er meteen bij, en worden mee aangemaakt."
+                }
+            ]
+        },
+        {
+            "id": "onderdelen",
+            "version": 1,
+            "title": "Gerelateerde producten",
+            "summary": "Waar het product uit bestaat, relatietypes, verplichte onderdelen en waar het zelf een onderdeel van is.",
+            "requires": {
+                "permissions": [
+                    "productable.read"
+                ]
+            },
+            "actions": [
+                "rememberChapter",
+                "openRelations"
+            ],
+            "steps": [
+                {
+                    "spot": "product.relations",
+                    "title": "Waar het uit bestaat",
+                    "text": "Onder **Onderdelen** staan de producten die in dit product gaan: het relatietype, het aantal, of het een serienummer krijgt en of het verplicht is. **Vrij** betekent dat het aantal pas wordt ingevuld als het verkocht wordt, zoals het aantal zonnepanelen bij één omvormer. Klik op een onderdeel om het te openen.",
+                    "say": "Hier staan de producten die in dit product gaan. Bij elk onderdeel zie je het relatietype, het aantal en of het verplicht is. \"Vrij\" betekent dat je het aantal pas invult als het verkocht wordt."
+                },
+                {
+                    "spot": "product.relations",
+                    "title": "Relatietypes",
+                    "text": "Het **relatietype** zegt hoe een onderdeel bij het product hoort, bijvoorbeeld **Binnendeel**, **Onderdeel** of **Toebehoren**. Welke er zijn, stel je zelf in onder **Catalogus › Producten › Relatietypes**.",
+                    "say": "Het relatietype zegt hoe een onderdeel erbij hoort, bijvoorbeeld \"binnendeel\" of \"toebehoren\". Welke er zijn, stel je zelf in bij de catalogus."
+                },
+                {
+                    "spot": "product.relations.add",
+                    "skipIfMissing": true,
+                    "requires": {
+                        "permissions": [
+                            "productable.create"
+                        ]
+                    },
+                    "title": "Een onderdeel toevoegen",
+                    "text": "Met het plusje voeg je een onderdeel toe. Je kiest het product, het relatietype, het aantal of een **vrij aantal**, en of het **verplicht** is. Met het potlood pas je een onderdeel aan, met het prullenbakje haal je het weg.",
+                    "say": "Met het plusje voeg je een onderdeel toe. Je kiest het product, het relatietype, het aantal, en of het verplicht is."
+                },
+                {
+                    "spot": "product.relations",
+                    "title": "Verplicht of niet",
+                    "text": "Maak je een machine van dit product, dan worden de **verplichte** onderdelen mee aangemaakt: met een serienummer als het onderdeel er een krijgt, anders geteld. Een onderdeel met een vrij aantal staat er ook bij; daar vul je in hoeveel het er zijn. Een optioneel onderdeel met een vast aantal komt niet vanzelf mee.",
+                    "say": "Maak je een machine van dit product, dan worden de verplichte onderdelen mee aangemaakt. Bij een vrij aantal vul je in hoeveel het er zijn."
+                },
+                {
+                    "spot": "product.relations.parents",
+                    "skipIfMissing": true,
+                    "title": "Onderdeel van",
+                    "text": "Is dit product zelf een onderdeel van andere producten, dan staan die onder **Onderdeel van**, met hoe het erin zit.",
+                    "say": "Is dit product zelf een onderdeel van iets anders, dan staat dat hier, onder \"onderdeel van\"."
+                }
+            ]
+        },
+        {
+            "id": "boom",
+            "version": 1,
+            "title": "De productboom",
+            "summary": "De hele boom waar het product in zit, van het bovenste product tot het kleinste onderdeel. Zit het in geen boom, dan zie je een voorbeeld.",
+            "requires": {
+                "permissions": [
+                    "productable.read"
+                ]
+            },
+            "actions": [
+                "rememberChapter",
+                "openRelations",
+                "showExampleTree"
+            ],
+            "steps": [
+                {
+                    "spot": "product.tree",
+                    "title": "De hele boom",
+                    "text": "Onderdelen kunnen weer hun eigen onderdelen hebben. De **Productboom** toont de hele boom waar dit product in zit, vanaf het bovenste product tot het kleinste onderdeel. Zit het product nog in geen boom, dan zie je nu een voorbeeld; dat wordt niet bewaard.",
+                    "say": "Onderdelen kunnen weer eigen onderdelen hebben. De productboom laat de hele boom zien, van het bovenste product tot het kleinste onderdeel."
+                },
+                {
+                    "spot": "product.tree.current",
+                    "title": "Dit product",
+                    "text": "Het product van deze pagina is paars, met **Dit product** erachter. Zo zie je waar het in de boom zit.",
+                    "say": "Het product waar je nu naar kijkt, is paars. Zo zie je waar het in de boom zit."
+                },
+                {
+                    "spot": "product.tree",
+                    "title": "Per onderdeel",
+                    "text": "Bij elk onderdeel staan het producttype, het relatietype en het aantal, of **Vrij aantal**. De labels zeggen of het **Verplicht** of **Optioneel** is, en of het een **Serienummer** krijgt.",
+                    "say": "Bij elk onderdeel staan het type, het relatietype en het aantal. De labels zeggen of het verplicht is en of het een serienummer krijgt."
+                },
+                {
+                    "spot": "product.tree.fold",
+                    "skipIfMissing": true,
+                    "title": "Open- en dichtklappen",
+                    "text": "Met het pijltje klap je een tak dicht of weer open. Klik op de naam van een ander product in de boom om het te openen.",
+                    "say": "Met het pijltje klap je een tak dicht of weer open. Klik op een product in de boom om het te openen."
+                },
+                {
+                    "spot": "product.tree",
+                    "title": "Meer dan één boom",
+                    "text": "Hoort het product bij meer producten, zoals een binnendeel dat bij twee buitendelen past, dan staat elke boom eronder, elk vanaf zijn eigen bovenste product.",
+                    "say": "Hoort het product bij meer producten, dan staat elke boom eronder."
+                }
+            ]
+        },
+        {
+            "id": "documenten",
+            "version": 1,
+            "title": "Documenten en leveranciers",
+            "summary": "Handleidingen en datasheets bij het product, en bij wie je het inkoopt.",
+            "actions": [
+                "rememberChapter"
+            ],
+            "steps": [
+                {
+                    "spot": "product.documents",
+                    "action": "openDocuments",
+                    "title": "Documenten",
+                    "text": "Onder **Documenten** zet je bestanden bij het product, zoals een handleiding, een datasheet of een certificaat.",
+                    "say": "Onder \"documenten\" zet je bestanden bij het product, zoals een handleiding of een datasheet."
+                },
+                {
+                    "spot": "product.suppliers",
+                    "action": "openSuppliers",
+                    "title": "Leveranciers",
+                    "text": "Onder **Leveranciers** staat bij wie je het product inkoopt, met hun artikelnummer en of het je **voorkeursleverancier** is. Mag je het product wijzigen, dan koppel je er een met het plusje.",
+                    "say": "Onder \"leveranciers\" staat bij wie je het product inkoopt, met hun artikelnummer."
+                }
+            ]
+        },
+        {
+            "id": "montage",
+            "version": 1,
+            "title": "Montagematerialen",
+            "summary": "Welk materiaal nodig is om het product te monteren, en wat er op de werkbon komt.",
+            "requires": {
+                "props": [
+                    "installationMaterials"
+                ]
+            },
+            "actions": [
+                "rememberChapter",
+                "openInstallation"
+            ],
+            "steps": [
+                {
+                    "spot": "product.installation",
+                    "title": "Wat je nodig hebt",
+                    "text": "Onder **Montage** staat welk materiaal nodig is om dit product te monteren, met hoeveel **per stuk** van het product: 4,5 meter leiding, 1 muurbeugel. Het aantal en de eenheid pas je aan door erin te klikken.",
+                    "say": "Onder \"montage\" staat welk materiaal je nodig hebt om dit product te monteren, per stuk van het product. Het aantal pas je aan door erop te klikken."
+                },
+                {
+                    "spot": "product.installation.add",
+                    "skipIfMissing": true,
+                    "title": "Materiaal toevoegen",
+                    "text": "Met **Materiaal toevoegen** kies je een materiaal en het aantal per product. Heeft het materiaal meer eenheden, zoals een doos of een rol, dan kies je in welke.",
+                    "say": "Met \"materiaal toevoegen\" zet je er een materiaal bij. Heeft het materiaal meer eenheden, zoals een doos of een rol, dan kies je welke."
+                },
+                {
+                    "spot": "product.installation.unless",
+                    "skipIfMissing": true,
+                    "title": "Niet nodig met",
+                    "text": "Heeft het product optionele onderdelen, dan kies je onder **Niet nodig met** de onderdelen waarmee een materiaal overbodig is. Een muurbeugel is niet nodig als de vloerconsole meekomt. Staat er niets gekozen, dan is het materiaal altijd nodig.",
+                    "say": "Onder \"niet nodig met\" kies je bij welke onderdelen je een materiaal niet nodig hebt. Een muurbeugel heb je bijvoorbeeld niet nodig als de vloerconsole meekomt."
+                },
+                {
+                    "spot": "product.installation",
+                    "title": "Op de werkbon",
+                    "text": "Zet je een taak met dit product op een werkbon, dan boekt Lavoro deze materialen als **voorzien materiaal** op de taak: het aantal per stuk maal het aantal van de taak, ook voor de onderdelen die meekomen. De voorraad gaat mee omlaag. Dat gebeurt één keer, bij het toevoegen van de taak.",
+                    "say": "Zet je een taak met dit product op een werkbon, dan komen deze materialen er vanzelf op, keer het aantal van de taak. Dat gebeurt één keer, als je de taak toevoegt."
+                }
+            ]
+        },
+        {
+            "id": "offertes",
+            "version": 2,
+            "title": "Standaardmaterialen op offertes",
+            "summary": "Welk materiaal meekomt als je dit product op een offerte zet.",
+            "requires": {
+                "props": [
+                    "materialDefaults"
+                ]
+            },
+            "actions": [
+                "rememberChapter",
+                "openQuotes"
+            ],
+            "steps": [
+                {
+                    "spot": "product.quotes.source",
+                    "skipIfMissing": true,
+                    "title": "Waar het vandaan komt",
+                    "text": "Bij **Materialen op offertes** kies je waar de materialen vandaan komen: een **Eigen lijst**, **Gelijk aan de montagematerialen**, of **Montagematerialen, aangepast**, waarin je per materiaal het aantal verandert, er een weglaat of er een bijzet.",
+                    "say": "Bij \"materialen op offertes\" kies je waar de materialen vandaan komen: een eigen lijst, of de montagematerialen, zo nodig aangepast."
+                },
+                {
+                    "spot": "product.quotes",
+                    "title": "Wat meekomt",
+                    "text": "Hier staat welk materiaal meekomt als je dit product op een offerte zet, per stuk van het product. Onder **Meenemen** kies je per materiaal **Altijd meenemen**, **Vragen, standaard aan** of **Voorstellen, standaard uit**.",
+                    "say": "Hier staat welk materiaal meekomt als je dit product op een offerte zet. Onder \"meenemen\" kies je per materiaal of het altijd meegaat, of dat Lavoro het eerst vraagt."
+                }
+            ]
+        }
+    ]
+}

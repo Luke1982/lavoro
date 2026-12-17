@@ -1,11 +1,10 @@
 <template>
-    <div class="flex items-center mb-6">
-        <Link href="/suppliers" class="text-slate-400 text-sm font-medium">Leveranciers</Link>
-        <ChevronRightIcon class="size-4 text-gray-400 mx-2" />
-        <span class="text-slate-800 dark:text-slate-200 font-bold text-sm">{{ supplier.name }}</span>
+    <div class="flex items-start justify-between gap-4">
+        <BreadcrumbComponent :items="[{ label: 'Leveranciers', href: '/suppliers' }, { label: supplier.name }]" />
+        <TourButton tour="leverancier" />
     </div>
 
-    <div class="flex flex-col sm:flex-row mt-2 mb-4">
+    <div class="flex flex-col sm:flex-row mt-2 mb-4" data-tour="supplier.header">
         <div class="flex flex-col justify-around flex-grow items-start py-2 sm:py-6 gap-3">
             <h1 class="text-2xl font-bold">{{ supplier.name }}</h1>
             <p v-if="supplier.contact_person" class="text-sm text-gray-500 dark:text-slate-400">
@@ -17,7 +16,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Left: editable fields -->
         <div class="lg:col-span-2 space-y-6">
-            <BoxComponent>
+            <BoxComponent data-tour="supplier.details">
                 <SectionHeader :icon="BuildingOfficeIcon" title="Leveranciersgegevens"
                     subtitle="Adres, contactgegevens en voorwaarden van deze leverancier." chapter="details" />
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -58,18 +57,20 @@
         <!-- Right: linked records -->
         <div class="space-y-6">
             <!-- Linked products -->
-            <BoxComponent>
-                <SectionHeader :icon="CubeIcon" title="Gekoppelde producten"
+            <BoxComponent data-tour="supplier.products">
+                <SectionHeader :icon="CubeIcon" title="Gekoppelde producten" data-tour="supplier.products.title"
                     subtitle="Producten die bij deze leverancier ingekocht worden." chapter="products" border />
-                <SupplierLinkList :rows="supplier.products" empty="Nog geen producten gekoppeld." v-slot="{ row: product }">
-                    <SupplierLinkRow :title="`${product.brand.name} ${product.model}`" :href="`/products/${product.id}`"
+                <SupplierLinkList :rows="supplier.products" empty="Nog geen producten gekoppeld."
+                    v-slot="{ row: product, index }">
+                    <SupplierLinkRow :data-tour="index === 0 ? 'supplier.product' : null"
+                        :title="`${product.brand.name} ${product.model}`" :href="`/products/${product.id}`"
                         :url="`/products/${product.id}/suppliers/${supplier.id}`" :link="product.pivot"
                         :can-update="hasPermission('product.update')" />
                 </SupplierLinkList>
             </BoxComponent>
 
             <!-- Linked materials -->
-            <BoxComponent>
+            <BoxComponent data-tour="supplier.materials">
                 <SectionHeader :icon="SwatchIcon" title="Gekoppeld materiaal"
                     subtitle="Materialen die bij deze leverancier ingekocht worden." chapter="materials" border />
                 <SupplierLinkList :rows="supplier.materials" empty="Nog geen materiaal gekoppeld." v-slot="{ row: material }">
@@ -79,7 +80,7 @@
                 </SupplierLinkList>
             </BoxComponent>
 
-            <BoxComponent>
+            <BoxComponent data-tour="supplier.timeline">
                 <SectionHeader :icon="TimelineIcon" title="Tijdlijn"
                     subtitle="Alles wat er met deze leverancier gebeurd is, op volgorde." chapter="timeline" />
                 <TimelineComponent :activities="supplier.activities ?? []" subject-type="App\Models\Supplier" />
@@ -89,9 +90,9 @@
 </template>
 
 <script setup>
-import { ChevronRightIcon, BuildingOfficeIcon, CubeIcon, SwatchIcon } from '@heroicons/vue/24/outline';
+import { BuildingOfficeIcon, CubeIcon, SwatchIcon } from '@heroicons/vue/24/outline';
 import { TimelineIcon } from '@lucide/vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 import BoxComponent from '@/Components/BoxComponent.vue';
 import TimelineComponent from '@/Components/Timeline/TimelineComponent.vue';
@@ -99,6 +100,8 @@ import EditableTextField from '@/Components/UI/EditableTextField.vue';
 import SectionHeader from '@/Components/UI/SectionHeader.vue';
 import SupplierLinkList from '@/Components/Suppliers/SupplierLinkList.vue';
 import SupplierLinkRow from '@/Components/Suppliers/SupplierLinkRow.vue';
+import BreadcrumbComponent from '@/Components/UI/BreadcrumbComponent.vue';
+import TourButton from '@/Components/Tour/TourButton.vue';
 import { hasPermission } from '@/Utilities/Utilities';
 
 const props = defineProps({

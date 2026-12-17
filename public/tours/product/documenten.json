@@ -1,0 +1,22 @@
+{
+    "tour": "product",
+    "chapter": "documenten",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "documenten.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder \"documenten\" zet je bestanden bij het product, zoals een handleiding of een datasheet.",
+            "hash": "774619833ba3f24392c7d13c2b622e36484d1201",
+            "start": 0,
+            "end": 4.785
+        },
+        {
+            "text": "Onder \"leveranciers\" staat bij wie je het product inkoopt, met hun artikelnummer.",
+            "hash": "9aa4b970cf40fc18378e617e3b0d03b03f57b88a",
+            "start": 5.785,
+            "end": 10.324
+        }
+    ]
+}

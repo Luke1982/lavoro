@@ -13,34 +13,34 @@
             "end": 3.953
         },
         {
-            "text": "Onder afspraken zie je wanneer er iemand voor deze storing langskomt. Je ziet ook wie er gaat en waar.",
-            "hash": "00f964ee07d11e54f4bfbc55f52a0254c30a2581",
+            "text": "Onder \"afspraken\" zie je wanneer er iemand voor deze storing langskomt. Je ziet ook wie er gaat en waar.",
+            "hash": "484c4a576972d4ae3f1923913dc2105481ca467c",
             "start": 4.953,
-            "end": 11.076
+            "end": 10.884
         },
         {
-            "text": "Onder opmerkingen schrijf je aantekeningen bij de storing. Wat de klant via de aanleverpagina schrijft, komt hier ook.",
-            "hash": "1dab87d21154fd452fe95585a817e73392a15677",
-            "start": 12.076,
-            "end": 18.989
+            "text": "Onder \"opmerkingen\" schrijf je aantekeningen bij de storing. Wat de klant via de aanleverpagina schrijft, komt hier ook.",
+            "hash": "05e3bb55a584b99c7272bb87fb94158577835ef3",
+            "start": 11.884,
+            "end": 18.542
         },
         {
             "text": "Hier zet je foto's van de storing. Foto's van de klant komen er vanzelf bij.",
             "hash": "88adcb8145d3a096cad41b2f83389d9eb0834262",
-            "start": 19.989,
-            "end": 24.772
+            "start": 19.542,
+            "end": 24.325
         },
         {
             "text": "In de tijdlijn staat alles wat er met deze storing is gebeurd. Je ziet wie wat veranderde en wanneer.",
             "hash": "0071f8d6247d28ef6974d910ed570faa7b0a4e85",
-            "start": 25.772,
-            "end": 31.264
+            "start": 25.325,
+            "end": 30.817
         },
         {
-            "text": "Bij documenten zet je bestanden bij de storing. Video's en documenten van de klant komen hier vanzelf.",
-            "hash": "49c222e64bc2525be136134e0a857184a770ce2e",
-            "start": 32.264,
-            "end": 38.007
+            "text": "Bij \"documenten\" zet je bestanden bij de storing. Video's en documenten van de klant komen hier vanzelf.",
+            "hash": "97171bd26b30492bd46a62be802d7faf17ae0081",
+            "start": 31.817,
+            "end": 38.169
         }
     ]
 }

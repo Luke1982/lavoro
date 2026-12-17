@@ -1,0 +1,64 @@
+{
+    "tour": "product",
+    "chapter": "gegevens",
+    "version": 2,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "gegevens.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bovenaan staan het merk en het model, of het product actief is, en het producttype.",
+            "hash": "840412e25fe5b4a52b92c72eaf933b90c2639b4c",
+            "start": 0,
+            "end": 4.625
+        },
+        {
+            "text": "Het product staat op tabbladen. Het getal erachter zegt hoeveel er zijn. Je begint bij het overzicht.",
+            "hash": "d1eddd8bd452d6a9e7aa529c0e29f6c461cf2fc4",
+            "start": 5.625,
+            "end": 11.039
+        },
+        {
+            "text": "Hier staan de gegevens van het product. Mag je het wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren.",
+            "hash": "b65d035e702fef986409bda6fef97bfe5681870c",
+            "start": 12.039,
+            "end": 19.563
+        },
+        {
+            "text": "Een bundel is een set van andere producten, en heeft zelf geen serienummer.",
+            "hash": "1bfbf2b42264b84d515c0d723a30a558af097214",
+            "start": 20.563,
+            "end": 24.298
+        },
+        {
+            "text": "Met \"registreerbaar\" zeg je of elke machine van dit product een eigen serienummer krijgt. Zet je het uit, dan tel je het product per stuk.",
+            "hash": "adbde22e12afd6b3b5df766eed7abce29b444ba0",
+            "start": 25.298,
+            "end": 32.745
+        },
+        {
+            "text": "Na een goede keuring schuift de volgende keuring zoveel dagen op. Laat je het leeg, dan geldt de termijn van het producttype.",
+            "hash": "cb0095539cd0cb840fabd6619b6aff9ad41d4241",
+            "start": 33.745,
+            "end": 40.602
+        },
+        {
+            "text": "Heeft het producttype kenmerken, zoals koelvermogen of kleur, dan kies je hier de waarde. In de productenlijst kun je daarop filteren.",
+            "hash": "0a3820e6a263c100ab83cf4bff1dab0b12c2b795",
+            "start": 41.602,
+            "end": 49.285
+        },
+        {
+            "text": "Rechts staan de foto's van het product. Je kunt er ook een zoeken op Google, op merk en model.",
+            "hash": "b6ec910e4df292f66d3c49cc3e314dd964d33ee8",
+            "start": 50.285,
+            "end": 55.533
+        },
+        {
+            "text": "Onder \"geschiedenis\" staat alles wat er met het product gebeurd is, en wie het deed.",
+            "hash": "ee3a47142f217d06a55293612d3cb5391a0d7409",
+            "start": 56.533,
+            "end": 60.883
+        }
+    ]
+}

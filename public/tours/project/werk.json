@@ -61,22 +61,22 @@
             "end": 61.243
         },
         {
-            "text": "Bij documenten zet je bestanden bij het project, zoals tekeningen of een offerte.",
-            "hash": "d2cc0a49b865316647d9f6f171ad0b25d67f31ca",
+            "text": "Bij \"documenten\" zet je bestanden bij het project, zoals tekeningen of een offerte.",
+            "hash": "cd7c395b2178dbd99c0d5b04e7396052124e4856",
             "start": 62.243,
-            "end": 66.659
+            "end": 66.725
         },
         {
             "text": "Een foto van het project deel je met al zijn werkbonnen. Ook met werkbonnen die later nog komen.",
             "hash": "8aa605f5689504effe2a785742a5997110fe2855",
-            "start": 67.659,
-            "end": 72.767
+            "start": 67.725,
+            "end": 72.833
         },
         {
             "text": "Onderaan staat de geschiedenis van het project. Je ziet wie wat veranderde, en wanneer.",
             "hash": "cb91d5929172f4a5d7dfbec9e456f2e1a39585ba",
-            "start": 73.767,
-            "end": 78.45
+            "start": 73.833,
+            "end": 78.516
         }
     ]
 }

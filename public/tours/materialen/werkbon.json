@@ -1,7 +1,7 @@
 {
     "tour": "materialen",
     "chapter": "werkbon",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "werkbon.mp3",
     "gap": 1,
@@ -13,16 +13,22 @@
             "end": 9.043
         },
         {
-            "text": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je het weg, dan komt het terug. Een vrije regel telt niet mee voor de voorraad.",
-            "hash": "cb1914efcd09b7550da961b4337e86d435b6b131",
+            "text": "Heeft het materiaal meer eenheden, zoals een doos van twaalf, dan kies je in welke je boekt. De voorraad rekent dat vanzelf om.",
+            "hash": "c631675cccb2fc76804b3a6e8abd97290579423b",
             "start": 10.043,
-            "end": 18.23
+            "end": 17.497
         },
         {
-            "text": "Bij installatiewerk zet je een regel op onvoorzien als hij niet in de opdracht stond. Op de PDF staat hij dan apart.",
-            "hash": "54db3fc6a5a8120c3e8f6e7643921b3a32e9a2f6",
-            "start": 19.23,
-            "end": 25.84
+            "text": "Boek je een materiaal, dan gaat de voorraad vanzelf omlaag. Haal je het weg, dan komt het terug. Een vrije regel telt niet mee voor de voorraad.",
+            "hash": "cb1914efcd09b7550da961b4337e86d435b6b131",
+            "start": 18.497,
+            "end": 26.684
+        },
+        {
+            "text": "Bij installatiewerk zet je een regel op \"onvoorzien\" als hij niet in de opdracht stond. Op de PDF staat hij dan apart.",
+            "hash": "e7cf249856806c50ab94ab6b6ddd329b06c1276e",
+            "start": 27.684,
+            "end": 34.363
         }
     ]
 }

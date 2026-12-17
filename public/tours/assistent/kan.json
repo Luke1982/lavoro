@@ -19,22 +19,22 @@
             "end": 14.736
         },
         {
-            "text": "Wil je iets laten doen, zoals een storing vastleggen? Dan krijg je eerst een voorstel. Er gebeurt niets tot je op bevestigen klikt.",
-            "hash": "55d419f29488039fe7d9c559465b7d1779007cf9",
+            "text": "Wil je iets laten doen, zoals een storing vastleggen? Dan krijg je eerst een voorstel. Er gebeurt niets tot je op \"bevestigen\" klikt.",
+            "hash": "e6717b583550526e3639b741238cf553aae800b1",
             "start": 15.736,
-            "end": 23.057
+            "end": 23.365
         },
         {
             "text": "De assistent ziet alleen wat jij ook mag zien. En hij kan fouten maken. Controleer dus wat hij zegt.",
             "hash": "c008b3cf5e234576647de9dc3a51db3c72ca514b",
-            "start": 24.057,
-            "end": 30.118
+            "start": 24.365,
+            "end": 30.426
         },
         {
             "text": "De assistent kost geld. Daarom zit er een tegoed per maand op. Is dat op, dan beantwoordt hij pas de volgende maand weer vragen.",
             "hash": "54f924a36c5fd70409f216813f970670456529a0",
-            "start": 31.118,
-            "end": 38.028
+            "start": 31.426,
+            "end": 38.336
         }
     ]
 }

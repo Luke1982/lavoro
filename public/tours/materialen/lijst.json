@@ -1,7 +1,7 @@
 {
     "tour": "materialen",
     "chapter": "lijst",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "lijst.mp3",
     "gap": 1,
@@ -13,28 +13,28 @@
             "end": 3.044
         },
         {
-            "text": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. Deelbaar betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
-            "hash": "1d829fdbc14db12e096ebfc723f9fea8be793f4d",
+            "text": "Per materiaal zie je de code, de prijs, de categorie en de eenheid. \"Deelbaar\" betekent dat je ook een deel kunt boeken, zoals anderhalve meter kabel.",
+            "hash": "179eef2f570ff1e92005f6d635f780996cf35ebb",
             "start": 4.044,
-            "end": 12.89
+            "end": 13.945
         },
         {
             "text": "Per materiaal zie je de naam en of het actief is. De rest zie je als je het materiaal opent.",
             "hash": "5442a505b4b1821dc54dce7c5e604d85435c9c23",
-            "start": 13.89,
-            "end": 19.146
+            "start": 14.945,
+            "end": 20.201
         },
         {
-            "text": "Met het oogje open je het materiaal. Daar staan de voorraad, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon.",
-            "hash": "1bec73a22f31c503df843222087dfc4bc99e32f8",
-            "start": 20.146,
-            "end": 28.977
+            "text": "Met het oogje open je het materiaal. Daar staan de voorraad, de eenheden, de leveranciers en de tijdlijn. Op de tijdlijn zie je elke boeking op een werkbon.",
+            "hash": "dae0acd37accb5b123928854d058d46296446347",
+            "start": 21.201,
+            "end": 30.668
         },
         {
-            "text": "Met importeren lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen.",
-            "hash": "90ea31e215e7ad8f825e577a28ce28a68bcb8614",
-            "start": 29.977,
-            "end": 36.557
+            "text": "Met \"importeren\" lees je een prijslijst in uit Excel. Je ziet eerst wat er verandert, voordat er iets wordt opgeslagen.",
+            "hash": "10ed4d26b516f5824ba472e824da669695c449f9",
+            "start": 31.668,
+            "end": 38.481
         }
     ]
 }

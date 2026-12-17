@@ -25,16 +25,16 @@
             "end": 24.823
         },
         {
-            "text": "Hier kies je het soort werk. Dat is \"installatie\", \"service\" of \"gemengd\". Bij installatie en gemengd kun je materiaal als onvoorzien boeken. En de assistent kijkt ernaar als hij een monteur zoekt.",
-            "hash": "7376e4ff6cdfc65364215405143d26f6c7d541ba",
+            "text": "Hier kies je het soort werk. Dat is \"installatie\", \"service\" of \"gemengd\". Bij installatie en gemengd kun je materiaal als \"onvoorzien\" boeken. En de assistent kijkt ernaar als hij een monteur zoekt.",
+            "hash": "fa2351cce9713bcdb49fc681bf446d2022101e2f",
             "start": 25.823,
-            "end": 38.246
+            "end": 38.444
         },
         {
             "text": "Hier staan de klant, het project en de locatie. Klik op een gegeven om het te wijzigen. Het wordt meteen bewaard.",
             "hash": "54a1b1fec9e81994267c0c1fcb5a3895c28d08eb",
-            "start": 39.246,
-            "end": 45.832
+            "start": 39.444,
+            "end": 46.03
         }
     ]
 }

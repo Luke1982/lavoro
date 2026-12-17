@@ -37,10 +37,10 @@
             "end": 37.128
         },
         {
-            "text": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij factuurklant.",
-            "hash": "bb02de348a63d8984bc9136059bd03c1469f8f22",
+            "text": "Moeten de facturen naar een andere klant, zoals een hoofdkantoor? Kies die dan bij \"factuurklant\".",
+            "hash": "47587996d9835612c5f8d8c353cd8ec3a7e3b92a",
             "start": 38.128,
-            "end": 43.249
+            "end": 43.461
         }
     ]
 }

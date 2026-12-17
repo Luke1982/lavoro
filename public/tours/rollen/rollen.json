@@ -19,16 +19,16 @@
             "end": 10.758
         },
         {
-            "text": "De rol admin is bijzonder. Een admin mag alles, wat er ook in de rol staat.",
-            "hash": "80afb8036e6b87e9343c48d51a5114b341e5dfee",
+            "text": "De rol \"admin\" is bijzonder. Een admin mag alles, wat er ook in de rol staat.",
+            "hash": "558de8c3f94bbb77718ce899eb1d5bfd2e25fa7d",
             "start": 11.758,
-            "end": 16.328
+            "end": 15.869
         },
         {
             "text": "Een gele permissie geldt niet op elke plaats. Ga er met de muis op staan, dan zie je waar niet.",
             "hash": "fe110474a208d4daa026517e2dcbc4d16c529e9c",
-            "start": 17.328,
-            "end": 22.822
+            "start": 16.869,
+            "end": 22.363
         }
     ]
 }

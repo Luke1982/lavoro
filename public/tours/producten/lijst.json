@@ -1,7 +1,7 @@
 {
     "tour": "producten",
     "chapter": "lijst",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "lijst.mp3",
     "gap": 1,
@@ -13,40 +13,52 @@
             "end": 3.681
         },
         {
-            "text": "Onder filters kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
-            "hash": "07bef1abb8f10dc31d827323dd44474950a3a000",
+            "text": "Onder \"filters\" kies je een producttype of een merk. Je kunt ook op kenmerken filteren. Je browser onthoudt die keuze.",
+            "hash": "f76a5613e94558744842886724ac546f26f01763",
             "start": 4.681,
-            "end": 11.81
+            "end": 11.597
+        },
+        {
+            "text": "Met dit filter zie je alleen producten in een productboom. Of alleen de bovenste producten, of alleen de onderdelen.",
+            "hash": "ef8b589d2ca77e44ada56410b9ff69d231033858",
+            "start": 12.597,
+            "end": 19.31
         },
         {
             "text": "Per product zie je merk en model, het producttype en de verkoopperiode. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt.",
             "hash": "3b2dfa123f4dca8415956112514725142570f8e0",
-            "start": 12.81,
-            "end": 22.014
+            "start": 20.31,
+            "end": 29.514
         },
         {
             "text": "Per product zie je merk en model en het producttype. Het label zegt of het een bundel is, en of je machines ervan op serienummer vastlegt.",
             "hash": "45354962678f8370ca934c30c48beff565aae6ba",
-            "start": 23.014,
-            "end": 30.755
+            "start": 30.514,
+            "end": 38.255
         },
         {
-            "text": "Met het oogje open je het product. Met kopiëren maak je snel een product dat bijna hetzelfde is.",
-            "hash": "261d99320477398282e475f791ee109475036ad6",
-            "start": 31.755,
-            "end": 37.143
+            "text": "Een boompje achter de naam betekent: dit product heeft onderdelen, of het is zelf een onderdeel. De hele boom zie je op de pagina van het product.",
+            "hash": "dc53a8a4ed6ea60ddc0a0d5a3bc2447d1f9bad52",
+            "start": 39.255,
+            "end": 47.511
+        },
+        {
+            "text": "Met het oogje open je het product. Met \"kopiëren\" maak je snel een product dat bijna hetzelfde is.",
+            "hash": "691b8a717d8ae36a90bac7bfa08c2bc8b83b13b1",
+            "start": 48.511,
+            "end": 54.37
         },
         {
             "text": "Vink de producten aan die je samen wilt bewerken.",
             "hash": "c864bd8eedeecea53c64ee7903c5385db677820b",
-            "start": 38.143,
-            "end": 40.354
+            "start": 55.37,
+            "end": 57.581
         },
         {
             "text": "Onderin verschijnt dan een balk. Met \"bewerken\" geef je ze in één keer een ander merk, type of kenmerk.",
             "hash": "e16b24c53b973dad2d2218b88cff0c9a553f5233",
-            "start": 41.354,
-            "end": 48.305
+            "start": 58.581,
+            "end": 65.532
         }
     ]
 }

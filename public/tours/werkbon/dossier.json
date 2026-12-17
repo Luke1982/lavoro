@@ -7,28 +7,28 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Onder afspraken zie je wanneer er iemand langskomt, en wie er gaat.",
-            "hash": "af233f54c7f200164395eda87aa54a64af9d50ec",
+            "text": "Onder \"afspraken\" zie je wanneer er iemand langskomt, en wie er gaat.",
+            "hash": "ca14c00334c2c04558afd2229dcd91912513526f",
             "start": 0,
-            "end": 3.39
+            "end": 3.847
         },
         {
             "text": "Er zijn externe en interne opmerkingen. Een externe opmerking ziet de klant op de werkbon. Een interne opmerking blijft bij jullie.",
             "hash": "23df41486e075916687e4fa99dbc64497ade4bf9",
-            "start": 4.39,
-            "end": 10.955
+            "start": 4.847,
+            "end": 11.412
         },
         {
             "text": "Ook foto's zijn er extern en intern. Alleen de externe foto's komen op de werkbon voor de klant.",
             "hash": "8b4b35e00d10bc8be9ba2806023c066dc77c2f0f",
-            "start": 11.955,
-            "end": 17.951
+            "start": 12.412,
+            "end": 18.408
         },
         {
-            "text": "Bij documenten zet je bestanden bij de werkbon.",
-            "hash": "77ea08b0ec784afb07165590976c96768f09d440",
-            "start": 18.951,
-            "end": 21.31
+            "text": "Bij \"documenten\" zet je bestanden bij de werkbon.",
+            "hash": "9e87322975191604e8ec2758355aaa6cb3861898",
+            "start": 19.408,
+            "end": 21.821
         }
     ]
 }

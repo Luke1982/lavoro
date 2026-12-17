@@ -1,0 +1,40 @@
+{
+    "tour": "materiaal",
+    "chapter": "gegevens",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "gegevens.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Bovenaan staat de naam van het materiaal, en of het actief is.",
+            "hash": "007d85ed93791a93397fc8a8654c1c73ca0b35c2",
+            "start": 0,
+            "end": 3.628
+        },
+        {
+            "text": "Hier staan de gegevens van het materiaal, zoals de code, de eenheid en de prijs. Mag je het wijzigen? Klik dan op een veld en typ. Klik daarna ernaast om te bewaren.",
+            "hash": "ca8dc86f05a77887a248b4ab667e356e2df136f2",
+            "start": 4.628,
+            "end": 14.742
+        },
+        {
+            "text": "Staat \"deelbaar\" aan, dan boek je ook een deel, zoals anderhalve meter kabel. Anders alleen hele stuks.",
+            "hash": "39bc91b397d5fa63954a996683c69c9efcb5a12e",
+            "start": 15.742,
+            "end": 21.594
+        },
+        {
+            "text": "Zet \"dienst\" aan voor iets dat je verkoopt, maar dat niet op de plank ligt. Zoals voorrijkosten, of een uur montage.",
+            "hash": "cf3c4f3530e039b91716ec71ea2591e60b80ae05",
+            "start": 22.594,
+            "end": 29.16
+        },
+        {
+            "text": "Boek je het op een werkbon, dan gaat de voorraad vanzelf omlaag. Hier zet je hem goed na een telling of een levering. Daaronder staat wanneer je moet bijbestellen.",
+            "hash": "2b9d6f61350a937585be3215053d2809eff88cf5",
+            "start": 30.16,
+            "end": 39.342
+        }
+    ]
+}

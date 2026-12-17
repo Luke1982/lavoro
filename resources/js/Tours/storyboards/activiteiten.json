@@ -55,7 +55,7 @@
                     "spot": "activities.filters",
                     "title": "Filters in de tabel",
                     "text": "In de tabel filter je op klant, type, status, storingen en planning. **Planning** staat standaard op *Niet gepland*. Een machine telt als gepland zodra hij op een werkbon staat met een afspraak in de toekomst.",
-                    "say": "In de tabel kun je ook filteren, bijvoorbeeld op klant of op planning. Planning staat standaard op \"niet gepland\".",
+                    "say": "In de tabel kun je ook filteren, bijvoorbeeld op klant of op planning. \"Planning\" staat standaard op \"niet gepland\".",
                     "action": "showTable"
                 },
                 {

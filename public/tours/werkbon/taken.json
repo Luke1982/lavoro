@@ -1,7 +1,7 @@
 {
     "tour": "werkbon",
     "chapter": "taken",
-    "version": 1,
+    "version": 2,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "taken.mp3",
     "gap": 1,
@@ -31,40 +31,46 @@
             "end": 28.448
         },
         {
+            "text": "Heeft het product optionele onderdelen, dan vraagt het formulier wat er nog meekomt. De montagematerialen komen dan vanzelf op de taak.",
+            "hash": "5a1310525c9e7848aa838e91e276140c2aea4008",
+            "start": 29.448,
+            "end": 36.668
+        },
+        {
             "text": "Hier kies je of de checks per machine worden afgevinkt. Je kunt ook extra checks toevoegen. Die zijn altijd optioneel.",
             "hash": "b32a1d06398288ed50f8d86e68e2e12219bcfa60",
-            "start": 29.448,
-            "end": 36.736
+            "start": 37.668,
+            "end": 44.956
         },
         {
             "text": "Kies je een rol? Dan ziet alleen wie in die rol op de afspraak staat de taak. Zonder rol ziet iedereen hem.",
             "hash": "b6f737eafcfd400a411112f8dfc1a62991299388",
-            "start": 37.736,
-            "end": 43.667
+            "start": 45.956,
+            "end": 51.887
         },
         {
             "text": "Is een taak klaar? Vink hem dan af. Moet er nog iets worden ingevuld? Dan opent eerst \"taak uitvoeren\".",
             "hash": "525bde0396a6a296d4638cd6577f057c5703c236",
-            "start": 44.667,
-            "end": 51.687
+            "start": 52.887,
+            "end": 59.907
         },
         {
             "text": "Hier registreer je per machine het serienummer. Typ het in of scan het. Elke machine wordt los bewaard.",
             "hash": "4a8ae90f3613b3875a814fed5c41ebed59bd64d1",
-            "start": 52.687,
-            "end": 58.837
+            "start": 60.907,
+            "end": 67.057
         },
         {
             "text": "Daaronder staan de checks. Een rood sterretje betekent verplicht. Elk vinkje wordt meteen bewaard.",
             "hash": "dff514b32abf479f6b2c314620e02f415417bcd3",
-            "start": 59.837,
-            "end": 65.499
+            "start": 68.057,
+            "end": 73.719
         },
         {
             "text": "Met \"taak voltooien\" is de taak klaar. Eronder staat wat er nog mist.",
             "hash": "bede43f4441e74d3a5409d1eb01ccba2fb7cc6b6",
-            "start": 66.499,
-            "end": 70.758
+            "start": 74.719,
+            "end": 78.978
         }
     ]
 }

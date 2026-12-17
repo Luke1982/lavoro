@@ -28,7 +28,7 @@
                     "action": "openRecurringForm",
                     "title": "Vaste vrije momenten",
                     "text": "Kies een weekdag. Kies dan **Wekelijks** of **Om de week**. Vul de tijden in: een hele dag of een dagdeel. Een label zoals *papadag* komt in het blok te staan.",
-                    "say": "Een vast vrij moment stel je in per weekdag. Dat kan \"elke week\" of \"om de week\". Vul de tijden in en geef het een label, zoals papadag.",
+                    "say": "Een vast vrij moment stel je in per weekdag. Dat kan \"wekelijks\" of \"om de week\". Vul de tijden in en geef het een label, zoals \"papadag\".",
                     "marks": [
                         {
                             "spot": "roster.recurring.day",
@@ -36,7 +36,7 @@
                         },
                         {
                             "spot": "roster.recurring.repeat",
-                            "when": "Elke week"
+                            "when": "wekelijks"
                         },
                         {
                             "spot": "roster.recurring.times",
@@ -73,7 +73,7 @@
                     "action": "openHolidayForm",
                     "title": "Vrije dagen",
                     "text": "Vul één datum in, of een periode met **Van** en **Tot en met**. Ben je maar een deel van de dag weg, vink dan **Hele dag** uit en vul de tijden in. Een label zoals *Vakantie* komt in het blok te staan.",
-                    "say": "Losse vrije dagen vul je hieronder in. Kies één datum of een periode. Geef het een label, zoals vakantie.",
+                    "say": "Losse vrije dagen vul je hieronder in. Kies één datum of een periode. Geef het een label, zoals \"vakantie\".",
                     "aid": {
                         "type": "typing",
                         "to": "roster.holidays.label",
@@ -99,11 +99,11 @@
                     "action": "openHolidayForm",
                     "title": "Opslaan en weghalen",
                     "text": "Na **Opslaan** staat het blok meteen in de planner. Met het kruisje achter een regel haal je het weer weg.",
-                    "say": "Sla op. Dan staat het blok meteen in de planner. Met het kruisje achter een regel haal je het weer weg.",
+                    "say": "Klik op \"opslaan\". Dan staat het blok meteen in de planner. Met het kruisje achter een regel haal je het weer weg.",
                     "marks": [
                         {
                             "spot": "roster.save",
-                            "when": "Sla op"
+                            "when": "opslaan"
                         },
                         {
                             "spot": "roster.remove",

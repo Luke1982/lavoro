@@ -1,7 +1,7 @@
 {
     "tour": "offerte",
     "chapter": "versies",
-    "version": 2,
+    "version": 3,
     "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
     "audio": "versies.mp3",
     "gap": 1,
@@ -25,22 +25,22 @@
             "end": 27.733
         },
         {
-            "text": "Een product wordt een taak, waarbij de monteur de machines registreert. Materialen worden voorzien materiaal, en een eigen regel wordt een vrije regel. Prijzen blijven op de offerte.",
-            "hash": "2c269204209a61e1c87b8be48cea6b5b8eaa66c3",
+            "text": "Een product wordt een taak, waarbij de monteur de machines registreert. Materialen worden \"voorzien materiaal\", en een eigen regel wordt een \"vrije regel\". Prijzen blijven op de offerte.",
+            "hash": "fa5a0a9f61c9d8e163273212a0eb7e9303d94a85",
             "start": 28.733,
-            "end": 38.582
+            "end": 39.04
         },
         {
             "text": "Is het werk groter dan één werkbon? Met \"Project maken\" maak je van de offerte een project. De offerte en de werkbon ervan komen daarin.",
             "hash": "cf4323b64d4974910273832ff9f5b2083885d351",
-            "start": 39.582,
-            "end": 48.03
+            "start": 40.04,
+            "end": 48.488
         },
         {
             "text": "In de tijdlijn staat alles wat er met de offerte gebeurde. Ook wanneer de klant keek, en elke nieuwe status.",
             "hash": "0c143ec524c8c597299a4fac4840048306ae1a33",
-            "start": 49.03,
-            "end": 55.086
+            "start": 49.488,
+            "end": 55.544
         }
     ]
 }

@@ -33,7 +33,7 @@
                     "action": "openFilters",
                     "title": "Filters",
                     "text": "Onder **Filters** kies je de status, de prioriteit, een storingscode en wie de storing heeft gesloten. Je browser onthoudt die keuze tot je hem wist.",
-                    "say": "Onder filters kies je bijvoorbeeld een status of een prioriteit. Je browser onthoudt die keuze.",
+                    "say": "Onder \"filters\" kies je bijvoorbeeld een status of een prioriteit. Je browser onthoudt die keuze.",
                     "marks": [
                         {
                             "spot": "list.filters",

@@ -66,9 +66,11 @@ let tween = null
 let lastElements = undefined
 let positioning = false
 let desiredPosition = null
+let clearedFor = null
 
 const FLOATING = ['float', 'corner', 'center', 'side']
 const SIDE_MIN = 300
+const DOCK_EDGE = 12
 const sideWidth = ref(null)
 
 const cardClasses = computed(() => ({
@@ -170,12 +172,29 @@ function chooseMode(hole, cardHeight) {
     return 'float'
 }
 
+/**
+ * A card docked across a phone can be taller than the room beside its spot, and
+ * cover the very field it talks about. The page then scrolls the spot clear of
+ * the card, once per step and only after the ring has arrived, so whoever reads
+ * can still scroll on their own.
+ */
+function clearDock(hole, cardHeight) {
+    if (window.innerWidth >= 768 || !mode.value.startsWith('dock') || tourState.phase !== 'step' || tween || clearedFor === tourState.shown) return
+    clearedFor = tourState.shown
+    const below = mode.value === 'dock-bottom'
+    const overlap = below ? hole.y + hole.h - (window.innerHeight - cardHeight - 2 * DOCK_EDGE) : cardHeight + 2 * DOCK_EDGE - hole.y
+    const room = below ? hole.y - DOCK_EDGE : window.innerHeight - hole.y - hole.h - DOCK_EDGE
+    const shift = Math.min(overlap, room)
+    if (shift > 0) window.scrollBy({ top: below ? shift : -shift })
+}
+
 async function placeCard(hole) {
     const element = cardWrap.value
     if (!element) return
     const width = element.offsetWidth
     const height = element.offsetHeight
     mode.value = chooseMode(hole, height)
+    if (hole) clearDock(hole, height)
     const box = element.getBoundingClientRect()
     const previous = cardBox.value
     if (!previous || Math.abs(previous.top - box.top) + Math.abs(previous.left - box.left) + Math.abs(previous.height - box.height) > 6) {

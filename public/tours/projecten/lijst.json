@@ -13,40 +13,40 @@
             "end": 4.44
         },
         {
-            "text": "De lijst opent op de lopende projecten. Onder filters kies je een andere status. Je kunt ook filteren op projectleider of klant.",
-            "hash": "13f491fd69e1694c5c77d0eed305b52da58a05aa",
+            "text": "De lijst opent op de lopende projecten. Onder \"filters\" kies je een andere status. Je kunt ook filteren op projectleider of klant.",
+            "hash": "3aec7c78e83e9d8770bafdde168a054916434b7e",
             "start": 5.44,
-            "end": 12.486
+            "end": 12.746
         },
         {
             "text": "Per project zie je de titel en het nummer. Ook de klant en de status staan erbij. Klik op de titel om het project te openen.",
             "hash": "ba3f1e994b380bcb23f3f687c6464754deb38234",
-            "start": 13.486,
-            "end": 20.489
+            "start": 13.746,
+            "end": 20.749
         },
         {
-            "text": "Onder voortgang zie je hoeveel werkbonnen gesloten zijn. Ook de behaalde mijlpalen staan erbij. Wat te laat is, staat in rood.",
-            "hash": "5883415a0dde7f53a8776739a13ba7ea979284c8",
-            "start": 21.489,
-            "end": 28.405
+            "text": "Onder \"voortgang\" zie je hoeveel werkbonnen gesloten zijn. Ook de behaalde mijlpalen staan erbij. Wat te laat is, staat in rood.",
+            "hash": "2dc9832f09f37dd8091d17794554665e149ba2fb",
+            "start": 21.749,
+            "end": 29.301
         },
         {
             "text": "Klik op een kolomkop om daarop te sorteren. Nog een keer klikken draait de volgorde om.",
             "hash": "dad42725393254a55b628aa6dfd13acf35def800",
-            "start": 29.405,
-            "end": 34.112
+            "start": 30.301,
+            "end": 35.008
         },
         {
             "text": "De status wijzig je hier meteen. Klik erop en kies een andere.",
             "hash": "1b69cf66c38f3a7341418f8025f6deb5f21da1f3",
-            "start": 35.112,
-            "end": 39.136
+            "start": 36.008,
+            "end": 40.032
         },
         {
             "text": "Een project verwijderen kan alleen als er geen werkbonnen onder staan. Is het prullenbakje grijs? Zet het project dan op \"geannuleerd\".",
             "hash": "d8ac4cae438982f16afe1855c1848fe4cb0eb88d",
-            "start": 40.136,
-            "end": 47.922
+            "start": 41.032,
+            "end": 48.818
         }
     ]
 }

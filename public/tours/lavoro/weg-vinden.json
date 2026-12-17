@@ -19,28 +19,28 @@
             "end": 14.466
         },
         {
-            "text": "Met zoeken vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon.",
-            "hash": "03714e493063ccd8b75377ea0f58640ee29bdad3",
+            "text": "Met \"zoeken\" vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon.",
+            "hash": "a763f2a6c3dba92579c35a873f110f451afa1d79",
             "start": 15.466,
-            "end": 20.876
+            "end": 21.459
         },
         {
             "text": "Het belletje telt je meldingen. Bijvoorbeeld een werkbon waar je op gezet bent, of een afspraak die verplaatst is.",
             "hash": "1ce6e0cb132427913349a65cd072d8aea03e095c",
-            "start": 21.876,
-            "end": 28.334
+            "start": 22.459,
+            "end": 28.917
         },
         {
             "text": "Dit is het bakje. Daar leg je iets even neer, om het op een andere pagina weer op te pakken. Bijvoorbeeld een storing die je daarna in de planner sleept.",
             "hash": "8de5cd2b7f64a5f5a383cc5cd4ee571571c1e1fe",
-            "start": 29.334,
-            "end": 37.783
+            "start": 29.917,
+            "end": 38.366
         },
         {
             "text": "Via je profiel wijzig je je naam, je wachtwoord en je foto.",
             "hash": "08862070b2fdc799f3e2630c8beee84f79af2122",
-            "start": 38.783,
-            "end": 42.158
+            "start": 39.366,
+            "end": 42.741
         }
     ]
 }

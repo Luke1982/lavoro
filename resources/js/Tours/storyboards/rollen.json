@@ -40,7 +40,7 @@
                     "skipIfMissing": true,
                     "title": "Admin",
                     "text": "De rol **admin** is bijzonder. Een admin mag alles, wat er ook in de rol staat. Alleen een admin opent deze pagina. Op een buitendienstplaats is ook een admin geen beheerder.",
-                    "say": "De rol admin is bijzonder. Een admin mag alles, wat er ook in de rol staat."
+                    "say": "De rol \"admin\" is bijzonder. Een admin mag alles, wat er ook in de rol staat."
                 },
                 {
                     "spot": "roles.refused",

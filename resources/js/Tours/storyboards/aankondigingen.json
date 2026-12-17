@@ -21,7 +21,7 @@
                     "action": "showExampleBar",
                     "title": "Onderin beeld",
                     "text": "Een **aankondiging** is een bericht aan je collega's dat ze moeten lezen. Het staat onderin beeld, op elke pagina, tot ze op **Begrepen** klikken. Wegklikken kan niet. Heeft iemand er meer openstaan? Dan ziet hij eerst de oudste, en na **Begrepen** de volgende.",
-                    "say": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op begrepen klikken.",
+                    "say": "Een aankondiging is een bericht aan je collega's dat ze moeten lezen. Het blijft onderin staan, tot ze op \"begrepen\" klikken.",
                     "marks": [
                         {
                             "spot": "announcements.bar.acknowledge",
@@ -79,7 +79,7 @@
                     "action": "openNewAnnouncement",
                     "title": "Aan wie",
                     "text": "Staat **Aan iedereen** aan, dan krijgt iedereen hem die op dat moment een account heeft. Wie later in dienst komt, krijgt hem niet vanzelf. Zet je het uit, dan kies je bij **Gebruikers** wie hem krijgt.",
-                    "say": "Aan iedereen betekent: iedereen die er nu is. Zet je het uit, dan kies je zelf wie hem krijgt."
+                    "say": "\"Aan iedereen\" betekent: iedereen die er nu is. Zet je het uit, dan kies je zelf wie hem krijgt."
                 },
                 {
                     "spot": "announcements.new.expires",
@@ -93,7 +93,7 @@
                     "action": "openNewAnnouncement",
                     "title": "Versturen",
                     "text": "Met **Versturen** is hij meteen verstuurd. Een concept bestaat niet. Je collega's zien hem op de eerstvolgende pagina die ze openen. Wil je er later iemand bij zetten? Open dan de aankondiging en voeg hem toe.",
-                    "say": "Met versturen gaat hij meteen naar je collega's. Je kunt hem niet eerst bewaren."
+                    "say": "Met \"versturen\" gaat hij meteen naar je collega's. Je kunt hem niet eerst bewaren."
                 }
             ]
         }

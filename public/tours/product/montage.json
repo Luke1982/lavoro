@@ -1,0 +1,34 @@
+{
+    "tour": "product",
+    "chapter": "montage",
+    "version": 1,
+    "voice": "elevenlabs:AQfZOwSSAnLexc5cub9s:eleven_multilingual_v2:a173214f",
+    "audio": "montage.mp3",
+    "gap": 1,
+    "steps": [
+        {
+            "text": "Onder \"montage\" staat welk materiaal je nodig hebt om dit product te monteren, per stuk van het product. Het aantal pas je aan door erop te klikken.",
+            "hash": "3fcfa91eddec73ab0867004d49a0a48d3ec4e17a",
+            "start": 0,
+            "end": 8.471
+        },
+        {
+            "text": "Met \"materiaal toevoegen\" zet je er een materiaal bij. Heeft het materiaal meer eenheden, zoals een doos of een rol, dan kies je welke.",
+            "hash": "6f9d414fe0d3a8c422be68f7f0cf5bdfca1ce7a3",
+            "start": 9.471,
+            "end": 17.488
+        },
+        {
+            "text": "Onder \"niet nodig met\" kies je bij welke onderdelen je een materiaal niet nodig hebt. Een muurbeugel heb je bijvoorbeeld niet nodig als de vloerconsole meekomt.",
+            "hash": "d591ea31a27ac937518f3a0d5e2a2ca041eb0fa6",
+            "start": 18.488,
+            "end": 27.849
+        },
+        {
+            "text": "Zet je een taak met dit product op een werkbon, dan komen deze materialen er vanzelf op, keer het aantal van de taak. Dat gebeurt één keer, als je de taak toevoegt.",
+            "hash": "fdacf941dbc7cc127d319a963d139b4541ad85e3",
+            "start": 28.849,
+            "end": 38.896
+        }
+    ]
+}

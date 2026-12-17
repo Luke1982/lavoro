@@ -19,16 +19,16 @@
             "end": 12.152
         },
         {
-            "text": "Met foto stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met bestand een pdf. Let op: een vraag met foto's kost veel meer.",
-            "hash": "3367d217eec41c89e6a98f878378dcc9f1908bc0",
+            "text": "Met \"foto\" stuur je een foto mee, bijvoorbeeld van een typeplaatje. Met \"bestand\" een pdf. Let op: een vraag met foto's kost veel meer.",
+            "hash": "d7174525d7f9d9cfd40266b2ec7af985340b182b",
             "start": 13.152,
-            "end": 21.637
+            "end": 21.647
         },
         {
-            "text": "Onder gesprekken vind je je eerdere gesprekken terug. Onder veelgestelde vragen zet je je eigen vragen klaar.",
-            "hash": "87a9b3c8b218ba27a8bd457465e44c8eb6a1825e",
-            "start": 22.637,
-            "end": 28.736
+            "text": "Onder \"gesprekken\" vind je je eerdere gesprekken terug. Onder \"veelgestelde vragen\" zet je je eigen vragen klaar.",
+            "hash": "948f34c650ddb8792dbbdf2147f6cbd1d2599acd",
+            "start": 22.647,
+            "end": 28.653
         }
     ]
 }

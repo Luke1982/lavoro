@@ -13,28 +13,28 @@
             "end": 4.144
         },
         {
-            "text": "Kies buitendienst of binnendienst. Dat bepaalt welke plaats uit je abonnement hij bezet. Erachter zie je hoeveel er al bezet zijn.",
-            "hash": "bde0306cf8b247683bad82ade6c32112e1ded401",
+            "text": "Kies \"buitendienst\" of \"binnendienst\". Dat bepaalt welke plaats uit je abonnement hij bezet. Erachter zie je hoeveel er al bezet zijn.",
+            "hash": "66611ba58357f172538f79e15751e38b5ddad548",
             "start": 5.144,
-            "end": 12.641
+            "end": 13.277
         },
         {
-            "text": "Bij rollen kies je wat hij mag. Past een recht niet bij de plaats die je koos? Dan staat eronder dat het niet geldt.",
-            "hash": "c9c2ec80bf89615636ba2d1aa2a4a289914e4d98",
-            "start": 13.641,
-            "end": 19.745
+            "text": "Bij \"rollen\" kies je wat hij mag. Past een recht niet bij de plaats die je koos? Dan staat eronder dat het niet geldt.",
+            "hash": "d7eecdd90d145cf72986f0d710e4185d864a1fe7",
+            "start": 14.277,
+            "end": 20.852
         },
         {
-            "text": "Zet inplanbaar aan voor wie werk krijgt. Dan krijgt hij een eigen rij in de planner.",
-            "hash": "247534dbe574874486118e07a68750f85fa9e40c",
-            "start": 20.745,
-            "end": 25.179
+            "text": "Zet \"inplanbaar\" aan voor wie werk krijgt. Dan krijgt hij een eigen rij in de planner.",
+            "hash": "b8fea288a51e2aa09de4edd00532143d84766f9c",
+            "start": 21.852,
+            "end": 26.475
         },
         {
-            "text": "Klik op aanmaken. Daarna open je hem in de lijst voor de rest, zoals zijn rooster.",
-            "hash": "025141ea5ad963bc354decc2205757348bc38786",
-            "start": 26.179,
-            "end": 31.229
+            "text": "Klik op \"aanmaken\". Daarna open je hem in de lijst voor de rest, zoals zijn rooster.",
+            "hash": "1d2b0760b08187439cdf9edca03afd62d998da3d",
+            "start": 27.475,
+            "end": 32.838
         }
     ]
 }

@@ -7,22 +7,22 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Onder contacten staan de contactpersonen van de klant. Klik op een naam om het contact te openen. Achter de drie puntjes kun je een contact loskoppelen.",
-            "hash": "ed0d97a689b3542179395f2552f73f9e40515bc0",
+            "text": "Onder \"contacten\" staan de contactpersonen van de klant. Klik op een naam om het contact te openen. Achter de drie puntjes kun je een contact loskoppelen.",
+            "hash": "3f792ba503fc77037d372c71c79ceea6adfe7b86",
             "start": 0,
-            "end": 8.788
+            "end": 8.519
         },
         {
             "text": "Hier zie je de onderhoudscontracten van de klant, en hoeveel er actief of verlopen zijn. Klik op een contract om het te openen.",
             "hash": "418e45cdb16f51e9ee95c88fc793030d8286a534",
-            "start": 9.788,
-            "end": 17.13
+            "start": 9.519,
+            "end": 16.861
         },
         {
             "text": "Locaties zijn de vestigingen of adressen van de klant. Machines en werkbonnen kunnen aan een locatie hangen. Het speldje toont de locatie op de kaart.",
             "hash": "93fdc3be8fadf5a58952256c02e3a112fcacc44e",
-            "start": 18.13,
-            "end": 27.295
+            "start": 17.861,
+            "end": 27.026
         }
     ]
 }

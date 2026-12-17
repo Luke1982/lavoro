@@ -44,7 +44,7 @@
                     },
                     "title": "Het soort werk",
                     "text": "Hier kies je **het soort werk**: **Installatie**, **Service** of **Gemengd**. Dat bepaalt twee dingen. Bij installatie en gemengd kun je materiaal als **onvoorzien** boeken: materiaal dat er onverwacht bij kwam. Op de PDF staat dat apart als extra materiaal. En zoekt de assistent een monteur voor deze werkbon, dan weegt hij ervaring mee naar het soort werk: bij installatie vooral wie zulke machines plaatste, bij service wie ze onderhield.",
-                    "say": "Hier kies je het soort werk. Dat is \"installatie\", \"service\" of \"gemengd\". Bij installatie en gemengd kun je materiaal als onvoorzien boeken. En de assistent kijkt ernaar als hij een monteur zoekt."
+                    "say": "Hier kies je het soort werk. Dat is \"installatie\", \"service\" of \"gemengd\". Bij installatie en gemengd kun je materiaal als \"onvoorzien\" boeken. En de assistent kijkt ernaar als hij een monteur zoekt."
                 },
                 {
                     "spot": "werkbon.details",
@@ -144,7 +144,7 @@
         },
         {
             "id": "taken",
-            "version": 1,
+            "version": 2,
             "title": "Taken",
             "summary": "Een taak toevoegen, afvinken en uitvoeren.",
             "requires": {
@@ -200,6 +200,25 @@
                     "title": "Product en aantal",
                     "text": "Hoort er een **product** bij de taak, omdat je dat product bijvoorbeeld gaat installeren? Kies het dan, met het aantal machines. Bij het uitvoeren komt er per machine een serienummer.",
                     "say": "Hoort er een product bij de taak, omdat je dat product bijvoorbeeld gaat installeren? Kies het dan, met het aantal machines. Bij het uitvoeren komt er per machine een serienummer."
+                },
+                {
+                    "spot": "task.new.product",
+                    "skipIfMissing": true,
+                    "action": "openAddTask",
+                    "requires": {
+                        "permissions": [
+                            "serviceordertaskinstance.create"
+                        ]
+                    },
+                    "title": "Wat er meekomt",
+                    "text": "Heeft het product optionele onderdelen, dan vraagt het formulier **Komt er iets optioneels mee?**: klik aan wat er ook geleverd wordt. De **montagematerialen** van het product en van die onderdelen komen als voorzien materiaal op de taak, maal het aantal van de taak.",
+                    "say": "Heeft het product optionele onderdelen, dan vraagt het formulier wat er nog meekomt. De montagematerialen komen dan vanzelf op de taak.",
+                    "marks": [
+                        {
+                            "spot": "task.new.parts",
+                            "when": "wat er nog meekomt"
+                        }
+                    ]
                 },
                 {
                     "spot": "task.new.checks",
@@ -464,7 +483,7 @@
                     },
                     "title": "Checklists beheren",
                     "text": "Checks en checklists beheer je in het menu onder Werkbonnen bij **Checklists**. Daar sleep je een check op een checklist, of rechtstreeks op een taak. Een checklist sleep je op een taak. Dat gaat op een groot scherm.",
-                    "say": "Checklists beheer je in het menu onder werkbonnen, bij \"checklists\". Daar sleep je een check op een checklist, of rechtstreeks op een taak.",
+                    "say": "Checklists beheer je in het menu onder \"werkbonnen\", bij \"checklists\". Daar sleep je een check op een checklist, of rechtstreeks op een taak.",
                     "cta": {
                         "label": "Naar de checklists",
                         "href": "/serviceordertaskchecks",
@@ -492,21 +511,21 @@
                     },
                     "title": "Keuringen",
                     "text": "Onder **Keuringen** staan de machines die op deze werkbon gekeurd worden. Kies een of meer machines en klik op **+ Keuring toevoegen**. Met **Allemaal keuren** zet je in één keer alle actieve machines van de klant erop. Een machine van het bakje kun je hier ook neerleggen.",
-                    "say": "Onder keuringen staan de machines die gekeurd worden. Met \"meerdere machines\" zet je er in één keer meer op."
+                    "say": "Onder \"keuringen\" staan de machines die gekeurd worden. Met \"meerdere machines\" zet je er in één keer meer op."
                 },
                 {
                     "spot": "werkbon.tickets",
                     "skipIfMissing": true,
                     "title": "Storingen",
                     "text": "Onder **Storingen** koppel je een storing van deze klant aan de werkbon. Kies een bestaande storing, of maak er met **Nieuwe storing aanmaken** een bij. Een storing van het bakje kun je hier ook neerleggen.",
-                    "say": "Onder storingen koppel je een storing aan de werkbon. Kies een bestaande storing of maak een nieuwe."
+                    "say": "Onder \"storingen\" koppel je een storing aan de werkbon. Kies een bestaande storing of maak een nieuwe."
                 },
                 {
                     "spot": "werkbon.materials",
                     "skipIfMissing": true,
                     "title": "Materialen",
                     "text": "Onder **Materialen** boek je wat er gebruikt is. Op de werkbon voor de klant staan de materialen met hun prijs.",
-                    "say": "Onder materialen boek je wat er gebruikt is."
+                    "say": "Onder \"materialen\" boek je wat er gebruikt is."
                 }
             ]
         },
@@ -524,7 +543,7 @@
                     "skipIfMissing": true,
                     "title": "Afspraken",
                     "text": "Onder **Afspraken** staan de ingeplande momenten voor deze werkbon, met wie er gaat. In je eigen rij vul je je tijden in.",
-                    "say": "Onder afspraken zie je wanneer er iemand langskomt, en wie er gaat."
+                    "say": "Onder \"afspraken\" zie je wanneer er iemand langskomt, en wie er gaat."
                 },
                 {
                     "spot": "werkbon.remarks",
@@ -556,7 +575,7 @@
                     "skipIfMissing": true,
                     "title": "Documenten",
                     "text": "Bij **documenten** zet je bestanden bij de werkbon.",
-                    "say": "Bij documenten zet je bestanden bij de werkbon."
+                    "say": "Bij \"documenten\" zet je bestanden bij de werkbon."
                 }
             ]
         },
@@ -676,7 +695,7 @@
                     },
                     "title": "Macro's maken",
                     "text": "Macro's maak je in het menu onder Werkbonnen bij **Macro's**. Daar zet je blokken onder elkaar, zoals een vraag met een ja- en een nee-kant. De knop hieronder brengt je erheen, met de rondleiding door de macro's.",
-                    "say": "Macro's maak je in het menu onder werkbonnen, bij \"macro's\". Daar zet je blokken onder elkaar.",
+                    "say": "Macro's maak je in het menu onder \"werkbonnen\", bij \"macro's\". Daar zet je blokken onder elkaar.",
                     "cta": {
                         "label": "Naar de macro's",
                         "href": "/serviceordermacros",

@@ -7,52 +7,52 @@
     "gap": 1,
     "steps": [
         {
-            "text": "Staat het product er nog niet in? Typ dan het model, bijvoorbeeld de PX-12 Hybride. Onderaan de lijst verschijnt \"nieuw product\".",
-            "hash": "9084e3c1837ea5a891df9a962dba0cbedf7571b9",
+            "text": "Staat het product er nog niet in? Typ dan het model, bijvoorbeeld \"PX-12 Hybride\". Onderaan de lijst verschijnt \"nieuw product\".",
+            "hash": "16507fce42a38124bc5d54081b85fe78c1c8193a",
             "start": 0,
-            "end": 7.682
+            "end": 8.259
         },
         {
             "text": "Klik daarop. Het productformulier opent dan over het machineformulier heen. Het model dat je typte staat er al in.",
             "hash": "8dbf820848427ba625b3527175a907c9071db20c",
-            "start": 8.682,
-            "end": 15.554
+            "start": 9.259,
+            "end": 16.131
         },
         {
             "text": "Kies het producttype. Dat is het soort apparaat. Staat het er niet bij? Dan maak je het op dezelfde manier aan.",
             "hash": "9651552149732d4e4402459e0cb4f0cee9fa42db",
-            "start": 16.554,
-            "end": 22.633
+            "start": 17.131,
+            "end": 23.21
         },
         {
-            "text": "Ook het merk Polarix bestaat nog niet. Typ het in en kies \"nieuw merk\".",
-            "hash": "925faacf06383870d10c148c19936ff2156775c0",
-            "start": 23.633,
-            "end": 27.767
+            "text": "Ook het merk \"Polarix\" bestaat nog niet. Typ het in en kies \"nieuw merk\".",
+            "hash": "502d7775b35a214064f963cbc1afe65b93c8669b",
+            "start": 24.21,
+            "end": 28.246
         },
         {
             "text": "Het merk wordt meteen aangemaakt en ingevuld. Je hoeft het productformulier er niet voor te verlaten.",
             "hash": "c1116b0e990fa708f806782ae75bffef99023bdc",
-            "start": 28.767,
-            "end": 33.879
+            "start": 29.246,
+            "end": 34.358
         },
         {
             "text": "Een bundel is een set van andere producten. Zet \"registreerbaar\" uit voor iets dat je per stuk telt, zoals zonnepanelen. Dan vraagt Lavoro geen serienummer.",
             "hash": "2e0d32ad63ae129701e2f8fab038f35ce521d12c",
-            "start": 34.879,
-            "end": 44.455
+            "start": 35.358,
+            "end": 44.934
         },
         {
             "text": "Klik op \"product aanmaken\" om het product op te slaan.",
             "hash": "a8a53cf6af48f7df0b50556971982cd6b80f7e74",
-            "start": 45.455,
-            "end": 48.688
+            "start": 45.934,
+            "end": 49.167
         },
         {
             "text": "Je bent dan terug in het machineformulier. Het nieuwe product is al ingevuld. Vul de rest in en klik op \"toevoegen\".",
             "hash": "7b14144bf79ceef23d83ad5c2d66fd5ecccdac66",
-            "start": 49.688,
-            "end": 56.405
+            "start": 50.167,
+            "end": 56.884
         }
     ]
 }

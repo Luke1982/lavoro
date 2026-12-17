@@ -45,7 +45,7 @@
                     "spot": "app.search",
                     "title": "Zoeken",
                     "text": "Met **Zoeken** vind je alles in één venster: een pagina uit het menu, maar ook een klant, machine, werkbon, storing of afspraak. Je ziet alleen wat je mag inzien. Op een computer open je het ook met **Ctrl K** (**⌘K** op een Mac).",
-                    "say": "Met zoeken vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon."
+                    "say": "Met \"zoeken\" vind je alles. Een pagina uit het menu, maar ook een klant, een machine of een werkbon."
                 },
                 {
                     "spot": "app.notifications",
@@ -86,7 +86,7 @@
                     "skipIfMissing": true,
                     "title": "Iets nieuws maken",
                     "text": "Met **Nieuw** maak je snel een werkbon, storing, afspraak of klant. Je vult alleen in wat echt nodig is. De rest doe je later op de pagina zelf. Je ziet alleen wat je mag aanmaken.",
-                    "say": "Met nieuw maak je snel een werkbon, een storing, een afspraak of een klant."
+                    "say": "Met \"nieuw\" maak je snel een werkbon, een storing, een afspraak of een klant."
                 },
                 {
                     "spot": "dashboard.kpis",
@@ -145,7 +145,7 @@
                     "skipIfMissing": true,
                     "title": "Indeling aanpassen",
                     "text": "Je deelt je dashboard zelf in; wat jij verschuift, ziet een collega niet. Klik op **Indeling aanpassen** om te beginnen. Dat kan op een groot scherm.",
-                    "say": "Je deelt het dashboard zelf in. Klik op indeling aanpassen om te beginnen."
+                    "say": "Je deelt het dashboard zelf in. Klik op \"indeling aanpassen\" om te beginnen."
                 },
                 {
                     "spot": "dashboard.tile",
@@ -167,7 +167,7 @@
                     "skipIfMissing": true,
                     "title": "De strook Tegels",
                     "text": "Bovenin staat de strook **Tegels**: de tegels die nu niet op je dashboard staan. Sleep er een naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten. Je ziet alleen tegels waar je het recht voor hebt.",
-                    "say": "In de strook tegels staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten."
+                    "say": "In de strook \"tegels\" staat wat nu niet op je dashboard staat. Sleep een tegel naar de plek waar je hem wilt, of klik erop om hem onderaan te zetten."
                 },
                 {
                     "spot": "dashboard.library.buttons",
@@ -175,7 +175,7 @@
                     "skipIfMissing": true,
                     "title": "Bewaren",
                     "text": "Wat je verandert, wordt vanzelf bewaard. Met **Standaardindeling** zet je alles terug zoals het begon, met **Klaar** stop je met aanpassen. De rondleiding verandert niets aan je indeling.",
-                    "say": "Wat je verandert, wordt vanzelf bewaard. Met standaardindeling zet je alles terug. Met klaar stop je met aanpassen."
+                    "say": "Wat je verandert, wordt vanzelf bewaard. Met \"standaardindeling\" zet je alles terug. Met \"klaar\" stop je met aanpassen."
                 }
             ]
         },

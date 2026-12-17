@@ -13,28 +13,28 @@
             "end": 3.558
         },
         {
-            "text": "Onder filters kies je een klant of een status.",
-            "hash": "62af137d2163673430eb0da6a6b5a52b8b3f33f9",
+            "text": "Onder \"filters\" kies je een klant of een status.",
+            "hash": "d73e5b556d9be8fd9764352725901d3944f1db74",
             "start": 4.558,
-            "end": 7.267
+            "end": 7.21
         },
         {
             "text": "Per contract zie je de klant, de titel en de looptijd. Klik op de klant of de titel om het contract te openen.",
             "hash": "e6ef6c5e6b43f756a60e8bdd72ff42458643080a",
-            "start": 8.267,
-            "end": 14.024
+            "start": 8.21,
+            "end": 13.967
         },
         {
             "text": "De status volgt uit de datums. Een contract is \"toekomstig\", \"actief\" of \"verlopen\". Alleen \"geannuleerd\" zet je zelf.",
             "hash": "0b8316038e0ffdc8a9f4934c78615cf334614d83",
-            "start": 15.024,
-            "end": 22.931
+            "start": 14.967,
+            "end": 22.874
         },
         {
             "text": "Met het prullenbakje verwijder je een contract. De machines en de werkbonnen blijven bestaan.",
             "hash": "e385bd4ed4b70ab28ead7c571a78246b6f7e99c9",
-            "start": 23.931,
-            "end": 29.027
+            "start": 23.874,
+            "end": 28.97
         }
     ]
 }
