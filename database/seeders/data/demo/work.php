@@ -101,4 +101,13 @@ return [
         ['Onderhoudscontract verlengen', 'Contract loopt volgend kwartaal af, klant wil verlengen.'],
         ['Factuur onderhoud: vraag over btw', 'Klant vraagt of het onderhoud onder het lage btw-tarief valt.'],
     ],
+
+    /**
+     * The remarks on the one storing with a history (TicketStory): what the desk
+     * heard on the phone, then what the mechanic left behind after the visit.
+     */
+    'ticket_story' => [
+        'desk' => 'Klant belde terug: het geluid is vooral \'s nachts te horen en ze slapen er slecht van. Op werkdagen zijn ze pas na 15.00 uur thuis. Kan de monteur eerder, dan ligt de sleutel bij de buren op nummer 12. Graag een half uur van tevoren bellen, dan zetten ze de hond in de tuin.',
+        'mechanic' => 'Storing verholpen en met de klant doorgenomen. De installatie is wel op leeftijd: bij de volgende onderhoudsbeurt een prijsindicatie voor vervanging meenemen. De klant weet dit en wil die liever vooraf per mail, zodat ze het met de VvE kunnen bespreken. Sleutel teruggegeven aan de buren.',
+    ],
 ];

@@ -71,6 +71,7 @@ final class WorkSeeder
         $this->desk = $this->context->users['lisa@lavorofsm.nl'];
 
         $this->planning();
+        $this->ticketStory();
         $this->unplanned();
         $this->remoteTickets();
     }
@@ -596,6 +597,20 @@ final class WorkSeeder
         $order->owners()->attach($owner->id, ['type' => 'owner']);
 
         return $order;
+    }
+
+    /** The storing closed last gets the remarks and the closing a real one has. */
+    private function ticketStory(): void
+    {
+        $ticket = Ticket::where('status', TicketStatusses::gesloten->value)
+            ->whereNotNull('service_order_id')
+            ->whereNotNull('closed_by_id')
+            ->latest('created_at')
+            ->first();
+
+        if ($ticket) {
+            (new TicketStory)->tell($ticket, $this->desk, User::findOrFail($ticket->closed_by_id), $this->context->data('work')['ticket_story']);
+        }
     }
 
     /** Questions that came in by phone or mail and never needed a visit. */

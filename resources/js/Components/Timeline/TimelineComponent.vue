@@ -1,5 +1,5 @@
 <template>
-    <div class="flow-root" v-if="visibleItems.length">
+    <div class="@container flow-root" v-if="visibleItems.length">
         <ul role="list" class="-mb-5" v-auto-animate>
             <li v-for="(event, idx) in visibleItems" :key="event.id">
                 <div class="relative pb-5">
@@ -14,11 +14,11 @@
                                 <component :is="event.icon" class="size-4 text-white" aria-hidden="true" />
                             </span>
                         </div>
-                        <div class="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+                        <div class="flex min-w-0 flex-1 flex-col gap-y-0.5 pt-1.5 @md:flex-row @md:justify-between @md:gap-x-4">
                             <div class="min-w-0 flex-1">
-                                <div class="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
+                                <ClampedText :lines="3" class="text-sm text-gray-600 dark:text-gray-400">
                                     <span v-html="event.rendered"></span>
-                                </div>
+                                </ClampedText>
                                 <dl v-if="event.fieldChanges.length"
                                     class="mt-1 space-y-0.5 border-l-2 border-gray-200 pl-2 dark:border-slate-600">
                                     <div v-for="change in event.fieldChanges" :key="change.id"
@@ -65,12 +65,13 @@
                                         class="h-16 w-24 object-cover rounded-md border border-gray-200 dark:border-slate-700" />
                                 </div>
                             </div>
-                            <div class="text-right text-xs whitespace-nowrap text-gray-500 dark:text-gray-400 relative">
-                                <span class="absolute right-0 top-5">
-                                    <ClockIcon v-if="event.is_event && !event.completed" class="size-4 text-blue-500" />
-                                    <CheckIcon v-if="event.is_event && event.completed" class="size-4 text-green-600 dark:text-green-400" />
-                                </span>
+                            <div
+                                class="order-first flex items-center gap-1 text-[11px] whitespace-nowrap text-gray-400 dark:text-slate-500 @md:relative @md:order-none @md:block @md:text-right @md:text-xs @md:text-gray-500 @md:dark:text-gray-400">
                                 <time :datetime="event.datetime">{{ event.date }}</time>
+                                <span class="@md:absolute @md:right-0 @md:top-5">
+                                    <ClockIcon v-if="event.is_event && !event.completed" class="size-3.5 text-blue-500 @md:size-4" />
+                                    <CheckIcon v-if="event.is_event && event.completed" class="size-3.5 text-green-600 dark:text-green-400 @md:size-4" />
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -103,6 +104,7 @@
 import { ref, computed } from 'vue';
 import { CheckIcon, FlagIcon, ExclamationTriangleIcon, ArrowUpTrayIcon, PencilSquareIcon, ChatBubbleLeftRightIcon, PlusIcon, WrenchScrewdriverIcon, TicketIcon, EnvelopeIcon, EllipsisHorizontalIcon, CalendarDaysIcon, ClockIcon, PhotoIcon, DocumentTextIcon } from '@heroicons/vue/24/outline';
 import { nlDate, nlTime, initials, formatWbNumber } from '@/Utilities/Utilities';
+import ClampedText from '@/Components/UI/ClampedText.vue';
 
 const SERVICE_ORDER = 'App\\Models\\ServiceOrder';
 
