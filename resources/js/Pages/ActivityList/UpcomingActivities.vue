@@ -188,6 +188,7 @@ import UpcomingAssetsFilters from '@/Components/ActivityList/UpcomingAssetsFilte
 import UpcomingAssetsTable from '@/Components/ActivityList/UpcomingAssetsTable.vue';
 import IndexHeaderComponent from '@/Components/UI/IndexHeaderComponent.vue';
 import { showError, showSuccess } from '@/Utilities/notification.js';
+import { openWindow } from '@/Utilities/windows.js';
 
 const { view, table, upcomingAssets, expiredAssets, eventTypes, allUsers, contractAssets } = defineProps({
     /** 'list': a card per customer, 'table': a row per machine. */
@@ -537,7 +538,7 @@ const mapAddress = () => {
     return `/upcomingactivities/map?${query}`;
 };
 
-const openMap = (address = mapAddress()) => window.open(address, 'customerMap', 'width=1200,height=800');
+const openMap = (address = mapAddress()) => openWindow(address, 'customerMap');
 
 /**
  * The rondleiding of this page ticks the first machine on the screen, in

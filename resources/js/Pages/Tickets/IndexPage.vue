@@ -213,6 +213,7 @@ import { useTour, addressStartingTour } from '@/Composables/useTour'
 import { EyeIcon, AlertCircleIcon, MapIcon } from '@lucide/vue'
 import { formatAddress, hasPermission, mapsLinkFromCustomer, ticketStatusClasses, ticketPriorityClasses } from '@/Utilities/Utilities'
 import { opensWithAssistantFilter } from '@/Utilities/assistantFilter'
+import { openWindow } from '@/Utilities/windows'
 
 const props = defineProps({
     tickets: { type: Object, required: true },
@@ -319,7 +320,7 @@ function addressSource(ticket) {
 const mapAddress = () => `/tickets/map?${new URLSearchParams(computedOtherParams.value)}`
 
 function openMap(address = mapAddress()) {
-    window.open(address, 'ticketsMap', 'width=1200,height=800')
+    openWindow(address, 'ticketsMap')
 }
 
 const header = ref(null)

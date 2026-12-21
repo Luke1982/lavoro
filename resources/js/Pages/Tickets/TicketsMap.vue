@@ -8,7 +8,7 @@
             :badge="seesContracts ? 'Machine onder onderhoudscontract' : null" />
         <RoutePlannerPanel v-if="routePlanner" ref="planner" :map="map" :config="routePlanner"
             :marker-badge="onContract" @chosen="keepApart" />
-        <CloseMapWindow />
+        <CloseWindowButton />
         <MapWindowTour :map="map" :items="items" :planner="planner" :pin-in-view="pinInView" />
     </div>
 </template>
@@ -16,7 +16,7 @@
 <script setup>
 import { ref } from 'vue';
 import EmptyLayout from '@/Layouts/EmptyLayout.vue';
-import CloseMapWindow from '@/Components/Map/CloseMapWindow.vue';
+import CloseWindowButton from '@/Components/UI/CloseWindowButton.vue';
 import MapWindowTour from '@/Components/Map/MapWindowTour.vue';
 import MapLegend from '@/Components/Map/MapLegend.vue';
 import RoutePlannerPanel from '@/Components/Map/RoutePlannerPanel.vue';

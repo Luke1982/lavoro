@@ -8,9 +8,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.SystemClock;
+import android.view.View;
 import android.view.animation.AccelerateInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.URLUtil;
@@ -18,14 +20,20 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.splashscreen.SplashScreenViewProvider;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
 import com.getcapacitor.WebViewListener;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -77,12 +85,13 @@ public class MainActivity extends BridgeActivity {
             .setAllowNavigation(new String[] { Uri.parse(BuildConfig.SERVER_URL).getHost() })
             .setErrorPath(LavoroWebViewClient.OFFLINE_PAGE)
             .setBackgroundColor(SPLASH_BACKGROUND)
-            .setPluginsConfiguration(CapConfig.loadDefault(this).getObject("plugins"))
+            .setPluginsConfiguration(pluginsConfiguration())
             .create();
 
         super.onCreate(savedInstanceState);
 
         this.bridge.setWebViewClient(new LavoroWebViewClient(this.bridge));
+        keepPageBelowStatusBar((View) this.bridge.getWebView().getParent());
         allowPasskeys(this.bridge.getWebView());
         this.bridge.addWebViewListener(new WebViewListener() {
             @Override
@@ -142,6 +151,57 @@ public class MainActivity extends BridgeActivity {
 
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         ContextCompat.registerReceiver(this, download_receiver, filter, ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    /**
+     * The plugin settings from capacitor.config, with the system bars set for
+     * Android alone: Capacitor leaves the insets to keepPageBelowStatusBar,
+     * and draws the status bar icons light, on the navy of the window behind
+     * them. In the shared config that style would also turn the iPhone's status
+     * bar text white.
+     */
+    private JSONObject pluginsConfiguration() {
+        JSONObject plugins = CapConfig.loadDefault(this).getObject("plugins");
+
+        try {
+            return (plugins == null ? new JSONObject() : plugins)
+                .put("SystemBars", new JSONObject().put("insetsHandling", "disable").put("style", "DARK"));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * From Android 15 on, an app draws under the status bar and the gesture bar
+     * and can no longer opt out of it, so the clock and the battery sat on top
+     * of the buttons at the top of a page. The page is kept below the status
+     * bar, and in landscape clear of the camera and the buttons at the side;
+     * those strips show the navy window behind it.
+     *
+     * The bottom stays as it was: the page runs on under the gesture bar and
+     * keeps its own room for it through env(safe-area-inset-bottom), so that
+     * inset is passed on. An open keyboard pushes the page up instead.
+     * Older Android versions keep the page out of the bars by themselves.
+     */
+    private static void keepPageBelowStatusBar(View frame) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return;
+        }
+
+        int bars = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (view, insets) -> {
+            Insets around = insets.getInsets(bars);
+            boolean typing = insets.isVisible(WindowInsetsCompat.Type.ime());
+            int keyboard = typing ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
+
+            view.setPadding(around.left, around.top, around.right, keyboard);
+
+            return new WindowInsetsCompat.Builder(insets)
+                .setInsets(bars, Insets.of(0, 0, 0, typing ? 0 : around.bottom))
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .build();
+        });
     }
 
     /**
