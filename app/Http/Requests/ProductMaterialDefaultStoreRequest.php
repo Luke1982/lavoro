@@ -7,6 +7,7 @@ use App\Enums\ProductMaterialPurposes;
 use App\Http\Requests\Concerns\FollowsQuoteMaterialSource;
 use App\Http\Requests\Concerns\ValidatesMaterialQuantity;
 use App\Models\Material;
+use App\Models\Product;
 use App\Models\Quote;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,10 +29,10 @@ class ProductMaterialDefaultStoreRequest extends FormRequest
                 'required',
                 'integer',
                 'exists:materials,id',
-                Rule::unique('productables', 'productable_id')
-                    ->where('product_id', $this->route('product')->id)
-                    ->where('productable_type', Material::class)
-                    ->where('purpose', ProductMaterialPurposes::quote->value),
+                Rule::unique('materiables', 'material_id')
+                    ->where('materiable_type', Product::class)
+                    ->where('materiable_id', $this->route('product')->id)
+                    ->where('type', ProductMaterialPurposes::quote->value),
             ],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:99999'],
             'prompt' => ['required', Rule::enum(DefaultMaterialPrompts::class)],

@@ -126,7 +126,6 @@ return [
     'serviceordertask.create',
     'serviceordertask.read',
     'serviceordertask.update',
-    'standardattachment.manage',
     'standardemail.manage',
     'supplier.create',
     'supplier.delete',

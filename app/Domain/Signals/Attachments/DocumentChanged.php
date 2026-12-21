@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A document on a record got another title or was filed under another category.
- * Told on the record it hangs from, since a document has no timeline of its own.
+ * Told on the records it hangs from, once, since a document has no timeline of
+ * its own.
  */
 class DocumentChanged extends BaseSignal
 {
@@ -23,11 +24,13 @@ class DocumentChanged extends BaseSignal
 
     /**
      * @param  array<string, mixed>  $before  The title and category as they were, by column.
+     * @param  array<int, Model>  $also_on  The other records it is on.
      */
     public function __construct(
         public Model $record,
         public Document $document,
         public array $before = [],
+        public array $also_on = [],
     ) {
         parent::__construct();
     }
@@ -55,6 +58,11 @@ class DocumentChanged extends BaseSignal
     public function activityMetadata(): ?array
     {
         return $this->withCheckpoint(['document_id' => $this->document->id]);
+    }
+
+    protected function alsoOn(): array
+    {
+        return $this->also_on;
     }
 
     public function changes(): array

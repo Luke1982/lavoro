@@ -7,7 +7,11 @@ use App\Domain\Signals\Users\NameListChange;
 use App\Models\StandardEmail;
 use Illuminate\Database\Eloquent\Model;
 
-/** Standard attachments were added to a standard e-mail or taken off it. */
+/**
+ * Attachments were put on a standard e-mail or taken off it. An attachment is a
+ * document, and taking it off does not delete it while another standard e-mail
+ * still carries it: hence "weggehaald", not "verwijderd".
+ */
 class StandardEmailAttachmentsChanged extends BaseSignal
 {
     public function __construct(public StandardEmail $standard_email, public NameListChange $attachments)
@@ -38,7 +42,7 @@ class StandardEmailAttachmentsChanged extends BaseSignal
     public function activityDescription(): ?string
     {
         return "Bijlagen van standaard e-mail '" . $this->standard_email->name . "': "
-            . $this->attachments->sentence();
+            . $this->attachments->sentence('toegevoegd', 'weggehaald');
     }
 
     public function changes(): array

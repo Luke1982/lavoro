@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Documents\AttachDocumentAction;
+use App\Actions\Documents\RemoveDocumentAction;
 use App\Actions\Shares\ShareRecordAction;
 use App\Domain\Signals\Attachments\DocumentChanged;
-use App\Domain\Signals\Attachments\DocumentRemoved;
 use App\Domain\Signals\Signals;
 use App\Http\Requests\DocumentBulkCategoryRequest;
 use App\Http\Requests\DocumentBulkDestroyRequest;
@@ -55,9 +55,9 @@ class DocumentController extends Controller
         return back()->with('success', 'Document bijgewerkt.');
     }
 
-    public function destroy(DocumentDestroyRequest $request, Document $document)
+    public function destroy(DocumentDestroyRequest $request, Document $document, RemoveDocumentAction $remove)
     {
-        $this->purge($document);
+        $remove->execute($document);
 
         return back()->with('success', 'Document verwijderd.');
     }
@@ -73,11 +73,11 @@ class DocumentController extends Controller
         return back()->with('success', 'Categorie toegewezen aan ' . $allowed->count() . ' document(en).' . self::skippedNote($skipped, 'wijzigen'));
     }
 
-    public function bulkDestroy(DocumentBulkDestroyRequest $request)
+    public function bulkDestroy(DocumentBulkDestroyRequest $request, RemoveDocumentAction $remove)
     {
         [$allowed, $skipped] = $request->documents();
 
-        Signals::asBatch(fn () => DB::transaction(fn () => $allowed->each(fn (Document $document) => $this->purge($document))));
+        Signals::asBatch(fn () => DB::transaction(fn () => $allowed->each(fn (Document $document) => $remove->execute($document))));
 
         return back()->with('success', $allowed->count() . ' document(en) verwijderd.' . self::skippedNote($skipped, 'verwijderen'));
     }
@@ -87,11 +87,12 @@ class DocumentController extends Controller
     {
         return $skipped->isEmpty()
             ? ''
-            : ' Overgeslagen, want die mag je niet ' . $verb . ': ' . $skipped->map(fn (Document $document) => '"' . ($document->title ?: $document->name) . '"')->implode(', ') . '.';
+            : ' Overgeslagen, want die mag je niet ' . $verb . ': ' . $skipped->map(fn (Document $document) => '"' . $document->displayName() . '"')->implode(', ') . '.';
     }
 
     /**
-     * Saves a new title or category and tells the record the document hangs from.
+     * Saves a new title or category and tells the records the document hangs from,
+     * in one entry.
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -100,25 +101,12 @@ class DocumentController extends Controller
         $before = $document->only(array_keys($attributes));
         $document->update($attributes);
 
-        $record = $document->attachedRecord();
+        $also_on = $document->attachedRecords();
+        $record = array_shift($also_on);
 
         if ($record !== null && $document->wasChanged()) {
-            Signals::dispatch(new DocumentChanged($record, $document, $before));
+            Signals::dispatch(new DocumentChanged($record, $document, $before, $also_on));
         }
-    }
-
-    /**
-     * Drops the row and announces it on whatever the document hangs off; the file
-     * goes once that has committed. A document hanging from nothing is announced
-     * on itself so that its file still goes, and that announcement writes nothing.
-     */
-    private function purge(Document $document): void
-    {
-        $record = $document->attachedRecord() ?? $document;
-
-        $document->delete();
-
-        Signals::dispatch(new DocumentRemoved($record, $document->id, $document->name, $document->path));
     }
 
     public function share(DocumentShareRequest $request, Document $document, ShareRecordAction $share_record)

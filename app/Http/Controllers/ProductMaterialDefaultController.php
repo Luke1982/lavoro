@@ -8,8 +8,8 @@ use App\Http\Requests\ProductMaterialDefaultDestroyRequest;
 use App\Http\Requests\ProductMaterialDefaultStoreRequest;
 use App\Http\Requests\ProductMaterialDefaultUpdateRequest;
 use App\Http\Requests\ProductQuoteMaterialsUpdateRequest;
+use App\Models\Materiable;
 use App\Models\Product;
-use App\Models\Productable;
 
 class ProductMaterialDefaultController extends Controller
 {
@@ -31,7 +31,7 @@ class ProductMaterialDefaultController extends Controller
     public function update(
         ProductMaterialDefaultUpdateRequest $request,
         Product $product,
-        Productable $materialDefault,
+        Materiable $materialDefault,
         SaveProductMaterialDefaultAction $save,
     ) {
         $save->execute($product, $request->validated(), $materialDefault);
@@ -42,7 +42,7 @@ class ProductMaterialDefaultController extends Controller
     public function destroy(
         ProductMaterialDefaultDestroyRequest $request,
         Product $product,
-        Productable $materialDefault,
+        Materiable $materialDefault,
         RemoveProductMaterialDefaultAction $remove,
     ) {
         $remove->execute($materialDefault);

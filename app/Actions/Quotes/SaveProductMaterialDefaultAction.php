@@ -6,9 +6,8 @@ use App\Domain\Signals\Products\ProductInstallationMaterialSet;
 use App\Domain\Signals\Quotes\ProductMaterialDefaultSet;
 use App\Domain\Signals\Signals;
 use App\Enums\ProductMaterialPurposes;
-use App\Models\Material;
+use App\Models\Materiable;
 use App\Models\Product;
-use App\Models\Productable;
 use App\Support\PendingChanges;
 
 /**
@@ -25,18 +24,16 @@ class SaveProductMaterialDefaultAction
     public function execute(
         Product $product,
         array $data,
-        ?Productable $default = null,
+        ?Materiable $default = null,
         ProductMaterialPurposes $purpose = ProductMaterialPurposes::quote,
-    ): Productable {
+    ): Materiable {
         $list = $purpose === ProductMaterialPurposes::installation
             ? $product->installationMaterials()
             : $product->materialDefaults();
 
-        $default ??= new Productable([
-            'product_id' => $product->id,
-            'productable_type' => Material::class,
-            'productable_id' => $data['material_id'],
-            'purpose' => $purpose,
+        $default ??= $list->make([
+            'material_id' => $data['material_id'],
+            'type' => $purpose,
             'position' => (int) $list->max('position') + 1,
         ]);
         $is_new = !$default->exists;
@@ -54,7 +51,7 @@ class SaveProductMaterialDefaultAction
 
         $default->save();
 
-        $signal = $default->purpose === ProductMaterialPurposes::installation
+        $signal = $default->type === ProductMaterialPurposes::installation
             ? ProductInstallationMaterialSet::class
             : ProductMaterialDefaultSet::class;
 

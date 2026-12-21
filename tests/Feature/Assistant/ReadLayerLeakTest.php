@@ -57,7 +57,6 @@ use App\Models\ServiceOrderTask;
 use App\Models\ServiceOrderTaskCheck;
 use App\Models\ServiceOrderTaskInstance;
 use App\Models\ServiceOrderTaskInstanceCheck;
-use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Supplier;
 use App\Models\Ticket;
@@ -253,7 +252,6 @@ class ReadLayerLeakTest extends TestCase
         $this->make(Supplier::class, ['name' => 'Groothandel']);
         $this->make(MaintenanceContractTemplate::class, ['name' => 'Jaarlijks']);
         $this->make(StandardEmail::class, ['name' => 'Bevestiging', 'subject' => 'Uw afspraak', 'body' => 'Tot dan']);
-        $this->make(StandardAttachment::class, ['name' => 'Voorwaarden', 'path' => 'attachments/voorwaarden.pdf', 'original_filename' => 'voorwaarden.pdf', 'mime_type' => 'application/pdf', 'size' => 1]);
         $this->make(UserPlanGroup::class, ['name' => 'Ploeg noord']);
         $this->make(UserRole::class, ['name' => 'Elektricien']);
         $this->make(Contact::class, ['first_name' => 'Jan', 'last_name' => 'Jansen']);

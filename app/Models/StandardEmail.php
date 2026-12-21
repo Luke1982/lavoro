@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Documents\RemoveDocumentAction;
 use App\Domain\Signals\Settings\StandardEmailAttachmentsChanged;
 use App\Domain\Signals\Settings\StandardEmailTriggersChanged;
 use App\Domain\Signals\Signals;
@@ -10,10 +11,12 @@ use App\Enums\EventTrigger;
 use App\Enums\StandardEmailTriggerType;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\RecordsHistory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class StandardEmail extends Model
 {
@@ -37,15 +40,37 @@ class StandardEmail extends Model
         'body',
     ];
 
+    /**
+     * A deleted e-mail lets go of its attachments as if they were taken off one by
+     * one: one that no other standard e-mail carries goes with its file. No screen
+     * could show it or delete it any more, and it would still use up storage.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(fn (StandardEmail $standard_email) => $standard_email->syncDocuments([]));
+    }
+
     public function triggers(): HasMany
     {
         return $this->hasMany(StandardEmailTrigger::class);
     }
 
-    public function standardAttachments(): BelongsToMany
+    /** The files that go along with it: documents, which other standard e-mails can carry as well. */
+    public function documents(): MorphToMany
     {
-        return $this->belongsToMany(StandardAttachment::class, 'standard_email_standard_attachment')
-            ->withTimestamps();
+        return $this->morphToMany(Document::class, 'documentable')->withTimestamps();
+    }
+
+    /**
+     * Every file a standard e-mail carries that this person may see, by the name
+     * they see it under: what the form offers to pick and what Standaard
+     * bijlagen lists.
+     */
+    public static function attachmentsVisibleTo(User $user): Builder
+    {
+        return Document::visibleTo($user)
+            ->whereHas('standardEmails')
+            ->orderByRaw("coalesce(nullif(documents.title, ''), documents.name)");
     }
 
     /**
@@ -70,25 +95,56 @@ class StandardEmail extends Model
     }
 
     /**
-     * Gives the e-mail exactly these standard attachments and says which came
-     * and went.
+     * Gives the e-mail exactly these attachments and says which came and went.
+     * One taken off that no other record carries is deleted with its file: a
+     * document lives on a record, and nothing would show it any more.
      *
-     * @param  array<int, int|string>  $attachment_ids
+     * @param  array<int, int|string>  $document_ids
      */
-    public function syncStandardAttachments(array $attachment_ids): void
+    public function syncDocuments(array $document_ids): void
     {
-        $names = fn () => $this->standardAttachments()
-            ->pluck('standard_attachments.name', 'standard_attachments.id')
+        $deleted = $this->soleAttachmentsExcept($document_ids);
+        $names = fn () => $this->documents()->get(['documents.id', 'documents.name', 'documents.title'])
+            ->mapWithKeys(fn (Document $document) => [$document->id => $document->displayName()])
             ->all();
         $before = $names();
 
-        $this->standardAttachments()->sync($attachment_ids);
+        $this->documents()->sync($document_ids);
 
         $change = new NameListChange($before, $names());
 
         if (!$change->isEmpty()) {
             Signals::dispatch(new StandardEmailAttachmentsChanged($this, $change));
         }
+
+        $remove = app(RemoveDocumentAction::class);
+        $deleted->each(fn (Document $document) => $remove->execute($document, $this));
+    }
+
+    /**
+     * Whether this person may take its attachments off but these: one that no
+     * other record carries is deleted with its file, which asks the right to
+     * delete documents.
+     *
+     * @param  array<int, int|string>  $kept_ids
+     */
+    public function mayLetGoOfAttachments(User $user, array $kept_ids): bool
+    {
+        return $this->soleAttachmentsExcept($kept_ids)->every(fn (Document $document) => $user->can('delete', $document));
+    }
+
+    /**
+     * Its attachments that no other record carries, but these: the ones that go
+     * with their file when it lets go of them.
+     *
+     * @param  array<int, int|string>  $kept_ids
+     * @return Collection<int, Document>
+     */
+    private function soleAttachmentsExcept(array $kept_ids): Collection
+    {
+        return $this->documents()->whereKeyNot($kept_ids)->get()
+            ->filter(fn (Document $document) => $document->hangsOffOnly($this))
+            ->values();
     }
 
     /**

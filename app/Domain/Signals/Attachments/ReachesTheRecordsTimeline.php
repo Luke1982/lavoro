@@ -24,7 +24,18 @@ trait ReachesTheRecordsTimeline
 
     public function activityContext(): array
     {
-        return array_values(array_filter([$this->checkpoint()?->serviceJob?->asset]));
+        return array_values(array_filter([$this->checkpoint()?->serviceJob?->asset, ...$this->alsoOn()]));
+    }
+
+    /**
+     * The other records the attachment hangs off, whose timelines tell the same
+     * entry: a document can be on several standard e-mails.
+     *
+     * @return array<int, Model>
+     */
+    protected function alsoOn(): array
+    {
+        return [];
     }
 
     /** The keurpunt and its machine as the sentence names them, or nothing when the record has a timeline itself. */

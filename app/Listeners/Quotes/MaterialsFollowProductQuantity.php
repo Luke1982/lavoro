@@ -7,6 +7,7 @@ use App\Domain\Quotes\QuoteParts;
 use App\Domain\Signals\Quotes\QuoteLineChanged;
 use App\Domain\Signals\Quotes\StandardMaterialsFollowedProduct;
 use App\Domain\Signals\Signals;
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\Product;
 
@@ -31,7 +32,7 @@ class MaterialsFollowProductQuantity
 
         [$before, $after] = array_map('floatval', $signal->fields['quantity']);
         $per_unit = [
-            Material::class => QuoteMaterials::of($product)->mapWithKeys(fn ($default) => [(int) $default->productable_id => $default->quantity]),
+            Material::class => QuoteMaterials::of($product)->mapWithKeys(fn (Materiable $default) => [$default->material_id => $default->quantity]),
             Product::class => QuoteParts::perUnitByProduct($product),
         ];
         $followed = [];

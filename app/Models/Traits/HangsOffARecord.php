@@ -180,18 +180,39 @@ trait HangsOffARecord
     /** The record this hangs off, if it still exists. */
     public function attachedRecord(): ?Model
     {
-        $morph = $this->attachmentMorph();
         $link = $this->attachmentLinks()->first();
-        $model_class = ltrim((string) $link?->{$morph . '_type'}, '\\');
 
-        if ($link === null || !is_subclass_of($model_class, Model::class)) {
-            return null;
-        }
-
-        return $model_class::find($link->{$morph . '_id'});
+        return $link ? $this->recordOf($link) : null;
     }
 
-    /** The morph name of the pivot, which is also the table's name without its "s". */
+    /**
+     * Every record this hangs off that still exists. A document on a standard
+     * e-mail can be on other standard e-mails as well, and what happens to it
+     * is told on each of them.
+     *
+     * @return array<int, Model>
+     */
+    public function attachedRecords(): array
+    {
+        return $this->attachmentLinks()->get()
+            ->map(fn (object $link) => $this->recordOf($link))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /** Whether no record but this one holds it: letting go of it leaves it on nothing, and nothing shows it then. */
+    public function hangsOffOnly(Model $record): bool
+    {
+        $morph = $this->attachmentMorph();
+
+        return !$this->attachmentLinks()
+            ->where(fn (Builder $links) => $links
+                ->where($morph . '_type', '!=', $record->getMorphClass())
+                ->orWhere($morph . '_id', '!=', $record->getKey()))
+            ->exists();
+    }
+
     /**
      * The records of one kind this hangs off. Each model names them as
      * relations of its own, so a question can start at the attachment: the
@@ -205,6 +226,7 @@ trait HangsOffARecord
         return $this->morphedByMany($class, static::attachmentMorph());
     }
 
+    /** The morph name of the pivot, which is also the table's name without its "s". */
     public static function attachmentMorph(): string
     {
         return Str::snake(class_basename(static::class)) . 'able';
@@ -213,5 +235,14 @@ trait HangsOffARecord
     private function attachmentLinks(): Builder
     {
         return DB::table($this->attachmentMorph() . 's')->where($this->getForeignKey(), $this->getKey());
+    }
+
+    /** The record one row of the pivot points at, if it still exists. */
+    private function recordOf(object $link): ?Model
+    {
+        $morph = $this->attachmentMorph();
+        $model_class = ltrim((string) $link->{$morph . '_type'}, '\\');
+
+        return is_subclass_of($model_class, Model::class) ? $model_class::find($link->{$morph . '_id'}) : null;
     }
 }

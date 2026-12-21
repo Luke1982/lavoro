@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Actions\Quotes\RemoveProductMaterialDefaultAction;
-use App\Actions\Suppliers\SupplierLinkAction;
 use App\Domain\Assistant\Reading\Concept;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasIntegrations;
+use App\Models\Traits\HasSuppliers;
 use App\Models\Traits\RecordsHistory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +26,7 @@ class Material extends Model
 {
     use HasActivities;
     use HasIntegrations;
+    use HasSuppliers;
     use RecordsHistory;
 
     public const FINANCIAL_ATTRIBUTES = [
@@ -95,37 +96,23 @@ class Material extends Model
     ];
 
     /**
-     * The suppliers it was bought from at the moment it was deleted. Its links to
-     * them are taken off before it goes, so they are read just before.
-     *
-     * @var array<int, Supplier>
-     */
-    private array $linked_before_delete = [];
-
-    /**
-     * A material that goes is taken off its suppliers and out of the standard and
-     * installation materials of every product, one by one, so each of them says so
-     * on its timeline. Nothing else would: the supplier links are a morph pivot the
-     * database knows nothing about, and the product's materials are rows of
-     * productables, a morph the database cannot cascade either.
+     * A material that goes is taken out of the standard and installation
+     * materials of every product, one by one, so each of them says so on its
+     * timeline. The database would not do it: it refuses to delete a material
+     * that a row of materiables still points at. HasSuppliers takes it off its
+     * suppliers.
      */
     protected static function booted(): void
     {
         static::deleting(function (Material $material): void {
-            $links = app(SupplierLinkAction::class);
-            $material->linked_before_delete = $material->suppliers()->get()->all();
-
-            foreach ($material->linked_before_delete as $supplier) {
-                $links->unlink($material, $supplier);
-            }
-
             $remove_default = app(RemoveProductMaterialDefaultAction::class);
 
-            Productable::with(['product.brand', 'material'])
-                ->where('productable_type', Material::class)
-                ->where('productable_id', $material->id)
+            Materiable::query()
+                ->onProducts()
+                ->where('material_id', $material->id)
+                ->with(['materiable.brand', 'material'])
                 ->get()
-                ->each(fn (Productable $default) => $remove_default->execute($default));
+                ->each(fn (Materiable $default) => $remove_default->execute($default));
         });
     }
 
@@ -135,7 +122,7 @@ class Material extends Model
      */
     public function historyTimelines(string $action): array
     {
-        return $action === 'deleted' ? $this->linked_before_delete : [];
+        return $action === 'deleted' ? $this->suppliersBeforeDelete() : [];
     }
 
     public function historyLabel(): ?string
@@ -256,12 +243,5 @@ class Material extends Model
         $this->forceFill(['stock' => $stock_after])->syncOriginalAttribute('stock');
 
         return [$stock_before, $stock_after];
-    }
-
-    public function suppliers()
-    {
-        return $this->morphToMany(Supplier::class, 'suppliable')
-            ->withPivot('article_number', 'is_preferred')
-            ->withTimestamps();
     }
 }

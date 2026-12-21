@@ -6,17 +6,18 @@ use App\Domain\Signals\BaseSignal;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\Tool;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Where a product or material is bought: which supplier, under which article
- * number there, and whether it is the one to order from first. The fact is
- * about the product or material, whose page lists its suppliers; the supplier's
- * own timeline has it as well.
+ * Where a product, material or tool is bought: which supplier, under which
+ * article number there, and whether it is the one to order from first. The
+ * fact is about the product, material or tool, whose page shows its suppliers;
+ * the supplier's own timeline has it as well.
  */
 abstract class SupplierLinkSignal extends BaseSignal
 {
-    /** @param  Product|Material  $item */
+    /** @param  Product|Material|Tool  $item */
     public function __construct(public Model $item, public Supplier $supplier)
     {
         parent::__construct();

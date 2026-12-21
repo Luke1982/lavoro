@@ -3,52 +3,32 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StandardAttachmentDestroyRequest;
 use App\Http\Requests\StandardAttachmentReadRequest;
-use App\Http\Requests\StandardAttachmentStoreRequest;
-use App\Http\Requests\StandardAttachmentUpdateRequest;
-use App\Models\StandardAttachment;
-use Illuminate\Http\RedirectResponse;
+use App\Models\Document;
+use App\Models\StandardEmail;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Standaard bijlagen: every file a standard e-mail carries, with the standard
+ * e-mails it is on. A file is uploaded on a standard e-mail and can be picked
+ * on others; it is a document of those e-mails, renamed and deleted here as any
+ * document.
+ */
 class StandardAttachmentController extends Controller
 {
     public function index(StandardAttachmentReadRequest $request): Response
     {
         return Inertia::render('Admin/StandardAttachments/IndexPage', [
-            'standardAttachments' => StandardAttachment::orderBy('name')->get(),
+            'attachments' => StandardEmail::attachmentsVisibleTo($request->user())
+                ->with('standardEmails:id,name')
+                ->get(['id', 'name', 'title', 'size'])
+                ->map(fn (Document $document) => [
+                    ...$document->only(['id', 'title', 'name', 'size']),
+                    'standard_emails' => $document->standardEmails
+                        ->map(fn (StandardEmail $standard_email) => $standard_email->only(['id', 'name']))
+                        ->values(),
+                ]),
         ]);
-    }
-
-    public function store(StandardAttachmentStoreRequest $request): RedirectResponse
-    {
-        $file = $request->file('file');
-        $path = $file->store('uploaded/standardattachments', 'public');
-
-        StandardAttachment::create([
-            'name' => $request->input('name'),
-            'path' => $path,
-            'original_filename' => $file->getClientOriginalName(),
-            'mime_type' => $file->getClientMimeType(),
-            'size' => $file->getSize(),
-        ]);
-
-        return redirect()->back()->with('success', 'Standaard bijlage geüpload.');
-    }
-
-    public function update(StandardAttachmentUpdateRequest $request, StandardAttachment $standard_attachment): RedirectResponse
-    {
-        $standard_attachment->update($request->validated());
-
-        return redirect()->back()->with('success', 'Standaard bijlage bijgewerkt.');
-    }
-
-    /** The file is removed by a listener once the removal is committed. */
-    public function destroy(StandardAttachmentDestroyRequest $request, StandardAttachment $standard_attachment): RedirectResponse
-    {
-        $standard_attachment->delete();
-
-        return redirect()->back()->with('success', 'Standaard bijlage verwijderd.');
     }
 }

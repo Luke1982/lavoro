@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Actions\Products\ProductComponentAction;
-use App\Actions\Suppliers\SupplierLinkAction;
 use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Faults\FaultSets;
 use App\Enums\ProductMaterialPurposes;
@@ -11,6 +10,7 @@ use App\Enums\ProductTreePlace;
 use App\Enums\QuoteMaterialSources;
 use App\Models\Traits\HasActivities;
 use App\Models\Traits\HasCustomFields;
+use App\Models\Traits\HasSuppliers;
 use App\Models\Traits\RecordsHistory;
 use App\Support\Money;
 use Database\Factories\ProductFactory;
@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
 
 #[Concept(
@@ -32,6 +33,7 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
+    use HasSuppliers;
     use RecordsHistory;
 
     /** No date cast: the product form is handed the raw value. */
@@ -75,20 +77,13 @@ class Product extends Model
     ];
 
     /**
-     * The suppliers it was bought from at the moment it was deleted. Its links to
-     * them are taken off before it goes, so they are read just before.
-     *
-     * @var array<int, Supplier>
-     */
-    private array $linked_before_delete = [];
-
-    /**
      * A product that goes is taken out of every parts list it was in, and its own
-     * parts list goes with it, and it is taken off every supplier it was bought
-     * from and out of its fault set. Each line and link is taken off one by one
-     * rather than with a single query, or left behind (supplier and fault set
-     * links are morph pivots the database knows nothing about), so that both
-     * sides say so, and why.
+     * parts list goes with it, and it is taken out of its fault set. Each line and
+     * link is taken off one by one rather than with a single query, or left behind
+     * (fault set links are a morph pivot the database knows nothing about), so
+     * that both sides say so, and why. Its two material lists are deleted with a
+     * single query: an entry for each row would only be on the product's own
+     * timeline, which is deleted with it. HasSuppliers takes it off its suppliers.
      */
     protected static function booted(): void
     {
@@ -101,14 +96,9 @@ class Product extends Model
                 ->get()
                 ->each(fn (Productable $row) => $components->remove($row, $product));
 
-            $links = app(SupplierLinkAction::class);
-            $product->linked_before_delete = $product->suppliers()->get()->all();
-
-            foreach ($product->linked_before_delete as $supplier) {
-                $links->unlink($product, $supplier);
-            }
-
             app(FaultSets::class)->release($product);
+
+            Materiable::query()->whereMorphedTo('materiable', $product)->delete();
         });
     }
 
@@ -118,7 +108,7 @@ class Product extends Model
      */
     public function historyTimelines(string $action): array
     {
-        return $action === 'deleted' ? $this->linked_before_delete : [];
+        return $action === 'deleted' ? $this->suppliersBeforeDelete() : [];
     }
 
     public function historyLabel(): ?string
@@ -285,38 +275,29 @@ class Product extends Model
 
     /**
      * The materials that come along when this product is put on a quote, and
-     * whether each one comes without asking, is asked, or is only suggested:
-     * the rows of what belongs with it that point at a material.
+     * whether each one comes without asking, is asked, or is only suggested.
      */
-    public function materialDefaults()
+    public function materialDefaults(): MorphMany
     {
-        return $this->hasMany(Productable::class)
-            ->where('productable_type', Material::class)
-            ->where('purpose', ProductMaterialPurposes::quote->value)
-            ->whereHas('material')
-            ->orderBy('position')
-            ->orderBy('id');
+        return $this->materialList(ProductMaterialPurposes::quote);
     }
 
     /**
      * The materials needed to install this product, booked on a werkbon taak that
      * delivers it. One may be left out when a given optional part comes along.
      */
-    public function installationMaterials()
+    public function installationMaterials(): MorphMany
     {
-        return $this->hasMany(Productable::class)
-            ->where('productable_type', Material::class)
-            ->where('purpose', ProductMaterialPurposes::installation->value)
-            ->whereHas('material')
-            ->orderBy('position')
-            ->orderBy('id');
+        return $this->materialList(ProductMaterialPurposes::installation);
     }
 
-    public function suppliers()
+    /** One of the product's two material lists: materials linked to it, in their order. */
+    private function materialList(ProductMaterialPurposes $type): MorphMany
     {
-        return $this->morphToMany(Supplier::class, 'suppliable')
-            ->withPivot('article_number', 'is_preferred')
-            ->withTimestamps();
+        return $this->morphMany(Materiable::class, 'materiable')
+            ->where('type', $type->value)
+            ->orderBy('position')
+            ->orderBy('id');
     }
 
     public function productAttributeValueables()

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Products;
 
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\MaterialUnit;
 use App\Models\Product;
@@ -69,9 +70,9 @@ class InstallationMaterials
     private function add(Collection $totals, Product $product, array $coming_part_ids, int $times): void
     {
         $product->installationMaterials
-            ->reject(fn (Productable $row) => array_intersect($row->unlessPartIds(), $coming_part_ids) !== [])
-            ->each(function (Productable $row) use ($totals, $times) {
-                $key = $row->productable_id . ':' . ($row->material_unit_id ?? 'own');
+            ->reject(fn (Materiable $row) => array_intersect($row->unlessPartIds(), $coming_part_ids) !== [])
+            ->each(function (Materiable $row) use ($totals, $times) {
+                $key = $row->material_id . ':' . ($row->material_unit_id ?? 'own');
                 $seen = $totals->get($key);
 
                 $totals->put($key, [

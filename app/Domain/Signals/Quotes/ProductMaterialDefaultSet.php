@@ -5,6 +5,7 @@ namespace App\Domain\Signals\Quotes;
 use App\Domain\Signals\BaseSignal;
 use App\Domain\Signals\ChangeSentence;
 use App\Enums\DefaultMaterialPrompts;
+use App\Models\Materiable;
 use App\Models\Product;
 use App\Models\Productable;
 use App\Support\Quantity;
@@ -31,7 +32,7 @@ class ProductMaterialDefaultSet extends BaseSignal
      */
     public function __construct(
         public Product $product,
-        public Productable $default,
+        public Materiable $default,
         public bool $is_new,
         public array $fields,
     ) {

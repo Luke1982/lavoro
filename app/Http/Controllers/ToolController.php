@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Suppliers\SupplierLinkAction;
 use App\Http\Requests\ToolDestroyRequest;
 use App\Http\Requests\ToolReadRequest;
 use App\Http\Requests\ToolStoreRequest;
@@ -12,6 +13,7 @@ use App\Models\Tool;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\QrCode;
+use Illuminate\Support\Facades\DB;
 
 class ToolController extends Controller
 {
@@ -28,7 +30,7 @@ class ToolController extends Controller
                 ->orWhere('model', 'like', "%{$search}%")
                 ->orWhere('code', 'like', "%{$search}%")
                 ->when($request->user()->can('viewAny', Supplier::class), fn ($q) => $q
-                    ->orWhereHas('supplier', fn ($supplier) => $supplier->where('name', 'like', "%{$search}%")))))
+                    ->orWhereHas('suppliers', fn ($supplier) => $supplier->where('suppliers.name', 'like', "%{$search}%")))))
             ->tap(AssistantFilter::from($request))
             ->orderBy('name')
             ->paginate(25)
@@ -67,16 +69,24 @@ class ToolController extends Controller
         return redirect()->route('tools.show', $tool);
     }
 
-    public function store(ToolStoreRequest $request)
+    public function store(ToolStoreRequest $request, SupplierLinkAction $links)
     {
-        $tool = Tool::create($request->validated());
+        $tool = DB::transaction(function () use ($request, $links) {
+            $tool = Tool::create($request->safe()->except('supplier_id'));
+            $this->linkPickedSupplier($request, $tool, $links);
+
+            return $tool;
+        });
 
         return redirect()->route('tools.show', $tool)->with('success', 'Gereedschap aangemaakt.');
     }
 
-    public function update(ToolUpdateRequest $request, Tool $tool)
+    public function update(ToolUpdateRequest $request, Tool $tool, SupplierLinkAction $links)
     {
-        $tool->update($request->validated());
+        DB::transaction(function () use ($request, $tool, $links) {
+            $tool->update($request->safe()->except('supplier_id'));
+            $this->linkPickedSupplier($request, $tool, $links);
+        });
 
         return redirect()->back()->with('success', 'Gereedschap bijgewerkt.');
     }
@@ -89,6 +99,18 @@ class ToolController extends Controller
     }
 
     /**
+     * Makes the supplier picked on the form the tool's one supplier. A form that
+     * does not send the field leaves the supplier as it is: the tool's page sends
+     * only the field that changed.
+     */
+    private function linkPickedSupplier(ToolStoreRequest|ToolUpdateRequest $request, Tool $tool, SupplierLinkAction $links): void
+    {
+        if ($request->safe()->has('supplier_id')) {
+            $links->linkOnly($tool, $request->pickedSupplier());
+        }
+    }
+
+    /**
      * The supplier and vehicle a tool points at, named only to whoever may read
      * suppliers and vehicles: someone who may not open the supplier list does not
      * learn from a tool who it was bought from.
@@ -98,7 +120,7 @@ class ToolController extends Controller
     private function linkedRecords(User $user): array
     {
         return array_keys(array_filter([
-            'supplier:id,name' => $user->can('viewAny', Supplier::class),
+            'suppliers:id,name' => $user->can('viewAny', Supplier::class),
             'vehicle:id,license_plate,brand,model' => $user->can('viewAny', Vehicle::class),
         ]));
     }

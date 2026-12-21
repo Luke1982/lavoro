@@ -24,7 +24,7 @@
                     </div>
                     <div class="col-start-1 row-start-2 sm:col-start-2 sm:row-start-1 pl-16 sm:pl-0 min-w-0">
                         <p v-if="'vehicle' in tool" class="truncate text-sm text-gray-900 dark:text-slate-200">{{ tool.vehicle?.name ?? 'Niet in een voertuig' }}</p>
-                        <p v-if="'supplier' in tool" class="mt-1 truncate text-xs text-gray-600 dark:text-slate-400">{{ tool.supplier?.name ?? 'Geen leverancier' }}</p>
+                        <p v-if="'suppliers' in tool" class="mt-1 truncate text-xs text-gray-600 dark:text-slate-400">{{ tool.suppliers[0]?.name ?? 'Geen leverancier' }}</p>
                     </div>
                     <div class="hidden sm:block">
                         <DueDateBadge :date="tool.next_service_date" />

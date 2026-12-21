@@ -24,6 +24,7 @@ use App\Models\Customer;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\LedgerAccount;
+use App\Models\Materiable;
 use App\Models\Product;
 use App\Models\Productable;
 use App\Models\ProductAttribute;
@@ -286,7 +287,7 @@ class ProductController extends Controller
         }
 
         return $product->installationMaterials()->with(['material.usageUnit', 'material.units', 'material.category'])->get()
-            ->map(fn (Productable $material) => [...$material->toInstallationMaterialOption(), ...$material->materialLooks()])
+            ->map(fn (Materiable $row) => [...$row->toInstallationMaterialOption(), ...$row->materialLooks()])
             ->all();
     }
 

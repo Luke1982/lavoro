@@ -23,7 +23,7 @@ class StandardEmailSender
         string $body,
         ?string $trigger = null
     ): void {
-        Mail::to($to)->send(new StandardEmailMail($subject, $body, $standard_email->standardAttachments));
+        Mail::to($to)->send(new StandardEmailMail($subject, $body, $standard_email->documents));
 
         Signals::dispatch(new StandardEmailSent($event, $standard_email, $to, $subject, $trigger));
     }

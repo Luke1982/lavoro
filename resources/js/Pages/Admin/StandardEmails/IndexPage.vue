@@ -79,10 +79,18 @@
                     </div>
                 </div>
 
-                <div data-tour="standaardemails.attachments">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Standaard bijlagen</label>
-                    <ComboBox v-model="form.standard_attachment_ids" :options="standardAttachments" multiple
-                        :initial-ids="form.standard_attachment_ids" placeholder="Kies bijlagen..." />
+                <div v-if="maySeeAttachments || mayUploadAttachments" data-tour="standaardemails.attachments" class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Bijlagen</label>
+                    <ComboBox v-if="maySeeAttachments" v-model="form.document_ids" :options="attachmentOptions" multiple
+                        :initial-ids="form.document_ids" placeholder="Kies bestanden die bij standaard e-mails staan..."
+                        :has-error="Boolean(attachmentsError)" :error-message="attachmentsError" />
+                    <input v-if="mayUploadAttachments" ref="fileInput" type="file" multiple @change="form.files = [...$event.target.files]"
+                        class="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:bg-gray-100 dark:file:bg-slate-700 file:text-sm file:font-medium hover:file:bg-gray-200 dark:hover:file:bg-slate-700 cursor-pointer" />
+                    <p v-if="filesError" class="text-sm text-red-600 dark:text-red-400">{{ filesError }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        Een bestand dat je hier uploadt, kun je ook bij andere standaard e-mails kiezen. Haal je een bijlage weg
+                        die bij geen andere standaard e-mail staat, dan wordt het bestand verwijderd.
+                    </p>
                 </div>
 
                 <div class="flex justify-end gap-3 pt-2">
@@ -101,7 +109,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
@@ -111,18 +119,24 @@ import TipTapEditor from '@/Components/UI/TipTapEditor.vue'
 import TourButton from '@/Components/Tour/TourButton.vue'
 import { useTour } from '@/Composables/useTour'
 import { placeholderHtml } from '@/Utilities/emailPlaceholders'
+import { showError } from '@/Utilities/notification.js'
+import { hasPermission } from '@/Utilities/Utilities'
 
 const props = defineProps({
     standardEmails: { type: Array, required: true },
-    standardAttachments: { type: Array, required: true },
+    attachmentOptions: { type: Array, required: true },
     eventTriggers: { type: Array, required: true },
     triggerTypes: { type: Array, required: true },
     placeholders: { type: Array, required: true },
 })
 
+const maySeeAttachments = hasPermission('document.see')
+const mayUploadAttachments = hasPermission('document.upload')
+
 const modalOpen = ref(false)
 const editingId = ref(null)
 const bodyEditor = ref(null)
+const fileInput = ref(null)
 const showingExample = ref(false)
 
 const form = useForm({
@@ -130,8 +144,19 @@ const form = useForm({
     subject: '',
     body: '',
     triggers: [],
-    standard_attachment_ids: [],
+    document_ids: [],
+    files: [],
 })
+
+/** The first error about a field or one of its entries, such as files.0. */
+const errorFor = (field) => Object.entries(form.errors).find(([key]) => key === field || key.startsWith(field + '.'))?.[1]
+const attachmentsError = computed(() => errorFor('document_ids'))
+const filesError = computed(() => errorFor('files'))
+
+function clearFiles() {
+    form.files = []
+    if (fileInput.value) fileInput.value.value = ''
+}
 
 function triggerLabel(name) {
     return props.eventTriggers.find((t) => t.id === name)?.name || name
@@ -153,6 +178,7 @@ function openCreate() {
     editingId.value = null
     form.reset()
     form.clearErrors()
+    clearFiles()
     modalOpen.value = true
 }
 
@@ -163,29 +189,38 @@ function openEdit(email) {
     form.subject = email.subject
     form.body = email.body
     form.triggers = email.triggers.map((t) => ({ trigger: t.trigger, trigger_type: t.trigger_type }))
-    form.standard_attachment_ids = email.standard_attachments.map((a) => a.id)
+    form.document_ids = email.documents.map((document) => document.id)
+    clearFiles()
     modalOpen.value = true
 }
 
+/**
+ * Files go as multipart, which only a POST can carry, so a change is a POST that
+ * says with _method that it is a PUT. No attachments goes as null, since an empty
+ * list drops out of a multipart form.
+ */
 function save() {
     if (showingExample.value) return
 
-    if (editingId.value) {
-        form.put(`/standard-emails/${editingId.value}`, {
-            preserveScroll: true,
-            onSuccess: () => { modalOpen.value = false },
-        })
-    } else {
-        form.post('/standard-emails', {
-            preserveScroll: true,
-            onSuccess: () => { modalOpen.value = false },
-        })
-    }
+    form.transform((data) => ({
+        ...data,
+        ...(editingId.value && { _method: 'put' }),
+        document_ids: data.document_ids.length ? data.document_ids : null,
+    })).post(editingId.value ? `/standard-emails/${editingId.value}` : '/standard-emails', {
+        preserveScroll: true,
+        onSuccess: () => {
+            modalOpen.value = false
+            clearFiles()
+        },
+    })
 }
 
 function remove(email) {
-    if (!confirm(`Standaard e-mail "${email.name}" verwijderen?`)) return
-    router.delete(`/standard-emails/${email.id}`, { preserveScroll: true })
+    if (!confirm(`Standaard e-mail "${email.name}" verwijderen? Bijlagen die bij geen andere standaard e-mail staan, worden ook verwijderd.`)) return
+    router.delete(`/standard-emails/${email.id}`, {
+        preserveScroll: true,
+        onError: (errors) => showError(Object.values(errors)[0]),
+    })
 }
 
 /** What the rondleiding fills in to show a finished e-mail. It only ever lives in the form. */

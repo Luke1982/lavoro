@@ -748,8 +748,8 @@ Route::group(
             ->name('customfields.saveValues');
         Route::resource('standard-emails', StandardEmailController::class)
             ->except(['show', 'create', 'edit']);
-        Route::resource('standard-attachments', StandardAttachmentController::class)
-            ->except(['show', 'create', 'edit']);
+        Route::get('standard-attachments', [StandardAttachmentController::class, 'index'])
+            ->name('standard-attachments.index');
         Route::post('letterheads/images', [LetterheadController::class, 'storeImage'])->name('letterheads.images.store');
         Route::get('letterheads/{kind}', [LetterheadController::class, 'show'])->name('letterheads.show');
         Route::put('letterheads/{kind}', [LetterheadController::class, 'update'])->name('letterheads.update');

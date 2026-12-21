@@ -219,8 +219,10 @@ repository. These are the ones people most often get wrong:
 - Selecting in the interface works as a toggle: clicking the selected item
   clears it. Never add a separate X or clear button.
 - New forms open in a drawer, never inline on the page.
-- The `userables` table with its `type` column holds every link between a person
-  and a record (`owner`, `executing`). Do not add separate tables for that.
+- A link between two records is a row of the table named after the thing that
+  is linked: a material on a product is a row of `materiables`, a person on a
+  werkbon a row of `userables`, whose `type` column holds the role (`owner`,
+  `executing`). Do not add separate tables for that.
 - Permissions are named `{resource}.{action}` and are created in migrations.
 
 ## Next

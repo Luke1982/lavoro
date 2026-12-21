@@ -103,10 +103,15 @@ class User extends Authenticatable
         'home_city' => 'user.update',
     ];
 
-    /** MajorLabel's own accounts stay out of sight at the customer. */
+    /**
+     * MajorLabel's own accounts stay out of sight at the customer. A user removed
+     * for good, which only a super admin is, takes their held certifications
+     * along: that link is a morph the database cannot cascade.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope(new HidesSuperAdmins);
+        static::forceDeleting(fn (User $user) => $user->certifications()->detach());
     }
 
     /**
@@ -256,8 +261,7 @@ class User extends Authenticatable
      */
     public function certifications(): MorphToMany
     {
-        return $this->morphedByMany(Certification::class, 'userable', 'userables')
-            ->withPivotValue('type', Certification::PIVOT_TYPE)
+        return $this->morphToMany(Certification::class, 'certificationable')
             ->withPivot('valid_until')
             ->withTimestamps();
     }

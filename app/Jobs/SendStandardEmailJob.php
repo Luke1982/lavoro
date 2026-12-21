@@ -28,7 +28,7 @@ class SendStandardEmailJob implements ShouldQueue
     public function handle(): void
     {
         $event = Event::withTrashed()->find($this->event_id);
-        $standard_email = StandardEmail::with('standardAttachments')->find($this->standard_email_id);
+        $standard_email = StandardEmail::with('documents')->find($this->standard_email_id);
 
         if (!$event || !$standard_email) {
             return;

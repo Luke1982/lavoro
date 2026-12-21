@@ -25,10 +25,15 @@ class FaultSet extends Model
         'name' => 'Naam',
     ];
 
-    /** @return MorphToMany<ProductType, $this> */
+    /**
+     * The product types whose machines it judges, unless their product has a set
+     * of its own (forProduct).
+     *
+     * @return MorphToMany<ProductType, $this>
+     */
     public function productTypes(): MorphToMany
     {
-        return $this->morphToMany(ProductType::class, 'producttypeable');
+        return $this->morphedByMany(ProductType::class, 'faultsetable')->withTimestamps();
     }
 
     /** @return MorphToMany<Product, $this> */

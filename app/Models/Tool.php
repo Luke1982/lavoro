@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Signals\Signals;
 use App\Domain\Signals\Tools\ToolMoved;
 use App\Models\Traits\HasActivities;
+use App\Models\Traits\HasSuppliers;
 use App\Models\Traits\RecordsHistory;
 use Database\Factories\ToolFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,12 +17,12 @@ use Illuminate\Support\Carbon;
 /**
  * A tool the company owns. Its code is what the QR code on its page carries:
  * typed in freely, unique within the customer, and made up when left empty so
- * every tool can be labelled.
+ * every tool can be labelled. The supplier it was bought from is linked
+ * through suppliables, as for a product or a material.
  *
  * @property string $name
  * @property string|null $model
  * @property string $code
- * @property int|null $supplier_id
  * @property int|null $vehicle_id
  * @property Carbon|null $next_service_date
  */
@@ -32,13 +33,13 @@ class Tool extends Model
     /** @use HasFactory<ToolFactory> */
     use HasFactory;
 
+    use HasSuppliers;
     use RecordsHistory;
 
     protected $fillable = [
         'name',
         'model',
         'code',
-        'supplier_id',
         'vehicle_id',
         'next_service_date',
     ];
@@ -47,13 +48,11 @@ class Tool extends Model
         'name' => 'Naam',
         'model' => 'Model',
         'code' => 'Code',
-        'supplier_id' => 'Leverancier',
         'vehicle_id' => 'Voertuig',
         'next_service_date' => 'Volgende servicedatum',
     ];
 
     protected array $activity_relations = [
-        'supplier_id' => ['supplier', 'name'],
         'vehicle_id' => ['vehicle', 'name'],
     ];
 
@@ -137,11 +136,6 @@ class Tool extends Model
             : $scanned;
     }
 
-    public function supplier(): BelongsTo
-    {
-        return $this->belongsTo(Supplier::class);
-    }
-
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
@@ -155,13 +149,14 @@ class Tool extends Model
 
     /**
      * What happens to it also lands on the vehicle it lies in. Going in or out
-     * of one is ToolMoved's, which lands on both.
+     * of one is ToolMoved's, which lands on both. Its deletion also lands on the
+     * suppliers it was bought from.
      *
      * @return array<int, Model|null>
      */
     public function historyTimelines(string $action): array
     {
-        return [$this->vehicle];
+        return [$this->vehicle, ...($action === 'deleted' ? $this->suppliersBeforeDelete() : [])];
     }
 
     /** What happens to a tool also lands on its vehicle: only whoever may read tools reads it there. */

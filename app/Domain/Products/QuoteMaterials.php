@@ -4,8 +4,8 @@ namespace App\Domain\Products;
 
 use App\Enums\DefaultMaterialPrompts;
 use App\Enums\QuoteMaterialSources;
+use App\Models\Materiable;
 use App\Models\Product;
-use App\Models\Productable;
 use Illuminate\Support\Collection;
 
 /**
@@ -35,7 +35,7 @@ class QuoteMaterials
      * What a quote takes along, in order. An installation row comes as a copy that is
      * always taken along, under its own id, which is how a quote names what it chose.
      *
-     * @return Collection<int, Productable>
+     * @return Collection<int, Materiable>
      */
     public static function of(Product $product): Collection
     {
@@ -62,27 +62,27 @@ class QuoteMaterials
             ->all();
     }
 
-    /** @return Collection<int, array{row: Productable, source: string}> */
+    /** @return Collection<int, array{row: Materiable, source: string}> */
     private static function rows(Product $product): Collection
     {
         $product->loadMissing(self::RELATIONS);
 
         $source = self::sourceOf($product);
-        $own = $product->materialDefaults->map(fn (Productable $row) => ['row' => $row, 'source' => 'own']);
+        $own = $product->materialDefaults->map(fn (Materiable $row) => ['row' => $row, 'source' => 'own']);
 
         if ($source === QuoteMaterialSources::own) {
             return $own;
         }
 
         $installation = $product->installationMaterials
-            ->map(fn (Productable $row) => ['row' => self::alwaysTaken($row), 'source' => 'installation'])
-            ->keyBy(fn (array $row) => (int) $row['row']->productable_id);
+            ->map(fn (Materiable $row) => ['row' => self::alwaysTaken($row), 'source' => 'installation'])
+            ->keyBy(fn (array $row) => $row['row']->material_id);
 
         if ($source === QuoteMaterialSources::installation) {
             return $installation->values();
         }
 
-        $own = $own->keyBy(fn (array $row) => (int) $row['row']->productable_id);
+        $own = $own->keyBy(fn (array $row) => $row['row']->material_id);
 
         return $installation
             ->map(fn (array $row, int $material_id) => $own->has($material_id)
@@ -97,7 +97,7 @@ class QuoteMaterials
         return QuoteMaterialSources::tryFrom((string) $product->quote_materials) ?? QuoteMaterialSources::own;
     }
 
-    private static function alwaysTaken(Productable $row): Productable
+    private static function alwaysTaken(Materiable $row): Materiable
     {
         $copy = clone $row;
         $copy->prompt = DefaultMaterialPrompts::always;

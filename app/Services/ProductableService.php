@@ -46,7 +46,7 @@ class ProductableService
      * The optional parts a werkbon taak asks about per product: whether each comes along,
      * with the aantal the product gives it. Keyed by the product they belong to.
      *
-     * @return array<int, array<int, array{child_product_id: int, name: string, quantity: float, relation_name: string}>>
+     * @return array<int, array<int, array{child_product_id: int, name: string, quantity: int, relation_name: string}>>
      */
     public static function optionalPartsMap(): array
     {

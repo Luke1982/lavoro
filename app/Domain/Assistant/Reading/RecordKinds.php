@@ -31,6 +31,7 @@ use App\Models\LedgerAccount;
 use App\Models\Location;
 use App\Models\MaintenanceContract;
 use App\Models\MaintenanceContractTemplate;
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\MaterialUsageUnit;
@@ -74,7 +75,6 @@ use App\Models\ServiceOrderTask;
 use App\Models\ServiceOrderTaskCheck;
 use App\Models\ServiceOrderTaskInstance;
 use App\Models\ServiceOrderTaskInstanceCheck;
-use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Supplier;
 use App\Models\Ticket;
@@ -137,7 +137,6 @@ final class RecordKinds
         User::class => 'medewerker',
         Role::class => 'rol',
         StandardEmail::class => 'standaardmail',
-        StandardAttachment::class => 'standaardbijlage',
         UserPlanGroup::class => 'plangroep',
         UserRole::class => 'planrol',
         Certification::class => 'certificering',
@@ -342,6 +341,7 @@ final class RecordKinds
         DashboardLayout::class => 'Where one person put the tiles on their own dashboard; screen state, nothing a question is about.',
         TrayItem::class => 'The personal tray: a clipboard of things someone is about to paste, not records of their own.',
         Productable::class => 'Technical pivot linking a product to a record; read through the product or the record.',
+        Materiable::class => 'Technical pivot linking a material to a record (a werkbon, a taak or a product); read through that record.',
         ProductRelation::class => 'Technical link between two products; read through the product.',
         QuoteTemplate::class => 'A setting: the starting text and lines for new quotes, not a quote of its own.',
         QuoteUnit::class => 'A setting: the units a quote line can be counted in.',

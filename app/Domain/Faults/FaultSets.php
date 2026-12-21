@@ -6,6 +6,7 @@ use App\Domain\Signals\Faults\FaultSetChanged;
 use App\Domain\Signals\Signals;
 use App\Models\FaultSet;
 use App\Models\Product;
+use App\Models\ProductType;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -68,14 +69,19 @@ final class FaultSets
         });
     }
 
-    /** A product that is deleted leaves its set, which would otherwise keep a link to nothing. */
-    public function release(Product $product): void
+    /** A product or product type that is deleted leaves its set, which would otherwise keep a link to nothing. */
+    public function release(Product|ProductType $record): void
     {
-        FaultSet::whereHas('products', fn ($query) => $query->where('products.id', $product->id))
+        $is_product = $record instanceof Product;
+        $relation = $is_product ? 'products' : 'productTypes';
+
+        FaultSet::whereHas($relation, fn ($query) => $query->whereKey($record->id))
             ->get()
-            ->each(function (FaultSet $set) use ($product) {
-                $set->products()->detach($product->id);
-                Signals::dispatch(new FaultSetChanged($set, [], [$product->id]));
+            ->each(function (FaultSet $set) use ($record, $relation, $is_product) {
+                $set->{$relation}()->detach($record->id);
+                Signals::dispatch($is_product
+                    ? new FaultSetChanged($set, product_ids: [$record->id])
+                    : new FaultSetChanged($set, product_type_ids: [$record->id]));
             });
     }
 

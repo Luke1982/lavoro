@@ -29,10 +29,10 @@ class ProductInstallationMaterialStoreRequest extends FormRequest
                 'required',
                 'integer',
                 'exists:materials,id',
-                Rule::unique('productables', 'productable_id')
-                    ->where('product_id', $this->route('product')->id)
-                    ->where('productable_type', Material::class)
-                    ->where('purpose', ProductMaterialPurposes::installation->value),
+                Rule::unique('materiables', 'material_id')
+                    ->where('materiable_type', Product::class)
+                    ->where('materiable_id', $this->route('product')->id)
+                    ->where('type', ProductMaterialPurposes::installation->value),
             ],
             'quantity' => $this->perProductQuantityRule($material),
             'material_unit_id' => $this->materialUnitRule($material),

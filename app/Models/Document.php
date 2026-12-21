@@ -14,11 +14,11 @@ class Document extends Model
     use HangsOffARecord, HasFactory, Shareable;
 
     /**
-     * The records a document can be filed on. An upload names its record by
-     * class, and the controller builds that class: anything not on this list
-     * must never get that far.
+     * The records the document upload files a document on. An upload names its
+     * record by class, and the controller builds that class: anything not on
+     * this list must never get that far.
      */
-    public const ATTACHABLE_TO = [
+    public const UPLOADABLE_TO = [
         MaintenanceContract::class,
         Product::class,
         Project::class,
@@ -26,6 +26,13 @@ class Document extends Model
         ServiceOrder::class,
         Ticket::class,
     ];
+
+    /**
+     * The records a document hangs off and is read on: also a standard e-mail,
+     * whose attachments come with its own form, which holds them to what an
+     * e-mail can carry.
+     */
+    public const ATTACHABLE_TO = [...self::UPLOADABLE_TO, StandardEmail::class];
 
     protected $fillable = [
         'name',
@@ -57,6 +64,12 @@ class Document extends Model
     protected static function alsoSharedTo(EloquentBuilder $query, User $user): void
     {
         self::orSharedOntoVisibleWerkbonnen($query, $user);
+    }
+
+    /** What a person calls it: its title, or the file name when it has none. */
+    public function displayName(): string
+    {
+        return $this->title ?: $this->name;
     }
 
     public function category()
@@ -92,6 +105,12 @@ class Document extends Model
     public function serviceOrders(): MorphToMany
     {
         return $this->hangsOff(ServiceOrder::class);
+    }
+
+    /** The standard e-mails it goes along with: one file can be on several. */
+    public function standardEmails(): MorphToMany
+    {
+        return $this->hangsOff(StandardEmail::class);
     }
 
     public function tickets(): MorphToMany

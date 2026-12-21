@@ -6,11 +6,12 @@ use App\Domain\Signals\ChangeSentence;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\Tool;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The article number a product or material has at a supplier changed, or that
- * supplier became or stopped being the one to order from first.
+ * The article number a product, material or tool has at a supplier changed,
+ * or that supplier became or stopped being the one to order from first.
  */
 class SupplierLinkChanged extends SupplierLinkSignal
 {
@@ -20,7 +21,7 @@ class SupplierLinkChanged extends SupplierLinkSignal
     ];
 
     /**
-     * @param  Product|Material  $item
+     * @param  Product|Material|Tool  $item
      * @param  array<string, array{0: mixed, 1: mixed}>  $fields  field => [before, after]
      */
     public function __construct(Model $item, Supplier $supplier, public array $fields)

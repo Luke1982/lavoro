@@ -7,6 +7,7 @@ use App\Http\Requests\ProductTypeReadRequest;
 use App\Http\Requests\ProductTypeStoreRequest;
 use App\Http\Requests\ProductTypeStoreUpdateRequest;
 use App\Models\ProductType;
+use Illuminate\Support\Facades\DB;
 
 class ProductTypeController extends Controller
 {
@@ -91,7 +92,7 @@ class ProductTypeController extends Controller
             );
         }
 
-        $this->deleteRecursive($producttype);
+        DB::transaction(fn () => $this->deleteRecursive($producttype));
 
         return redirect()
             ->route('producttypes.index')

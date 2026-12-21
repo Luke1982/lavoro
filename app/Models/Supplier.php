@@ -48,8 +48,9 @@ class Supplier extends Model
     ];
 
     /**
-     * The products and materials it was linked to at the moment it was deleted.
-     * The database drops those links along with it, so they are read just before.
+     * The products, materials and tools it was linked to at the moment it was
+     * deleted. The database drops those links along with it, so they are read
+     * just before.
      *
      * @var array<int, Model>
      */
@@ -61,13 +62,14 @@ class Supplier extends Model
             $supplier->linked_before_delete = [
                 ...$supplier->products()->get(['products.id'])->all(),
                 ...$supplier->materials()->get(['materials.id'])->all(),
+                ...$supplier->tools()->get(['tools.id'])->all(),
             ];
         });
     }
 
     /**
      * A supplier that is deleted takes its own timeline with it, and its links to
-     * products and materials: the products and materials it supplied say so.
+     * products, materials and tools: the records it supplied say so.
      */
     public function historyTimelines(string $action): array
     {
@@ -75,8 +77,9 @@ class Supplier extends Model
     }
 
     /**
-     * The products and materials it was linked to when it was deleted, read just
-     * before the database dropped the links. Empty for a supplier not deleted.
+     * The products, materials and tools it was linked to when it was deleted,
+     * read just before the database dropped the links. Empty for a supplier not
+     * deleted.
      *
      * @return array<int, Model>
      */
@@ -100,6 +103,13 @@ class Supplier extends Model
     public function materials()
     {
         return $this->morphedByMany(Material::class, 'suppliable')
+            ->withPivot('article_number', 'is_preferred')
+            ->withTimestamps();
+    }
+
+    public function tools()
+    {
+        return $this->morphedByMany(Tool::class, 'suppliable')
             ->withPivot('article_number', 'is_preferred')
             ->withTimestamps();
     }

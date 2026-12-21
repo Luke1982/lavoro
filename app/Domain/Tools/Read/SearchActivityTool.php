@@ -34,7 +34,6 @@ use App\Models\Rme\RmeSubmission;
 use App\Models\Role;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderStage;
-use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Supplier;
 use App\Models\Ticket;
@@ -97,7 +96,6 @@ class SearchActivityTool implements Tool
         User::class,
         Role::class,
         StandardEmail::class,
-        StandardAttachment::class,
         UserPlanGroup::class,
         UserRole::class,
         Certification::class,

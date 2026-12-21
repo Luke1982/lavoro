@@ -45,14 +45,14 @@
                                 <span v-else class="font-normal italic text-gray-400 dark:text-slate-500">Niet in een voertuig</span>
                             </template>
                         </EditableTextField>
-                        <EditableTextField v-if="'supplier' in tool" v-model="form.supplier_id" type="combobox" label="Leverancier"
+                        <EditableTextField v-if="'suppliers' in tool" v-model="form.supplier_id" type="combobox" label="Leverancier"
                             :readonly="!canUpdate || !readsSuppliers" :options="supplierOptions" indicator="select"
                             :has-external-searching="suppliersUseAjax" :searching="supplierSearching" @change="searchSuppliers"
                             :error="form.errors.supplier_id" @update="(supplier_id) => save({ supplier_id })"
                             @revert="form.clearErrors('supplier_id')">
                             <template #display>
-                                <Link v-if="tool.supplier" :href="`/suppliers/${tool.supplier.id}`"
-                                    class="text-blue-500 hover:underline">{{ tool.supplier.name }}</Link>
+                                <Link v-if="supplier" :href="`/suppliers/${supplier.id}`"
+                                    class="text-blue-500 hover:underline">{{ supplier.name }}</Link>
                                 <span v-else class="font-normal italic text-gray-400 dark:text-slate-500">Geen leverancier</span>
                             </template>
                         </EditableTextField>
@@ -127,14 +127,20 @@ const props = defineProps({
 const canUpdate = hasPermission('tool.update')
 const canDelete = hasPermission('tool.delete')
 
+/** A tool comes from one supplier: the first, and only, of its links. */
+const supplierOf = (tool) => tool.suppliers?.[0] ?? null
+const supplier = computed(() => supplierOf(props.tool))
+
 const { options: supplierOptions, searching: supplierSearching, search: searchSuppliers } =
-    useComboSearch('suppliers', props.tool.supplier ? [props.tool.supplier, ...props.allSuppliers] : props.allSuppliers, props.suppliersUseAjax)
+    useComboSearch('suppliers', supplier.value
+        ? [supplier.value, ...props.allSuppliers.filter((option) => option.id !== supplier.value.id)]
+        : props.allSuppliers, props.suppliersUseAjax)
 
 const fieldsOf = (tool) => ({
     name: tool.name,
     model: tool.model,
     code: tool.code,
-    supplier_id: tool.supplier_id,
+    supplier_id: supplierOf(tool)?.id ?? null,
     vehicle_id: tool.vehicle_id,
     next_service_date: tool.next_service_date,
 })

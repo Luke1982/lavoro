@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Quotes;
 
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\Productable;
@@ -13,11 +14,12 @@ use Tests\Concerns\MakesQuotes;
 use Tests\TestCase;
 
 /**
- * A product's standard materials live in productables, beside the parts of a
- * bundle. They come onto a quote with the product, at their own price, for
- * every unit offered, and follow the product's quantity until someone sets
- * one by hand. The endpoints for standard materials and for parts each only
- * touch their own rows.
+ * A product's standard materials are materials linked to the product, rows of
+ * materiables, apart from the parts of a bundle in productables. They come onto
+ * a quote with the product, at their own price, for every unit offered, and
+ * follow the product's quantity until someone sets one by hand. The endpoints
+ * for standard materials reach neither the parts of a bundle nor the
+ * materials it takes to install the product.
  */
 class QuoteStandardMaterialsTest extends TestCase
 {
@@ -35,7 +37,7 @@ class QuoteStandardMaterialsTest extends TestCase
         $this->product = Product::factory()->create(['retail_price' => 1000, 'purchase_price' => 600]);
     }
 
-    public function test_a_standard_material_is_stored_as_a_row_of_what_belongs_with_the_product(): void
+    public function test_a_standard_material_is_stored_as_a_material_linked_to_the_product(): void
     {
         $bracket = $this->material('Muurbeugel', 12.5);
 
@@ -46,8 +48,10 @@ class QuoteStandardMaterialsTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $default = $this->product->materialDefaults()->sole();
-        $this->assertSame(Material::class, $default->productable_type);
-        $this->assertSame($bracket->id, $default->productable_id);
+        $this->assertSame(Product::class, $default->materiable_type);
+        $this->assertSame($this->product->id, $default->materiable_id);
+        $this->assertSame($bracket->id, $default->material_id);
+        $this->assertSame('quote', $default->type->value);
         $this->assertSame(2.5, $default->quantity);
         $this->assertSame('always', $default->prompt->value);
     }
@@ -145,14 +149,18 @@ class QuoteStandardMaterialsTest extends TestCase
         $this->assertSame(1.0, (float) Productable::findOrFail($part->id)->quantity);
     }
 
-    public function test_the_parts_endpoints_leave_standard_materials_alone(): void
+    public function test_the_standard_material_endpoints_cannot_reach_installation_materials(): void
     {
-        $default = $this->setDefault($this->material('Muurbeugel', 12.5), 1, 'always');
+        $this->post("/products/{$this->product->id}/installation-materials", [
+            'material_id' => $this->material('Muurbeugel', 12.5)->id,
+            'quantity' => 1,
+        ])->assertSessionHasNoErrors();
+        $installation = $this->product->installationMaterials()->sole();
 
-        $this->patchJson("/productables/{$default->id}", ['quantity' => 5])->assertForbidden();
-        $this->deleteJson("/productables/{$default->id}")->assertForbidden();
+        $this->patchJson("/products/{$this->product->id}/material-defaults/{$installation->id}", ['quantity' => 5])->assertNotFound();
+        $this->deleteJson("/products/{$this->product->id}/material-defaults/{$installation->id}")->assertNotFound();
 
-        $this->assertSame(1.0, Productable::findOrFail($default->id)->quantity);
+        $this->assertSame(1.0, Materiable::findOrFail($installation->id)->quantity);
     }
 
     public function test_a_removed_standard_material_no_longer_comes_along(): void
@@ -163,7 +171,7 @@ class QuoteStandardMaterialsTest extends TestCase
         $quote = $this->makeQuote();
         $this->post("/quotes/{$quote->id}/products", ['product_id' => $this->product->id, 'quantity' => 1]);
 
-        $this->assertNull(Productable::find($default->id));
+        $this->assertNull(Materiable::find($default->id));
         $this->assertSame(['product'], $quote->lines()->pluck('kind')->all());
     }
 
@@ -182,7 +190,7 @@ class QuoteStandardMaterialsTest extends TestCase
         return $quote->lines()->whereNull('parent_id')->sole();
     }
 
-    private function setDefault(Material $material, float $quantity, string $prompt): Productable
+    private function setDefault(Material $material, float $quantity, string $prompt): Materiable
     {
         $this->post("/products/{$this->product->id}/material-defaults", [
             'material_id' => $material->id,
@@ -190,7 +198,7 @@ class QuoteStandardMaterialsTest extends TestCase
             'prompt' => $prompt,
         ])->assertSessionHasNoErrors();
 
-        return $this->product->materialDefaults()->where('productable_id', $material->id)->sole();
+        return $this->product->materialDefaults()->where('material_id', $material->id)->sole();
     }
 
     private function material(string $name, float $price): Material

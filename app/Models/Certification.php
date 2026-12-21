@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Collection;
 
 /**
- * Something a person can be certified for: NEN 3140, ISO 9001, VCA. Who holds it,
- * and until when, is a userables row of type 'certified'; which keuringen ask
- * for it is its products and product types (CertifiedWork).
+ * Something a person can be certified for: NEN 3140, ISO 9001, VCA. It is linked
+ * through certificationables to the people who hold it, each until when, and to
+ * the products and product types whose keuringen ask for it (CertifiedWork).
  */
 class Certification extends Model
 {
@@ -23,8 +23,6 @@ class Certification extends Model
     use HasFactory;
 
     use RecordsHistory;
-
-    public const PIVOT_TYPE = 'certified';
 
     protected $fillable = [
         'name',
@@ -48,14 +46,12 @@ class Certification extends Model
     {
         static::deleting(function (self $certification) {
             $certification->holders_at_deletion = $certification->users()->get();
-            $certification->users()->detach();
         });
     }
 
     public function users(): MorphToMany
     {
-        return $this->morphToMany(User::class, 'userable', 'userables')
-            ->withPivotValue('type', self::PIVOT_TYPE)
+        return $this->morphedByMany(User::class, 'certificationable')
             ->withPivot('valid_until')
             ->withTimestamps();
     }

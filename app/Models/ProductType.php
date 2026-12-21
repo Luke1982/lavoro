@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Faults\FaultSets;
 use App\Traits\HasParent;
 use Database\Factories\ProductTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,15 @@ class ProductType extends Model
         'typical_certificate_days',
         'parent_id',
     ];
+
+    /**
+     * A product type that goes leaves its fault set, as a product does: the link
+     * is a morph the database cannot cascade, and would point at nothing.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(fn (ProductType $type) => app(FaultSets::class)->release($type));
+    }
 
     public function products()
     {

@@ -33,7 +33,6 @@ use App\Models\Event as EventModel;
 use App\Models\GeneralSetting;
 use App\Models\GoogleSyncedEvent;
 use App\Models\Passkey;
-use App\Models\StandardAttachment;
 use App\Models\StandardEmail;
 use App\Models\Ticket;
 use App\Models\User;
@@ -49,7 +48,6 @@ use App\Policies\EventPolicy;
 use App\Policies\LetterheadPolicy;
 use App\Policies\Rme\RmePolicy;
 use App\Policies\ScannerPolicy;
-use App\Policies\StandardAttachmentPolicy;
 use App\Policies\StandardEmailPolicy;
 use App\Policies\UserUnavailabilityPolicy;
 use App\Services\AssistantAllowance;
@@ -250,7 +248,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(UserUnavailability::class, UserUnavailabilityPolicy::class);
         Gate::policy(StandardEmail::class, StandardEmailPolicy::class);
         Gate::policy(Letterhead::class, LetterheadPolicy::class);
-        Gate::policy(StandardAttachment::class, StandardAttachmentPolicy::class);
 
         foreach (RmePolicy::MODELS as $model) {
             Gate::policy($model, RmePolicy::class);

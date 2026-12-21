@@ -5,10 +5,10 @@ namespace App\Domain\Quotes;
 use App\Domain\Products\QuoteMaterials;
 use App\Enums\DefaultMaterialPrompts;
 use App\Enums\QuoteLineKinds;
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\MaterialUnit;
 use App\Models\Product;
-use App\Models\Productable;
 use App\Models\Quote;
 
 /**
@@ -49,8 +49,8 @@ final class QuoteLineDrafts
     public static function standardMaterialsFor(Quote $quote, Product $product, float $quantity): array
     {
         return QuoteMaterials::of($product)
-            ->filter(fn (Productable $default) => $default->prompt === DefaultMaterialPrompts::always)
-            ->map(fn (Productable $default) => self::forMaterial(
+            ->filter(fn (Materiable $default) => $default->prompt === DefaultMaterialPrompts::always)
+            ->map(fn (Materiable $default) => self::forMaterial(
                 $quote,
                 $default->material,
                 round($default->quantity * $quantity, 2),

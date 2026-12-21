@@ -135,7 +135,9 @@ class FaultSetController extends Controller
     private function productTypesWithSet(): array
     {
         $sets = FaultSet::with('productTypes:id')->get(['id', 'name'])
-            ->flatMap(fn (FaultSet $set) => $set->productTypes->mapWithKeys(fn (ProductType $type) => [$type->id => ['id' => $set->id, 'name' => $set->name]]));
+            ->map(fn (FaultSet $set) => $set->productTypes
+                ->mapWithKeys(fn (ProductType $type) => [$type->id => ['id' => $set->id, 'name' => $set->name]]))
+            ->collapseWithKeys();
 
         return array_map(fn (array $type) => [...$type, 'fault_set' => $sets[$type['id']] ?? null], ProductType::flatListWithPath());
     }

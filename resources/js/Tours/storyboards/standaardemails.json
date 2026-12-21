@@ -201,8 +201,9 @@
                 },
                 {
                     "spot": "standaardemails.attachments",
+                    "skipIfMissing": true,
                     "title": "Bijlagen",
-                    "text": "Moet er altijd een bestand mee, zoals je algemene voorwaarden? Kies het bij **Standaard bijlagen**. Die bestanden zet je klaar onder Communicatie, bij **Standaard bijlagen**.",
+                    "text": "Moet er altijd een bestand mee, zoals je algemene voorwaarden? Upload het hier, of kies een bestand dat al bij een andere standaard e-mail staat. Alle bestanden van standaard e-mails zie je onder Communicatie, bij **Standaard bijlagen**.",
                     "say": "Moet er altijd een bestand mee? Zoals je voorwaarden? Kies het dan hier."
                 },
                 {

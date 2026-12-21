@@ -14,6 +14,7 @@ use App\Http\Requests\MaterialUpdateRequest;
 use App\Models\AssistantFilter;
 use App\Models\IntegrationConnection;
 use App\Models\LedgerAccount;
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\MaterialUsageUnit;
@@ -164,7 +165,7 @@ class MaterialController extends Controller
      */
     public function destroy(MaterialDestroyRequest $request, Material $material)
     {
-        $booked = DB::table('materiables')->where('material_id', $material->id)->count();
+        $booked = Materiable::query()->booked()->where('material_id', $material->id)->count();
 
         if ($booked > 0) {
             throw new Refusal(

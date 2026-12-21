@@ -8,8 +8,8 @@ use App\Enums\ProductMaterialPurposes;
 use App\Http\Requests\ProductInstallationMaterialDestroyRequest;
 use App\Http\Requests\ProductInstallationMaterialStoreRequest;
 use App\Http\Requests\ProductInstallationMaterialUpdateRequest;
+use App\Models\Materiable;
 use App\Models\Product;
-use App\Models\Productable;
 
 /**
  * The materials it takes to install a product: booked on the werkbon taak that
@@ -30,7 +30,7 @@ class ProductInstallationMaterialController extends Controller
     public function update(
         ProductInstallationMaterialUpdateRequest $request,
         Product $product,
-        Productable $installationMaterial,
+        Materiable $installationMaterial,
         SaveProductMaterialDefaultAction $save,
     ) {
         $save->execute($product, $request->validated(), $installationMaterial, ProductMaterialPurposes::installation);
@@ -41,7 +41,7 @@ class ProductInstallationMaterialController extends Controller
     public function destroy(
         ProductInstallationMaterialDestroyRequest $request,
         Product $product,
-        Productable $installationMaterial,
+        Materiable $installationMaterial,
         RemoveProductMaterialDefaultAction $remove,
     ) {
         $remove->execute($installationMaterial);

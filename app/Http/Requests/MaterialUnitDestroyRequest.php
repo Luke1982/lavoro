@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Materiable;
 use App\Models\Material;
 use App\Models\MaterialUnit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,8 +32,11 @@ class MaterialUnitDestroyRequest extends FormRequest
             /** @var MaterialUnit $unit */
             $unit = $this->route('unit');
 
-            $in_use = collect(['materiables' => 'geboekt op werkbonnen', 'quote_lines' => 'op offertes', 'productables' => 'bij producten'])
-                ->filter(fn (string $where, string $table) => DB::table($table)->where('material_unit_id', $unit->id)->exists());
+            $in_use = collect([
+                'geboekt op werkbonnen' => Materiable::query()->booked(),
+                'op offertes' => DB::table('quote_lines'),
+                'bij producten' => Materiable::query()->onProducts(),
+            ])->filter(fn ($rows) => $rows->where('material_unit_id', $unit->id)->exists())->keys();
 
             if ($in_use->isNotEmpty()) {
                 $validator->errors()->add('unit', 'Deze eenheid is in gebruik (' . $in_use->join(', ', ' en ') . ') en kan niet weg.');

@@ -39,7 +39,7 @@ class EventStandardEmailController extends Controller
     public function send(EventSendStandardEmailRequest $request, Event $event)
     {
         $data = $request->validated();
-        $standard_email = StandardEmail::with('standardAttachments')->findOrFail($data['standard_email_id']);
+        $standard_email = StandardEmail::with('documents')->findOrFail($data['standard_email_id']);
 
         StandardEmailSender::send(
             $event,

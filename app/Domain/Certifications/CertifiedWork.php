@@ -52,8 +52,8 @@ final class CertifiedWork
         }
 
         $held = $user->certifications()
-            ->where(fn ($query) => $query->whereNull('userables.valid_until')
-                ->orWhere('userables.valid_until', '>=', today()->toDateString()))
+            ->where(fn ($query) => $query->whereNull('certificationables.valid_until')
+                ->orWhere('certificationables.valid_until', '>=', today()->toDateString()))
             ->pluck('certifications.id');
 
         return $required->whereNotIn('id', $held)->values();

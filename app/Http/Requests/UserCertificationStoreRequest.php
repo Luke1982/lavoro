@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Certification;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,10 +21,9 @@ class UserCertificationStoreRequest extends FormRequest
                 'required',
                 'integer',
                 'exists:certifications,id',
-                Rule::unique('userables', 'userable_id')->where(fn ($query) => $query
-                    ->where('user_id', $this->route('user')->id)
-                    ->where('userable_type', Certification::class)
-                    ->where('type', Certification::PIVOT_TYPE)),
+                Rule::unique('certificationables', 'certification_id')
+                    ->where('certificationable_type', User::class)
+                    ->where('certificationable_id', $this->route('user')->id),
             ],
             'valid_until' => ['nullable', 'date_format:Y-m-d'],
         ];

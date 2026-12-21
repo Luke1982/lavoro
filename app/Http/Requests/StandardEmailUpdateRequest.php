@@ -2,15 +2,16 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\EventTrigger;
-use App\Enums\StandardEmailTriggerType;
+use App\Http\Requests\Concerns\ValidatesStandardEmails;
 use App\Models\StandardEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StandardEmailUpdateRequest extends FormRequest
 {
+    use ValidatesStandardEmails;
+
     public function authorize(): bool
     {
         return Auth::user()->can('manage', StandardEmail::class);
@@ -18,19 +19,33 @@ class StandardEmailUpdateRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'name' => 'required|string|max:255',
-            'subject' => 'required|string|max:255',
-            'body' => 'required|string',
-            'triggers' => 'nullable|array',
-            'triggers.*.trigger' => [
-                'required_with:triggers', 'string', Rule::in(array_column(EventTrigger::cases(), 'name')),
-            ],
-            'triggers.*.trigger_type' => [
-                'required_with:triggers', 'string', Rule::in(array_column(StandardEmailTriggerType::cases(), 'name')),
-            ],
-            'standard_attachment_ids' => 'nullable|array',
-            'standard_attachment_ids.*' => 'integer|exists:standard_attachments,id',
-        ];
+        return $this->standardEmailRules();
+    }
+
+    public function messages(): array
+    {
+        return $this->standardEmailMessages();
+    }
+
+    public function attributes(): array
+    {
+        return $this->standardEmailAttributes();
+    }
+
+    /**
+     * Taking an attachment off that no other record carries deletes it, so it
+     * asks the right to delete documents.
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty() || !$this->safe()->has('document_ids')) {
+                return;
+            }
+
+            if (!$this->route('standard_email')->mayLetGoOfAttachments($this->user(), $this->validated('document_ids') ?? [])) {
+                $validator->errors()->add('document_ids', 'Een bijlage die bij geen andere standaard e-mail staat, wordt verwijderd als je hem weghaalt, en je mag geen documenten verwijderen.');
+            }
+        }];
     }
 }
