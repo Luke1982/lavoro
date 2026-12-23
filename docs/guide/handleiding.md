@@ -539,7 +539,7 @@ De storingenlijst heeft teltegels (Open, In behandeling, Wacht op klant, Geslote
 
 - de storing zelf: onderwerp, machine met serienummer, klant en locatie, status, prioriteit, storingscode en de melding, met een terugknop naar de werkbon;
 - de knop **Noteer bevindingen**, die naar het blok **Bevindingen** gaat met het tekstveld klaar om te typen. Bevindingen zijn de opmerkingen van de storing: in de standaardweergave staan ze onder Opmerkingen;
-- **Materialen**: wat je hier boekt is een regel op de werkbon, met voorraad, bus en factuur zoals elke werkbonregel, en de regel onthoudt dat hij voor deze storing was. Op de werkbon staat bij zo'n regel *Storing: …*, en daar pas je hem ook aan of haal je hem weg. Op de tijdlijn van de storing staat het boeken, aanpassen en weghalen ook. Is de werkbon gesloten of naar de administratie, dan is er niets meer te boeken;
+- **Materialen**: wat je hier boekt is een regel op de werkbon, met voorraad, bus en factuur zoals elke werkbonregel, en de regel onthoudt dat hij voor deze storing was. Op de werkbon staat bij zo'n regel *Storing: …*, en daar pas je hem ook aan of haal je hem weg. Op de PDF van de werkbon staat erachter *(gebruikt voor storing …)*. Op de tijdlijn van de storing staat het boeken, aanpassen en weghalen ook. Is de werkbon gesloten of naar de administratie, dan is er niets meer te boeken;
 - **Foto's van de storing**;
 - onderin de knop **Storing sluiten**. Heb je nog geen bevindingen genoteerd, dan vraagt Lavoro eerst of je dat wilt doen; **Toch sluiten** sluit hem zonder. Is de storing gesloten, dan brengt de knop onderin je terug naar de werkbon, en staat **Heropenen** naast de status.
 

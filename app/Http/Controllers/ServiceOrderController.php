@@ -650,9 +650,17 @@ class ServiceOrderController extends Controller
             })
             ->values();
 
-        $used_for = fn ($line) => $line->task_instance
-            ? ' (gebruikt voor ' . ($line->task_instance->effective_title ?: 'taak zonder titel') . ')'
-            : '';
+        $ticket_subjects = $serviceorder->tickets->pluck('subject', 'id');
+        $used_for = function ($line) use ($ticket_subjects) {
+            $row = $line->pivot ?? $line;
+            $ticket_id = $row->context_type === Ticket::class ? $row->context_id : null;
+            $purposes = array_filter([
+                $line->task_instance ? ($line->task_instance->effective_title ?: 'taak zonder titel') : null,
+                $ticket_id ? 'storing ' . ($ticket_subjects[$ticket_id] ?? '#' . $ticket_id) : null,
+            ]);
+
+            return $purposes ? ' (gebruikt voor ' . implode(', ', $purposes) . ')' : '';
+        };
 
         $map_material = fn ($material) => [
             'quantity' => $material->pivot->quantity,
