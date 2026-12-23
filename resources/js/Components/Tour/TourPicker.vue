@@ -41,22 +41,29 @@
         </div>
 
         <template #footer>
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-                <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300 sm:mr-auto">
-                    <SwitchComponent :model-value="!tourState.muted" title="Gesproken uitleg"
-                        @update:model-value="toggleMute" />
-                    Met geluid
-                </label>
+            <div class="flex items-center gap-2">
+                <button type="button" :aria-pressed="!tourState.muted" :title="soundLabel" :aria-label="soundLabel"
+                    class="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm font-medium ring-1 transition-colors sm:mr-auto sm:px-3"
+                    :class="tourState.muted
+                        ? 'bg-white text-gray-500 ring-gray-300 hover:bg-gray-50 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-600 dark:hover:bg-slate-700'
+                        : 'bg-lavoro-lightblue/70 text-lavoro-blue ring-lavoro-blue/40 dark:bg-blue-950/40 dark:text-blue-300 dark:ring-blue-800'"
+                    @click="toggleMute">
+                    <Transition mode="out-in" enter-active-class="transition duration-150 ease-out" enter-from-class="scale-50 opacity-0"
+                        leave-active-class="transition duration-100 ease-in" leave-to-class="scale-50 opacity-0">
+                        <component :is="tourState.muted ? SpeakerXMarkIcon : SpeakerWaveIcon" :key="String(tourState.muted)" class="size-4" />
+                    </Transition>
+                    <span class="hidden sm:inline">{{ soundLabel }}</span>
+                </button>
                 <button type="button"
-                    class="rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600 dark:hover:bg-slate-700"
+                    class="h-9 shrink-0 whitespace-nowrap rounded-md bg-white px-4 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600 dark:hover:bg-slate-700"
                     @click="closePicker">
                     Niet nu
                 </button>
                 <button type="button" :disabled="!picker.selected.length"
-                    class="inline-flex items-center justify-center gap-2 rounded-md bg-lavoro-blue px-4 py-2 text-sm font-semibold text-white shadow hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-lavoro-blue px-4 text-sm font-semibold text-white shadow-sm hover:opacity-90 sm:flex-none disabled:cursor-not-allowed disabled:opacity-50"
                     @click="startFromPicker">
-                    <PlayIcon class="size-4" />
-                    {{ startLabel }}
+                    <PlayIcon class="size-4 shrink-0" />
+                    <span class="truncate">{{ startLabel }}</span>
                 </button>
             </div>
         </template>
@@ -65,10 +72,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { CheckIcon, PlayIcon } from '@heroicons/vue/24/solid'
+import { CheckIcon, PlayIcon, SpeakerWaveIcon, SpeakerXMarkIcon } from '@heroicons/vue/24/solid'
 import ModalDialog from '@/Components/UI/ModalDialog.vue'
 import BadgeComponent from '@/Components/UI/BadgeComponent.vue'
-import SwitchComponent from '@/Components/UI/SwitchComponent.vue'
 import { tourById, chapterSeconds, durationLabel } from '@/Tours/catalog'
 import { tourState, togglePickedChapter, closePicker, startFromPicker, toggleMute } from '@/Tours/engine'
 
@@ -95,11 +101,12 @@ const allSeen = computed(() => progress.value.started
     && picker.value.chapters.length > 0
     && picker.value.chapters.every((chapter) => progress.value.seen?.[chapter.id] === chapter.version))
 
+const soundLabel = computed(() => (tourState.muted ? 'Zonder geluid' : 'Met geluid'))
+
 const startLabel = computed(() => {
     const picked = picker.value.chapters.filter(isPicked)
-    if (!picked.length) return 'Kies een hoofdstuk'
-    const seconds = picked.reduce((total, chapter) => total + chapterSeconds(chapter), 0)
+    if (!picked.length) return 'Start'
 
-    return 'Start (' + picked.length + (picked.length === 1 ? ' hoofdstuk, ' : ' hoofdstukken, ') + durationLabel(seconds) + ')'
+    return 'Start · ' + durationLabel(picked.reduce((total, chapter) => total + chapterSeconds(chapter), 0))
 })
 </script>
