@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Actions\Certifications\SyncCertificationRequirementsAction;
+use App\Actions\Products\SyncProductAttributeTypesAction;
 use App\Domain\Faults\FaultSets;
 use App\Traits\HasParent;
 use Database\Factories\ProductTypeFactory;
@@ -25,12 +27,25 @@ class ProductType extends Model
     ];
 
     /**
-     * A product type that goes leaves its fault set, as a product does: the link
-     * is a morph the database cannot cascade, and would point at nothing.
+     * What a deleted product type was linked to lets go of it here, and stays
+     * itself. The database cannot cascade its fault set and certifications, and
+     * refuses to delete a type that still has keurpunten, keurpuntgroepen or
+     * kenmerken. Certifications and kenmerken say so on their timelines; the
+     * others are setup without one.
      */
     protected static function booted(): void
     {
-        static::deleting(fn (ProductType $type) => app(FaultSets::class)->release($type));
+        static::deleting(function (ProductType $type): void {
+            app(FaultSets::class)->release($type);
+            app(SyncCertificationRequirementsAction::class)->release($type);
+
+            $attribute_types = app(SyncProductAttributeTypesAction::class);
+            $type->productAttributes()->get()
+                ->each(fn (ProductAttribute $attribute) => $attribute_types->detach($attribute, $type->id));
+
+            $type->serviceChecks()->detach();
+            $type->serviceCheckGroups()->detach();
+        });
     }
 
     public function products()

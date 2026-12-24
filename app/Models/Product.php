@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Certifications\SyncCertificationRequirementsAction;
 use App\Actions\Products\ProductComponentAction;
 use App\Domain\Assistant\Reading\Concept;
 use App\Domain\Faults\FaultSets;
@@ -77,13 +78,12 @@ class Product extends Model
     ];
 
     /**
-     * A product that goes is taken out of every parts list it was in, and its own
-     * parts list goes with it, and it is taken out of its fault set. Each line and
-     * link is taken off one by one rather than with a single query, or left behind
-     * (fault set links are a morph pivot the database knows nothing about), so
-     * that both sides say so, and why. Its two material lists are deleted with a
-     * single query: an entry for each row would only be on the product's own
-     * timeline, which is deleted with it. HasSuppliers takes it off its suppliers.
+     * What a deleted product was linked to lets go of it here, because the
+     * database cannot cascade a morph. Its own parts list, the parts lists it was
+     * in, its fault set and the certifications it asked for go link by link, so
+     * the other side can say so. Its two material lists go with a single query:
+     * an entry for each row would only be on the product's own timeline, which is
+     * deleted with it. HasSuppliers takes it off its suppliers.
      */
     protected static function booted(): void
     {
@@ -97,6 +97,7 @@ class Product extends Model
                 ->each(fn (Productable $row) => $components->remove($row, $product));
 
             app(FaultSets::class)->release($product);
+            app(SyncCertificationRequirementsAction::class)->release($product);
 
             Materiable::query()->whereMorphedTo('materiable', $product)->delete();
         });

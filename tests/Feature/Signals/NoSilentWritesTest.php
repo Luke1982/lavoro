@@ -94,6 +94,7 @@ class NoSilentWritesTest extends TestCase
         'app/Models/PriceFormula.php::booted' => 'removes the deleted formula\'s own activityables, as a deleted record\'s pivot rows go with it',
         'app/Models/Product.php::booted' => 'removes the deleted product\'s own material lists, whose entries would only be on its own timeline, which is deleted with it',
         'app/Models/ProductAttribute.php::booted' => 'product type links of a kenmerk being deleted; its own "deleted" entry tells the removal',
+        'app/Models/ProductType.php::booted' => 'links of a product type being deleted: keurpunten and keurpuntgroepen are admin setup without a timeline, its kenmerken go through SyncProductAttributeTypesAction::detach, which raises ProductAttributeProductTypesChanged',
         'app/Models/Quote.php::booted' => 'removes the deleted quote\'s own activityables; its "deleted" entry lands on the customer and project',
         'app/Models/ServiceOrderTaskChecklist.php::booted' => 'check links of a checklist template being deleted: admin setup without a timeline',
         'app/Models/ServiceOrderTaskInstance.php::booted' => 'flex part quantities of a task being deleted; the task\'s "deleted" entry on the werkbon tells it',

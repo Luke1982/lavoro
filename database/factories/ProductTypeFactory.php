@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\ProductType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\ProductType>
+ * @extends Factory<ProductType>
  */
 class ProductTypeFactory extends Factory
 {
@@ -17,7 +18,7 @@ class ProductTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->randomElement([
+            'name' => $this->faker->unique()->randomElement([
                 'Platenbank',
                 'Rollenremmentestbank',
                 'Pedaaldrukmeter',
