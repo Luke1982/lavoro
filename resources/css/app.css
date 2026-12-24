@@ -38,6 +38,9 @@
     --color-nav-lijsten: #2563eb;
     --color-nav-prijzen: #f59e0b;
     --color-nav-verkoop: #e11d48;
+
+    /* Het beeldmerk: de eerste 106 eenheden van logo-neg.svg, die 124.178 hoog is. */
+    --aspect-logo-mark: 106 / 124.178;
 }
 
 /*
@@ -238,9 +241,7 @@
 
 .menu-collapsed .menu-logo {
     height: 2.25rem;
-
-    /* 106 van de 431 eenheden van de tekening: precies tot waar het beeldmerk eindigt. */
-    width: 1.925rem;
+    width: calc(2.25rem * var(--aspect-logo-mark));
 }
 
 /*

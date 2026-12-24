@@ -64,7 +64,7 @@
                     <span class="sr-only">Terug</span>
                     <ArrowLeftIcon class="size-6" aria-hidden="true" />
                 </button>
-                <img src="/img/logo-neg.svg" class="h-8" alt="Lavoro">
+                <img src="/img/logo-neg.svg" class="aspect-logo-mark h-8 shrink-0 object-cover object-left sm:aspect-auto" alt="Lavoro">
             </div>
             <div class="flex items-center gap-x-1">
                 <!-- Een pagina zet hier met <Teleport defer to="#app-header-actions"> wat in deze balk hoort. -->
