@@ -467,18 +467,31 @@ class TicketController extends Controller
     public function update(TicketUpdateRequest $request, Ticket $ticket)
     {
         $ticket->update($request->validated());
-        $message = sprintf(
-            "Storing is bijgewerkt, de status is nu '%s' en de prioriteit is '%s'.",
-            $request->status,
-            $request->priority
-        );
 
         return redirect()->back()->with([
-            'success' => $message,
+            'success' => $this->updateMessage($ticket),
             'extra' => [
                 'ticket' => $ticket,
             ],
         ]);
+    }
+
+    /**
+     * Names only what the save changed, because a screen sends just the field it
+     * edits. A storing that is closed says that and nothing else.
+     */
+    private function updateMessage(Ticket $ticket): string
+    {
+        if ($ticket->wasChanged('status') && $ticket->status === TicketStatusses::gesloten->value) {
+            return 'De storing is gesloten.';
+        }
+
+        $changes = array_filter([
+            $ticket->wasChanged('status') ? "de status is nu '" . $ticket->status . "'" : null,
+            $ticket->wasChanged('priority') ? "de prioriteit is nu '" . $ticket->priority . "'" : null,
+        ]);
+
+        return 'Storing is bijgewerkt' . ($changes ? ', ' . implode(' en ', $changes) : '') . '.';
     }
 
     /**
