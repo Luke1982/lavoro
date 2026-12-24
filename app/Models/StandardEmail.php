@@ -62,14 +62,14 @@ class StandardEmail extends Model
     }
 
     /**
-     * Every file a standard e-mail carries that this person may see, by the name
-     * they see it under: what the form offers to pick and what Standaard
-     * bijlagen lists.
+     * Every file of standard e-mails this person may see, loose ones included
+     * (Document::scopeOfStandardEmails), by the name they see it under: what the
+     * form offers to pick and what Standaard bijlagen lists.
      */
     public static function attachmentsVisibleTo(User $user): Builder
     {
         return Document::visibleTo($user)
-            ->whereHas('standardEmails')
+            ->ofStandardEmails()
             ->orderByRaw("coalesce(nullif(documents.title, ''), documents.name)");
     }
 

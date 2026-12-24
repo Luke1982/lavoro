@@ -3,7 +3,7 @@
         <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Standaard bijlagen</h1>
         <p class="mt-1 mb-6 text-sm text-gray-500 dark:text-gray-400">
             De bestanden die met standaard e-mails meegaan. Je uploadt ze bij een standaard e-mail, en kiest ze daar ook
-            bij andere.
+            bij andere. Staat een bestand bij geen e-mail, dan kies je het daar alsnog, of verwijder je het hier.
         </p>
 
         <ul class="divide-y divide-gray-100 dark:divide-slate-700 rounded-lg border border-gray-100 dark:border-slate-700">
@@ -22,6 +22,10 @@
                         <span v-for="email in attachment.standard_emails" :key="email.id"
                             class="inline-flex items-center rounded-full bg-lavoro-green/20 text-gray-800 dark:text-gray-100 px-2 py-0.5 text-[0.65rem] font-medium">
                             {{ email.name }}
+                        </span>
+                        <span v-if="!attachment.standard_emails.length"
+                            class="inline-flex items-center rounded-full bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 text-[0.65rem] font-medium">
+                            Bij geen e-mail
                         </span>
                     </div>
                 </div>
@@ -55,7 +59,8 @@ function rename(attachment, title) {
 }
 
 function remove(attachment) {
-    if (!confirm(`Bijlage "${attachment.title || attachment.name}" verwijderen? Hij gaat dan van alle standaard e-mails af.`)) return
+    const consequence = attachment.standard_emails.length ? ' Hij gaat dan van alle standaard e-mails af.' : ''
+    if (!confirm(`Bijlage "${attachment.title || attachment.name}" verwijderen?${consequence}`)) return
     router.delete(`/documents/${attachment.id}`, { preserveScroll: true })
 }
 </script>

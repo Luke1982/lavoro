@@ -34,6 +34,9 @@ class Document extends Model
      */
     public const ATTACHABLE_TO = [...self::UPLOADABLE_TO, StandardEmail::class];
 
+    /** Where Standaard bijlagen kept its files while they were a list of their own. */
+    private const STANDARD_ATTACHMENTS_FOLDER = 'uploaded/standardattachments/';
+
     protected $fillable = [
         'name',
         'path',
@@ -60,10 +63,46 @@ class Document extends Model
         ];
     }
 
+    /**
+     * A loose standard attachment is on no record, so the rule for records shows
+     * it to nobody. Whoever reads standard e-mails reads it, as they do one that
+     * is on an e-mail.
+     */
+    protected static function alsoVisibleTo(EloquentBuilder $query, User $user): void
+    {
+        if ($user->can('viewAny', StandardEmail::class)) {
+            $query->orWhere(fn (EloquentBuilder $loose) => $loose->looseStandardAttachments());
+        }
+    }
+
     /** A document shared from a project is read on its werkbonnen too. */
     protected static function alsoSharedTo(EloquentBuilder $query, User $user): void
     {
         self::orSharedOntoVisibleWerkbonnen($query, $user);
+    }
+
+    /**
+     * The files of standard e-mails: on one, or loose. What Standaard bijlagen
+     * lists, and what a standard e-mail can be given.
+     */
+    public function scopeOfStandardEmails(EloquentBuilder $query): EloquentBuilder
+    {
+        return $query->where(fn (EloquentBuilder $documents) => $documents
+            ->whereHas('standardEmails')
+            ->orWhere(fn (EloquentBuilder $loose) => $loose->looseStandardAttachments()));
+    }
+
+    /**
+     * Files from when Standaard bijlagen was a list of its own that are on no
+     * record. Each stays until it is picked for a standard e-mail or deleted;
+     * nothing makes a new one.
+     */
+    public function scopeLooseStandardAttachments(EloquentBuilder $query): EloquentBuilder
+    {
+        return $query->where('documents.path', 'like', self::STANDARD_ATTACHMENTS_FOLDER . '%')
+            ->whereNotExists(fn ($links) => $links
+                ->from('documentables')
+                ->whereColumn('documentables.document_id', 'documents.id'));
     }
 
     /** What a person calls it: its title, or the file name when it has none. */

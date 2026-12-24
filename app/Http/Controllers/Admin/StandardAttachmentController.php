@@ -10,10 +10,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Standaard bijlagen: every file a standard e-mail carries, with the standard
- * e-mails it is on. A file is uploaded on a standard e-mail and can be picked
- * on others; it is a document of those e-mails, renamed and deleted here as any
- * document.
+ * Standaard bijlagen: the files of standard e-mails, each with the e-mails it is
+ * on, or none (Document::scopeLooseStandardAttachments). A file is uploaded on a
+ * standard e-mail and can be picked on others; it is a document of those
+ * e-mails, renamed and deleted here as any document.
  */
 class StandardAttachmentController extends Controller
 {

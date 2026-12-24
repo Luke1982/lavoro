@@ -82,7 +82,7 @@
                 <div v-if="maySeeAttachments || mayUploadAttachments" data-tour="standaardemails.attachments" class="space-y-2">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Bijlagen</label>
                     <ComboBox v-if="maySeeAttachments" v-model="form.document_ids" :options="attachmentOptions" multiple
-                        :initial-ids="form.document_ids" placeholder="Kies bestanden die bij standaard e-mails staan..."
+                        :initial-ids="form.document_ids" placeholder="Kies bestanden uit Standaard bijlagen..."
                         :has-error="Boolean(attachmentsError)" :error-message="attachmentsError" />
                     <input v-if="mayUploadAttachments" ref="fileInput" type="file" multiple @change="form.files = [...$event.target.files]"
                         class="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:bg-gray-100 dark:file:bg-slate-700 file:text-sm file:font-medium hover:file:bg-gray-200 dark:hover:file:bg-slate-700 cursor-pointer" />

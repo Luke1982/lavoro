@@ -17,9 +17,10 @@ use Symfony\Component\Mime\MimeTypes;
  * A removed attachment had already lost its file, so it does not move, and
  * neither does a link to a deleted standard e-mail: a deleted e-mail lets go of
  * its attachments now. One on no standard e-mail moves as a document on no
- * record, file and all: nothing shows it, but nothing is lost either, and going
- * back makes it an attachment again. The old attachments' own history stays in
- * the activity table, but no timeline shows it any more.
+ * record, file and all: Standaard bijlagen shows it as on no e-mail
+ * (Document::scopeLooseStandardAttachments), and going back makes it an
+ * attachment again. The old attachments' own history stays in the activity
+ * table, but no timeline shows it any more.
  */
 return new class extends Migration
 {
