@@ -1,11 +1,10 @@
 import axios from 'axios'
 import { usePage } from '@inertiajs/vue3'
 import { isOnline } from '@/Composables/useNetworkStatus.js'
-import { eventsAddress, startOfPlannerWeek } from '@/Composables/usePlannerEvents.js'
-import dayjs from '@/Utilities/dayjs'
 import { imageFileUrl } from '@/Utilities/imageFiles.js'
-import { goesOut } from './login.js'
+import { keepsCopies } from './login.js'
 import { forgetOutdated, hasFile, keepFile, keepPage, storedPages } from './snapshots.js'
+import { plannerWeeks } from './weeks.js'
 
 /**
  * The day of a mechanic on the phone, before they need it: every werkbon they
@@ -78,16 +77,6 @@ async function downloadPhotos(urls) {
     }
 }
 
-/**
- * The planner's list of this week and the next, at the addresses the planner
- * asks for them: as far ahead as a mechanic can look on the phone.
- */
-function plannerWeeks() {
-    const this_week = startOfPlannerWeek(new Date())
-
-    return [0, 1].map((weeks_later) => eventsAddress(dayjs(this_week).add(weeks_later, 'week').toDate(), 7))
-}
-
 async function run() {
     const { data } = await axios.get('/offline/day')
     const version = usePage().version
@@ -109,7 +98,7 @@ async function run() {
 }
 
 export function downloadDay({ force = false } = {}) {
-    if (running || !isOnline() || !goesOut()) return running
+    if (running || !isOnline() || !keepsCopies()) return running
     if (!force && Date.now() - last_run < EVERY_MS) return null
 
     last_run = Date.now()

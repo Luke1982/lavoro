@@ -4,7 +4,7 @@ import { isOnline, markReachable, markUnreachable } from '@/Composables/useNetwo
 import { answerFor, enqueue, flush, namesSomethingWaiting, outbox, overlayPage, overlayResponse, withRealIds } from './outbox.js'
 import { isKeptPage, isKeptResponse, offlineRouteFor, pathOf, verbOf } from './routes.js'
 import { addressOf, keepPage, keepResponse, storedPage, storedResponse } from './snapshots.js'
-import { goesOut } from './login.js'
+import { keepsCopies } from './login.js'
 import { showError } from '@/Utilities/notification.js'
 
 /**
@@ -164,7 +164,7 @@ function onAxiosResponse(response) {
     markReachable()
 
     const config = response.config
-    if (!isInertiaVisit(config) && verbOf(config.method) === 'get' && isKeptResponse(config.url) && goesOut()) {
+    if (!isInertiaVisit(config) && verbOf(config.method) === 'get' && isKeptResponse(config.url) && keepsCopies()) {
         keepResponse(config.url, response.data)
     }
 
@@ -220,7 +220,7 @@ function onException(event) {
 export function receivedPage(page) {
     if (page.offline) return
 
-    if (isKeptPage(page.url) && page.props?.offlineStore && goesOut()) keepPage(page)
+    if (isKeptPage(page.url) && page.props?.offlineStore && keepsCopies()) keepPage(page)
 
     if (outbox.waiting.value.length) showWaitingSaves(page)
 }

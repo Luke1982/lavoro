@@ -282,6 +282,8 @@ import {
     formatTimeLabel,
 } from '@/Utilities/plannerOverlaps'
 import { startOfPlannerWeek, usePlannerEvents } from '@/Composables/usePlannerEvents'
+import { keptWeekInstead } from '@/Offline/weeks.js'
+import { showWarning } from '@/Utilities/notification.js'
 import { usePlannerDayRoutes } from '@/Composables/usePlannerDayRoutes'
 import DayRouteLinks from '@/Components/Planner/DayRouteLinks.vue'
 import {
@@ -438,7 +440,40 @@ const { events, eventsLoading, eventsReady, fetchEvents, startPolling, stopPolli
     weekStart,
     dayCount,
     () => modalOpen.value || !rootEl.value?.offsetParent,
+    showKeptWeek,
 )
+
+/** De laatste week waarvan de afspraken op het scherm stonden. */
+let shownWeek = null
+
+watch(eventsReady, (ready) => { if (ready) shownWeek = weekStart.value })
+
+/**
+ * Zonder internet staat niet elke week op de telefoon. Dan gaat de planner naar
+ * een week die er wel op staat, en een melding zegt waarom. De nextTick laat de
+ * nieuwe week opvragen voordat de laadlaag van de oude weggaat.
+ */
+async function showKeptWeek() {
+    if (!rootEl.value?.offsetParent) return
+
+    const wanted = weekStart.value
+    const kept = await keptWeekInstead(wanted, shownWeek)
+    if (weekStart.value !== wanted) return
+
+    todayRequested = false
+    const reason = 'De week van ' + weekTitle.value + ' staat niet op dit toestel en is zonder internet niet op te halen.'
+
+    if (!kept) {
+        events.value = []
+        showWarning(reason + ' Er staat ook geen andere week rond vandaag op.')
+
+        return
+    }
+
+    weekStart.value = kept
+    showWarning(reason + ' Je ziet nu de week van ' + weekTitle.value + '.')
+    await nextTick()
+}
 
 const listScroll = useScrollMemory('planner_phone_list', listScrollEl, eventsReady)
 

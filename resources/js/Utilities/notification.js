@@ -16,6 +16,8 @@ function show(kind, message) {
 
 export const showError = (message) => show('error', message)
 
+export const showWarning = (message) => show('warning', message)
+
 export const showSuccess = (message) => show('success', message)
 
 export function clearNotification() {

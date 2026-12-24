@@ -28,7 +28,21 @@ async function stored(name, url) {
 }
 
 export const keepPage = (page) => page?.component && keep('pages', page.url, { page: plain(page) })
-export const keepResponse = (url, data) => keep('responses', url, { data: plain(data) })
+
+/** How long an unchanged answer is not written again; writing it renews `kept_at`, which decides when it is forgotten. */
+const REWRITE_AFTER_MS = 60 * 60 * 1000
+
+let last_written = null
+
+/** The planner asks for its week every five seconds: the same answer again is not written again. */
+export async function keepResponse(url, data) {
+    const text = JSON.stringify([currentLogin(), url, data])
+    if (text === last_written?.text && Date.now() - last_written.at < REWRITE_AFTER_MS) return
+
+    await keep('responses', url, { data: plain(data) })
+    last_written = { text, at: Date.now() }
+}
+
 export const keepFile = (url, blob) => keep('files', url, { blob })
 
 export const storedPage = async (url) => (await stored('pages', url))?.page ?? null
@@ -64,5 +78,6 @@ export async function forgetOutdated({ keep: wanted, max_age_ms, photo_urls }) {
 export async function forgetEverythingOf(store) {
     if (!store) return
 
+    last_written = null
     for (const name of ['pages', 'responses', 'files', 'outbox']) await removeWhere(name, store)
 }

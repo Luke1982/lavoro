@@ -18,6 +18,7 @@ import { forgetEverythingOf } from './snapshots.js'
  * - outbox.js: the waiting saves and the sending of them
  * - snapshots.js: pages, answers and photos as the server sent them
  * - day.js: today's werkbonnen, downloaded in advance
+ * - weeks.js: the planner's weeks, and which to show when one is not on the phone
  * - codes.js, with materials.js and products.js: the lists for finding a scanned code
  *
  * A screen that has to work without internet gets an entry in routes.js for

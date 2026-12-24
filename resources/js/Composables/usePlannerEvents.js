@@ -93,7 +93,12 @@ function mapEvent(ev) {
     };
 }
 
-export function usePlannerEvents(weekStart, dayCount, shouldSkipPoll = () => false) {
+/**
+ * `onUnreachable` is called when the period asked for could not be fetched for
+ * lack of a connection and is not on the phone either. It may move `weekStart`;
+ * the loading overlay stays until that period is there.
+ */
+export function usePlannerEvents(weekStart, dayCount, shouldSkipPoll = () => false, onUnreachable = null) {
     const events = ref([]);
     const eventsLoading = ref(false);
     const eventsLoaded = ref(false);
@@ -128,6 +133,8 @@ export function usePlannerEvents(weekStart, dayCount, shouldSkipPoll = () => fal
             events.value = response.data.map(mapEvent);
         } catch (e) {
             if (!silent) console.error("Failed to fetch events for planner", e);
+            const unreachable = e.code === axios.AxiosError.ERR_NETWORK;
+            if (unreachable && !silent && !refetchQueued) await onUnreachable?.();
         } finally {
             fetchInFlight = false;
             if (refetchQueued) {

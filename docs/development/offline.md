@@ -12,6 +12,7 @@ Mechanics keep working when the phone has no connection: the pages they need are
 | `Offline/outbox.js` | The queue in IndexedDB and the sender. |
 | `Offline/snapshots.js` | Pages, answers and photo files, as the server sent them. |
 | `Offline/day.js` | Downloads today's werkbonnen in advance, and the planner's list of this week and the next. |
+| `Offline/weeks.js` | The planner's weeks: which are downloaded in advance, and which kept week to show instead of one that is not there (`keptWeekInstead`). |
 | `Offline/codes.js` | A list the phone keeps for finding a scanned code without asking the server (`keptCodeList`). |
 | `Offline/materials.js`, `Offline/products.js` | The material list and the product list, each a `keptCodeList`. |
 | `Offline/db.js` | IndexedDB `lavoro-offline` (version 3), tables `pages`, `responses`, `files`, `outbox`, `materials`, `products`, `meta`. |
@@ -52,7 +53,7 @@ Pages and answers are stored exactly as the server sent them (Inertia `success` 
 
 So a route's `page(props, entry)` must be safe to run more than once: set values, and before adding something, check whether it is already there. It finds records by the prop names they sit under (`RECORD_KEYS` in `records.js`), for example a keuring under `servicejob`, `servicejobs` or `child_jobs`, and writes a field only on a copy that has it (`setShown`, `assignSent`): each screen gets its own set of fields, and the server's next page would not add one. A kept axios answer gets the route's `response`, or else its `page`, which finds the records in an answer the same way.
 
-Only people who can be planned (`goesOut`, `auth.user.plannable`) keep copies. Someone at a desk has internet, and a planner left open all day would otherwise be written to IndexedDB on every refresh.
+Copies are kept (`keepsCopies`) for people who can be planned (`auth.user.plannable`), and for anyone on a phone or tablet (`pointer: coarse`, so also when it is held sideways): office staff on a phone lose the connection just the same. Someone at a desk has internet and keeps none. The planner asks for its week every five seconds; an answer that is the same as the last one is written again only after an hour (`keepResponse`).
 
 ## On the screen
 
@@ -96,7 +97,7 @@ Without internet the material field searches the list on the phone by name and c
 
 ## The week in the planner
 
-The planner page itself is kept like a werkbon (`/planner` in `KEPT_PAGES`, first in `OfflineDay`'s pages), and the page the app starts with without internet offers it above the werkbonnen. The phone planner asks `/api/events?start=…&end=…` for a week, at the address `eventsAddress()` in `usePlannerEvents` builds. `day.js` asks the same addresses for this week and the next, so both are kept under the address the planner will ask without internet. Those are the weeks a mechanic can open on the phone (`isReachable`). Only today's werkbonnen are downloaded in advance; an appointment later in the week opens its werkbon only if it was opened before. Times signed and appointments started or finished without internet show in the list: the week list keeps a person's row in `executing_users[].pivot` (`appointmentsIn` in `routes.js`).
+The planner page itself is kept like a werkbon (`/planner` in `KEPT_PAGES`, first in `OfflineDay`'s pages), and the page the app starts with without internet offers it above the werkbonnen. The phone planner asks `/api/events?start=…&end=…` for a week, at the address `eventsAddress()` in `usePlannerEvents` builds. `day.js` asks the same addresses (`plannerWeeks`) for this week and the next, so both are kept under the address the planner will ask without internet. Those are the weeks a mechanic can open on the phone (`isReachable`). Any other week is there only if it was opened with internet in the last three days. When the week asked for is not there (the planner reopens on the week it was left on), `usePlannerEvents` calls `onUnreachable`, and the phone planner goes to the week that was on screen, otherwise to the kept week nearest to today (at most four weeks away), with an amber notification that names both weeks. Only today's werkbonnen are downloaded in advance; an appointment later in the week opens its werkbon only if it was opened before. Times signed and appointments started or finished without internet show in the list: the week list keeps a person's row in `executing_users[].pivot` (`appointmentsIn` in `routes.js`).
 
 ## The server leads: OfflineMatchesServerTest
 
